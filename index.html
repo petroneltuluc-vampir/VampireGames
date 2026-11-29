@@ -112,6 +112,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
+const APP_VERSION = '3';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -216,7 +217,7 @@ let V = null;             // the view this player renders
 let G = null;             // host only: full game state
 const conns = new Map();  // host only: token -> connection
 const clientConns = new Map(); // host only: player's encrypted key -> connection
-let hostKeys = null, hostPub = null, hostSid = null, freshTable = false, hostQueue = Promise.resolve();
+let hostMqs = [], hostKeys = null, hostPub = null, hostSid = null, freshTable = false, hostQueue = Promise.resolve();
 let connState = '';       // text in the header
 let lostHost = false, pending = false, confirmEnd = false, joinError = '';
 let joinState = '', joinSince = 0, serverTrouble = false, lastHostMsg = 0, lastTrickSeen, holdUntil = 0, reconnectTimer = null, wakeLock = null;
@@ -280,36 +281,46 @@ async function hostStart(isResume) {
 async function hostConnect() {
   if (role !== 'host') return;
   base = await topicBase(code);
-  const myBase = base;
-  const m = mqttConnect(BROKERS[brokerIdx % BROKERS.length], { topic: myBase + '/k', payload: '', retain: true, qos: 1 });
-  mq = m;
-  let opened = false;
-  const failTimer = setTimeout(() => {
-    if (opened || mq !== m) return;
-    m.end(true); brokerIdx++; serverTrouble = true; setConn('Trying another game server…'); render(); hostConnect();
-  }, 9000);
-  m.on('connect', () => {
-    if (mq !== m) return;
-    opened = true; clearTimeout(failTimer); serverTrouble = false;
-    m.subscribe([myBase + '/h', myBase + '/k'], { qos: 1 });
-    m.publish(myBase + '/k', JSON.stringify({ pub: hostPub, sid: hostSid }), { retain: true, qos: 1 });
-    setConn('Hosting · keep this page open');
-    broadcast();
+  const myBase = base, keyMsg = JSON.stringify({ pub: hostPub, sid: hostSid });
+  hostMqs.forEach(m => { try { m.end(true); } catch {} });
+  hostMqs = BROKERS.map(url => {
+    const m = mqttConnect(url, { topic: myBase + '/k', payload: '', retain: true, qos: 1 });
+    m._up = false;
+    m.on('connect', () => {
+      if (!hostMqs.includes(m)) return;
+      m._up = true; serverTrouble = false;
+      m.subscribe([myBase + '/h', myBase + '/k', myBase + '/q'], { qos: 1 });
+      m.publish(myBase + '/k', keyMsg, { retain: true, qos: 1 });
+      setConn('Hosting · keep this page open');
+      broadcast();
+    });
+    m.on('close', () => { m._up = false; if (hostMqs.includes(m) && !hostMqs.some(x => x._up)) setConn('Reconnecting to the game server…'); });
+    m.on('error', () => {});
+    m.on('message', (topic, payload) => {
+      if (!hostMqs.includes(m)) return;
+      const str = payload.toString();
+      hostQueue = hostQueue.then(() => hostOnRelay(m, topic, str)).catch(() => {});
+    });
+    return m;
   });
-  m.on('offline', () => { if (mq === m) { setConn('Reconnecting to the game server…'); } });
-  m.on('error', () => {});
-  m.on('message', (topic, payload) => {
-    if (mq !== m) return;
-    const str = payload.toString();
-    hostQueue = hostQueue.then(() => hostOnRelay(m, topic, str)).catch(() => {});
-  });
+  setTimeout(() => { if (role === 'host' && !hostMqs.some(x => x._up)) { serverTrouble = true; render(); } }, 10000);
 }
+// Re-announce the table regularly, so it reappears quickly if a server dropped it.
+setInterval(() => {
+  if (role !== 'host' || !hostPub || !base) return;
+  const keyMsg = JSON.stringify({ pub: hostPub, sid: hostSid });
+  for (const m of hostMqs) if (m._up) m.publish(base + '/k', keyMsg, { retain: true, qos: 1 });
+}, 15000);
 async function hostOnRelay(m, topic, str) {
+  if (topic === base + '/q') { // a player is looking for this table
+    m.publish(base + '/k', JSON.stringify({ pub: hostPub, sid: hostSid }), { retain: true, qos: 1 });
+    return;
+  }
   if (topic === base + '/k') {
     // A brand-new table whose code is already in use by someone else: pick another code.
     if (!str || !freshTable || G.phase !== 'lobby' || G.seats.length > 1) return;
     let k; try { k = JSON.parse(str); } catch { return; }
-    if (k.sid && k.sid !== hostSid) { mq = null; m.end(true); code = newCode(); G.code = code; hostConnect(); }
+    if (k.sid && k.sid !== hostSid) { code = newCode(); G.code = code; hostConnect(); }
     return;
   }
   if (topic !== base + '/h') return;
@@ -324,8 +335,8 @@ async function hostOnRelay(m, topic, str) {
         const key = await aesKey(unb64(info.k));
         const inbox = String(info.i).replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
         const c = {
-          key, inbox, open: true,
-          send(msg) { if (!c.open || !mq) return; const mm = mq, b = base; seal(key, msg).then(p => mm.publish(b + '/p/' + inbox, p, { qos: 1 })).catch(() => {}); },
+          key, inbox, open: true, m,
+          send(msg) { if (!c.open || !c.m) return; const mm = c.m, b = base; seal(key, msg).then(p => mm.publish(b + '/p/' + inbox, p, { qos: 1 })).catch(() => {}); },
           close() { c.open = false; },
         };
         return c;
@@ -335,6 +346,7 @@ async function hostOnRelay(m, topic, str) {
   }
   const c = await cp;
   if (!c) return;
+  c.m = m; // answer on the server this player is using
   let msg; try { msg = await unseal(c.key, env.c); } catch { return; }
   hostOnData(c, msg);
 }
@@ -472,23 +484,17 @@ function clientConnect() {
   const m = mqttConnect(BROKERS[brokerIdx % BROKERS.length]);
   mq = m;
   let opened = false;
-  const nextBroker = () => { mq = null; m.end(true); brokerIdx++; triedBrokers++; clientConnect(); };
-  const failTimer = setTimeout(() => {
-    if (opened || mq !== m) return;
-    serverTrouble = true; render(); nextBroker();
-  }, 9000);
+  const nextBroker = () => { if (mq !== m) return; mq = null; try { m.end(true); } catch {} brokerIdx++; clientConnect(); };
+  const failTimer = setTimeout(() => { if (!opened && mq === m) { serverTrouble = true; render(); nextBroker(); } }, 9000);
   m.on('connect', () => {
     if (mq !== m) return;
+    m.subscribe([myBase + '/k', myBase + '/p/' + cInbox], { qos: 1 }, () => { try { m.publish(myBase + '/q', '1', { qos: 1 }); } catch {} });
     if (!opened) {
       opened = true; clearTimeout(failTimer); serverTrouble = false;
-      joinState = V ? joinState : 'looking'; render();
-      setTimeout(() => {
-        if (mq !== m || hostPubSeen || V || role !== 'client') return;
-        if (triedBrokers + 1 < BROKERS.length) nextBroker();
-        else { joinError = `No table with code ${code} is open. Check the code, and make sure the host still has the page open.`; leaveTable(true); }
-      }, 6000);
+      if (!V) { joinState = 'looking'; render(); }
+      // Not found on this server yet: try the other one, and keep alternating until the table shows up.
+      setTimeout(() => { if (mq === m && !hostPubSeen && !V && role === 'client') nextBroker(); }, 7000);
     }
-    m.subscribe([myBase + '/k', myBase + '/p/' + cInbox], { qos: 1 });
     if (V) setConn(lostHost ? 'Waiting for the host…' : 'Connected');
   });
   m.on('offline', () => { if (mq === m && V) { setConn('Reconnecting…'); } });
@@ -543,7 +549,8 @@ function leaveTable(keepError) {
   if (role === 'host') {
     lsDel('hostgame');
     try { wakeLock && wakeLock.release(); } catch {}
-    try { mq && mq.publish(base + '/k', '', { retain: true, qos: 1 }); } catch {}
+    const ms = hostMqs; hostMqs = [];
+    for (const m of ms) { try { if (m._up) m.publish(base + '/k', '', { retain: true, qos: 1 }); } catch {} setTimeout(() => { try { m.end(); } catch {} }, 300); }
   }
   const m = mq; mq = null;
   if (m) setTimeout(() => { try { m.end(); } catch {} }, 300);
@@ -599,6 +606,8 @@ function render() {
     if (role === 'client' && joinState === 'joining') line = `Found table ${code}. Joining…`;
     p.append(h('p', { class: 'sub', text: line }));
     if (serverTrouble) p.append(h('div', { class: 'banner', text: 'Cannot reach the game server yet. Check that this device is online. It keeps trying on its own.' }));
+    else if (role === 'client' && joinState === 'looking' && Date.now() - joinSince > 10000)
+      p.append(h('div', { class: 'banner', text: `Still looking for table ${code}. Keep this page open: you join as soon as the table appears. If the host switched to another app (for example to send you the link), ask them to go back to the game page. Also check the code, and that both your pages say version ${APP_VERSION} at the bottom.` }));
     else if (role === 'client' && joinState === 'joining' && Date.now() - joinSince > 20000)
       p.append(h('div', { class: 'banner', text: 'The table is there, but the host is not answering. The host page may be in the background or asleep. Ask the host to bring the page to the front.' }));
     p.append(h('div', { class: 'row' }, h('button', { onclick: () => leaveTable(), text: 'Cancel' })));
@@ -609,6 +618,7 @@ function render() {
     if (V.phase === 'lobby') renderLobby(); else renderGame();
   }
   $main.append(rulesPanel());
+  $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Wizard Table · version ${APP_VERSION}` }));
 }
 
 function renderHome() {
@@ -668,7 +678,7 @@ function renderLobby() {
     p.append(h('div', { class: 'label', text: 'Table code' }), h('div', { class: 'bigcode', text: V.code }),
       h('div', { class: 'link', text: link }),
       h('div', { class: 'row' }, h('button', { onclick: copy, text: 'Copy invite link' }), navigator.share ? h('button', { onclick: share, text: 'Share…' }) : null),
-      h('p', { class: 'sub', text: 'Send the link to your friends. You are the host: keep this page open and your screen on until the game ends.' }));
+      h('p', { class: 'sub', text: 'Send the link to your friends, then come straight back to this page. While this page is in the background or your screen is off, nobody can join or play.' }));
   } else {
     p.append(h('h2', { text: `Table ${V.code}` }), h('p', { class: 'sub', text: 'You are in. Waiting for the host to start the game.' }));
   }
