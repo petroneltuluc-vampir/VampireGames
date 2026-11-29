@@ -59,27 +59,29 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .badge{display:inline-block;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
 .tablemid{min-height:150px;align-items:center;justify-content:center;text-align:center}
 .trick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.tcard{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:80px}
-.tcard .who{font-size:.8rem;color:var(--muted);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcard{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:96px}
+.tcard .who{font-size:.8rem;color:var(--muted);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tcard.win .who{color:var(--gold);font-weight:700}
 .tcard.win .card{box-shadow:0 0 0 3px var(--gold)}
 .msg{font-size:1.05rem}
 .msg.mine{color:var(--gold);font-weight:700}
 
-.card{--w:clamp(46px,12vw,62px);width:var(--w);height:calc(var(--w)*1.4);border-radius:8px;background:var(--card);color:var(--card-ink);border:1px solid var(--card-edge);position:relative;display:flex;align-items:center;justify-content:center;padding:0;flex:none;font-family:var(--display);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.card{--w:clamp(60px,17vw,88px);width:var(--w);height:calc(var(--w)*1.4);border-radius:8px;background:var(--card);color:var(--card-ink);border:1px solid var(--card-edge);position:relative;display:flex;align-items:center;justify-content:center;padding:0;flex:none;font-family:var(--display);box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .card .cr{position:absolute;top:3px;left:5px;font-weight:700;font-size:calc(var(--w)*.3);line-height:1}
 .card .cs{font-size:calc(var(--w)*.55);line-height:1}
 .card .ct{position:absolute;bottom:3px;left:0;right:0;font-size:calc(var(--w)*.17);letter-spacing:.08em;text-align:center}
 .card.s-S{color:var(--s-S)} .card.s-H{color:var(--s-H)} .card.s-D{color:var(--s-D)} .card.s-C{color:var(--s-C)}
 .card.wiz{background:linear-gradient(155deg,var(--wiz-a),var(--wiz-b));color:var(--gold);border-color:var(--wiz-a)}
 .card.jes{background:linear-gradient(155deg,var(--jes-b),var(--jes-a));color:var(--card-ink);border-color:var(--jes-a)}
-.card.small{--w:40px}
+.card.small{--w:46px}
+.card.back{background:repeating-linear-gradient(45deg,var(--wiz-a) 0 7px,var(--felt-2) 7px 14px);border-color:var(--line);color:var(--gold)}
 button.card{cursor:pointer;transition:transform .12s}
 button.card.ok:hover{transform:translateY(-6px)}
 button.card.ok{box-shadow:0 0 0 2px var(--gold),0 2px 0 rgba(0,0,0,.35)}
 button.card.no:disabled{opacity:.4;cursor:not-allowed}
 button.card:disabled{opacity:1;cursor:default}
-.hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.seatcard{display:flex;gap:4px;margin-top:4px}
 .bids{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .bids button{min-width:44px;font-variant-numeric:tabular-nums;font-weight:700}
 .suitpick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -112,7 +114,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '3';
+const APP_VERSION = '4';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -159,6 +161,15 @@ function sortHand(hand, trump) {
   const key = c => isWiz(c) ? [0, 0] : isJes(c) ? [9, 0] : [1 + order.indexOf(suitOf(c)), -rankOf(c)];
   return [...hand].sort((a, b) => { const ka = key(a), kb = key(b); return ka[0] - kb[0] || ka[1] - kb[1]; });
 }
+// From round 2 on, the last bidder may not make the bids add up to the number of tricks.
+function forbiddenBid(bids, round) {
+  if (round < 2) return null;
+  if (bids.filter(b => b === null).length !== 1) return null;
+  const f = round - bids.reduce((a, b) => a + (b || 0), 0);
+  return f >= 0 && f <= round ? f : null;
+}
+// Round 1 is played blind: you see everyone's card except your own.
+const isBlind = g => g.round === 1 && ['trump', 'bid', 'play'].includes(g.phase);
 function dealRound(g) {
   const n = g.seats.length, d = shuffle(newDeck());
   g.hands = [];
@@ -257,6 +268,11 @@ function viewFor(token) {
     for (const k of ['round', 'maxRounds', 'dealer', 'turn', 'trump', 'trumpCard', 'trick', 'lastTrick', 'bids', 'won', 'scores', 'history']) v[k] = G[k];
     v.handCounts = G.hands.map(x => x.length);
     v.myHand = me >= 0 ? G.hands[me] : [];
+    if (isBlind(G)) {
+      v.blind = true;
+      v.myHand = v.myHand.map(() => 'X');
+      v.shown = G.hands.map((hd, i) => i === me ? [] : hd);
+    }
   }
   return JSON.parse(JSON.stringify(v));
 }
@@ -423,6 +439,7 @@ function applyAction(token, a) {
     case 'bid': {
       const b = a.b;
       if (g.phase !== 'bid' || g.turn !== me || !Number.isInteger(b) || b < 0 || b > g.round) break;
+      if (b === forbiddenBid(g.bids, g.round)) break;
       g.bids[me] = b;
       if (g.bids.every(x => x !== null)) { g.phase = 'play'; g.turn = (g.dealer + 1) % n; }
       else g.turn = (me + 1) % n;
@@ -430,7 +447,7 @@ function applyAction(token, a) {
     }
     case 'play': {
       if (g.phase !== 'play' || g.turn !== me) break;
-      const hand = g.hands[me], c = a.c;
+      const hand = g.hands[me], c = (a.c === 'X' && isBlind(g)) ? hand[0] : a.c;
       if (!hand.includes(c) || !isLegal(hand, g.trick, c)) break;
       g.hands[me] = hand.filter(x => x !== c);
       g.trick.push({ p: me, c });
@@ -584,7 +601,8 @@ function cardEl(c, opts = {}) {
   const tag = opts.onclick ? 'button' : 'div';
   let cls = 'card' + (opts.small ? ' small' : ''), label;
   const kids = [];
-  if (isWiz(c)) { cls += ' wiz'; kids.push(h('span', { class: 'cs', text: '✦' }), h('span', { class: 'ct', text: 'WIZARD' })); label = 'Wizard'; }
+  if (c === 'X') { cls += ' back'; kids.push(h('span', { class: 'cs', text: '?' })); label = 'Your hidden card'; }
+  else if (isWiz(c)) { cls += ' wiz'; kids.push(h('span', { class: 'cs', text: '✦' }), h('span', { class: 'ct', text: 'WIZARD' })); label = 'Wizard'; }
   else if (isJes(c)) { cls += ' jes'; kids.push(h('span', { class: 'cs', text: '◐' }), h('span', { class: 'ct', text: 'JESTER' })); label = 'Jester'; }
   else {
     const s = suitOf(c), r = rankOf(c);
@@ -737,15 +755,16 @@ function renderGame() {
 
   if (me >= 0) {
     const myTurn = V.phase === 'play' && V.turn === me && !pending && !lostHost;
-    const hand = sortHand(V.myHand, V.trump);
+    const hand = V.blind ? V.myHand : sortHand(V.myHand, V.trump);
     const handEl = h('div', { class: 'hand' });
     for (const c of hand) {
-      const ok = myTurn && isLegal(V.myHand, V.trick, c);
+      const ok = myTurn && (c === 'X' || isLegal(V.myHand, V.trick, c));
       handEl.append(cardEl(c, { onclick: () => { if (ok) act({ t: 'play', c }); }, state: myTurn ? (ok ? 'ok' : 'no') : '', disabled: !ok }));
     }
     $main.append(h('section', { class: 'panel' },
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { text: 'Your hand' }),
         h('span', { class: 'sub', text: V.bids[me] == null ? `Score ${V.scores[me]}` : `Bid ${V.bids[me]} · won ${V.won[me]} · score ${V.scores[me]}` })),
+      V.blind ? h('p', { class: 'sub', text: 'Round 1 is played blind: you can see everyone else\'s card, but not your own.' }) : null,
       hand.length ? handEl : h('p', { class: 'sub', text: 'No cards left this round.' })));
   }
 
@@ -767,7 +786,8 @@ function seatEl(i) {
   return h('div', { class: 'seat' + (turn ? ' turn' : '') + (s.online ? '' : ' offline') },
     h('div', { class: 'nm' }, h('span', { text: nameOf(i) }), i === V.dealer ? h('span', { class: 'badge', text: 'Dealer' }) : null),
     h('div', { class: 'meta', text: `${V.bids[i] == null ? 'Bid –' : 'Bid ' + V.bids[i]} · Won ${V.won[i]}` }),
-    h('div', { class: 'meta', text: s.online ? `${cards} card${cards === 1 ? '' : 's'} · ${V.scores[i]} pts` : 'Disconnected' }));
+    h('div', { class: 'meta', text: s.online ? `${cards} card${cards === 1 ? '' : 's'} · ${V.scores[i]} pts` : 'Disconnected' }),
+    V.blind && V.shown && V.shown[i] && V.shown[i].length ? h('div', { class: 'seatcard' }, V.shown[i].map(c => cardEl(c, { small: true }))) : null);
 }
 function statusLine(showLast) {
   let txt = '', mine = false;
@@ -792,8 +812,10 @@ function actionArea() {
     return h('div', { class: 'suitpick' }, SUITS.map(s => h('button', { class: 'card s-' + s, 'aria-label': SUITNAME[s], title: SUITNAME[s], disabled: off, onclick: () => act({ t: 'trump', s }), text: SYM[s] })));
   if (V.phase === 'bid' && V.turn === me) {
     const row = h('div', { class: 'bids' });
-    for (let b = 0; b <= V.round; b++) row.append(h('button', { disabled: off, onclick: () => act({ t: 'bid', b }), text: b }));
-    return row;
+    const no = forbiddenBid(V.bids, V.round);
+    for (let b = 0; b <= V.round; b++) row.append(h('button', { disabled: off || b === no, title: b === no ? 'Not allowed: the bids would add up to the number of tricks' : null, onclick: () => act({ t: 'bid', b }), text: b }));
+    if (no === null) return row;
+    return h('div', { class: 'wrap', style: 'gap:8px' }, row, h('p', { class: 'sub', text: `You bid last, so you can't bid ${no}: the bids would add up to ${V.round}, and someone has to miss.` }));
   }
   if (V.phase === 'roundEnd') return h('button', { class: 'primary', disabled: off, onclick: () => act({ t: 'next' }), text: `Deal round ${V.round + 1}` });
   if (V.phase === 'over' && role === 'host') return h('button', { class: 'primary', onclick: () => act({ t: 'end' }), text: 'Back to the lobby for a new game' });
@@ -815,7 +837,9 @@ function rulesPanel() {
   return h('details', { class: 'panel rules' }, h('summary', { text: 'How to play' }),
     h('p', { text: 'The deck has 60 cards: four suits from 2 to Ace, plus 4 Wizards and 4 Jesters. Round 1 deals one card each, round 2 deals two, and so on.' }),
     h('p', { text: 'The next card in the deck sets trump. A Jester means no trump. A Wizard lets the dealer choose. In the last round there is no trump.' }),
-    h('p', { text: 'Everyone bids how many tricks they will win. You must follow the led suit if you can. Wizards and Jesters can be played at any time.' }),
+    h('p', { text: 'Round 1 is played blind: you see everyone else\'s card but not your own, and you play it without looking.' }),
+    h('p', { text: 'Everyone bids how many tricks they will win. From round 2 on, the dealer bids last and may not make the bids add up to the number of tricks, so someone always misses.' }),
+    h('p', { text: 'You must follow the led suit if you can. Wizards and Jesters can be played at any time.' }),
     h('p', { text: 'The first Wizard played wins the trick. Otherwise the highest trump wins, then the highest card of the led suit. Jesters always lose, unless every card is a Jester.' }),
     h('p', { text: 'Hit your bid exactly: 20 points plus 10 per trick. Miss it: lose 10 points for each trick you were off.' }));
 }
