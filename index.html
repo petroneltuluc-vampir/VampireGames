@@ -89,6 +89,7 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .suit-tag .emb svg{width:1.1em;height:1.1em}
 .suitbtn{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:74px;padding:8px 10px;color:#fff;font-weight:700;border:2px solid rgba(0,0,0,.4);background:radial-gradient(circle at 50% 35%,var(--c1),var(--c2) 85%);text-shadow:0 1px 2px rgba(0,0,0,.45)}
 .suitbtn .emb{line-height:0} .suitbtn .emb svg{width:30px;height:30px}
+.cpu{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:5px;vertical-align:2px}
 .players .away{color:var(--bad);font-size:.8rem;margin-left:6px}
 button.card{cursor:pointer;transition:transform .12s}
 button.card.ok:hover{transform:translateY(-6px)}
@@ -147,7 +148,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '6';
+const APP_VERSION = '7';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -212,6 +213,81 @@ function forbiddenBid(bids, round) {
 }
 // Round 1 is played blind: you see everyone's card except your own.
 const isBlind = g => g.round === 1 && ['trump', 'bid', 'play'].includes(g.phase);
+
+/* ---------- computer players (run on the host's device) ---------- */
+const BOT_NAMES = ['Morwen', 'Alaric', 'Esme', 'Tobin', 'Wren', 'Fennick', 'Isolde', 'Corwin'];
+const cardValue = (c, trump) => isWiz(c) ? 100 : isJes(c) ? 0 : (suitOf(c) === trump ? 50 : 0) + rankOf(c);
+function botBid(g, me) {
+  const n = g.seats.length, r = g.round, hand = g.hands[me];
+  let b;
+  if (isBlind(g)) {
+    // Round 1: count how many of the cards I might be holding would beat what I can see.
+    const seen = new Set(g.hands.flatMap((hd, i) => i === me ? [] : hd));
+    if (g.trumpCard) seen.add(g.trumpCard);
+    const unknown = newDeck().filter(c => !seen.has(c));
+    const lead = (g.dealer + 1) % n;
+    let wins = 0;
+    for (const c of unknown) {
+      const trick = [];
+      for (let k = 0; k < n; k++) { const p = (lead + k) % n; trick.push({ p, c: p === me ? c : g.hands[p][0] }); }
+      if (trickWinner(trick, g.trump) === me) wins++;
+    }
+    b = wins / unknown.length > 0.5 ? 1 : 0;
+  } else {
+    let est = 0;
+    for (const c of hand) {
+      if (isWiz(c)) est += 1;
+      else if (isJes(c)) est += 0;
+      else if (g.trump && suitOf(c) === g.trump) est += rankOf(c) >= 11 ? 0.9 : rankOf(c) >= 7 ? 0.55 : 0.25;
+      else est += rankOf(c) === 13 ? 0.6 : rankOf(c) >= 11 ? 0.3 : 0.05;
+    }
+    est *= n <= 3 ? 1.05 : n >= 5 ? 0.85 : 0.95;
+    b = Math.max(0, Math.min(r, Math.round(est)));
+  }
+  const no = forbiddenBid(g.bids, r);
+  if (b === no) b = b + 1 <= r ? b + 1 : b - 1;
+  return b;
+}
+function botPlay(g, me) {
+  const hand = g.hands[me];
+  if (isBlind(g)) return 'X';
+  const n = g.seats.length, trump = g.trump;
+  const legal = hand.filter(c => isLegal(hand, g.trick, c)).sort((a, b) => cardValue(a, trump) - cardValue(b, trump));
+  const need = g.bids[me] - g.won[me];
+  const winsNow = c => trickWinner([...g.trick, { p: me, c }], trump) === me;
+  const last = g.trick.length === n - 1;
+  if (need > 0) { // still want tricks
+    if (!g.trick.length) return legal[legal.length - 1];
+    const w = legal.filter(winsNow);
+    if (w.length) return last ? w[0] : w[w.length - 1];
+    return legal[0];
+  }
+  // have enough tricks: try to lose
+  if (!g.trick.length) { const safe = legal.filter(c => !isWiz(c)); return (safe.length ? safe : legal)[0]; }
+  const lose = legal.filter(c => !winsNow(c));
+  return lose.length ? lose[lose.length - 1] : legal[0];
+}
+function botTrump(g, me) {
+  let best = SUITS[0], bs = -1;
+  for (const s of SUITS) { const sc = g.hands[me].filter(c => suitOf(c) === s).reduce((a, c) => a + 3 + rankOf(c), 0); if (sc > bs) { bs = sc; best = s; } }
+  return best;
+}
+const isAuto = s => s && (s.bot || (s.autoplay && !s.online));
+let botTimer = null;
+function scheduleBots() {
+  clearTimeout(botTimer);
+  if (role !== 'host' || !G || !['bid', 'play', 'trump'].includes(G.phase)) return;
+  const s = G.seats[G.turn];
+  if (!isAuto(s)) return;
+  const delay = G.phase === 'play' && !G.trick.length && G.lastTrick ? 2600 : 1000; // let people see the last trick
+  botTimer = setTimeout(() => {
+    const g = G, i = g.seats.indexOf(s);
+    if (!isAuto(s) || i !== g.turn) return;
+    if (g.phase === 'bid') applyAction(s.token, { t: 'bid', b: botBid(g, i) });
+    else if (g.phase === 'play') applyAction(s.token, { t: 'play', c: botPlay(g, i) });
+    else if (g.phase === 'trump') applyAction(s.token, { t: 'trump', s: botTrump(g, i) });
+  }, delay);
+}
 function dealRound(g) {
   const n = g.seats.length, d = shuffle(newDeck());
   g.hands = [];
@@ -304,7 +380,7 @@ function viewFor(token) {
   const me = G.seats.findIndex(s => s.token === token);
   const v = {
     code: G.code, phase: G.phase, me,
-    seats: G.seats.map(s => ({ name: s.name, online: s.online, host: s.token === myToken })),
+    seats: G.seats.map(s => ({ name: s.name, online: s.online, host: s.token === myToken, bot: !!s.bot, autoplay: !!(s.autoplay && !s.online) })),
   };
   if (G.phase !== 'lobby') {
     for (const k of ['round', 'maxRounds', 'dealer', 'turn', 'trump', 'trumpCard', 'trick', 'lastTrick', 'bids', 'won', 'scores', 'history']) v[k] = G[k];
@@ -322,6 +398,7 @@ function broadcast() {
   for (const [token, c] of conns) { try { if (c.open) c.send({ t: 'view', v: viewFor(token) }); } catch {} }
   lsSet('hostgame', G);
   receiveView(viewFor(myToken));
+  scheduleBots();
 }
 async function hostStart(isResume) {
   role = 'host'; freshTable = !isResume; serverTrouble = false;
@@ -422,7 +499,7 @@ function hostOnData(c, msg) {
     if (!token || token === myToken) return c.send({ t: 'reject', msg: 'This tab is already the host. Open the link in another tab or on another device.' });
     let s = G.seats.find(x => x.token === token);
     if (!s) { // same name as a seat whose player is away (or went quiet): give that seat back
-      s = G.seats.find(x => x.token !== myToken && x.name.toLowerCase() === name.toLowerCase() &&
+      s = G.seats.find(x => x.token !== myToken && !x.bot && x.name.toLowerCase() === name.toLowerCase() &&
         (!x.online || Date.now() - ((conns.get(x.token) || {})._seen || 0) > 8000));
       if (s) { const oc = conns.get(s.token); if (oc) { oc._replaced = true; conns.delete(s.token); } s.token = token; }
     }
@@ -439,7 +516,7 @@ function hostOnData(c, msg) {
     c.open = true;
     c._token = token; c._seen = Date.now();
     conns.set(token, c);
-    s.online = true;
+    s.online = true; s.autoplay = false;
     broadcast();
   } else if (msg.t === 'act' && c._token) {
     applyAction(c._token, msg.a || {});
@@ -471,9 +548,21 @@ function applyAction(token, a) {
       if (g.phase !== 'lobby' || me < 0 || isHost) break;
       g.seats.splice(me, 1); conns.delete(token); changed = true;
       break;
+    case 'addbot': {
+      if (!isHost || g.phase !== 'lobby' || n >= MAX_SEATS) break;
+      const used = new Set(g.seats.map(x => x.name));
+      const name = BOT_NAMES.find(x => !used.has(x)) || 'Computer ' + (n + 1);
+      g.seats.push({ token: 'bot:' + newToken().slice(0, 12), name, online: true, bot: true });
+      changed = true; break;
+    }
+    case 'autoplay': { // the computer plays for a player who is away, until they come back
+      const i = a.i;
+      if (!isHost || !Number.isInteger(i) || !g.seats[i] || g.seats[i].online || g.seats[i].bot) break;
+      g.seats[i].autoplay = !g.seats[i].autoplay; changed = true; break;
+    }
     case 'remove': { // the host clears a seat whose player is away
       const i = a.i;
-      if (!isHost || g.phase !== 'lobby' || !Number.isInteger(i) || !g.seats[i] || g.seats[i].online || g.seats[i].token === myToken) break;
+      if (!isHost || g.phase !== 'lobby' || !Number.isInteger(i) || !g.seats[i] || (g.seats[i].online && !g.seats[i].bot) || g.seats[i].token === myToken) break;
       g.seats.splice(i, 1); changed = true;
       break;
     }
@@ -740,7 +829,7 @@ function renderHome() {
       h('h2', { text: `Resume table ${saved.code}` }),
       h('p', { class: 'sub', text: saved.phase === 'lobby' ? 'You were hosting this table.' : `You were hosting this game, round ${saved.round} of ${saved.maxRounds}. Resume it and your friends can reconnect.` }),
       h('div', { class: 'row' },
-        h('button', { class: 'primary', onclick: () => { G = saved; code = saved.code; if (saved.hostToken) { myToken = saved.hostToken; ssSet('token', myToken); } G.seats.forEach(s => s.online = s.token === myToken); myName = (G.seats.find(s => s.token === myToken) || {}).name || myName; hostStart(true); }, text: 'Resume as host' }),
+        h('button', { class: 'primary', onclick: () => { G = saved; code = saved.code; if (saved.hostToken) { myToken = saved.hostToken; ssSet('token', myToken); } G.seats.forEach(s => s.online = s.token === myToken || !!s.bot); myName = (G.seats.find(s => s.token === myToken) || {}).name || myName; hostStart(true); }, text: 'Resume as host' }),
         h('button', { onclick: () => { lsDel('hostgame'); render(); }, text: 'Discard it' }))));
   }
   if (linkCode) setTimeout(() => (myName ? codeIn : nameIn).focus(), 0);
@@ -766,8 +855,9 @@ function renderLobby() {
   const list = h('ul', { class: 'players' });
   V.seats.forEach((s, i) => list.append(h('li', null,
     h('span', null, `${i + 1}. `, h('strong', { text: s.name }), i === V.me ? h('span', { class: 'you', text: 'you' }) : null, s.host ? h('span', { class: 'badge', text: 'Host' }) : null,
+      s.bot ? h('span', { class: 'cpu', text: 'Computer' }) : null,
       s.online ? null : h('span', { class: 'away', text: 'away' })),
-    isHost && !s.online ? h('button', { onclick: () => act({ t: 'remove', i }), text: 'Remove' }) : null)));
+    isHost && (!s.online || s.bot) ? h('button', { onclick: () => act({ t: 'remove', i }), text: 'Remove' }) : null)));
   for (let i = V.seats.length; i < 4; i++) list.append(h('li', { class: 'sub' }, h('span', { text: `${i + 1}. Empty seat` })));
   p.append(h('div', { class: 'label', text: `Players ${V.seats.length} of ${MAX_SEATS}` }), list);
 
@@ -775,6 +865,9 @@ function renderLobby() {
   if (isHost) {
     const n = V.seats.length;
     const away = V.seats.filter(x => !x.online).map(x => x.name);
+    if (n < MAX_SEATS) p.append(h('div', { class: 'row' },
+      h('button', { onclick: () => act({ t: 'addbot' }), text: 'Add a computer player' }),
+      h('span', { class: 'sub', text: 'Fills an empty seat. You can remove it again.' })));
     row.append(h('button', { class: 'primary', disabled: n < MIN_SEATS || away.length > 0, onclick: () => act({ t: 'start' }), text: 'Start game' }),
       h('span', { class: 'sub', text: n < MIN_SEATS ? `Wizard needs at least ${MIN_SEATS} players. Waiting for ${MIN_SEATS - n} more.`
         : away.length ? `Waiting for ${away.join(', ')} to come back, or remove them.` : `${n} players · ${Math.floor(60 / n)} rounds` }));
@@ -789,7 +882,12 @@ function renderGame() {
   const showLast = V.trick.length === 0 && V.lastTrick && (Date.now() < holdUntil || V.phase === 'roundEnd' || V.phase === 'over');
   const bidSum = V.bids.reduce((a, b) => a + (b || 0), 0);
   const offline = V.seats.map((s, i) => s.online ? null : i).filter(x => x !== null);
-  if (offline.length && !lostHost) $main.append(h('div', { class: 'banner', text: `${offline.map(nameOf).join(', ')} disconnected. Their seat is kept: they can come back with the same link.` }));
+  if (offline.length && !lostHost) {
+    const b = h('div', { class: 'banner wrap', style: 'gap:8px' }, h('span', { text: `${offline.map(nameOf).join(', ')} disconnected. Their seat is kept: they can come back with the same link.` }));
+    if (role === 'host') for (const i of offline) b.append(h('div', { class: 'row' },
+      h('button', { onclick: () => act({ t: 'autoplay', i }), text: V.seats[i].autoplay ? `Stop playing for ${V.seats[i].name}` : `Let the computer play for ${V.seats[i].name}` })));
+    $main.append(b);
+  }
 
   const trumpTxt = V.trump ? suitTag(V.trump) : (V.phase === 'trump' ? 'Dealer picks' : 'No trump');
   $main.append(h('section', { class: 'panel' }, h('div', { class: 'info' },
@@ -873,8 +971,8 @@ function roundTable(showLast) {
       tag ? h('span', { class: 'rt-tag' + (turn ? '' : ' next'), text: tag }) : null,
       i === V.dealer ? h('span', { class: 'rt-dealer', title: 'Dealer', 'aria-label': 'Dealer', text: 'D' }) : null,
       h('div', { class: 'rt-name', text: nameOf(i) }),
-      h('div', { class: 'rt-meta', text: s.online ? `Bid ${V.bids[i] == null ? '–' : V.bids[i]} · Won ${V.won[i]}` : 'Disconnected' }),
-      h('div', { class: 'rt-meta', text: `${V.scores[i]} pts` })));
+      h('div', { class: 'rt-meta', text: s.online || s.autoplay ? `Bid ${V.bids[i] == null ? '–' : V.bids[i]} · Won ${V.won[i]}` : 'Disconnected' }),
+      h('div', { class: 'rt-meta' }, `${V.scores[i]} pts`, s.bot ? h('span', { class: 'cpu', text: 'CPU' }) : (s.autoplay ? h('span', { class: 'cpu', text: 'auto' }) : null))));
   }
   return t;
 }
