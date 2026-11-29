@@ -68,13 +68,13 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .msg.mine{color:var(--gold);font-weight:700}
 
 .s-H{--c1:#e2503f;--c2:#7d1a12} .s-S{--c1:#3f82dc;--c2:#15386f} .s-C{--c1:#3ea862;--c2:#134726} .s-D{--c1:#f0c23a;--c2:#8c5806}
-.card{--w:clamp(60px,17vw,88px);width:var(--w);height:calc(var(--w)*1.45);border-radius:calc(var(--w)*.1);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.02);padding:0;flex:none;font-family:var(--display);color:#fff;border:2px solid rgba(0,0,0,.45);background:radial-gradient(circle at 50% 40%,var(--c1),var(--c2) 78%);box-shadow:0 2px 0 rgba(0,0,0,.4);overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.card{--w:clamp(60px,17vw,88px);width:var(--w);height:calc(var(--w)*1.45);border-radius:calc(var(--w)*.1);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.02);padding:0;flex:none;font-family:var(--display);color:#fff;border:2px solid rgba(0,0,0,.45);background:var(--c2) var(--scene,none) center/cover no-repeat;box-shadow:0 2px 0 rgba(0,0,0,.4);overflow:hidden;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.7)}
 .card::before{content:"";position:absolute;inset:calc(var(--w)*.05);border:1px solid rgba(255,255,255,.4);border-radius:calc(var(--w)*.07);pointer-events:none}
 .card .cr{position:absolute;top:calc(var(--w)*.07);left:calc(var(--w)*.1);font-weight:700;font-size:calc(var(--w)*.22);line-height:1}
 .card .cr.flip{top:auto;left:auto;bottom:calc(var(--w)*.07);right:calc(var(--w)*.1);transform:rotate(180deg)}
-.card .emb{display:block;line-height:0}
+.card .emb{display:block;line-height:0;background:rgba(10,8,20,.32);border-radius:50%;padding:calc(var(--w)*.06)}
 .card .emb svg{width:calc(var(--w)*.34);height:calc(var(--w)*.34);filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
-.card .num{font-weight:700;font-size:calc(var(--w)*.46);line-height:.95}
+.card .num{font-weight:700;font-size:calc(var(--w)*.44);line-height:.95;margin-top:calc(var(--w)*.02)}
 .card .ct{font-size:calc(var(--w)*.13);letter-spacing:.1em;font-weight:700}
 .card.wiz{--c1:#7656dc;--c2:#1c0f4a;color:var(--gold)}
 .card.wiz .emb svg{width:calc(var(--w)*.52);height:calc(var(--w)*.52)}
@@ -148,7 +148,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '7';
+const APP_VERSION = '8';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1030,6 +1030,49 @@ function rulesPanel() {
     h('p', { text: 'The first Wizard played wins the trick. Otherwise the highest trump wins, then the highest card of the led suit. Jesters always lose, unless every card is a Jester.' }),
     h('p', { text: 'Hit your bid exactly: 20 points plus 10 per trick. Miss it: lose 10 points for each trick you were off.' }));
 }
+
+/* ================= card scenes =================
+   Original landscapes drawn here: red dunes at sunset, blue sea, green hills,
+   yellow wheat fields, a starry night for Wizards and a harlequin stage for Jesters. */
+const SCENES = {
+  H: `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b0d2e"/><stop offset=".55" stop-color="#d9452f"/><stop offset=".78" stop-color="#ffb26b"/></linearGradient>
+      <rect width="100" height="145" fill="url(#g)"/><circle cx="70" cy="96" r="15" fill="#ffd38a" opacity=".9"/>
+      <path d="M0 100 Q25 87 50 98 T100 93 V145 H0Z" fill="#b1442a"/><path d="M0 114 Q30 101 60 113 T100 107 V145 H0Z" fill="#7d1a12"/>
+      <path d="M0 128 Q40 117 70 129 T100 124 V145 H0Z" fill="#4a0e0a"/>`,
+  S: `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4f9a"/><stop offset=".65" stop-color="#8cc8f5"/></linearGradient>
+      <rect width="100" height="145" fill="url(#g)"/><ellipse cx="22" cy="34" rx="14" ry="4" fill="#fff" opacity=".55"/><ellipse cx="78" cy="22" rx="11" ry="3" fill="#fff" opacity=".45"/>
+      <path d="M58 97 q11-13 24 0z" fill="#2d5a86"/><rect y="96" width="100" height="49" fill="#2f6dbe"/>
+      <path d="M0 110 q8-5 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 V145 H0Z" fill="#1f4f99"/>
+      <path d="M0 124 q8-5 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 V145 H0Z" fill="#15386f"/>
+      <path d="M6 104 q5-3 10 0 M40 106 q5-3 10 0 M72 103 q5-3 10 0 M20 118 q5-3 10 0 M58 120 q5-3 10 0" stroke="#d6ecff" stroke-width="1.2" fill="none" opacity=".8"/>`,
+  C: `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fa9d6"/><stop offset=".7" stop-color="#d4f0e0"/></linearGradient>
+      <rect width="100" height="145" fill="url(#g)"/>
+      <path d="M0 98 Q30 80 60 95 T100 88 V145 H0Z" fill="#6cc27c"/><path d="M0 112 Q40 96 75 110 T100 104 V145 H0Z" fill="#3ea862"/>
+      <path d="M0 128 Q35 116 65 127 T100 122 V145 H0Z" fill="#1d6a39"/>
+      <g fill="#174d2b"><rect x="17" y="94" width="2" height="7"/><circle cx="18" cy="91" r="5"/><rect x="80" y="86" width="2" height="7"/><circle cx="81" cy="83" r="5.5"/><rect x="45" y="101" width="2" height="6"/><circle cx="46" cy="98" r="4"/></g>`,
+  D: `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6a623"/><stop offset=".7" stop-color="#fff1b8"/></linearGradient>
+      <rect width="100" height="145" fill="url(#g)"/><circle cx="26" cy="92" r="13" fill="#fff6d0"/>
+      <path d="M0 96 H100 V145 H0Z" fill="#d79a1c"/>
+      <path d="M50 96 L-30 145 H-10 Z M50 96 L10 145 H30 Z M50 96 L50 145 H70 Z M50 96 L90 145 H110 Z" fill="#b97c0b"/>
+      <path d="M0 96 Q50 90 100 96" stroke="#8c5806" stroke-width="1.5" fill="none"/>`,
+  W: `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0726"/><stop offset=".8" stop-color="#3f2c95"/></linearGradient>
+      <rect width="100" height="145" fill="url(#g)"/>
+      <g fill="#fff"><circle cx="12" cy="20" r=".9"/><circle cx="30" cy="12" r=".7"/><circle cx="52" cy="26" r=".8"/><circle cx="85" cy="44" r=".9"/><circle cx="14" cy="60" r=".7"/><circle cx="90" cy="80" r=".7"/><circle cx="8" cy="96" r=".8"/><circle cx="40" cy="44" r=".6"/><circle cx="66" cy="10" r=".6"/></g>
+      <path d="M80 12 a11 11 0 1 0 8 19 a9 9 0 1 1 -8 -19z" fill="#f3e3a1"/>
+      <path d="M0 118 Q30 104 55 116 T100 110 V145 H0Z" fill="#140c3a"/>`,
+  J: `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5257"/><stop offset=".7" stop-color="#b6bfc4"/></linearGradient>
+      <pattern id="d" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#6b7378"/><path d="M10 0 L20 10 L10 20 L0 10Z" fill="#9aa3a8"/></pattern>
+      <rect width="100" height="145" fill="url(#g)"/><rect y="104" width="100" height="41" fill="url(#d)"/>
+      <path d="M0 0 H100 V8 Q75 22 50 8 Q25 22 0 8Z" fill="#2f6f73"/>`,
+};
+(() => {
+  const css = Object.entries(SCENES).map(([k, body]) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 145" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
+    const sel = k === 'W' ? '.card.wiz' : k === 'J' ? '.card.jes' : `.card.s-${k}`;
+    return `${sel}{--scene:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`;
+  }).join('\n');
+  const st = document.createElement('style'); st.textContent = css; document.head.append(st);
+})();
 
 /* ================= boot ================= */
 if (typeof mqtt === 'undefined' || !window.crypto || !crypto.subtle) {
