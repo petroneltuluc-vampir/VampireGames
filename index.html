@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wizard Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#12142a; --felt:#1b2148; --felt-2:#232a5a; --line:#353d77;
+  --ink:#eee7d5; --muted:#a2a5c9; --gold:#e0ad4c; --gold-ink:#2a1d05;
+  --card:#f6f0e1; --card-ink:#1e1a12; --card-edge:#cbbf9f;
+  --s-S:#2b4f9e; --s-H:#c23a2c; --s-D:#c07812; --s-C:#2d7f50;
+  --wiz-a:#4a2f91; --wiz-b:#7b4cc4; --jes-a:#8c8576; --jes-b:#b7ae99;
+  --good:#5cc48a; --bad:#e46b5d;
+  --display:"Alegreya SC", Georgia, serif;
+  --body:"Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--body);font-size:16px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:700;font-size:1.9rem;margin:0;letter-spacing:.02em;color:var(--gold)}
+h2{font-family:var(--display);font-weight:500;font-size:1.25rem;margin:0;text-wrap:balance}
+p{margin:0}
+.sub{color:var(--muted);font-size:.92rem}
+.panel{background:var(--felt);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--felt-2);color:var(--ink);padding:8px 14px}
+button:hover{border-color:var(--gold)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.primary{background:var(--gold);color:var(--gold-ink);border-color:var(--gold);font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=text]{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0;flex:1 1 160px;max-width:260px}
+input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-width:140px;flex:0 1 140px}
+.label{font-size:.75rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.bigcode{font-family:var(--display);font-size:2.4rem;letter-spacing:.18em;color:var(--gold);line-height:1}
+.link{font-size:.85rem;color:var(--muted);word-break:break-all}
+.players{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.players li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:var(--felt-2)}
+.you{color:var(--gold);font-size:.8rem;margin-left:6px}
+.off{color:var(--bad);font-size:.8rem;margin-left:6px}
+.banner{border-radius:12px;padding:10px 14px;background:var(--felt-2);border:1px solid var(--bad);color:var(--ink)}
+.banner.note{border-color:var(--line);color:var(--muted)}
+
+.info{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.info .item{display:flex;flex-direction:column;gap:2px}
+.info .val{font-weight:700;font-variant-numeric:tabular-nums}
+.opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.seat{background:var(--felt-2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.seat.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.seat.offline{opacity:.6}
+.seat .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .meta{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.tablemid{min-height:150px;align-items:center;justify-content:center;text-align:center}
+.trick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tcard{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:80px}
+.tcard .who{font-size:.8rem;color:var(--muted);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcard.win .who{color:var(--gold);font-weight:700}
+.tcard.win .card{box-shadow:0 0 0 3px var(--gold)}
+.msg{font-size:1.05rem}
+.msg.mine{color:var(--gold);font-weight:700}
+
+.card{--w:clamp(46px,12vw,62px);width:var(--w);height:calc(var(--w)*1.4);border-radius:8px;background:var(--card);color:var(--card-ink);border:1px solid var(--card-edge);position:relative;display:flex;align-items:center;justify-content:center;padding:0;flex:none;font-family:var(--display);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.card .cr{position:absolute;top:3px;left:5px;font-weight:700;font-size:calc(var(--w)*.3);line-height:1}
+.card .cs{font-size:calc(var(--w)*.55);line-height:1}
+.card .ct{position:absolute;bottom:3px;left:0;right:0;font-size:calc(var(--w)*.17);letter-spacing:.08em;text-align:center}
+.card.s-S{color:var(--s-S)} .card.s-H{color:var(--s-H)} .card.s-D{color:var(--s-D)} .card.s-C{color:var(--s-C)}
+.card.wiz{background:linear-gradient(155deg,var(--wiz-a),var(--wiz-b));color:var(--gold);border-color:var(--wiz-a)}
+.card.jes{background:linear-gradient(155deg,var(--jes-b),var(--jes-a));color:var(--card-ink);border-color:var(--jes-a)}
+.card.small{--w:40px}
+button.card{cursor:pointer;transition:transform .12s}
+button.card.ok:hover{transform:translateY(-6px)}
+button.card.ok{box-shadow:0 0 0 2px var(--gold),0 2px 0 rgba(0,0,0,.35)}
+button.card.no:disabled{opacity:.4;cursor:not-allowed}
+button.card:disabled{opacity:1;cursor:default}
+.hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.bids{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.bids button{min-width:44px;font-variant-numeric:tabular-nums;font-weight:700}
+.suitpick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.suitpick button{font-size:1.5rem;width:56px;height:56px;padding:0}
+.scroll{overflow-x:auto}
+table.sheet{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:.9rem}
+.sheet th,.sheet td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.sheet th{font-weight:700;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.05em}
+.sheet td.rn{color:var(--muted)}
+.sheet tr.total td{font-weight:700;color:var(--gold);border-bottom:none;font-size:1rem}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--gold);color:var(--gold-ink);padding:10px 16px;border-radius:10px;font-weight:700;max-width:calc(100% - 32px);z-index:20}
+details summary{cursor:pointer;color:var(--muted)}
+.rules{font-size:.92rem;color:var(--muted)}
+.rules p{max-width:65ch;margin:.3em 0}
+@media (prefers-reduced-motion:reduce){button.card{transition:none}button.card.ok:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Wizard Table</h1>
+    <span class="sub" id="conn"></span>
+  </header>
+  <main id="main" class="wrap" style="max-width:none;width:100%"></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+/* ================= constants & rules ================= */
+const MAX_SEATS = 6, MIN_SEATS = 3;
+const ID_PREFIX = 'wizard-table-v1-';
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const SUITS = ['S','H','D','C'];
+const SYM = {S:'♠',H:'♥',D:'♦',C:'♣'};
+const SUITNAME = {S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'};
+const RANK = {11:'J',12:'Q',13:'K',14:'A'};
+const isWiz = c => c[0] === 'W';
+const isJes = c => c[0] === 'J';
+const suitOf = c => SUITS.includes(c[0]) ? c[0] : null;
+const rankOf = c => +c.slice(1);
+
+function rnd(n) { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % n; }
+function newCode() { let s = ''; for (let i = 0; i < 5; i++) s += CODE_CHARS[rnd(CODE_CHARS.length)]; return s; }
+function newToken() { let s = ''; for (let i = 0; i < 24; i++) s += CODE_CHARS[rnd(CODE_CHARS.length)]; return s; }
+function newDeck() {
+  const d = [];
+  for (const s of SUITS) for (let r = 2; r <= 14; r++) d.push(s + r);
+  for (let i = 1; i <= 4; i++) d.push('W' + i, 'J' + i);
+  return d;
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function ledSuit(trick) {
+  for (const t of trick) { if (isJes(t.c)) continue; if (isWiz(t.c)) return null; return suitOf(t.c); }
+  return null;
+}
+function isLegal(hand, trick, c) {
+  const ls = ledSuit(trick);
+  if (!ls || isWiz(c) || isJes(c) || suitOf(c) === ls) return true;
+  return !hand.some(x => suitOf(x) === ls);
+}
+function trickWinner(trick, trump) {
+  const w = trick.find(t => isWiz(t.c));
+  if (w) return w.p;
+  const plain = trick.filter(t => !isJes(t.c));
+  if (!plain.length) return trick[0].p;
+  const best = arr => arr.reduce((a, b) => rankOf(b.c) > rankOf(a.c) ? b : a).p;
+  if (trump) { const tr = plain.filter(t => suitOf(t.c) === trump); if (tr.length) return best(tr); }
+  const ls = ledSuit(trick);
+  return best(plain.filter(t => suitOf(t.c) === ls));
+}
+function sortHand(hand, trump) {
+  const order = trump ? [trump, ...SUITS.filter(s => s !== trump)] : SUITS;
+  const key = c => isWiz(c) ? [0, 0] : isJes(c) ? [9, 0] : [1 + order.indexOf(suitOf(c)), -rankOf(c)];
+  return [...hand].sort((a, b) => { const ka = key(a), kb = key(b); return ka[0] - kb[0] || ka[1] - kb[1]; });
+}
+function dealRound(g) {
+  const n = g.seats.length, d = shuffle(newDeck());
+  g.hands = [];
+  for (let i = 0; i < n; i++) g.hands.push(d.splice(0, g.round));
+  g.trumpCard = d.length ? d[0] : null;
+  g.trick = []; g.lastTrick = null;
+  g.bids = Array(n).fill(null); g.won = Array(n).fill(0);
+  if (g.trumpCard && isWiz(g.trumpCard)) { g.trump = null; g.phase = 'trump'; g.turn = g.dealer; }
+  else { g.trump = g.trumpCard && !isJes(g.trumpCard) ? suitOf(g.trumpCard) : null; g.phase = 'bid'; g.turn = (g.dealer + 1) % n; }
+}
+
+/* ================= local storage ================= */
+function lsGet(k) { try { return JSON.parse(localStorage.getItem('wizard-' + k)); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem('wizard-' + k, JSON.stringify(v)); } catch {} }
+function lsDel(k) { try { localStorage.removeItem('wizard-' + k); } catch {} }
+
+let myToken = lsGet('token');
+if (!myToken) { myToken = newToken(); lsSet('token', myToken); }
+
+/* ================= app state ================= */
+let role = null;          // 'host' | 'client' | null
+let peer = null, hostConn = null;
+let code = null, myName = lsGet('name') || '';
+let V = null;             // the view this player renders
+let G = null;             // host only: full game state
+const conns = new Map();  // host only: token -> connection
+let connState = '';       // text in the header
+let lostHost = false, pending = false, confirmEnd = false, joinError = '';
+let lastHostMsg = 0, lastTrickSeen, holdUntil = 0, reconnectTimer = null, wakeLock = null;
+
+const $main = document.getElementById('main');
+const $conn = document.getElementById('conn');
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 3000);
+}
+function setConn(s) { connState = s; $conn.textContent = s; }
+function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Player'; }
+function shareLink(c) { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('table', c); return u.toString(); }
+
+/* ================= host ================= */
+function viewFor(token) {
+  const me = G.seats.findIndex(s => s.token === token);
+  const v = {
+    code: G.code, phase: G.phase, me,
+    seats: G.seats.map(s => ({ name: s.name, online: s.online, host: s.token === myToken })),
+  };
+  if (G.phase !== 'lobby') {
+    for (const k of ['round', 'maxRounds', 'dealer', 'turn', 'trump', 'trumpCard', 'trick', 'lastTrick', 'bids', 'won', 'scores', 'history']) v[k] = G[k];
+    v.handCounts = G.hands.map(x => x.length);
+    v.myHand = me >= 0 ? G.hands[me] : [];
+  }
+  return JSON.parse(JSON.stringify(v));
+}
+function broadcast() {
+  for (const [token, c] of conns) { try { if (c.open) c.send({ t: 'view', v: viewFor(token) }); } catch {} }
+  lsSet('hostgame', G);
+  receiveView(viewFor(myToken));
+}
+function hostStart(isResume) {
+  role = 'host';
+  if (!isResume) {
+    code = newCode();
+    G = { code, phase: 'lobby', seats: [{ token: myToken, name: myName, online: true }] };
+  }
+  openHostPeer(0);
+  requestWake();
+}
+function openHostPeer(attempt) {
+  setConn('Opening table…');
+  peer = new Peer(ID_PREFIX + code, { debug: 0 });
+  peer.on('open', () => { setConn('Hosting · keep this page open'); broadcast(); });
+  peer.on('connection', c => {
+    c.on('data', msg => hostOnData(c, msg));
+    c.on('open', () => { if (c._token && conns.get(c._token) === c) { try { c.send({ t: 'view', v: viewFor(c._token) }); } catch {} } });
+    c.on('close', () => hostOnClose(c));
+    c.on('error', () => hostOnClose(c));
+  });
+  peer.on('disconnected', () => { setConn('Reconnecting to the lobby service…'); setTimeout(() => { try { peer.reconnect(); } catch {} }, 1500); });
+  peer.on('error', err => {
+    if (err.type === 'unavailable-id') {
+      peer.destroy();
+      if (G.phase === 'lobby' && G.seats.length === 1 && attempt === 0) { code = newCode(); G.code = code; return openHostPeer(1); }
+      if (attempt < 10) { setConn('Reclaiming table code…'); setTimeout(() => openHostPeer(attempt + 1), 3000); return; }
+      setConn('Could not reopen this table code.');
+      return;
+    }
+    if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') setConn('Network problem. Retrying…');
+    else if (err.type === 'browser-incompatible') setConn('This browser cannot host. Try Chrome, Safari or Firefox.');
+  });
+  render();
+}
+function hostOnData(c, msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.t === 'hello') {
+    const token = String(msg.token || '').slice(0, 64);
+    const name = cleanName(msg.name);
+    if (!token || token === myToken) return c.send({ t: 'reject', msg: 'That browser is already at this table.' });
+    let s = G.seats.find(x => x.token === token);
+    if (!s && G.phase !== 'lobby') {
+      s = G.seats.find(x => !x.online && x.name.toLowerCase() === name.toLowerCase());
+      if (s) s.token = token;
+    }
+    if (!s) {
+      if (G.phase !== 'lobby') return c.send({ t: 'reject', msg: 'This game has already started. Only players who were seated can rejoin, using the same name.' });
+      if (G.seats.length >= MAX_SEATS) return c.send({ t: 'reject', msg: 'The table is full.' });
+      let nm = name, k = 2;
+      while (G.seats.some(x => x.name.toLowerCase() === nm.toLowerCase())) nm = name + ' ' + k++;
+      s = { token, name: nm, online: true };
+      G.seats.push(s);
+    }
+    const old = conns.get(token);
+    if (old && old !== c) { old._replaced = true; try { old.close(); } catch {} }
+    c._token = token; c._seen = Date.now();
+    conns.set(token, c);
+    s.online = true;
+    broadcast();
+  } else if (msg.t === 'act' && c._token) {
+    applyAction(c._token, msg.a || {});
+  }
+  if (c._token) {
+    c._seen = Date.now();
+    if (msg.t === 'ping') { try { c.send({ t: 'pong' }); } catch {} }
+  }
+}
+// Mark players offline when their connection goes quiet (a closed tab does not always say goodbye).
+setInterval(() => {
+  if (role !== 'host' || !G) return;
+  for (const [token, c] of conns) if (Date.now() - (c._seen || 0) > 15000) { try { c.close(); } catch {} hostOnClose(c); }
+}, 5000);
+function hostOnClose(c) {
+  if (c._replaced || !c._token || conns.get(c._token) !== c) return;
+  conns.delete(c._token);
+  const i = G.seats.findIndex(s => s.token === c._token);
+  if (i < 0) return;
+  if (G.phase === 'lobby') G.seats.splice(i, 1); else G.seats[i].online = false;
+  broadcast();
+}
+function applyAction(token, a) {
+  const g = G, n = g.seats.length, me = g.seats.findIndex(s => s.token === token);
+  const isHost = token === myToken;
+  let changed = false;
+  switch (a.t) {
+    case 'rename':
+      if (g.phase === 'lobby' && me >= 0) { g.seats[me].name = cleanName(a.name); changed = true; }
+      break;
+    case 'start':
+      if (!isHost || g.phase !== 'lobby' || n < MIN_SEATS) break;
+      Object.assign(g, { round: 1, maxRounds: Math.floor(60 / n), dealer: rnd(n), scores: Array(n).fill(0), history: [] });
+      dealRound(g); changed = true;
+      break;
+    case 'trump':
+      if (g.phase !== 'trump' || me !== g.dealer || !SUITS.includes(a.s)) break;
+      g.trump = a.s; g.phase = 'bid'; g.turn = (g.dealer + 1) % n; changed = true;
+      break;
+    case 'bid': {
+      const b = a.b;
+      if (g.phase !== 'bid' || g.turn !== me || !Number.isInteger(b) || b < 0 || b > g.round) break;
+      g.bids[me] = b;
+      if (g.bids.every(x => x !== null)) { g.phase = 'play'; g.turn = (g.dealer + 1) % n; }
+      else g.turn = (me + 1) % n;
+      changed = true; break;
+    }
+    case 'play': {
+      if (g.phase !== 'play' || g.turn !== me) break;
+      const hand = g.hands[me], c = a.c;
+      if (!hand.includes(c) || !isLegal(hand, g.trick, c)) break;
+      g.hands[me] = hand.filter(x => x !== c);
+      g.trick.push({ p: me, c });
+      changed = true;
+      if (g.trick.length < n) { g.turn = (me + 1) % n; break; }
+      const w = trickWinner(g.trick, g.trump);
+      g.won[w]++;
+      g.lastTrick = { cards: g.trick, winner: w, id: newToken().slice(0, 10) };
+      g.trick = []; g.turn = w;
+      if (g.hands.every(x => !x.length)) {
+        const deltas = g.bids.map((b, i) => b === g.won[i] ? 20 + 10 * b : -10 * Math.abs(b - g.won[i]));
+        g.scores = g.scores.map((s, i) => s + deltas[i]);
+        g.history.push({ round: g.round, bids: g.bids, won: g.won, deltas });
+        g.phase = g.round >= g.maxRounds ? 'over' : 'roundEnd';
+      }
+      break;
+    }
+    case 'next':
+      if (g.phase !== 'roundEnd' || me < 0) break;
+      g.round++; g.dealer = (g.dealer + 1) % n; dealRound(g); changed = true;
+      break;
+    case 'end':
+      if (!isHost) break;
+      G = { code: g.code, phase: 'lobby', seats: g.seats.filter(s => s.online) };
+      changed = true; break;
+  }
+  if (changed) broadcast();
+}
+async function requestWake() {
+  try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (role === 'host' && document.visibilityState === 'visible') requestWake(); });
+window.addEventListener('beforeunload', e => { if (role === 'host' && G && G.seats.length > 1) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ================= client ================= */
+function clientJoin(c) {
+  role = 'client'; code = c; joinError = '';
+  lsSet('lastcode', code);
+  setConn('Connecting…');
+  if (!peer || peer.destroyed) {
+    peer = new Peer({ debug: 0 });
+    peer.on('open', () => connectToHost());
+    peer.on('disconnected', () => { setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch {} }, 1500); });
+    peer.on('error', err => {
+      if (err.type === 'peer-unavailable') {
+        if (V) { scheduleReconnect(); }
+        else { joinError = `No table with code ${code} is open. Check the code, and make sure the host still has the page open.`; leaveTable(true); }
+      } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
+        setConn('Network problem. Retrying…'); scheduleReconnect();
+      } else if (err.type === 'browser-incompatible') {
+        joinError = 'This browser cannot connect. Try Chrome, Safari or Firefox.'; leaveTable(true);
+      }
+    });
+  } else connectToHost();
+  render();
+}
+function connectToHost() {
+  if (role !== 'client') return;
+  const c = peer.connect(ID_PREFIX + code, { reliable: true });
+  hostConn = c;
+  c.on('open', () => {
+    lostHost = false; setConn('Connected'); lastHostMsg = Date.now();
+    c.send({ t: 'hello', name: myName, token: myToken });
+    render();
+  });
+  c.on('data', msg => {
+    if (!msg || c !== hostConn) return;
+    lastHostMsg = Date.now();
+    if (msg.t === 'view') receiveView(msg.v);
+    else if (msg.t === 'reject') { joinError = String(msg.msg || 'The host turned you away.'); leaveTable(true); }
+  });
+  c.on('close', () => { if (c === hostConn && role === 'client') { lostHost = true; setConn('Lost connection to the host'); render(); scheduleReconnect(); } });
+  c.on('error', () => {});
+}
+setInterval(() => {
+  if (role !== 'client' || !hostConn || !hostConn.open) return;
+  try { hostConn.send({ t: 'ping' }); } catch {}
+  if (V && !lostHost && Date.now() - lastHostMsg > 15000) {
+    lostHost = true; setConn('Lost connection to the host'); render();
+    const old = hostConn; hostConn = null; try { old.close(); } catch {}
+    scheduleReconnect();
+  }
+}, 4000);
+function scheduleReconnect() {
+  if (role !== 'client' || reconnectTimer) return;
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    if (role !== 'client') return;
+    if (peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch {} }
+    if (peer.open) connectToHost(); else scheduleReconnect();
+  }, 3000);
+}
+function leaveTable(keepError) {
+  if (role === 'host') { lsDel('hostgame'); try { wakeLock && wakeLock.release(); } catch {} }
+  role = null; V = null; G = null; hostConn = null; lostHost = false; conns.clear();
+  clearTimeout(reconnectTimer); reconnectTimer = null;
+  try { peer && peer.destroy(); } catch {}
+  peer = null;
+  if (!keepError) joinError = '';
+  setConn('');
+  history.replaceState(null, '', location.pathname);
+  render();
+}
+function act(a) {
+  if (role === 'host') return applyAction(myToken, a);
+  if (hostConn && hostConn.open) { pending = true; hostConn.send({ t: 'act', a }); render(); }
+  else toast('Not connected to the host right now.');
+}
+
+/* ================= views ================= */
+function receiveView(v) {
+  pending = false;
+  const lt = v.lastTrick ? v.lastTrick.id : null;
+  if (lastTrickSeen !== undefined && lt && lt !== lastTrickSeen) { holdUntil = Date.now() + 2200; setTimeout(render, 2300); }
+  lastTrickSeen = lt;
+  const wasMyTurn = V && isMyTurn(V);
+  V = v;
+  if (!wasMyTurn && isMyTurn(V)) { try { navigator.vibrate && navigator.vibrate(60); } catch {} }
+  render();
+}
+function isMyTurn(v) { return v && v.me >= 0 && ['bid', 'play', 'trump'].includes(v.phase) && v.turn === v.me; }
+function nameOf(i) { return i === V.me ? 'You' : (V.seats[i] ? V.seats[i].name : 'Player ' + (i + 1)); }
+
+function cardEl(c, opts = {}) {
+  const tag = opts.onclick ? 'button' : 'div';
+  let cls = 'card' + (opts.small ? ' small' : ''), label;
+  const kids = [];
+  if (isWiz(c)) { cls += ' wiz'; kids.push(h('span', { class: 'cs', text: '✦' }), h('span', { class: 'ct', text: 'WIZARD' })); label = 'Wizard'; }
+  else if (isJes(c)) { cls += ' jes'; kids.push(h('span', { class: 'cs', text: '◐' }), h('span', { class: 'ct', text: 'JESTER' })); label = 'Jester'; }
+  else {
+    const s = suitOf(c), r = rankOf(c);
+    cls += ' s-' + s;
+    kids.push(h('span', { class: 'cr', text: RANK[r] || r }), h('span', { class: 'cs', text: SYM[s] }));
+    label = ({ 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' }[r] || r) + ' of ' + SUITNAME[s];
+  }
+  if (opts.state) cls += ' ' + opts.state;
+  return h(tag, { class: cls, 'aria-label': label, title: label, onclick: opts.onclick, disabled: opts.disabled }, kids);
+}
+
+function render() {
+  $main.replaceChildren();
+  if (!role) renderHome();
+  else if (!V) $main.append(h('section', { class: 'panel' }, h('p', { class: 'sub', text: role === 'host' ? 'Opening the table…' : `Joining table ${code}…` }),
+    h('div', { class: 'row' }, h('button', { onclick: () => leaveTable(), text: 'Cancel' }))));
+  else {
+    if (lostHost) $main.append(h('div', { class: 'banner', text: 'Lost connection to the host. Trying to reconnect… If the host closed the page, the game is paused until they reopen it.' }));
+    if (V.phase === 'lobby') renderLobby(); else renderGame();
+  }
+  $main.append(rulesPanel());
+}
+
+function renderHome() {
+  const params = new URLSearchParams(location.search);
+  const linkCode = (params.get('table') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  const saved = lsGet('hostgame');
+
+  const nameIn = h('input', { type: 'text', id: 'name', maxlength: '20', placeholder: 'Your name', autocomplete: 'nickname', 'aria-label': 'Your name' });
+  nameIn.value = myName;
+  const codeIn = h('input', { type: 'text', id: 'code', class: 'code', maxlength: '5', placeholder: 'CODE', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Table code' });
+  codeIn.value = linkCode || '';
+  const needName = () => {
+    const n = nameIn.value.trim();
+    if (!n) { toast('Type your name first.'); nameIn.focus(); return false; }
+    myName = cleanName(n); lsSet('name', myName); return true;
+  };
+  const doJoin = () => {
+    if (!needName()) return;
+    const c = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (c.length !== 5) { toast('Table codes have 5 characters.'); codeIn.focus(); return; }
+    clientJoin(c);
+  };
+  codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') doJoin(); });
+
+  const p = h('section', { class: 'panel' },
+    h('h2', { text: linkCode ? `You're invited to table ${linkCode}` : 'Play Wizard with friends' }),
+    h('p', { class: 'sub', text: 'No accounts needed. One person creates a table and keeps this page open. Everyone else joins with the table code or link.' }),
+    h('div', { class: 'label', text: 'Your name' }), nameIn);
+  if (joinError) p.append(h('div', { class: 'banner', text: joinError }));
+  const joinBox = h('div', { class: 'row' }, codeIn, h('button', { class: linkCode ? 'primary' : '', onclick: doJoin, text: 'Join table' }));
+  const createBtn = h('button', { class: linkCode ? '' : 'primary', onclick: () => { if (needName()) { joinError = ''; hostStart(false); } }, text: 'Create a new table' });
+  if (linkCode) p.append(h('div', { class: 'label', text: 'Table code' }), joinBox, h('div', { class: 'row' }, h('span', { class: 'sub', text: 'Or start your own:' }), createBtn));
+  else p.append(h('div', { class: 'row' }, createBtn), h('div', { class: 'label', text: 'Or join a friend' }), joinBox);
+  $main.append(p);
+
+  if (saved && saved.seats) {
+    $main.append(h('section', { class: 'panel' },
+      h('h2', { text: `Resume table ${saved.code}` }),
+      h('p', { class: 'sub', text: saved.phase === 'lobby' ? 'You were hosting this table.' : `You were hosting this game, round ${saved.round} of ${saved.maxRounds}. Resume it and your friends can reconnect.` }),
+      h('div', { class: 'row' },
+        h('button', { class: 'primary', onclick: () => { G = saved; code = saved.code; G.seats.forEach(s => s.online = s.token === myToken); myName = (G.seats.find(s => s.token === myToken) || {}).name || myName; hostStart(true); }, text: 'Resume as host' }),
+        h('button', { onclick: () => { lsDel('hostgame'); render(); }, text: 'Discard it' }))));
+  }
+  if (linkCode) setTimeout(() => (myName ? codeIn : nameIn).focus(), 0);
+}
+
+function renderLobby() {
+  const isHost = role === 'host';
+  const p = h('section', { class: 'panel' });
+  if (isHost) {
+    const link = shareLink(V.code);
+    const copy = async () => {
+      try { await navigator.clipboard.writeText(link); toast('Link copied'); }
+      catch { toast('Copy did not work. Select the link and copy it.'); }
+    };
+    const share = async () => { try { await navigator.share({ title: 'Wizard Table', text: `Join my Wizard table: ${V.code}`, url: link }); } catch {} };
+    p.append(h('div', { class: 'label', text: 'Table code' }), h('div', { class: 'bigcode', text: V.code }),
+      h('div', { class: 'link', text: link }),
+      h('div', { class: 'row' }, h('button', { onclick: copy, text: 'Copy invite link' }), navigator.share ? h('button', { onclick: share, text: 'Share…' }) : null),
+      h('p', { class: 'sub', text: 'Send the link to your friends. You are the host: keep this page open and your screen on until the game ends.' }));
+  } else {
+    p.append(h('h2', { text: `Table ${V.code}` }), h('p', { class: 'sub', text: 'You are in. Waiting for the host to start the game.' }));
+  }
+  const list = h('ul', { class: 'players' });
+  V.seats.forEach((s, i) => list.append(h('li', null,
+    h('span', null, `${i + 1}. `, h('strong', { text: s.name }), i === V.me ? h('span', { class: 'you', text: 'you' }) : null, s.host ? h('span', { class: 'badge', text: 'Host' }) : null))));
+  for (let i = V.seats.length; i < 4; i++) list.append(h('li', { class: 'sub' }, h('span', { text: `${i + 1}. Empty seat` })));
+  p.append(h('div', { class: 'label', text: `Players ${V.seats.length} of ${MAX_SEATS}` }), list);
+
+  const row = h('div', { class: 'row' });
+  if (isHost) {
+    const n = V.seats.length;
+    row.append(h('button', { class: 'primary', disabled: n < MIN_SEATS, onclick: () => act({ t: 'start' }), text: 'Start game' }),
+      h('span', { class: 'sub', text: n < MIN_SEATS ? `Wizard needs at least ${MIN_SEATS} players. Waiting for ${MIN_SEATS - n} more.` : `${n} players · ${Math.floor(60 / n)} rounds` }));
+  }
+  row.append(h('button', { onclick: () => leaveTable(), text: isHost ? 'Close table' : 'Leave table' }));
+  p.append(row);
+  $main.append(p);
+}
+
+function renderGame() {
+  const n = V.seats.length, me = V.me;
+  const showLast = V.trick.length === 0 && V.lastTrick && (Date.now() < holdUntil || V.phase === 'roundEnd' || V.phase === 'over');
+  const bidSum = V.bids.reduce((a, b) => a + (b || 0), 0);
+  const offline = V.seats.map((s, i) => s.online ? null : i).filter(x => x !== null);
+  if (offline.length && !lostHost) $main.append(h('div', { class: 'banner', text: `${offline.map(nameOf).join(', ')} disconnected. They can rejoin with the same link and the same name.` }));
+
+  const trumpVal = V.trumpCard
+    ? h('div', { class: 'row', style: 'gap:8px' }, cardEl(V.trumpCard, { small: true }),
+        h('span', { class: 'val', text: V.trump ? SYM[V.trump] + ' ' + SUITNAME[V.trump] : (V.phase === 'trump' ? 'Dealer picks' : 'No trump') }))
+    : h('span', { class: 'val', text: 'No trump (last round)' });
+  $main.append(h('section', { class: 'panel' }, h('div', { class: 'info' },
+    item('Table', V.code), item('Round', `${V.round} of ${V.maxRounds}`), item('Dealer', nameOf(V.dealer)),
+    item('Bids', V.phase === 'trump' ? '–' : `${bidSum} for ${V.round} trick${V.round > 1 ? 's' : ''}`),
+    h('div', { class: 'item' }, h('span', { class: 'label', text: 'Trump' }), trumpVal))));
+
+  const order = me >= 0 ? Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n) : Array.from({ length: n }, (_, k) => k);
+  const opps = h('section', { class: 'opps' });
+  for (const i of order) opps.append(seatEl(i));
+  $main.append(opps);
+
+  const mid = h('section', { class: 'panel tablemid' });
+  const shown = showLast ? V.lastTrick.cards : V.trick;
+  if (shown.length) {
+    const tr = h('div', { class: 'trick' });
+    for (const t of shown) {
+      const win = showLast && t.p === V.lastTrick.winner;
+      tr.append(h('div', { class: 'tcard' + (win ? ' win' : '') }, cardEl(t.c), h('span', { class: 'who', text: nameOf(t.p) })));
+    }
+    mid.append(tr);
+  }
+  mid.append(statusLine(showLast));
+  const a = actionArea();
+  if (a) mid.append(a);
+  $main.append(mid);
+
+  if (me >= 0) {
+    const myTurn = V.phase === 'play' && V.turn === me && !pending && !lostHost;
+    const hand = sortHand(V.myHand, V.trump);
+    const handEl = h('div', { class: 'hand' });
+    for (const c of hand) {
+      const ok = myTurn && isLegal(V.myHand, V.trick, c);
+      handEl.append(cardEl(c, { onclick: () => { if (ok) act({ t: 'play', c }); }, state: myTurn ? (ok ? 'ok' : 'no') : '', disabled: !ok }));
+    }
+    $main.append(h('section', { class: 'panel' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { text: 'Your hand' }),
+        h('span', { class: 'sub', text: V.bids[me] == null ? `Score ${V.scores[me]}` : `Bid ${V.bids[me]} · won ${V.won[me]} · score ${V.scores[me]}` })),
+      hand.length ? handEl : h('p', { class: 'sub', text: 'No cards left this round.' })));
+  }
+
+  $main.append(scoreSheet());
+
+  const ctl = h('div', { class: 'row' });
+  if (role === 'host') {
+    if (!confirmEnd) ctl.append(h('button', { onclick: () => { confirmEnd = true; render(); }, text: 'End game' }));
+    else ctl.append(h('span', { class: 'sub', text: 'End this game for everyone and go back to the lobby?' }),
+      h('button', { class: 'primary', onclick: () => { confirmEnd = false; act({ t: 'end' }); }, text: 'Yes, end it' }),
+      h('button', { onclick: () => { confirmEnd = false; render(); }, text: 'Keep playing' }));
+  } else ctl.append(h('button', { onclick: () => leaveTable(), text: 'Leave table' }));
+  $main.append(ctl);
+}
+function item(label, val) { return h('div', { class: 'item' }, h('span', { class: 'label', text: label }), h('span', { class: 'val', text: val })); }
+function seatEl(i) {
+  const turn = ['bid', 'play', 'trump'].includes(V.phase) && V.turn === i;
+  const cards = V.handCounts[i], s = V.seats[i];
+  return h('div', { class: 'seat' + (turn ? ' turn' : '') + (s.online ? '' : ' offline') },
+    h('div', { class: 'nm' }, h('span', { text: nameOf(i) }), i === V.dealer ? h('span', { class: 'badge', text: 'Dealer' }) : null),
+    h('div', { class: 'meta', text: `${V.bids[i] == null ? 'Bid –' : 'Bid ' + V.bids[i]} · Won ${V.won[i]}` }),
+    h('div', { class: 'meta', text: s.online ? `${cards} card${cards === 1 ? '' : 's'} · ${V.scores[i]} pts` : 'Disconnected' }));
+}
+function statusLine(showLast) {
+  let txt = '', mine = false;
+  const me = V.me;
+  if (showLast && V.phase === 'play') txt = `${nameOf(V.lastTrick.winner)} won the trick.`;
+  else if (V.phase === 'trump') { mine = V.dealer === me; txt = mine ? 'A Wizard was turned up. You are the dealer: pick trump.' : `A Wizard was turned up. ${nameOf(V.dealer)} picks trump.`; }
+  else if (V.phase === 'bid') { mine = V.turn === me; txt = mine ? 'Your bid: how many tricks will you take?' : `Waiting for ${nameOf(V.turn)} to bid.`; }
+  else if (V.phase === 'play') { mine = V.turn === me; txt = mine ? (V.trick.length ? 'Your turn. Play a card.' : 'Your lead. Play any card.') : `Waiting for ${nameOf(V.turn)} to play.`; }
+  else if (V.phase === 'roundEnd') txt = `Round ${V.round} is over.${V.lastTrick ? ' ' + nameOf(V.lastTrick.winner) + ' won the last trick.' : ''}`;
+  else if (V.phase === 'over') {
+    const top = Math.max(...V.scores);
+    const ws = V.scores.map((s, i) => s === top ? i : -1).filter(i => i >= 0).map(nameOf);
+    txt = `Game over. ${ws.join(' and ')} ${ws.length === 1 && ws[0] !== 'You' ? 'wins' : 'win'} with ${top} points.`;
+    mine = true;
+  }
+  return h('div', { class: 'msg' + (mine ? ' mine' : ''), text: txt });
+}
+function actionArea() {
+  const me = V.me, off = pending || lostHost;
+  if (me < 0) return null;
+  if (V.phase === 'trump' && V.dealer === me)
+    return h('div', { class: 'suitpick' }, SUITS.map(s => h('button', { class: 'card s-' + s, 'aria-label': SUITNAME[s], title: SUITNAME[s], disabled: off, onclick: () => act({ t: 'trump', s }), text: SYM[s] })));
+  if (V.phase === 'bid' && V.turn === me) {
+    const row = h('div', { class: 'bids' });
+    for (let b = 0; b <= V.round; b++) row.append(h('button', { disabled: off, onclick: () => act({ t: 'bid', b }), text: b }));
+    return row;
+  }
+  if (V.phase === 'roundEnd') return h('button', { class: 'primary', disabled: off, onclick: () => act({ t: 'next' }), text: `Deal round ${V.round + 1}` });
+  if (V.phase === 'over' && role === 'host') return h('button', { class: 'primary', onclick: () => act({ t: 'end' }), text: 'Back to the lobby for a new game' });
+  return null;
+}
+function scoreSheet() {
+  const t = h('table', { class: 'sheet' });
+  t.append(h('thead', null, h('tr', null, h('th', { text: 'Rd' }), V.seats.map((_, i) => h('th', { text: nameOf(i) })))));
+  const body = h('tbody');
+  for (const r of V.history) body.append(h('tr', null, h('td', { class: 'rn', text: r.round }),
+    r.deltas.map((d, i) => h('td', null, `${r.bids[i]}/${r.won[i]} `, h('span', { class: d >= 0 ? 'pos' : 'neg', text: (d > 0 ? '+' : '') + d })))));
+  body.append(h('tr', { class: 'total' }, h('td', { text: 'Total' }), V.scores.map(s => h('td', { text: s }))));
+  t.append(body);
+  return h('section', { class: 'panel' },
+    h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { text: 'Score sheet' }), h('span', { class: 'sub', text: 'bid / won, then points' })),
+    h('div', { class: 'scroll' }, t));
+}
+function rulesPanel() {
+  return h('details', { class: 'panel rules' }, h('summary', { text: 'How to play' }),
+    h('p', { text: 'The deck has 60 cards: four suits from 2 to Ace, plus 4 Wizards and 4 Jesters. Round 1 deals one card each, round 2 deals two, and so on.' }),
+    h('p', { text: 'The next card in the deck sets trump. A Jester means no trump. A Wizard lets the dealer choose. In the last round there is no trump.' }),
+    h('p', { text: 'Everyone bids how many tricks they will win. You must follow the led suit if you can. Wizards and Jesters can be played at any time.' }),
+    h('p', { text: 'The first Wizard played wins the trick. Otherwise the highest trump wins, then the highest card of the led suit. Jesters always lose, unless every card is a Jester.' }),
+    h('p', { text: 'Hit your bid exactly: 20 points plus 10 per trick. Miss it: lose 10 points for each trick you were off.' }));
+}
+
+/* ================= boot ================= */
+if (typeof Peer === 'undefined') {
+  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Could not load the connection library' }),
+    h('p', { class: 'sub', text: 'Check your internet connection and reload the page. Some ad or content blockers stop it from loading.' })));
+} else render();
+})();
+</script>
+</body>
+</html>
