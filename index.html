@@ -108,7 +108,7 @@ details summary{cursor:pointer;color:var(--muted)}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 (() => {
 /* ================= constants & rules ================= */
@@ -180,24 +180,46 @@ function ssSet(k, v) { try { sessionStorage.setItem('wizard-' + k, v); } catch {
 let myToken = ssGet('token');
 if (!myToken) { myToken = newToken(); ssSet('token', myToken); }
 
-// Connection helpers (STUN finds a direct route; TURN relays when there is none).
-const PEER_OPTS = { debug: 0, config: { iceServers: [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
-  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
-] } };
-const ICE_FAILED = ['failed', 'disconnected', 'closed'];
+/* ================= relay connection =================
+   Every device connects out to a public MQTT relay over a secure WebSocket (port 443-style
+   traffic that home, office and mobile networks allow). The host publishes a public key;
+   each player sends the host a fresh secret key encrypted with it, and from then on all
+   messages between that player and the host are encrypted. The relay and the other players
+   cannot read them, so each player only ever sees their own cards. */
+const BROKERS = window.__WIZ_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const enc = new TextEncoder(), dec = new TextDecoder();
+function b64(buf) { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); }
+function unb64(s) { return Uint8Array.from(atob(s), ch => ch.charCodeAt(0)); }
+async function topicBase(c) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('wizard-table-v2:' + c)));
+  return 'wiztable2/' + [...d.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function aesKey(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); }
+async function seal(key, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj)));
+  return b64(iv) + '.' + b64(ct);
+}
+async function unseal(key, str) {
+  const [iv, ct] = String(str).split('.');
+  return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, key, unb64(ct))));
+}
+function mqttConnect(url, will) {
+  return mqtt.connect(url, { clientId: 'wiz_' + newToken().slice(0, 16), clean: true, keepalive: 20, reconnectPeriod: 2500, connectTimeout: 8000, will });
+}
 
 /* ================= app state ================= */
 let role = null;          // 'host' | 'client' | null
-let peer = null, hostConn = null;
+let mq = null, hostConn = null, base = null, brokerIdx = 0;
 let code = null, myName = lsGet('name') || '';
 let V = null;             // the view this player renders
 let G = null;             // host only: full game state
 const conns = new Map();  // host only: token -> connection
-const connecting = new Map(); // host only: connection -> {at, state} until the player says hello
+const clientConns = new Map(); // host only: player's encrypted key -> connection
+let hostKeys = null, hostPub = null, hostSid = null, freshTable = false, hostQueue = Promise.resolve();
 let connState = '';       // text in the header
 let lostHost = false, pending = false, confirmEnd = false, joinError = '';
-let clientIce = '', joinSince = 0, lastHostMsg = 0, lastTrickSeen, holdUntil = 0, reconnectTimer = null, wakeLock = null;
+let joinState = '', joinSince = 0, serverTrouble = false, lastHostMsg = 0, lastTrickSeen, holdUntil = 0, reconnectTimer = null, wakeLock = null;
 
 const $main = document.getElementById('main');
 const $conn = document.getElementById('conn');
@@ -242,44 +264,88 @@ function broadcast() {
   lsSet('hostgame', G);
   receiveView(viewFor(myToken));
 }
-function hostStart(isResume) {
-  role = 'host';
+async function hostStart(isResume) {
+  role = 'host'; freshTable = !isResume; serverTrouble = false;
   if (!isResume) {
     code = newCode();
     G = { code, hostToken: myToken, phase: 'lobby', seats: [{ token: myToken, name: myName, online: true }] };
   }
-  openHostPeer(0);
+  setConn('Opening table…'); render();
   requestWake();
+  hostKeys = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
+  hostPub = JSON.stringify(await crypto.subtle.exportKey('jwk', hostKeys.publicKey));
+  hostSid = newToken();
+  hostConnect();
 }
-function openHostPeer(attempt) {
-  setConn('Opening table…');
-  peer = new Peer(ID_PREFIX + code, PEER_OPTS);
-  peer.on('open', () => { setConn('Hosting · keep this page open'); broadcast(); });
-  peer.on('connection', c => {
-    connecting.set(c, { at: Date.now(), state: 'new' });
-    c.on('iceStateChanged', st => { const e = connecting.get(c); if (e) { e.state = st; render(); } });
-    render();
-    c.on('data', msg => hostOnData(c, msg));
-    c.on('open', () => { if (c._token && conns.get(c._token) === c) { try { c.send({ t: 'view', v: viewFor(c._token) }); } catch {} } });
-    c.on('close', () => hostOnClose(c));
-    c.on('error', () => hostOnClose(c));
+async function hostConnect() {
+  if (role !== 'host') return;
+  base = await topicBase(code);
+  const myBase = base;
+  const m = mqttConnect(BROKERS[brokerIdx % BROKERS.length], { topic: myBase + '/k', payload: '', retain: true, qos: 1 });
+  mq = m;
+  let opened = false;
+  const failTimer = setTimeout(() => {
+    if (opened || mq !== m) return;
+    m.end(true); brokerIdx++; serverTrouble = true; setConn('Trying another game server…'); render(); hostConnect();
+  }, 9000);
+  m.on('connect', () => {
+    if (mq !== m) return;
+    opened = true; clearTimeout(failTimer); serverTrouble = false;
+    m.subscribe([myBase + '/h', myBase + '/k'], { qos: 1 });
+    m.publish(myBase + '/k', JSON.stringify({ pub: hostPub, sid: hostSid }), { retain: true, qos: 1 });
+    setConn('Hosting · keep this page open');
+    broadcast();
   });
-  peer.on('disconnected', () => { setConn('Reconnecting to the lobby service…'); setTimeout(() => { try { peer.reconnect(); } catch {} }, 1500); });
-  peer.on('error', err => {
-    if (err.type === 'unavailable-id') {
-      peer.destroy();
-      if (G.phase === 'lobby' && G.seats.length === 1 && attempt === 0) { code = newCode(); G.code = code; return openHostPeer(1); }
-      if (attempt < 10) { setConn('Reclaiming table code…'); setTimeout(() => openHostPeer(attempt + 1), 3000); return; }
-      setConn('Could not reopen this table code.');
-      return;
-    }
-    if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') setConn('Network problem. Retrying…');
-    else if (err.type === 'browser-incompatible') setConn('This browser cannot host. Try Chrome, Safari or Firefox.');
+  m.on('offline', () => { if (mq === m) { setConn('Reconnecting to the game server…'); } });
+  m.on('error', () => {});
+  m.on('message', (topic, payload) => {
+    if (mq !== m) return;
+    const str = payload.toString();
+    hostQueue = hostQueue.then(() => hostOnRelay(m, topic, str)).catch(() => {});
   });
-  render();
+}
+async function hostOnRelay(m, topic, str) {
+  if (topic === base + '/k') {
+    // A brand-new table whose code is already in use by someone else: pick another code.
+    if (!str || !freshTable || G.phase !== 'lobby' || G.seats.length > 1) return;
+    let k; try { k = JSON.parse(str); } catch { return; }
+    if (k.sid && k.sid !== hostSid) { mq = null; m.end(true); code = newCode(); G.code = code; hostConnect(); }
+    return;
+  }
+  if (topic !== base + '/h') return;
+  let env; try { env = JSON.parse(str); } catch { return; }
+  if (!env || typeof env.w !== 'string' || typeof env.c !== 'string' || env.w.length > 1000) return;
+  let cp = clientConns.get(env.w);
+  if (!cp) {
+    cp = (async () => {
+      try {
+        const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, hostKeys.privateKey, unb64(env.w));
+        const info = JSON.parse(dec.decode(raw));
+        const key = await aesKey(unb64(info.k));
+        const inbox = String(info.i).replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+        const c = {
+          key, inbox, open: true,
+          send(msg) { if (!c.open || !mq) return; const mm = mq, b = base; seal(key, msg).then(p => mm.publish(b + '/p/' + inbox, p, { qos: 1 })).catch(() => {}); },
+          close() { c.open = false; },
+        };
+        return c;
+      } catch { return null; }
+    })();
+    clientConns.set(env.w, cp);
+  }
+  const c = await cp;
+  if (!c) return;
+  let msg; try { msg = await unseal(c.key, env.c); } catch { return; }
+  hostOnData(c, msg);
 }
 function hostOnData(c, msg) {
   if (!msg || typeof msg !== 'object') return;
+  // A player the host had marked as gone is still sending: take them back, or ask them to say hello again.
+  if (msg.t !== 'hello' && c._token && !c._replaced && conns.get(c._token) !== c) {
+    const s = G.seats.find(x => x.token === c._token);
+    if (!s) { c.open = true; c.send({ t: 'rehello' }); return; }
+    c.open = true; c._seen = Date.now(); conns.set(c._token, c); s.online = true; broadcast();
+  }
   if (msg.t === 'hello') {
     const token = String(msg.token || '').slice(0, 64);
     const name = cleanName(msg.name);
@@ -299,7 +365,7 @@ function hostOnData(c, msg) {
     }
     const old = conns.get(token);
     if (old && old !== c) { old._replaced = true; try { old.close(); } catch {} }
-    connecting.delete(c);
+    c.open = true;
     c._token = token; c._seen = Date.now();
     conns.set(token, c);
     s.online = true;
@@ -318,7 +384,6 @@ setInterval(() => {
   for (const [token, c] of conns) if (Date.now() - (c._seen || 0) > 15000) { try { c.close(); } catch {} hostOnClose(c); }
 }, 5000);
 function hostOnClose(c) {
-  if (connecting.has(c)) { const e = connecting.get(c); e.state = 'closed'; render(); }
   if (c._replaced || !c._token || conns.get(c._token) !== c) return;
   conns.delete(c._token);
   const i = G.seats.findIndex(s => s.token === c._token);
@@ -377,7 +442,7 @@ function applyAction(token, a) {
       break;
     case 'end':
       if (!isHost) break;
-      G = { code: g.code, phase: 'lobby', seats: g.seats.filter(s => s.online) };
+      G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats.filter(s => s.online) };
       changed = true; break;
   }
   if (changed) broadcast();
@@ -389,72 +454,100 @@ document.addEventListener('visibilitychange', () => { if (role === 'host' && doc
 window.addEventListener('beforeunload', e => { if (role === 'host' && G && G.seats.length > 1) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ================= client ================= */
-function clientJoin(c) {
-  role = 'client'; code = c; joinError = '';
+let cRaw = null, cKey = null, cInbox = null, cW = null, hostPubSeen = null, triedBrokers = 0, sendChain = Promise.resolve(), clientQueue = Promise.resolve();
+async function clientJoin(c) {
+  role = 'client'; code = c; joinError = ''; serverTrouble = false;
   lsSet('lastcode', code);
-  setConn('Connecting…');
-  if (!peer || peer.destroyed) {
-    peer = new Peer(PEER_OPTS);
-    peer.on('open', () => connectToHost());
-    peer.on('disconnected', () => { setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch {} }, 1500); });
-    peer.on('error', err => {
-      if (err.type === 'peer-unavailable') {
-        if (V) { scheduleReconnect(); }
-        else { joinError = `No table with code ${code} is open. Check the code, and make sure the host still has the page open.`; leaveTable(true); }
-      } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
-        setConn('Network problem. Retrying…'); scheduleReconnect();
-      } else if (err.type === 'browser-incompatible') {
-        joinError = 'This browser cannot connect. Try Chrome, Safari or Firefox.'; leaveTable(true);
-      }
-    });
-  } else connectToHost();
-  render();
+  setConn('Connecting…'); joinState = 'connecting'; joinSince = Date.now(); render();
+  cRaw = crypto.getRandomValues(new Uint8Array(32));
+  cKey = await aesKey(cRaw);
+  cInbox = newToken().slice(0, 20);
+  cW = null; hostPubSeen = null; hostConn = null; triedBrokers = 0;
+  base = await topicBase(code);
+  clientConnect();
 }
-function connectToHost() {
+function clientConnect() {
   if (role !== 'client') return;
-  const c = peer.connect(ID_PREFIX + code, { reliable: true });
-  hostConn = c; clientIce = 'checking'; joinSince = Date.now();
-  c.on('iceStateChanged', st => { if (c === hostConn) { clientIce = st; render(); } });
-  setTimeout(() => { if (c === hostConn && !c.open) render(); }, 20500);
-  c.on('open', () => {
-    lostHost = false; setConn('Connected'); lastHostMsg = Date.now();
-    c.send({ t: 'hello', name: myName, token: myToken });
-    render();
+  const myBase = base;
+  const m = mqttConnect(BROKERS[brokerIdx % BROKERS.length]);
+  mq = m;
+  let opened = false;
+  const nextBroker = () => { mq = null; m.end(true); brokerIdx++; triedBrokers++; clientConnect(); };
+  const failTimer = setTimeout(() => {
+    if (opened || mq !== m) return;
+    serverTrouble = true; render(); nextBroker();
+  }, 9000);
+  m.on('connect', () => {
+    if (mq !== m) return;
+    if (!opened) {
+      opened = true; clearTimeout(failTimer); serverTrouble = false;
+      joinState = V ? joinState : 'looking'; render();
+      setTimeout(() => {
+        if (mq !== m || hostPubSeen || V || role !== 'client') return;
+        if (triedBrokers + 1 < BROKERS.length) nextBroker();
+        else { joinError = `No table with code ${code} is open. Check the code, and make sure the host still has the page open.`; leaveTable(true); }
+      }, 6000);
+    }
+    m.subscribe([myBase + '/k', myBase + '/p/' + cInbox], { qos: 1 });
+    if (V) setConn(lostHost ? 'Waiting for the host…' : 'Connected');
   });
-  c.on('data', msg => {
-    if (!msg || c !== hostConn) return;
+  m.on('offline', () => { if (mq === m && V) { setConn('Reconnecting…'); } });
+  m.on('error', () => {});
+  m.on('message', (topic, payload) => {
+    if (mq !== m) return;
+    const str = payload.toString();
+    clientQueue = clientQueue.then(() => clientOnRelay(topic, str)).catch(() => {});
+  });
+}
+async function clientOnRelay(topic, str) {
+  if (topic === base + '/k') {
+    if (!str) { // the host left (or lost its connection)
+      hostPubSeen = null;
+      if (V && !lostHost) { lostHost = true; setConn('Waiting for the host…'); render(); }
+      return;
+    }
+    let k; try { k = JSON.parse(str); } catch { return; }
+    if (!k.pub || k.pub === hostPubSeen) return;
+    hostPubSeen = k.pub;
+    const pub = await crypto.subtle.importKey('jwk', JSON.parse(k.pub), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+    cW = b64(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, enc.encode(JSON.stringify({ k: b64(cRaw), i: cInbox }))));
+    hostConn = { open: true, send: sendToHost };
     lastHostMsg = Date.now();
-    if (msg.t === 'view') receiveView(msg.v);
+    if (!V) { joinState = 'joining'; render(); }
+    sendHello();
+    return;
+  }
+  if (topic === base + '/p/' + cInbox) {
+    let msg; try { msg = await unseal(cKey, str); } catch { return; }
+    lastHostMsg = Date.now();
+    if (lostHost) { lostHost = false; setConn('Connected'); }
+    if (msg.t === 'view') { setConn('Connected'); receiveView(msg.v); }
+    else if (msg.t === 'rehello') sendHello();
     else if (msg.t === 'reject') { joinError = String(msg.msg || 'The host turned you away.'); leaveTable(true); }
-  });
-  c.on('close', () => { if (c === hostConn && role === 'client') { lostHost = true; setConn('Lost connection to the host'); render(); scheduleReconnect(); } });
-  c.on('error', () => {});
+  }
+}
+function sendHello() { sendToHost({ t: 'hello', name: myName, token: myToken }); }
+function sendToHost(msg) {
+  const m = mq, b = base, w = cW;
+  if (!m || !w) return;
+  sendChain = sendChain.then(async () => { m.publish(b + '/h', JSON.stringify({ w, c: await seal(cKey, msg) }), { qos: 1 }); }).catch(() => {});
 }
 setInterval(() => {
-  if (role !== 'client' || !hostConn || !hostConn.open) return;
-  try { hostConn.send({ t: 'ping' }); } catch {}
-  if (V && !lostHost && Date.now() - lastHostMsg > 15000) {
-    lostHost = true; setConn('Lost connection to the host'); render();
-    const old = hostConn; hostConn = null; try { old.close(); } catch {}
-    scheduleReconnect();
-  }
+  if (role !== 'client' || !hostConn || !V) return;
+  if (lostHost) { sendHello(); return; }
+  sendToHost({ t: 'ping' });
+  if (Date.now() - lastHostMsg > 15000) { lostHost = true; setConn('Waiting for the host…'); render(); }
 }, 4000);
-setInterval(() => { if (role === 'host' && connecting.size && V && V.phase === 'lobby') render(); }, 3000);
-function scheduleReconnect() {
-  if (role !== 'client' || reconnectTimer) return;
-  reconnectTimer = setTimeout(() => {
-    reconnectTimer = null;
-    if (role !== 'client') return;
-    if (peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch {} }
-    if (peer.open) connectToHost(); else scheduleReconnect();
-  }, 3000);
-}
+setInterval(() => { if (role === 'client' && !V) render(); }, 3000);
 function leaveTable(keepError) {
-  if (role === 'host') { lsDel('hostgame'); try { wakeLock && wakeLock.release(); } catch {} }
-  role = null; V = null; G = null; hostConn = null; lostHost = false; conns.clear();
-  clearTimeout(reconnectTimer); reconnectTimer = null;
-  try { peer && peer.destroy(); } catch {}
-  peer = null;
+  if (role === 'host') {
+    lsDel('hostgame');
+    try { wakeLock && wakeLock.release(); } catch {}
+    try { mq && mq.publish(base + '/k', '', { retain: true, qos: 1 }); } catch {}
+  }
+  const m = mq; mq = null;
+  if (m) setTimeout(() => { try { m.end(); } catch {} }, 300);
+  role = null; V = null; G = null; hostConn = null; lostHost = false; conns.clear(); clientConns.clear();
   if (!keepError) joinError = '';
   setConn('');
   history.replaceState(null, '', location.pathname);
@@ -500,11 +593,14 @@ function render() {
   $main.replaceChildren();
   if (!role) renderHome();
   else if (!V) {
-    const p = h('section', { class: 'panel' }, h('p', { class: 'sub', text: role === 'host' ? 'Opening the table…' : `Joining table ${code}…` }));
-    if (role === 'client' && hostConn && (ICE_FAILED.includes(clientIce) || Date.now() - joinSince > 20000))
-      p.append(h('div', { class: 'banner', text: `Table ${code} is open, but this device cannot connect to the host's device. This usually means one of the networks blocks direct connections. Try switching from Wi‑Fi to mobile data (or ask the host to), then tap Try again.` }),
-        h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { const c = code; leaveTable(); clientJoin(c); }, text: 'Try again' })));
-    else if (role === 'client' && hostConn) p.append(h('p', { class: 'sub', text: 'Found the table. Connecting to the host…' }));
+    const p = h('section', { class: 'panel' });
+    let line = role === 'host' ? 'Opening the table…' : `Joining table ${code}…`;
+    if (role === 'client' && joinState === 'looking') line = `Looking for table ${code}…`;
+    if (role === 'client' && joinState === 'joining') line = `Found table ${code}. Joining…`;
+    p.append(h('p', { class: 'sub', text: line }));
+    if (serverTrouble) p.append(h('div', { class: 'banner', text: 'Cannot reach the game server yet. Check that this device is online. It keeps trying on its own.' }));
+    else if (role === 'client' && joinState === 'joining' && Date.now() - joinSince > 20000)
+      p.append(h('div', { class: 'banner', text: 'The table is there, but the host is not answering. The host page may be in the background or asleep. Ask the host to bring the page to the front.' }));
     p.append(h('div', { class: 'row' }, h('button', { onclick: () => leaveTable(), text: 'Cancel' })));
     $main.append(p);
   }
@@ -568,12 +664,6 @@ function renderLobby() {
       try { await navigator.clipboard.writeText(link); toast('Link copied'); }
       catch { toast('Copy did not work. Select the link and copy it.'); }
     };
-    for (const [c, e] of connecting) if (Date.now() - e.at > 90000) connecting.delete(c);
-    const tries = [...connecting.values()];
-    const failed = tries.filter(e => ICE_FAILED.includes(e.state) || Date.now() - e.at > 20000).length;
-    const trying = tries.length - failed;
-    if (trying) p.append(h('div', { class: 'banner note', text: `${trying} player${trying > 1 ? 's are' : ' is'} connecting…` }));
-    if (failed) p.append(h('div', { class: 'banner', text: 'Someone found your table but their device could not connect to yours. This usually means one of the networks blocks direct connections. Ask them to switch from Wi‑Fi to mobile data (or switch yourself) and try again.' }));
     const share = async () => { try { await navigator.share({ title: 'Wizard Table', text: `Join my Wizard table: ${V.code}`, url: link }); } catch {} };
     p.append(h('div', { class: 'label', text: 'Table code' }), h('div', { class: 'bigcode', text: V.code }),
       h('div', { class: 'link', text: link }),
@@ -721,7 +811,7 @@ function rulesPanel() {
 }
 
 /* ================= boot ================= */
-if (typeof Peer === 'undefined') {
+if (typeof mqtt === 'undefined' || !window.crypto || !crypto.subtle) {
   $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Could not load the connection library' }),
     h('p', { class: 'sub', text: 'Check your internet connection and reload the page. Some ad or content blockers stop it from loading.' })));
 } else render();
