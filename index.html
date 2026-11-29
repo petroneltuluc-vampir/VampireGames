@@ -67,15 +67,29 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .msg{font-size:1.05rem}
 .msg.mine{color:var(--gold);font-weight:700}
 
-.card{--w:clamp(60px,17vw,88px);width:var(--w);height:calc(var(--w)*1.4);border-radius:8px;background:var(--card);color:var(--card-ink);border:1px solid var(--card-edge);position:relative;display:flex;align-items:center;justify-content:center;padding:0;flex:none;font-family:var(--display);box-shadow:0 2px 0 rgba(0,0,0,.35)}
-.card .cr{position:absolute;top:3px;left:5px;font-weight:700;font-size:calc(var(--w)*.3);line-height:1}
-.card .cs{font-size:calc(var(--w)*.55);line-height:1}
-.card .ct{position:absolute;bottom:3px;left:0;right:0;font-size:calc(var(--w)*.17);letter-spacing:.08em;text-align:center}
-.card.s-S{color:var(--s-S)} .card.s-H{color:var(--s-H)} .card.s-D{color:var(--s-D)} .card.s-C{color:var(--s-C)}
-.card.wiz{background:linear-gradient(155deg,var(--wiz-a),var(--wiz-b));color:var(--gold);border-color:var(--wiz-a)}
-.card.jes{background:linear-gradient(155deg,var(--jes-b),var(--jes-a));color:var(--card-ink);border-color:var(--jes-a)}
+.s-H{--c1:#e2503f;--c2:#7d1a12} .s-S{--c1:#3f82dc;--c2:#15386f} .s-C{--c1:#3ea862;--c2:#134726} .s-D{--c1:#f0c23a;--c2:#8c5806}
+.card{--w:clamp(60px,17vw,88px);width:var(--w);height:calc(var(--w)*1.45);border-radius:calc(var(--w)*.1);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.02);padding:0;flex:none;font-family:var(--display);color:#fff;border:2px solid rgba(0,0,0,.45);background:radial-gradient(circle at 50% 40%,var(--c1),var(--c2) 78%);box-shadow:0 2px 0 rgba(0,0,0,.4);overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.card::before{content:"";position:absolute;inset:calc(var(--w)*.05);border:1px solid rgba(255,255,255,.4);border-radius:calc(var(--w)*.07);pointer-events:none}
+.card .cr{position:absolute;top:calc(var(--w)*.07);left:calc(var(--w)*.1);font-weight:700;font-size:calc(var(--w)*.22);line-height:1}
+.card .cr.flip{top:auto;left:auto;bottom:calc(var(--w)*.07);right:calc(var(--w)*.1);transform:rotate(180deg)}
+.card .emb{display:block;line-height:0}
+.card .emb svg{width:calc(var(--w)*.34);height:calc(var(--w)*.34);filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.card .num{font-weight:700;font-size:calc(var(--w)*.46);line-height:.95}
+.card .ct{font-size:calc(var(--w)*.13);letter-spacing:.1em;font-weight:700}
+.card.wiz{--c1:#7656dc;--c2:#1c0f4a;color:var(--gold)}
+.card.wiz .emb svg{width:calc(var(--w)*.52);height:calc(var(--w)*.52)}
+.card.jes{--c1:#a9b3b8;--c2:#3a4347}
+.card.jes .emb svg{width:calc(var(--w)*.5);height:calc(var(--w)*.5)}
 .card.small{--w:46px}
-.card.back{background:repeating-linear-gradient(45deg,var(--wiz-a) 0 7px,var(--felt-2) 7px 14px);border-color:var(--line);color:var(--gold)}
+.card.small .cr{display:none}
+.card.back{background:repeating-linear-gradient(45deg,var(--wiz-a) 0 7px,var(--felt-2) 7px 14px);color:var(--gold)}
+.card.back .num{font-size:calc(var(--w)*.4)}
+.suit-tag{display:inline-flex;align-items:center;gap:5px}
+.suit-tag .emb{display:inline-block;line-height:0;color:var(--c1)}
+.suit-tag .emb svg{width:1.1em;height:1.1em}
+.suitbtn{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:74px;padding:8px 10px;color:#fff;font-weight:700;border:2px solid rgba(0,0,0,.4);background:radial-gradient(circle at 50% 35%,var(--c1),var(--c2) 85%);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.suitbtn .emb{line-height:0} .suitbtn .emb svg{width:30px;height:30px}
+.players .away{color:var(--bad);font-size:.8rem;margin-left:6px}
 button.card{cursor:pointer;transition:transform .12s}
 button.card.ok:hover{transform:translateY(-6px)}
 button.card.ok{box-shadow:0 0 0 2px var(--gold),0 2px 0 rgba(0,0,0,.35)}
@@ -86,7 +100,6 @@ button.card:disabled{opacity:1;cursor:default}
 .bids{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .bids button{min-width:44px;font-variant-numeric:tabular-nums;font-weight:700}
 .suitpick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.suitpick button{font-size:1.5rem;width:56px;height:56px;padding:0}
 .scroll{overflow-x:auto}
 table.sheet{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:.9rem}
 .sheet th,.sheet td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -134,14 +147,23 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '5';
+const APP_VERSION = '6';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const SUITS = ['S','H','D','C'];
-const SYM = {S:'♠',H:'♥',D:'♦',C:'♣'};
-const SUITNAME = {S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'};
-const RANK = {11:'J',12:'Q',13:'K',14:'A'};
+const SUITNAME = {S:'Blue',H:'Red',D:'Yellow',C:'Green'};
+// Original emblems: red flame, blue drop, green leaf, yellow sun; a star for Wizards, a cap for Jesters.
+const EMBLEM = {
+  H: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c.8 3.6 5.5 5.9 5.5 11.5a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.6 2.6-6.2.2 1.9 1.1 3 2.1 3.3-.4-3.3.1-6 .8-8.6z"/></svg>',
+  S: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c3.6 5 6.5 8.4 6.5 12.2a6.5 6.5 0 0 1-13 0C5.5 10.4 8.4 7 12 2z"/></svg>',
+  C: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 3C10 3 4 8.5 4 16.5c0 1.3.2 2.5.6 3.5C6 13 10 9.5 15 7.5 10.8 10.4 7.6 14.2 6.2 20.6c1.1.3 2.2.4 3.3.4C16.5 21 20 14.5 20 3z"/></svg>',
+  D: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5M4.6 4.6l2.5 2.5M16.9 16.9l2.5 2.5M4.6 19.4l2.5-2.5M16.9 7.1l2.5-2.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  W: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.8l2.9 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.3 5.7 21l1.6-7.1L1.9 9.1l7.2-.7z"/></svg>',
+  J: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 17.5c0-5 2-9.2 5.2-11.3-.9 3-.4 5.2 1.3 6.3-.1-4.3 1.3-7.4 3-9.6 1.7 2.2 3.1 5.3 3 9.6 1.7-1.1 2.2-3.3 1.3-6.3 3.2 2.1 5.2 6.3 5.2 11.3z"/><circle cx="7.6" cy="5.4" r="1.6"/><circle cx="12" cy="2.6" r="1.6"/><circle cx="16.4" cy="5.4" r="1.6"/><rect x="2.5" y="18.5" width="19" height="3" rx="1.2"/></svg>',
+};
+function emblem(k) { const sp = document.createElement('span'); sp.className = 'emb'; sp.innerHTML = EMBLEM[k]; return sp; }
+function suitTag(s) { const t = document.createElement('span'); t.className = 'suit-tag s-' + s; t.append(emblem(s), SUITNAME[s]); return t; }
 const isWiz = c => c[0] === 'W';
 const isJes = c => c[0] === 'J';
 const suitOf = c => SUITS.includes(c[0]) ? c[0] : null;
@@ -152,7 +174,7 @@ function newCode() { let s = ''; for (let i = 0; i < 5; i++) s += CODE_CHARS[rnd
 function newToken() { let s = ''; for (let i = 0; i < 24; i++) s += CODE_CHARS[rnd(CODE_CHARS.length)]; return s; }
 function newDeck() {
   const d = [];
-  for (const s of SUITS) for (let r = 2; r <= 14; r++) d.push(s + r);
+  for (const s of SUITS) for (let r = 1; r <= 13; r++) d.push(s + r);
   for (let i = 1; i <= 4; i++) d.push('W' + i, 'J' + i);
   return d;
 }
@@ -399,9 +421,10 @@ function hostOnData(c, msg) {
     const name = cleanName(msg.name);
     if (!token || token === myToken) return c.send({ t: 'reject', msg: 'This tab is already the host. Open the link in another tab or on another device.' });
     let s = G.seats.find(x => x.token === token);
-    if (!s && G.phase !== 'lobby') {
-      s = G.seats.find(x => !x.online && x.name.toLowerCase() === name.toLowerCase());
-      if (s) s.token = token;
+    if (!s) { // same name as a seat whose player is away (or went quiet): give that seat back
+      s = G.seats.find(x => x.token !== myToken && x.name.toLowerCase() === name.toLowerCase() &&
+        (!x.online || Date.now() - ((conns.get(x.token) || {})._seen || 0) > 8000));
+      if (s) { const oc = conns.get(s.token); if (oc) { oc._replaced = true; conns.delete(s.token); } s.token = token; }
     }
     if (!s) {
       if (G.phase !== 'lobby') return c.send({ t: 'reject', msg: 'This game has already started. Only players who were seated can rejoin, using the same name.' });
@@ -436,7 +459,7 @@ function hostOnClose(c) {
   conns.delete(c._token);
   const i = G.seats.findIndex(s => s.token === c._token);
   if (i < 0) return;
-  if (G.phase === 'lobby') G.seats.splice(i, 1); else G.seats[i].online = false;
+  G.seats[i].online = false; // keep the seat, so the player can come back to the same place
   broadcast();
 }
 function applyAction(token, a) {
@@ -444,11 +467,21 @@ function applyAction(token, a) {
   const isHost = token === myToken;
   let changed = false;
   switch (a.t) {
+    case 'leave': // a player chose to leave the lobby for good
+      if (g.phase !== 'lobby' || me < 0 || isHost) break;
+      g.seats.splice(me, 1); conns.delete(token); changed = true;
+      break;
+    case 'remove': { // the host clears a seat whose player is away
+      const i = a.i;
+      if (!isHost || g.phase !== 'lobby' || !Number.isInteger(i) || !g.seats[i] || g.seats[i].online || g.seats[i].token === myToken) break;
+      g.seats.splice(i, 1); changed = true;
+      break;
+    }
     case 'rename':
       if (g.phase === 'lobby' && me >= 0) { g.seats[me].name = cleanName(a.name); changed = true; }
       break;
     case 'start':
-      if (!isHost || g.phase !== 'lobby' || n < MIN_SEATS) break;
+      if (!isHost || g.phase !== 'lobby' || n < MIN_SEATS || g.seats.some(x => !x.online)) break;
       Object.assign(g, { round: 1, maxRounds: Math.floor(60 / n), dealer: rnd(n), scores: Array(n).fill(0), history: [] });
       dealRound(g); changed = true;
       break;
@@ -491,7 +524,7 @@ function applyAction(token, a) {
       break;
     case 'end':
       if (!isHost) break;
-      G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats.filter(s => s.online) };
+      G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats };
       changed = true; break;
   }
   if (changed) broadcast();
@@ -506,6 +539,14 @@ window.addEventListener('beforeunload', e => { if (role === 'host' && G && G.sea
 let cRaw = null, cKey = null, cInbox = null, cW = null, hostPubSeen = null, triedBrokers = 0, sendChain = Promise.resolve(), clientQueue = Promise.resolve();
 async function clientJoin(c) {
   role = 'client'; code = c; joinError = ''; serverTrouble = false;
+  // Remember which seat this device had at this table, so leaving and coming back returns to it.
+  // (If another open tab in this browser is using that seat right now, this tab gets a seat of its own.)
+  const seatIds = lsGet('seats') || {};
+  const saved = seatIds[c];
+  const inUse = saved && saved !== myToken && Date.now() - (lsGet('live-' + saved) || 0) < 7000;
+  if (saved && !inUse && saved !== (lsGet('hostgame') || {}).hostToken) { myToken = saved; ssSet('token', myToken); }
+  else if (!saved) { seatIds[c] = myToken; const keys = Object.keys(seatIds); if (keys.length > 20) delete seatIds[keys[0]]; lsSet('seats', seatIds); }
+  lsSet('live-' + myToken, Date.now());
   lsSet('lastcode', code);
   setConn('Connecting…'); joinState = 'connecting'; joinSince = Date.now(); render();
   cRaw = crypto.getRandomValues(new Uint8Array(32));
@@ -575,6 +616,7 @@ function sendToHost(msg) {
   if (!m || !w) return;
   sendChain = sendChain.then(async () => { m.publish(b + '/h', JSON.stringify({ w, c: await seal(cKey, msg) }), { qos: 1 }); }).catch(() => {});
 }
+setInterval(() => { if (role === 'client') lsSet('live-' + myToken, Date.now()); }, 3000);
 setInterval(() => {
   if (role !== 'client' || !hostConn || !V) return;
   if (lostHost) { sendHello(); return; }
@@ -621,14 +663,15 @@ function cardEl(c, opts = {}) {
   const tag = opts.onclick ? 'button' : 'div';
   let cls = 'card' + (opts.small ? ' small' : ''), label;
   const kids = [];
-  if (c === 'X') { cls += ' back'; kids.push(h('span', { class: 'cs', text: '?' })); label = 'Your hidden card'; }
-  else if (isWiz(c)) { cls += ' wiz'; kids.push(h('span', { class: 'cs', text: '✦' }), h('span', { class: 'ct', text: 'WIZARD' })); label = 'Wizard'; }
-  else if (isJes(c)) { cls += ' jes'; kids.push(h('span', { class: 'cs', text: '◐' }), h('span', { class: 'ct', text: 'JESTER' })); label = 'Jester'; }
+  const corner = t => [h('span', { class: 'cr', text: t }), h('span', { class: 'cr flip', text: t })];
+  if (c === 'X') { cls += ' back'; kids.push(h('span', { class: 'num', text: '?' })); label = 'Your hidden card'; }
+  else if (isWiz(c)) { cls += ' wiz'; kids.push(...corner('Z'), emblem('W'), h('span', { class: 'ct', text: 'WIZARD' })); label = 'Wizard'; }
+  else if (isJes(c)) { cls += ' jes'; kids.push(...corner('N'), emblem('J'), h('span', { class: 'ct', text: 'JESTER' })); label = 'Jester'; }
   else {
     const s = suitOf(c), r = rankOf(c);
     cls += ' s-' + s;
-    kids.push(h('span', { class: 'cr', text: RANK[r] || r }), h('span', { class: 'cs', text: SYM[s] }));
-    label = ({ 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' }[r] || r) + ' of ' + SUITNAME[s];
+    kids.push(...corner(r), emblem(s), h('span', { class: 'num', text: r }));
+    label = `${SUITNAME[s]} ${r}`;
   }
   if (opts.state) cls += ' ' + opts.state;
   return h(tag, { class: cls, 'aria-label': label, title: label, onclick: opts.onclick, disabled: opts.disabled }, kids);
@@ -722,17 +765,21 @@ function renderLobby() {
   }
   const list = h('ul', { class: 'players' });
   V.seats.forEach((s, i) => list.append(h('li', null,
-    h('span', null, `${i + 1}. `, h('strong', { text: s.name }), i === V.me ? h('span', { class: 'you', text: 'you' }) : null, s.host ? h('span', { class: 'badge', text: 'Host' }) : null))));
+    h('span', null, `${i + 1}. `, h('strong', { text: s.name }), i === V.me ? h('span', { class: 'you', text: 'you' }) : null, s.host ? h('span', { class: 'badge', text: 'Host' }) : null,
+      s.online ? null : h('span', { class: 'away', text: 'away' })),
+    isHost && !s.online ? h('button', { onclick: () => act({ t: 'remove', i }), text: 'Remove' }) : null)));
   for (let i = V.seats.length; i < 4; i++) list.append(h('li', { class: 'sub' }, h('span', { text: `${i + 1}. Empty seat` })));
   p.append(h('div', { class: 'label', text: `Players ${V.seats.length} of ${MAX_SEATS}` }), list);
 
   const row = h('div', { class: 'row' });
   if (isHost) {
     const n = V.seats.length;
-    row.append(h('button', { class: 'primary', disabled: n < MIN_SEATS, onclick: () => act({ t: 'start' }), text: 'Start game' }),
-      h('span', { class: 'sub', text: n < MIN_SEATS ? `Wizard needs at least ${MIN_SEATS} players. Waiting for ${MIN_SEATS - n} more.` : `${n} players · ${Math.floor(60 / n)} rounds` }));
+    const away = V.seats.filter(x => !x.online).map(x => x.name);
+    row.append(h('button', { class: 'primary', disabled: n < MIN_SEATS || away.length > 0, onclick: () => act({ t: 'start' }), text: 'Start game' }),
+      h('span', { class: 'sub', text: n < MIN_SEATS ? `Wizard needs at least ${MIN_SEATS} players. Waiting for ${MIN_SEATS - n} more.`
+        : away.length ? `Waiting for ${away.join(', ')} to come back, or remove them.` : `${n} players · ${Math.floor(60 / n)} rounds` }));
   }
-  row.append(h('button', { onclick: () => leaveTable(), text: isHost ? 'Close table' : 'Leave table' }));
+  row.append(h('button', { onclick: () => { if (!isHost) sendToHost({ t: 'leave' }); setTimeout(() => leaveTable(), isHost ? 0 : 400); }, text: isHost ? 'Close table' : 'Leave table' }));
   p.append(row);
   $main.append(p);
 }
@@ -742,9 +789,9 @@ function renderGame() {
   const showLast = V.trick.length === 0 && V.lastTrick && (Date.now() < holdUntil || V.phase === 'roundEnd' || V.phase === 'over');
   const bidSum = V.bids.reduce((a, b) => a + (b || 0), 0);
   const offline = V.seats.map((s, i) => s.online ? null : i).filter(x => x !== null);
-  if (offline.length && !lostHost) $main.append(h('div', { class: 'banner', text: `${offline.map(nameOf).join(', ')} disconnected. They can rejoin with the same link and the same name.` }));
+  if (offline.length && !lostHost) $main.append(h('div', { class: 'banner', text: `${offline.map(nameOf).join(', ')} disconnected. Their seat is kept: they can come back with the same link.` }));
 
-  const trumpTxt = V.trump ? SYM[V.trump] + ' ' + SUITNAME[V.trump] : (V.phase === 'trump' ? 'Dealer picks' : 'No trump');
+  const trumpTxt = V.trump ? suitTag(V.trump) : (V.phase === 'trump' ? 'Dealer picks' : 'No trump');
   $main.append(h('section', { class: 'panel' }, h('div', { class: 'info' },
     item('Table', V.code), item('Round', `${V.round} of ${V.maxRounds}`), item('Dealer', nameOf(V.dealer)),
     item('Bids', V.phase === 'trump' ? '–' : `${bidSum} for ${V.round} trick${V.round > 1 ? 's' : ''}`),
@@ -781,10 +828,10 @@ function renderGame() {
     else ctl.append(h('span', { class: 'sub', text: 'End this game for everyone and go back to the lobby?' }),
       h('button', { class: 'primary', onclick: () => { confirmEnd = false; act({ t: 'end' }); }, text: 'Yes, end it' }),
       h('button', { onclick: () => { confirmEnd = false; render(); }, text: 'Keep playing' }));
-  } else ctl.append(h('button', { onclick: () => leaveTable(), text: 'Leave table' }));
+  } else ctl.append(h('button', { onclick: () => leaveTable(), text: 'Leave for now' }), h('span', { class: 'sub', text: 'Your seat is kept. Open the same link to come back to it.' }));
   $main.append(ctl);
 }
-function item(label, val) { return h('div', { class: 'item' }, h('span', { class: 'label', text: label }), h('span', { class: 'val', text: val })); }
+function item(label, val) { return h('div', { class: 'item' }, h('span', { class: 'label', text: label }), val instanceof Node ? h('span', { class: 'val' }, val) : h('span', { class: 'val', text: val })); }
 // Who plays after the current player, when that is already known.
 function nextPlayer() {
   const n = V.seats.length;
@@ -806,7 +853,7 @@ function roundTable(showLast) {
   // middle of the table: the trump
   const center = h('div', { class: 'rt-center' }, h('div', { class: 'rt-lbl', text: 'Trump' }));
   if (V.trumpCard) center.append(cardEl(V.trumpCard, { small: true }));
-  if (!V.trumpCard || !V.trump || isWiz(V.trumpCard)) center.append(h('div', { class: 'rt-lbl', text: V.trump ? SYM[V.trump] + ' ' + SUITNAME[V.trump] : (V.phase === 'trump' ? 'Dealer picks' : 'No trump') }));
+  if (!V.trumpCard || !V.trump || isWiz(V.trumpCard)) center.append(V.trump ? h('div', { class: 'rt-lbl' }, suitTag(V.trump)) : h('div', { class: 'rt-lbl', text: V.phase === 'trump' ? 'Dealer picks' : 'No trump' }));
   t.append(center);
 
   // round 1: everyone else's card lies face up in front of them
@@ -851,7 +898,7 @@ function actionArea() {
   const me = V.me, off = pending || lostHost;
   if (me < 0) return null;
   if (V.phase === 'trump' && V.dealer === me)
-    return h('div', { class: 'suitpick' }, SUITS.map(s => h('button', { class: 'card s-' + s, 'aria-label': SUITNAME[s], title: SUITNAME[s], disabled: off, onclick: () => act({ t: 'trump', s }), text: SYM[s] })));
+    return h('div', { class: 'suitpick' }, SUITS.map(s => h('button', { class: 'suitbtn s-' + s, disabled: off, onclick: () => act({ t: 'trump', s }) }, emblem(s), SUITNAME[s])));
   if (V.phase === 'bid' && V.turn === me) {
     const row = h('div', { class: 'bids' });
     const no = forbiddenBid(V.bids, V.round);
@@ -877,7 +924,7 @@ function scoreSheet() {
 }
 function rulesPanel() {
   return h('details', { class: 'panel rules' }, h('summary', { text: 'How to play' }),
-    h('p', { text: 'The deck has 60 cards: four suits from 2 to Ace, plus 4 Wizards and 4 Jesters. Round 1 deals one card each, round 2 deals two, and so on.' }),
+    h('p', { text: 'The deck has 60 cards: four colours (red, blue, green, yellow) numbered 1 to 13, plus 4 Wizards (Z) and 4 Jesters (N). Round 1 deals one card each, round 2 deals two, and so on.' }),
     h('p', { text: 'The next card in the deck sets trump. A Jester means no trump. A Wizard lets the dealer choose. In the last round there is no trump.' }),
     h('p', { text: 'Round 1 is played blind: you see everyone else\'s card but not your own, and you play it without looking.' }),
     h('p', { text: 'Everyone bids how many tricks they will win. From round 2 on, the dealer bids last and may not make the bids add up to the number of tricks, so someone always misses.' }),
