@@ -174,8 +174,18 @@ function lsGet(k) { try { return JSON.parse(localStorage.getItem('wizard-' + k))
 function lsSet(k, v) { try { localStorage.setItem('wizard-' + k, JSON.stringify(v)); } catch {} }
 function lsDel(k) { try { localStorage.removeItem('wizard-' + k); } catch {} }
 
-let myToken = lsGet('token');
-if (!myToken) { myToken = newToken(); lsSet('token', myToken); }
+function ssGet(k) { try { return sessionStorage.getItem('wizard-' + k); } catch { return null; } }
+function ssSet(k, v) { try { sessionStorage.setItem('wizard-' + k, v); } catch {} }
+// One id per browser tab: two tabs in the same browser count as two players.
+let myToken = ssGet('token');
+if (!myToken) { myToken = newToken(); ssSet('token', myToken); }
+
+// Connection helpers (STUN finds a direct route; TURN relays when there is none).
+const PEER_OPTS = { debug: 0, config: { iceServers: [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+] } };
+const ICE_FAILED = ['failed', 'disconnected', 'closed'];
 
 /* ================= app state ================= */
 let role = null;          // 'host' | 'client' | null
@@ -184,9 +194,10 @@ let code = null, myName = lsGet('name') || '';
 let V = null;             // the view this player renders
 let G = null;             // host only: full game state
 const conns = new Map();  // host only: token -> connection
+const connecting = new Map(); // host only: connection -> {at, state} until the player says hello
 let connState = '';       // text in the header
 let lostHost = false, pending = false, confirmEnd = false, joinError = '';
-let lastHostMsg = 0, lastTrickSeen, holdUntil = 0, reconnectTimer = null, wakeLock = null;
+let clientIce = '', joinSince = 0, lastHostMsg = 0, lastTrickSeen, holdUntil = 0, reconnectTimer = null, wakeLock = null;
 
 const $main = document.getElementById('main');
 const $conn = document.getElementById('conn');
@@ -235,16 +246,19 @@ function hostStart(isResume) {
   role = 'host';
   if (!isResume) {
     code = newCode();
-    G = { code, phase: 'lobby', seats: [{ token: myToken, name: myName, online: true }] };
+    G = { code, hostToken: myToken, phase: 'lobby', seats: [{ token: myToken, name: myName, online: true }] };
   }
   openHostPeer(0);
   requestWake();
 }
 function openHostPeer(attempt) {
   setConn('Opening table…');
-  peer = new Peer(ID_PREFIX + code, { debug: 0 });
+  peer = new Peer(ID_PREFIX + code, PEER_OPTS);
   peer.on('open', () => { setConn('Hosting · keep this page open'); broadcast(); });
   peer.on('connection', c => {
+    connecting.set(c, { at: Date.now(), state: 'new' });
+    c.on('iceStateChanged', st => { const e = connecting.get(c); if (e) { e.state = st; render(); } });
+    render();
     c.on('data', msg => hostOnData(c, msg));
     c.on('open', () => { if (c._token && conns.get(c._token) === c) { try { c.send({ t: 'view', v: viewFor(c._token) }); } catch {} } });
     c.on('close', () => hostOnClose(c));
@@ -269,7 +283,7 @@ function hostOnData(c, msg) {
   if (msg.t === 'hello') {
     const token = String(msg.token || '').slice(0, 64);
     const name = cleanName(msg.name);
-    if (!token || token === myToken) return c.send({ t: 'reject', msg: 'That browser is already at this table.' });
+    if (!token || token === myToken) return c.send({ t: 'reject', msg: 'This tab is already the host. Open the link in another tab or on another device.' });
     let s = G.seats.find(x => x.token === token);
     if (!s && G.phase !== 'lobby') {
       s = G.seats.find(x => !x.online && x.name.toLowerCase() === name.toLowerCase());
@@ -285,6 +299,7 @@ function hostOnData(c, msg) {
     }
     const old = conns.get(token);
     if (old && old !== c) { old._replaced = true; try { old.close(); } catch {} }
+    connecting.delete(c);
     c._token = token; c._seen = Date.now();
     conns.set(token, c);
     s.online = true;
@@ -303,6 +318,7 @@ setInterval(() => {
   for (const [token, c] of conns) if (Date.now() - (c._seen || 0) > 15000) { try { c.close(); } catch {} hostOnClose(c); }
 }, 5000);
 function hostOnClose(c) {
+  if (connecting.has(c)) { const e = connecting.get(c); e.state = 'closed'; render(); }
   if (c._replaced || !c._token || conns.get(c._token) !== c) return;
   conns.delete(c._token);
   const i = G.seats.findIndex(s => s.token === c._token);
@@ -378,7 +394,7 @@ function clientJoin(c) {
   lsSet('lastcode', code);
   setConn('Connecting…');
   if (!peer || peer.destroyed) {
-    peer = new Peer({ debug: 0 });
+    peer = new Peer(PEER_OPTS);
     peer.on('open', () => connectToHost());
     peer.on('disconnected', () => { setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch {} }, 1500); });
     peer.on('error', err => {
@@ -397,7 +413,9 @@ function clientJoin(c) {
 function connectToHost() {
   if (role !== 'client') return;
   const c = peer.connect(ID_PREFIX + code, { reliable: true });
-  hostConn = c;
+  hostConn = c; clientIce = 'checking'; joinSince = Date.now();
+  c.on('iceStateChanged', st => { if (c === hostConn) { clientIce = st; render(); } });
+  setTimeout(() => { if (c === hostConn && !c.open) render(); }, 20500);
   c.on('open', () => {
     lostHost = false; setConn('Connected'); lastHostMsg = Date.now();
     c.send({ t: 'hello', name: myName, token: myToken });
@@ -421,6 +439,7 @@ setInterval(() => {
     scheduleReconnect();
   }
 }, 4000);
+setInterval(() => { if (role === 'host' && connecting.size && V && V.phase === 'lobby') render(); }, 3000);
 function scheduleReconnect() {
   if (role !== 'client' || reconnectTimer) return;
   reconnectTimer = setTimeout(() => {
@@ -480,8 +499,15 @@ function cardEl(c, opts = {}) {
 function render() {
   $main.replaceChildren();
   if (!role) renderHome();
-  else if (!V) $main.append(h('section', { class: 'panel' }, h('p', { class: 'sub', text: role === 'host' ? 'Opening the table…' : `Joining table ${code}…` }),
-    h('div', { class: 'row' }, h('button', { onclick: () => leaveTable(), text: 'Cancel' }))));
+  else if (!V) {
+    const p = h('section', { class: 'panel' }, h('p', { class: 'sub', text: role === 'host' ? 'Opening the table…' : `Joining table ${code}…` }));
+    if (role === 'client' && hostConn && (ICE_FAILED.includes(clientIce) || Date.now() - joinSince > 20000))
+      p.append(h('div', { class: 'banner', text: `Table ${code} is open, but this device cannot connect to the host's device. This usually means one of the networks blocks direct connections. Try switching from Wi‑Fi to mobile data (or ask the host to), then tap Try again.` }),
+        h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { const c = code; leaveTable(); clientJoin(c); }, text: 'Try again' })));
+    else if (role === 'client' && hostConn) p.append(h('p', { class: 'sub', text: 'Found the table. Connecting to the host…' }));
+    p.append(h('div', { class: 'row' }, h('button', { onclick: () => leaveTable(), text: 'Cancel' })));
+    $main.append(p);
+  }
   else {
     if (lostHost) $main.append(h('div', { class: 'banner', text: 'Lost connection to the host. Trying to reconnect… If the host closed the page, the game is paused until they reopen it.' }));
     if (V.phase === 'lobby') renderLobby(); else renderGame();
@@ -527,7 +553,7 @@ function renderHome() {
       h('h2', { text: `Resume table ${saved.code}` }),
       h('p', { class: 'sub', text: saved.phase === 'lobby' ? 'You were hosting this table.' : `You were hosting this game, round ${saved.round} of ${saved.maxRounds}. Resume it and your friends can reconnect.` }),
       h('div', { class: 'row' },
-        h('button', { class: 'primary', onclick: () => { G = saved; code = saved.code; G.seats.forEach(s => s.online = s.token === myToken); myName = (G.seats.find(s => s.token === myToken) || {}).name || myName; hostStart(true); }, text: 'Resume as host' }),
+        h('button', { class: 'primary', onclick: () => { G = saved; code = saved.code; if (saved.hostToken) { myToken = saved.hostToken; ssSet('token', myToken); } G.seats.forEach(s => s.online = s.token === myToken); myName = (G.seats.find(s => s.token === myToken) || {}).name || myName; hostStart(true); }, text: 'Resume as host' }),
         h('button', { onclick: () => { lsDel('hostgame'); render(); }, text: 'Discard it' }))));
   }
   if (linkCode) setTimeout(() => (myName ? codeIn : nameIn).focus(), 0);
@@ -542,6 +568,12 @@ function renderLobby() {
       try { await navigator.clipboard.writeText(link); toast('Link copied'); }
       catch { toast('Copy did not work. Select the link and copy it.'); }
     };
+    for (const [c, e] of connecting) if (Date.now() - e.at > 90000) connecting.delete(c);
+    const tries = [...connecting.values()];
+    const failed = tries.filter(e => ICE_FAILED.includes(e.state) || Date.now() - e.at > 20000).length;
+    const trying = tries.length - failed;
+    if (trying) p.append(h('div', { class: 'banner note', text: `${trying} player${trying > 1 ? 's are' : ' is'} connecting…` }));
+    if (failed) p.append(h('div', { class: 'banner', text: 'Someone found your table but their device could not connect to yours. This usually means one of the networks blocks direct connections. Ask them to switch from Wi‑Fi to mobile data (or switch yourself) and try again.' }));
     const share = async () => { try { await navigator.share({ title: 'Wizard Table', text: `Join my Wizard table: ${V.code}`, url: link }); } catch {} };
     p.append(h('div', { class: 'label', text: 'Table code' }), h('div', { class: 'bigcode', text: V.code }),
       h('div', { class: 'link', text: link }),
