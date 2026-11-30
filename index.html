@@ -122,6 +122,10 @@ button.card{cursor:pointer;transition:transform .12s}
 button.card.ok:hover{transform:translateY(-6px)}
 button.card.ok{box-shadow:0 0 0 2px var(--gold),0 2px 0 rgba(0,0,0,.35)}
 button.card.no:disabled{opacity:.4;cursor:not-allowed}
+.hand .card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.hand button.card.no{opacity:.4}
+.hand .card.dragging{opacity:.25}
+.card.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;transform:rotate(-3deg) scale(1.08);box-shadow:0 14px 28px rgba(0,0,0,.55);transition:none}
 button.card:disabled{opacity:1;cursor:default}
 .hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .seatcard{display:flex;gap:4px;margin-top:4px}
@@ -175,7 +179,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '16';
+const APP_VERSION = '17';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -847,6 +851,81 @@ function receiveView(v) {
   render();
 }
 function isMyTurn(v) { return v && v.me >= 0 && ['bid', 'play', 'trump'].includes(v.phase) && v.turn === v.me; }
+/* ---------- rearranging your hand ---------- */
+let handOrder = null, handKey = null, drag = null, renderPending = false, suppressClick = 0;
+function orderedHand() {
+  if (V.blind) return V.myHand;
+  const key = V.code + ':' + V.round;
+  if (handKey !== key || !handOrder) { handKey = key; handOrder = sortHand(V.myHand, V.trump); } // a new round starts sorted
+  const inHand = new Set(V.myHand);
+  handOrder = handOrder.filter(c => inHand.has(c));
+  for (const c of sortHand(V.myHand, V.trump)) if (!handOrder.includes(c)) handOrder.push(c);
+  return handOrder.slice();
+}
+function enableHandDrag(handEl) {
+  handEl.addEventListener('contextmenu', e => e.preventDefault());
+  handEl.addEventListener('touchmove', e => { if (drag && drag.active) e.preventDefault(); }, { passive: false });
+  handEl.addEventListener('pointerdown', e => {
+    const card = e.target.closest('.card');
+    if (!card || !handEl.contains(card) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag = { card, handEl, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, active: false, touch: e.pointerType !== 'mouse', timer: null };
+    // on a touch screen a short hold starts the drag, so a quick swipe still scrolls the page
+    if (drag.touch) drag.timer = setTimeout(() => { if (drag && !drag.active) startDrag(drag.x, drag.y); }, 250);
+  });
+  handEl.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.x = e.clientX; drag.y = e.clientY;
+    const dist = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
+    if (!drag.active) {
+      if (drag.touch) { if (dist > 10) { clearTimeout(drag.timer); drag = null; if (renderPending) { renderPending = false; render(); } } return; }
+      if (dist < 6) return;
+      startDrag(e.clientX, e.clientY);
+    }
+    moveDrag(e.clientX, e.clientY);
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    clearTimeout(drag.timer);
+    if (drag.active) finishDrag();
+    drag = null;
+    if (renderPending) { renderPending = false; render(); }
+  };
+  handEl.addEventListener('pointerup', end);
+  handEl.addEventListener('pointercancel', end);
+}
+function startDrag(x, y) {
+  const d = drag, r = d.card.getBoundingClientRect();
+  d.active = true; d.offX = x - r.left; d.offY = y - r.top;
+  d.ghost = d.card.cloneNode(true);
+  d.ghost.classList.add('ghost'); d.ghost.classList.remove('ok', 'no');
+  Object.assign(d.ghost.style, { left: r.left + 'px', top: r.top + 'px' });
+  document.body.append(d.ghost);
+  d.card.classList.add('dragging');
+  try { d.handEl.setPointerCapture(d.id); } catch {}
+  try { navigator.vibrate && navigator.vibrate(15); } catch {}
+  moveDrag(x, y);
+}
+function moveDrag(x, y) {
+  const d = drag;
+  d.ghost.style.left = (x - d.offX) + 'px'; d.ghost.style.top = (y - d.offY) + 'px';
+  let best = null, bestDist = Infinity;
+  for (const el of d.handEl.children) {
+    if (el === d.card) continue;
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const dd = Math.hypot((x - cx) / r.width, (y - cy) / r.height);
+    if (dd < bestDist) { bestDist = dd; best = { el, cx }; }
+  }
+  if (!best || bestDist > 1.2) return;
+  const ref = x < best.cx ? best.el : best.el.nextSibling;
+  if (ref !== d.card && ref !== d.card.nextSibling) d.handEl.insertBefore(d.card, ref);
+}
+function finishDrag() {
+  const d = drag;
+  d.ghost.remove(); d.card.classList.remove('dragging');
+  handOrder = [...d.handEl.children].map(el => el.dataset.card).filter(Boolean);
+  suppressClick = Date.now();
+}
+
 function nameOf(i) { return i === V.me ? 'You' : (V.seats[i] ? V.seats[i].name : 'Player ' + (i + 1)); }
 
 function cardEl(c, opts = {}) {
@@ -870,6 +949,7 @@ function cardEl(c, opts = {}) {
 }
 
 function render() {
+  if (drag) { renderPending = true; return; } // don't redraw while a finger or the mouse is on a card
   $main.replaceChildren();
   if (!role) renderHome();
   else if (!V) {
@@ -1046,15 +1126,22 @@ function renderGame() {
 
   if (me >= 0) {
     const myTurn = V.phase === 'play' && V.turn === me && !pending && !lostHost;
-    const hand = V.blind ? V.myHand : sortHand(V.myHand, V.trump);
+    const hand = orderedHand();
     const handEl = h('div', { class: 'hand' });
     for (const c of hand) {
       const ok = myTurn && (c === 'X' || isLegal(V.myHand, V.trick, c));
-      handEl.append(cardEl(c, { onclick: () => { if (ok) act({ t: 'play', c }); }, state: myTurn ? (ok ? 'ok' : 'no') : '', disabled: !ok }));
+      const el = cardEl(c, { onclick: () => { if (Date.now() - suppressClick < 400) return; if (ok) act({ t: 'play', c }); }, state: myTurn ? (ok ? 'ok' : 'no') : '' });
+      el.dataset.card = c;
+      if (!ok) el.setAttribute('aria-disabled', 'true');
+      handEl.append(el);
     }
+    if (!V.blind && hand.length > 1) enableHandDrag(handEl);
     $main.append(h('section', { class: 'panel' },
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { text: 'Your hand' }),
         h('span', { class: 'sub', text: V.bids[me] == null ? `Score ${V.scores[me]}` : `Bid ${V.bids[me]} · won ${V.won[me]} · score ${V.scores[me]}` })),
+      !V.blind && hand.length > 1 ? h('div', { class: 'row', style: 'justify-content:space-between' },
+        h('span', { class: 'sub', text: 'Hold and drag a card to move it. Tap a card to play it.' }),
+        h('button', { class: 'sndbtn', onclick: () => { handOrder = sortHand(V.myHand, V.trump); render(); }, text: 'Sort' })) : null,
       V.blind ? h('p', { class: 'sub', text: 'Round 1 is played blind: you can see everyone else\'s card, but not your own.' }) : null,
       hand.length ? handEl : h('p', { class: 'sub', text: 'No cards left this round.' })));
   }
