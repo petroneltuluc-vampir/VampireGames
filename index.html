@@ -39,7 +39,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 input[type=text]{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0;flex:1 1 160px;max-width:260px}
 input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-width:140px;flex:0 1 140px}
 .label{font-size:.75rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
-.bigcode{font-family:var(--display);font-size:2.4rem;letter-spacing:.18em;color:var(--gold);line-height:1}
+.bigcode{font-family:var(--display);font-size:2rem;letter-spacing:.02em;color:var(--gold);line-height:1.1;overflow-wrap:anywhere}
+.sndbtn{padding:4px 10px;font-size:.85rem}
+.panel > input[type=text]{flex:none;width:100%;max-width:320px}
+.saved{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.saved li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:var(--felt-2)}
+.saved .nm{font-weight:700;overflow-wrap:anywhere}
 .link{font-size:.85rem;color:var(--muted);word-break:break-all}
 .players{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .players li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:var(--felt-2)}
@@ -144,7 +149,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <div class="wrap">
   <header class="top">
     <h1>Wizard Table</h1>
-    <span class="sub" id="conn"></span>
+    <div class="row" style="gap:10px"><span class="sub" id="conn"></span><button id="snd" class="sndbtn" type="button"></button></div>
   </header>
   <main id="main" class="wrap" style="max-width:none;width:100%"></main>
 </div>
@@ -154,7 +159,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '10';
+const APP_VERSION = '11';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -177,6 +182,8 @@ const suitOf = c => SUITS.includes(c[0]) ? c[0] : null;
 const rankOf = c => +c.slice(1);
 
 function rnd(n) { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % n; }
+const normName = n => String(n || '').replace(/\s+/g, ' ').trim().toLowerCase();
+const cleanTable = n => String(n || '').replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30);
 function newCode() { let s = ''; for (let i = 0; i < 5; i++) s += CODE_CHARS[rnd(CODE_CHARS.length)]; return s; }
 function newToken() { let s = ''; for (let i = 0; i < 24; i++) s += CODE_CHARS[rnd(CODE_CHARS.length)]; return s; }
 function newDeck() {
@@ -327,7 +334,7 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 function b64(buf) { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); }
 function unb64(s) { return Uint8Array.from(atob(s), ch => ch.charCodeAt(0)); }
 async function topicBase(c) {
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('wizard-table-v2:' + c)));
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('wizard-table-v3:' + normName(c))));
   return 'wiztable2/' + [...d.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
 function aesKey(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); }
@@ -400,16 +407,39 @@ function viewFor(token) {
   }
   return JSON.parse(JSON.stringify(v));
 }
+// Every table you host is saved on this device, under its name, so you can continue it later.
+function savedGames() { return lsGet('games') || {}; }
+function saveGame() {
+  if (!G || !G.code) return;
+  const gs = savedGames();
+  gs[normName(G.code)] = Object.assign({}, G, { savedAt: Date.now() });
+  const keys = Object.keys(gs).sort((a, b) => (gs[b].savedAt || 0) - (gs[a].savedAt || 0));
+  for (const k of keys.slice(12)) delete gs[k];
+  lsSet('games', gs);
+}
+function deleteGame(name) { const gs = savedGames(); delete gs[normName(name)]; lsSet('games', gs); }
+(() => { // move a table saved by an older version into the list
+  const old = lsGet('hostgame');
+  if (old && old.code) { const gs = savedGames(); gs[normName(old.code)] = old; lsSet('games', gs); }
+  lsDel('hostgame');
+})();
+function continueGame(saved) {
+  G = JSON.parse(JSON.stringify(saved)); delete G.savedAt; code = G.code;
+  if (G.hostToken) { myToken = G.hostToken; ssSet('token', myToken); }
+  G.seats.forEach(s => s.online = s.token === myToken || !!s.bot);
+  myName = (G.seats.find(s => s.token === myToken) || {}).name || myName;
+  hostStart(true);
+}
 function broadcast() {
   for (const [token, c] of conns) { try { if (c.open) c.send({ t: 'view', v: viewFor(token) }); } catch {} }
-  lsSet('hostgame', G);
+  saveGame();
   receiveView(viewFor(myToken));
   scheduleBots();
 }
-async function hostStart(isResume) {
+async function hostStart(isResume, tableName) {
   role = 'host'; freshTable = !isResume; serverTrouble = false;
   if (!isResume) {
-    code = newCode();
+    code = tableName;
     G = { code, hostToken: myToken, phase: 'lobby', seats: [{ token: myToken, name: myName, online: true }] };
   }
   setConn('Opening table…'); render();
@@ -461,7 +491,12 @@ async function hostOnRelay(m, topic, str) {
     // A brand-new table whose code is already in use by someone else: pick another code.
     if (!str || !freshTable || G.phase !== 'lobby' || G.seats.length > 1) return;
     let k; try { k = JSON.parse(str); } catch { return; }
-    if (k.sid && k.sid !== hostSid) { code = newCode(); G.code = code; hostConnect(); }
+    if (k.sid && k.sid !== hostSid) { // someone else already has an open table with this name
+      const taken = code;
+      deleteGame(taken);
+      joinError = `Another table called "${taken}" is open right now. Choose a different name.`;
+      leaveTable(true, true);
+    }
     return;
   }
   if (topic !== base + '/h') return;
@@ -637,12 +672,12 @@ async function clientJoin(c) {
   // Remember which seat this device had at this table, so leaving and coming back returns to it.
   // (If another open tab in this browser is using that seat right now, this tab gets a seat of its own.)
   const seatIds = lsGet('seats') || {};
-  const saved = seatIds[c];
+  const key = normName(c);
+  const saved = seatIds[key];
   const inUse = saved && saved !== myToken && Date.now() - (lsGet('live-' + saved) || 0) < 7000;
-  if (saved && !inUse && saved !== (lsGet('hostgame') || {}).hostToken) { myToken = saved; ssSet('token', myToken); }
-  else if (!saved) { seatIds[c] = myToken; const keys = Object.keys(seatIds); if (keys.length > 20) delete seatIds[keys[0]]; lsSet('seats', seatIds); }
+  if (saved && !inUse && saved !== (savedGames()[key] || {}).hostToken) { myToken = saved; ssSet('token', myToken); }
+  else if (!saved) { seatIds[key] = myToken; const keys = Object.keys(seatIds); if (keys.length > 20) delete seatIds[keys[0]]; lsSet('seats', seatIds); }
   lsSet('live-' + myToken, Date.now());
-  lsSet('lastcode', code);
   setConn('Connecting…'); joinState = 'connecting'; joinSince = Date.now(); render();
   cRaw = crypto.getRandomValues(new Uint8Array(32));
   cKey = await aesKey(cRaw);
@@ -719,12 +754,11 @@ setInterval(() => {
   if (Date.now() - lastHostMsg > 15000) { lostHost = true; setConn('Waiting for the host…'); render(); }
 }, 4000);
 setInterval(() => { if (role === 'client' && !V) render(); }, 3000);
-function leaveTable(keepError) {
+function leaveTable(keepError, nameTaken) {
   if (role === 'host') {
-    lsDel('hostgame');
     try { wakeLock && wakeLock.release(); } catch {}
     const ms = hostMqs; hostMqs = [];
-    for (const m of ms) { try { if (m._up) m.publish(base + '/k', '', { retain: true, qos: 1 }); } catch {} setTimeout(() => { try { m.end(); } catch {} }, 300); }
+    for (const m of ms) { try { if (m._up && !nameTaken) m.publish(base + '/k', '', { retain: true, qos: 1 }); } catch {} setTimeout(() => { try { m.end(); } catch {} }, 300); }
   }
   const m = mq; mq = null;
   if (m) setTimeout(() => { try { m.end(); } catch {} }, 300);
@@ -740,15 +774,57 @@ function act(a) {
   else toast('Not connected to the host right now.');
 }
 
+/* ================= sounds =================
+   Made on the fly with the Web Audio API: a soft card snap when someone else plays,
+   and a two-note chime when it becomes your turn. */
+let actx = null, soundOn = lsGet('sound') !== false;
+function audio() {
+  if (!soundOn) return null;
+  try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch { return null; }
+  return actx;
+}
+document.addEventListener('pointerdown', () => { if (soundOn) audio(); }, { passive: true }); // browsers only allow sound after a tap
+function tone(a, freq, t0, dur, type, vol) {
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function soundCard() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, len = Math.floor(a.sampleRate * 0.07), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.8; g.gain.value = 0.6;
+  src.connect(bp).connect(g).connect(a.destination); src.start(t);
+  tone(a, 150, t, 0.09, 'sine', 0.3);
+}
+function soundTurn() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime;
+  tone(a, 660, t, 0.35, 'triangle', 0.2); tone(a, 990, t + 0.14, 0.5, 'triangle', 0.18); tone(a, 1320, t + 0.14, 0.45, 'sine', 0.05);
+}
+const $snd = document.getElementById('snd');
+function showSound() { $snd.textContent = soundOn ? 'Sound on' : 'Sound off'; $snd.setAttribute('aria-pressed', String(soundOn)); }
+$snd.addEventListener('click', () => { soundOn = !soundOn; lsSet('sound', soundOn); showSound(); if (soundOn) soundTurn(); });
+showSound();
+
 /* ================= views ================= */
 function receiveView(v) {
   pending = false;
+  const prev = V;
+  if (prev && prev.phase !== 'lobby' && v.phase !== 'lobby' && prev.round === v.round) {
+    let by = null;
+    if ((v.trick || []).length > (prev.trick || []).length) by = v.trick[v.trick.length - 1].p;
+    else if (v.lastTrick && (!prev.lastTrick || prev.lastTrick.id !== v.lastTrick.id)) by = v.lastTrick.cards[v.lastTrick.cards.length - 1].p;
+    if (by !== null && by !== v.me) soundCard();
+  }
   const lt = v.lastTrick ? v.lastTrick.id : null;
   if (lastTrickSeen !== undefined && lt && lt !== lastTrickSeen) { holdUntil = Date.now() + 2200; setTimeout(render, 2300); }
   lastTrickSeen = lt;
   const wasMyTurn = V && isMyTurn(V);
   V = v;
-  if (!wasMyTurn && isMyTurn(V)) { try { navigator.vibrate && navigator.vibrate(60); } catch {} }
+  if (!wasMyTurn && isMyTurn(V)) { soundTurn(); try { navigator.vibrate && navigator.vibrate(60); } catch {} }
   render();
 }
 function isMyTurn(v) { return v && v.me >= 0 && ['bid', 'play', 'trump'].includes(v.phase) && v.turn === v.me; }
@@ -785,7 +861,7 @@ function render() {
     p.append(h('p', { class: 'sub', text: line }));
     if (serverTrouble) p.append(h('div', { class: 'banner', text: 'Cannot reach the game server yet. Check that this device is online. It keeps trying on its own.' }));
     else if (role === 'client' && joinState === 'looking' && Date.now() - joinSince > 10000)
-      p.append(h('div', { class: 'banner', text: `Still looking for table ${code}. Keep this page open: you join as soon as the table appears. If the host switched to another app (for example to send you the link), ask them to go back to the game page. Also check the code, and that both your pages say version ${APP_VERSION} at the bottom.` }));
+      p.append(h('div', { class: 'banner', text: `Still looking for table ${code}. Keep this page open: you join as soon as the table appears. If the host switched to another app (for example to send you the link), ask them to go back to the game page. Also check the table name, and that both your pages say version ${APP_VERSION} at the bottom.` }));
     else if (role === 'client' && joinState === 'joining' && Date.now() - joinSince > 20000)
       p.append(h('div', { class: 'banner', text: 'The table is there, but the host is not answering. The host page may be in the background or asleep. Ask the host to bring the page to the front.' }));
     p.append(h('div', { class: 'row' }, h('button', { onclick: () => leaveTable(), text: 'Cancel' })));
@@ -799,48 +875,64 @@ function render() {
   $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Wizard Table · version ${APP_VERSION}` }));
 }
 
+let confirmDel = null;
 function renderHome() {
   const params = new URLSearchParams(location.search);
-  const linkCode = (params.get('table') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-  const saved = lsGet('hostgame');
+  const linkTable = cleanTable(params.get('table') || '');
+  const games = savedGames();
 
   const nameIn = h('input', { type: 'text', id: 'name', maxlength: '20', placeholder: 'Your name', autocomplete: 'nickname', 'aria-label': 'Your name' });
   nameIn.value = myName;
-  const codeIn = h('input', { type: 'text', id: 'code', class: 'code', maxlength: '5', placeholder: 'CODE', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Table code' });
-  codeIn.value = linkCode || '';
+  const tableIn = h('input', { type: 'text', id: 'table', maxlength: '30', placeholder: 'e.g. Friday Wizard', autocomplete: 'off', 'aria-label': 'Table name' });
+  tableIn.value = linkTable || lsGet('lasttable') || '';
   const needName = () => {
     const n = nameIn.value.trim();
     if (!n) { toast('Type your name first.'); nameIn.focus(); return false; }
     myName = cleanName(n); lsSet('name', myName); return true;
   };
-  const doJoin = () => {
-    if (!needName()) return;
-    const c = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (c.length !== 5) { toast('Table codes have 5 characters.'); codeIn.focus(); return; }
-    clientJoin(c);
+  const needTable = () => {
+    const t = cleanTable(tableIn.value);
+    if (t.length < 3) { toast('Give the table a name of at least 3 letters.'); tableIn.focus(); return null; }
+    lsSet('lasttable', t); return t;
   };
-  codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') doJoin(); });
+  const mine = () => games[normName(cleanTable(tableIn.value))];
+  const doHost = () => { if (!needName()) return; const t = needTable(); if (!t) return; joinError = ''; const g = games[normName(t)]; if (g) continueGame(g); else hostStart(false, t); };
+  const doJoin = () => { if (!needName()) return; const t = needTable(); if (t) clientJoin(t); };
+  const hostBtn = h('button', { class: linkTable ? '' : 'primary', onclick: doHost });
+  const joinBtn = h('button', { class: linkTable ? 'primary' : '', onclick: doJoin, text: "Join a friend's table" });
+  const label = () => { hostBtn.textContent = mine() ? 'Continue my table' : 'Create this table'; };
+  tableIn.addEventListener('input', label); label();
+  tableIn.addEventListener('keydown', e => { if (e.key === 'Enter') (linkTable ? doJoin : doHost)(); });
 
   const p = h('section', { class: 'panel' },
-    h('h2', { text: linkCode ? `You're invited to table ${linkCode}` : 'Play Wizard with friends' }),
-    h('p', { class: 'sub', text: 'No accounts needed. One person creates a table and keeps this page open. Everyone else joins with the table code or link.' }),
-    h('div', { class: 'label', text: 'Your name' }), nameIn);
+    h('h2', { text: linkTable ? `You're invited to the table "${linkTable}"` : 'Play Wizard with friends' }),
+    h('p', { class: 'sub', text: 'No accounts needed. Give your table a name and create it, or type the name of a friend\'s table to join it. Pick an unusual name: anyone who types the same name can find the table.' }),
+    h('div', { class: 'label', text: 'Your name' }), nameIn,
+    h('div', { class: 'label', text: 'Table name' }), tableIn);
   if (joinError) p.append(h('div', { class: 'banner', text: joinError }));
-  const joinBox = h('div', { class: 'row' }, codeIn, h('button', { class: linkCode ? 'primary' : '', onclick: doJoin, text: 'Join table' }));
-  const createBtn = h('button', { class: linkCode ? '' : 'primary', onclick: () => { if (needName()) { joinError = ''; hostStart(false); } }, text: 'Create a new table' });
-  if (linkCode) p.append(h('div', { class: 'label', text: 'Table code' }), joinBox, h('div', { class: 'row' }, h('span', { class: 'sub', text: 'Or start your own:' }), createBtn));
-  else p.append(h('div', { class: 'row' }, createBtn), h('div', { class: 'label', text: 'Or join a friend' }), joinBox);
+  p.append(h('div', { class: 'row' }, ...(linkTable ? [joinBtn, hostBtn] : [hostBtn, joinBtn])));
   $main.append(p);
 
-  if (saved && saved.seats) {
-    $main.append(h('section', { class: 'panel' },
-      h('h2', { text: `Resume table ${saved.code}` }),
-      h('p', { class: 'sub', text: saved.phase === 'lobby' ? 'You were hosting this table.' : `You were hosting this game, round ${saved.round} of ${saved.maxRounds}. Resume it and your friends can reconnect.` }),
-      h('div', { class: 'row' },
-        h('button', { class: 'primary', onclick: () => { G = saved; code = saved.code; if (saved.hostToken) { myToken = saved.hostToken; ssSet('token', myToken); } G.seats.forEach(s => s.online = s.token === myToken || !!s.bot); myName = (G.seats.find(s => s.token === myToken) || {}).name || myName; hostStart(true); }, text: 'Resume as host' }),
-        h('button', { onclick: () => { lsDel('hostgame'); render(); }, text: 'Discard it' }))));
+  const list = Object.values(games).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  if (list.length) {
+    const ul = h('ul', { class: 'saved' });
+    for (const g of list) {
+      const who = g.seats.map(x => x.name).join(', ');
+      const status = g.phase === 'lobby' ? 'In the lobby' : g.phase === 'over' ? 'Game finished' : `Round ${g.round} of ${g.maxRounds}`;
+      const when = g.savedAt ? new Date(g.savedAt).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      const k = normName(g.code);
+      const btns = confirmDel === k
+        ? h('div', { class: 'row' }, h('span', { class: 'sub', text: 'Delete this table?' }),
+            h('button', { onclick: () => { deleteGame(g.code); confirmDel = null; render(); }, text: 'Yes, delete' }),
+            h('button', { onclick: () => { confirmDel = null; render(); }, text: 'Keep it' }))
+        : h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { joinError = ''; continueGame(g); }, text: 'Continue' }),
+            h('button', { onclick: () => { confirmDel = k; render(); }, text: 'Delete' }));
+      ul.append(h('li', null, h('div', { style: 'min-width:0' }, h('div', { class: 'nm', text: g.code }), h('div', { class: 'sub', text: `${status} · ${who}${when ? ' · saved ' + when : ''}` })), btns));
+    }
+    $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Your saved tables' }),
+      h('p', { class: 'sub', text: 'Tables you host are saved on this device. Continue one and your friends can rejoin with the same table name or link.' }), ul));
   }
-  if (linkCode) setTimeout(() => (myName ? codeIn : nameIn).focus(), 0);
+  if (linkTable) setTimeout(() => (myName ? joinBtn : nameIn).focus(), 0);
 }
 
 function renderLobby() {
@@ -852,11 +944,11 @@ function renderLobby() {
       try { await navigator.clipboard.writeText(link); toast('Link copied'); }
       catch { toast('Copy did not work. Select the link and copy it.'); }
     };
-    const share = async () => { try { await navigator.share({ title: 'Wizard Table', text: `Join my Wizard table: ${V.code}`, url: link }); } catch {} };
-    p.append(h('div', { class: 'label', text: 'Table code' }), h('div', { class: 'bigcode', text: V.code }),
+    const share = async () => { try { await navigator.share({ title: 'Wizard Table', text: `Join my Wizard table "${V.code}"`, url: link }); } catch {} };
+    p.append(h('div', { class: 'label', text: 'Table name' }), h('div', { class: 'bigcode', text: V.code }),
       h('div', { class: 'link', text: link }),
       h('div', { class: 'row' }, h('button', { onclick: copy, text: 'Copy invite link' }), navigator.share ? h('button', { onclick: share, text: 'Share…' }) : null),
-      h('p', { class: 'sub', text: 'Send the link to your friends, then come straight back to this page. While this page is in the background or your screen is off, nobody can join or play.' }));
+      h('p', { class: 'sub', text: 'Send the link (or the table name) to your friends, then come straight back to this page. While this page is in the background or your screen is off, nobody can join or play. The table is saved on this device: you can close it and continue it later from the start page.' }));
   } else {
     p.append(h('h2', { text: `Table ${V.code}` }), h('p', { class: 'sub', text: 'You are in. Waiting for the host to start the game.' }));
   }
