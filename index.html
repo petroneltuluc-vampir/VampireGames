@@ -45,6 +45,10 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .bidwrap .bids{justify-content:flex-start;flex:1;min-width:0}
 .bidtrump{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
 .bidtrump .card{--w:clamp(60px,16.5vw,87px)}
+.rt-trump{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:3px;z-index:2}
+.rt-trump .card{--w:clamp(52px,14vw,72px)}
+.rt-trump .none{width:clamp(52px,14vw,72px);aspect-ratio:1/1.45;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.7rem;color:var(--muted);padding:3px}
+.rt-trump .label{font-size:.65rem}
 .bidtrump .none{width:clamp(60px,16.5vw,87px);aspect-ratio:1/1.45;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:4px}
 .panel > input[type=text]{flex:none;width:100%;max-width:320px}
 .saved{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -164,7 +168,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '13';
+const APP_VERSION = '14';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1053,6 +1057,9 @@ function roundTable(showLast) {
     return `left:${(50 + rx * Math.cos(a)).toFixed(2)}%;top:${(50 + ry * Math.sin(a)).toFixed(2)}%`;
   };
   const t = h('section', { class: 'rt', 'aria-label': 'The table' }, h('div', { class: 'rt-felt' }));
+  t.append(h('div', { class: 'rt-trump' }, h('span', { class: 'label', text: 'Trump' }),
+    V.trumpCard ? cardEl(V.trumpCard) : h('div', { class: 'none', text: 'No trump' }),
+    V.trump && V.trumpCard && isWiz(V.trumpCard) ? suitTag(V.trump) : (V.phase === 'trump' ? h('span', { class: 'sub', style: 'font-size:.7rem', text: 'Dealer picks' }) : null)));
 
 
   // round 1: everyone else's card lies face up in front of them
@@ -1102,10 +1109,7 @@ function actionArea() {
     const row = h('div', { class: 'bids' });
     const no = forbiddenBid(V.bids, V.round);
     for (let b = 0; b <= V.round; b++) row.append(h('button', { disabled: off || b === no, title: b === no ? 'Not allowed: the bids would add up to the number of tricks' : null, onclick: () => act({ t: 'bid', b }), text: b }));
-    const trump = h('div', { class: 'bidtrump' }, h('span', { class: 'label', text: 'Trump' }),
-      V.trumpCard ? cardEl(V.trumpCard) : h('div', { class: 'none', text: 'No trump this round' }),
-      V.trump && V.trumpCard && isWiz(V.trumpCard) ? suitTag(V.trump) : null);
-    const bidRow = h('div', { class: 'bidwrap' }, trump, row);
+    const bidRow = row;
     if (no === null) return bidRow;
     return h('div', { class: 'wrap', style: 'gap:8px' }, bidRow, h('p', { class: 'sub', text: `You bid last, so you can't bid ${no}: the bids would add up to ${V.round}, and someone has to miss.` }));
   }
