@@ -175,7 +175,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '15';
+const APP_VERSION = '16';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -233,11 +233,14 @@ function sortHand(hand, trump) {
   const key = c => isWiz(c) ? [0, 0] : isJes(c) ? [9, 0] : [1 + order.indexOf(suitOf(c)), -rankOf(c)];
   return [...hand].sort((a, b) => { const ka = key(a), kb = key(b); return ka[0] - kb[0] || ka[1] - kb[1]; });
 }
-// From round 2 on, the last bidder may not make the bids add up to the number of tricks.
+// The bid the last bidder (the dealer) may not make:
+// round 1: if everyone else bid 0, the dealer may not bid 0 too (so they must bid 1);
+// from round 2 on: the bids may not add up to the number of tricks.
 function forbiddenBid(bids, round) {
-  if (round < 2) return null;
   if (bids.filter(b => b === null).length !== 1) return null;
-  const f = round - bids.reduce((a, b) => a + (b || 0), 0);
+  const sum = bids.reduce((a, b) => a + (b || 0), 0);
+  if (round === 1) return sum === 0 ? 0 : null;
+  const f = round - sum;
   return f >= 0 && f <= round ? f : null;
 }
 // Round 1 is played blind: you see everyone's card except your own.
@@ -1139,7 +1142,7 @@ function actionArea() {
     for (let b = 0; b <= V.round; b++) row.append(h('button', { disabled: off || b === no, title: b === no ? 'Not allowed: the bids would add up to the number of tricks' : null, onclick: () => act({ t: 'bid', b }), text: b }));
     const bidRow = row;
     if (no === null) return bidRow;
-    return h('div', { class: 'wrap', style: 'gap:8px' }, bidRow, h('p', { class: 'sub', text: `You bid last, so you can't bid ${no}: the bids would add up to ${V.round}, and someone has to miss.` }));
+    return h('div', { class: 'wrap', style: 'gap:8px' }, bidRow, h('p', { class: 'sub', text: V.round === 1 ? 'You bid last and everyone else bid 0, so you have to bid 1.' : `You bid last, so you can't bid ${no}: the bids would add up to ${V.round}, and someone has to miss.` }));
   }
   if (V.phase === 'roundEnd') return h('button', { class: 'primary', disabled: off, onclick: () => act({ t: 'next' }), text: `Deal round ${V.round + 1}` });
   if (V.phase === 'over' && role === 'host') return h('button', { class: 'primary', onclick: () => act({ t: 'end' }), text: 'Back to the lobby for a new game' });
@@ -1162,7 +1165,7 @@ function rulesPanel() {
     h('p', { text: 'The deck has 60 cards: four colours (red, blue, green, yellow) numbered 1 to 13, plus 4 Wizards (Z) and 4 Jesters (N). Round 1 deals one card each, round 2 deals two, and so on.' }),
     h('p', { text: 'The next card in the deck sets trump. A Jester means no trump. A Wizard lets the dealer choose. In the last round there is no trump.' }),
     h('p', { text: 'Round 1 is played blind: you see everyone else\'s card but not your own, and you play it without looking.' }),
-    h('p', { text: 'Everyone bids how many tricks they will win. From round 2 on, the dealer bids last and may not make the bids add up to the number of tricks, so someone always misses.' }),
+    h('p', { text: 'Everyone bids how many tricks they will win. The dealer bids last. In round 1, if everyone else bid 0, the dealer must bid 1. From round 2 on, the dealer may not make the bids add up to the number of tricks, so someone always misses.' }),
     h('p', { text: 'You must follow the led suit if you can. Wizards and Jesters can be played at any time.' }),
     h('p', { text: 'The first Wizard played wins the trick. Otherwise the highest trump wins, then the highest card of the led suit. Jesters always lose, unless every card is a Jester.' }),
     h('p', { text: 'Hit your bid exactly: 20 points plus 10 per trick. Miss it: lose 10 points for each trick you were off.' }));
