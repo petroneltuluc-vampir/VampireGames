@@ -179,7 +179,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '17';
+const APP_VERSION = '18';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -813,14 +813,30 @@ function tone(a, freq, t0, dur, type, vol) {
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.05);
 }
-function soundCard() {
+// A card sliding across the cloth and landing softly. Each play is pitched a little differently,
+// and comes from the side of the table where that player sits (with headphones or stereo speakers).
+function soundCard(pan) {
   const a = audio(); if (!a) return;
-  const t = a.currentTime, len = Math.floor(a.sampleRate * 0.07), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-  const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
-  src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.8; g.gain.value = 0.6;
-  src.connect(bp).connect(g).connect(a.destination); src.start(t);
-  tone(a, 150, t, 0.09, 'sine', 0.3);
+  const t = a.currentTime + 0.01, v = 0.92 + Math.random() * 0.16;
+  const out = a.createGain(); out.gain.value = 0.9;
+  if (a.createStereoPanner) { const pn = a.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, pan || 0)); out.connect(pn).connect(a.destination); }
+  else out.connect(a.destination);
+  const noise = secs => { const len = Math.floor(a.sampleRate * secs), b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; return b; };
+  const env = (at, peak, attack, decay) => { const g = a.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay); return g; };
+  // the slide
+  const src = a.createBufferSource(); src.buffer = noise(0.18); src.playbackRate.value = v;
+  const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 400;
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.8;
+  lp.frequency.setValueAtTime(4200 * v, t); lp.frequency.exponentialRampToValueAtTime(900, t + 0.13);
+  src.connect(hp).connect(lp).connect(env(t, 0.32, 0.025, 0.12)).connect(out); src.start(t); src.stop(t + 0.2);
+  // the soft landing
+  const t2 = t + 0.1;
+  const o = a.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(210 * v, t2); o.frequency.exponentialRampToValueAtTime(95, t2 + 0.09);
+  o.connect(env(t2, 0.5, 0.004, 0.12)).connect(out); o.start(t2); o.stop(t2 + 0.15);
+  const c = a.createBufferSource(); c.buffer = noise(0.02);
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400 * v; bp.Q.value = 1.2;
+  c.connect(bp).connect(env(t2, 0.22, 0.002, 0.018)).connect(out); c.start(t2); c.stop(t2 + 0.03);
 }
 function soundTurn() {
   const a = audio(); if (!a) return;
@@ -840,7 +856,10 @@ function receiveView(v) {
     let by = null;
     if ((v.trick || []).length > (prev.trick || []).length) by = v.trick[v.trick.length - 1].p;
     else if (v.lastTrick && (!prev.lastTrick || prev.lastTrick.id !== v.lastTrick.id)) by = v.lastTrick.cards[v.lastTrick.cards.length - 1].p;
-    if (by !== null && by !== v.me) soundCard();
+    if (by !== null && by !== v.me) {
+      const n = v.seats.length, k = v.me >= 0 ? (by - v.me + n) % n : by;
+      soundCard(0.7 * Math.cos((90 + k * 360 / n) * Math.PI / 180)); // left or right, by where they sit
+    }
   }
   const lt = v.lastTrick ? v.lastTrick.id : null;
   if (lastTrickSeen !== undefined && lt && lt !== lastTrickSeen) { holdUntil = Date.now() + 2200; setTimeout(render, 2300); }
