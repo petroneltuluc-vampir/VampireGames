@@ -179,7 +179,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '18';
+const APP_VERSION = '19';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -813,30 +813,34 @@ function tone(a, freq, t0, dur, type, vol) {
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.05);
 }
-// A card sliding across the cloth and landing softly. Each play is pitched a little differently,
-// and comes from the side of the table where that player sits (with headphones or stereo speakers).
+// A whoosh as the card flies to the middle of the table, then a very soft landing.
+// Each play is pitched a little differently, and with headphones or stereo speakers
+// the sound travels from the side of the table where that player sits towards the middle.
 function soundCard(pan) {
   const a = audio(); if (!a) return;
-  const t = a.currentTime + 0.01, v = 0.92 + Math.random() * 0.16;
+  const t = a.currentTime + 0.01, v = 0.92 + Math.random() * 0.16, dur = 0.34;
   const out = a.createGain(); out.gain.value = 0.9;
-  if (a.createStereoPanner) { const pn = a.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, pan || 0)); out.connect(pn).connect(a.destination); }
-  else out.connect(a.destination);
+  if (a.createStereoPanner) {
+    const pn = a.createStereoPanner(), from = Math.max(-1, Math.min(1, pan || 0));
+    pn.pan.setValueAtTime(from, t); pn.pan.linearRampToValueAtTime(from * 0.15, t + dur);
+    out.connect(pn).connect(a.destination);
+  } else out.connect(a.destination);
   const noise = secs => { const len = Math.floor(a.sampleRate * secs), b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; return b; };
-  const env = (at, peak, attack, decay) => { const g = a.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay); return g; };
-  // the slide
-  const src = a.createBufferSource(); src.buffer = noise(0.18); src.playbackRate.value = v;
-  const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 400;
-  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.8;
-  lp.frequency.setValueAtTime(4200 * v, t); lp.frequency.exponentialRampToValueAtTime(900, t + 0.13);
-  src.connect(hp).connect(lp).connect(env(t, 0.32, 0.025, 0.12)).connect(out); src.start(t); src.stop(t + 0.2);
+  // the rush of air: a band of noise that rises and falls, with a softer low layer underneath
+  for (const [type, f0, f1, f2, q, vol] of [['bandpass', 380, 2300, 520, 1.3, 0.55], ['lowpass', 300, 1100, 300, 0.7, 0.3]]) {
+    const src = a.createBufferSource(); src.buffer = noise(dur + 0.05); src.playbackRate.value = v;
+    const f = a.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0 * v, t); f.frequency.exponentialRampToValueAtTime(f1 * v, t + dur * 0.48); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    const g = a.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(out); src.start(t); src.stop(t + dur + 0.05);
+  }
   // the soft landing
-  const t2 = t + 0.1;
-  const o = a.createOscillator(); o.type = 'sine';
-  o.frequency.setValueAtTime(210 * v, t2); o.frequency.exponentialRampToValueAtTime(95, t2 + 0.09);
-  o.connect(env(t2, 0.5, 0.004, 0.12)).connect(out); o.start(t2); o.stop(t2 + 0.15);
-  const c = a.createBufferSource(); c.buffer = noise(0.02);
-  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400 * v; bp.Q.value = 1.2;
-  c.connect(bp).connect(env(t2, 0.22, 0.002, 0.018)).connect(out); c.start(t2); c.stop(t2 + 0.03);
+  const t2 = t + dur - 0.04;
+  const o = a.createOscillator(), g2 = a.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(180 * v, t2); o.frequency.exponentialRampToValueAtTime(90, t2 + 0.08);
+  g2.gain.setValueAtTime(0.0001, t2); g2.gain.exponentialRampToValueAtTime(0.22, t2 + 0.004); g2.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.104);
+  o.connect(g2).connect(out); o.start(t2); o.stop(t2 + 0.13);
 }
 function soundTurn() {
   const a = audio(); if (!a) return;
