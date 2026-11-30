@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Wizard Table</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12142a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wizard">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
 <style>
@@ -168,7 +175,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '14';
+const APP_VERSION = '15';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -885,6 +892,26 @@ function render() {
 }
 
 let confirmDel = null;
+let installPrompt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (!role) render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast('Installed. Open Wizard Table from your home screen.'); if (!role) render(); });
+function installPanel() {
+  if (isStandalone()) return null;
+  const p = h('section', { class: 'panel' }, h('h2', { text: 'Get the app' }));
+  if (installPrompt) {
+    p.append(h('p', { class: 'sub', text: 'Install Wizard Table on this phone: it gets its own icon and opens full screen.' }),
+      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => {
+        const ev = installPrompt; installPrompt = null;
+        try { ev.prompt(); await ev.userChoice; } catch {}
+        render();
+      }, text: 'Install the app' })));
+  } else {
+    p.append(h('p', { class: 'sub', text: 'Android: open this page in Chrome, tap the ⋮ menu (top right) and choose "Install app" or "Add to Home screen".' }),
+      h('p', { class: 'sub', text: 'iPhone: open this page in Safari, tap the Share button and choose "Add to Home Screen".' }));
+  }
+  return p;
+}
 function renderHome() {
   const params = new URLSearchParams(location.search);
   const linkTable = cleanTable(params.get('table') || '');
@@ -941,6 +968,7 @@ function renderHome() {
     $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Your saved tables' }),
       h('p', { class: 'sub', text: 'Tables you host are saved on this device. Continue one and your friends can rejoin with the same table name or link.' }), ul));
   }
+  const ip = installPanel(); if (ip) $main.append(ip);
   if (linkTable) setTimeout(() => (myName ? joinBtn : nameIn).focus(), 0);
 }
 
@@ -1337,6 +1365,9 @@ function sceneURL(c) {
 })();
 
 /* ================= boot ================= */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 if (typeof mqtt === 'undefined' || !window.crypto || !crypto.subtle) {
   $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Could not load the connection library' }),
     h('p', { class: 'sub', text: 'Check your internet connection and reload the page. Some ad or content blockers stop it from loading.' })));
