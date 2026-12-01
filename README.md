@@ -1,4 +1,4 @@
-# Wizard Table
+# Wizard
 
 A one-file online version of the Wizard card game for 3 to 6 players. No accounts or server needed. The host's browser runs the game.
 

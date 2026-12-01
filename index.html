@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Wizard Table</title>
+<title>Wizard</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#12142a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -170,7 +170,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>Wizard Table</h1>
+    <h1>Wizard</h1>
     <div class="row" style="gap:10px"><span class="sub" id="conn"></span><button id="snd" class="sndbtn" type="button"></button></div>
   </header>
   <main id="main" class="wrap" style="max-width:none;width:100%"></main>
@@ -182,7 +182,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '20';
+const APP_VERSION = '21';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1080,19 +1080,19 @@ function render() {
     if (V.phase === 'lobby') renderLobby(); else renderGame();
   }
   $main.append(rulesPanel());
-  $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Wizard Table · version ${APP_VERSION}` }));
+  $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Wizard · version ${APP_VERSION}` }));
 }
 
 let confirmDel = null;
 let installPrompt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (!role) render(); });
-window.addEventListener('appinstalled', () => { installPrompt = null; toast('Installed. Open Wizard Table from your home screen.'); if (!role) render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast('Installed. Open Wizard from your home screen.'); if (!role) render(); });
 function installPanel() {
   if (isStandalone() || LOCALINFO) return null;
   const p = h('section', { class: 'panel' }, h('h2', { text: 'Get the app' }));
   if (installPrompt) {
-    p.append(h('p', { class: 'sub', text: 'Install Wizard Table on this phone: it gets its own icon and opens full screen.' }),
+    p.append(h('p', { class: 'sub', text: 'Install Wizard on this phone: it gets its own icon and opens full screen.' }),
       h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => {
         const ev = installPrompt; installPrompt = null;
         try { ev.prompt(); await ev.userChoice; } catch {}
@@ -1103,7 +1103,7 @@ function installPanel() {
       h('p', { class: 'sub', text: 'iPhone: open this page in Safari, tap the Share button and choose "Add to Home Screen".' }));
   }
   p.append(h('p', { class: 'sub', text: 'No internet where you play? The host can install the Android app: it runs the game on the host\'s phone, and friends join over its hotspot from their browser.' }),
-    h('div', { class: 'row' }, h('a', { class: 'sndbtn', style: 'color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px', href: 'https://github.com/petroneltuluc-vampir/Wizard/releases/download/android/WizardTable.apk', text: 'Download the Android app (APK)' })));
+    h('div', { class: 'row' }, h('a', { class: 'sndbtn', style: 'color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px', href: 'https://github.com/petroneltuluc-vampir/Wizard/releases/download/android/Wizard.apk', text: 'Download the Android app (APK)' })));
   return p;
 }
 function modePanel() {
@@ -1185,7 +1185,7 @@ function renderLobby() {
       try { await navigator.clipboard.writeText(link); toast('Link copied'); }
       catch { toast('Copy did not work. Select the link and copy it.'); }
     };
-    const share = async () => { try { await navigator.share({ title: 'Wizard Table', text: `Join my Wizard table "${V.code}"`, url: link }); } catch {} };
+    const share = async () => { try { await navigator.share({ title: 'Wizard', text: `Join my Wizard table "${V.code}"`, url: link }); } catch {} };
     if (LOCAL) {
       const ip = hostAddress();
       p.append(h('div', { class: 'label', text: 'Table name' }), h('div', { class: 'bigcode', text: V.code }));

@@ -51,10 +51,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk WizardTable.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Wizard.apk
           gh release delete android --yes --cleanup-tag || true
-          gh release create android WizardTable.apk --target "$GITHUB_SHA" \
-            --title "Wizard Table for Android" \
+          gh release create android Wizard.apk --target "$GITHUB_SHA" \
+            --title "Wizard for Android" \
             --notes "Install this on the host's phone to play without internet, over the phone's hotspot. Built from ${GITHUB_SHA::7}."
 
       - name: Save the build result
@@ -62,7 +62,7 @@ jobs:
         run: |
           mkdir -p out
           cp build.log out/ 2>/dev/null || true
-          if [ -f WizardTable.apk ]; then cp WizardTable.apk out/; fi
+          if [ -f Wizard.apk ]; then cp Wizard.apk out/; fi
           echo "${{ job.status }} ${GITHUB_SHA}" > out/status.txt
           cd out
           git init -q

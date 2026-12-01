@@ -1,6 +1,6 @@
 # Third-party software
 
-Wizard Table includes these open-source libraries, used under their licenses.
+Wizard includes these open-source libraries, used under their licenses.
 
 ## MQTT.js (`mqtt.min.js`)
 Copyright (c) 2015-2016 MQTT.js contributors; copyright 2011-2014 Adam Rudd.
