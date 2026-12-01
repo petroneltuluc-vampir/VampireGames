@@ -177,8 +177,18 @@ details summary{cursor:pointer;color:var(--muted)}
 .card .vchip{position:absolute;top:calc(var(--w)*.085);right:calc(var(--w)*.085);width:calc(var(--w)*.26);height:calc(var(--w)*.26);border-radius:50%;background:var(--gold);color:var(--gold-ink);font-weight:700;font-size:calc(var(--w)*.15);display:flex;align-items:center;justify-content:center;text-shadow:none;z-index:1;font-family:var(--body)}
 .card.small .vchip{display:none}
 .hand button.card.sel{transform:translateY(-12px);box-shadow:0 0 0 3px var(--gold),0 10px 18px rgba(0,0,0,.45)}
-.rt-pile{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64%;max-height:62%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-content:center;z-index:1}
-.rt-pile .card{--w:clamp(44px,12.5vw,62px)}
+.rt-pile{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);width:58%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-content:center;z-index:3}
+.rt-pile .card{--w:clamp(54px,16vw,76px)}
+.rt.esc{aspect-ratio:1/1.35}
+.rt-pile button.card{cursor:pointer}
+.rt-pile .card.picked{transform:translateY(-8px);box-shadow:0 0 0 3px var(--gold),0 8px 14px rgba(0,0,0,.45)}
+.rt-pile .card.dim{opacity:.4}
+.rt-pile .card.pend{box-shadow:0 0 0 3px #fff,0 0 16px rgba(255,255,255,.55)}
+.handbar{position:sticky;bottom:0;z-index:20;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 20px rgba(0,0,0,.45);gap:8px}
+.handbar .msg{text-align:center}
+.handbar .hand .card{--w:clamp(76px,22vw,110px)}
+.info-compact{padding:10px 14px}
+.info-compact .info{gap:4px 16px}
 .rt-pile .card.cand{box-shadow:0 0 0 3px var(--gold),0 0 14px rgba(224,173,76,.6)}
 .takes{display:flex;flex-direction:column;gap:8px;width:100%;max-width:420px}
 .takes button{text-align:left}
@@ -206,7 +216,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '6';
+const APP_VERSION = '7';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -934,7 +944,7 @@ function soundEscoba() {
   const t = a.currentTime;
   [523, 659, 784, 1047].forEach((f, i) => tone(a, f, t + i * 0.09, 0.4, 'triangle', 0.16));
 }
-let selCard = null; // the card you picked from your hand
+let pendingCard = null, picked = []; // the card you just played, and the table cards you picked to take with it
 function receiveView(v) {
   pending = false;
   const prev = V;
@@ -945,7 +955,8 @@ function receiveView(v) {
   }
   const wasMyTurn = V && isMyTurn(V);
   V = v;
-  if (!isMyTurn(V) || (selCard && !(V.myHand || []).includes(selCard))) selCard = null;
+  if (!isMyTurn(V) || (pendingCard && !(V.myHand || []).includes(pendingCard))) { pendingCard = null; picked = []; }
+  picked = picked.filter(x => (V.table || []).includes(x));
   if (!wasMyTurn && isMyTurn(V)) { soundTurn(); try { navigator.vibrate && navigator.vibrate(60); } catch {} }
   render();
 }
@@ -1240,40 +1251,22 @@ function renderGame() {
       h('button', { onclick: () => act({ t: 'autoplay', i }), text: V.seats[i].autoplay ? `Stop playing for ${V.seats[i].name}` : `Let the computer play for ${V.seats[i].name}` })));
     $main.append(b);
   }
-  $main.append(h('section', { class: 'panel' }, h('div', { class: 'info' },
-    item('Table', V.code), item('Hand', String(V.round)), item('Dealer', nameOf(V.dealer)), item('Deck', `${V.deckCount} left`),
+  $main.append(h('section', { class: 'panel info-compact' }, h('div', { class: 'info' },
+    item('Table', V.code), item('Hand', String(V.round)), item('Deck', `${V.deckCount} left`),
     ...V.scores.map((sc, s) => item(sideName(s), `${sc} of ${V.target}`)))));
 
   $main.append(roundTable());
 
-  const mid = h('section', { class: 'panel tablemid' });
-  const lm = lastMoveEl(); if (lm) mid.append(lm);
-  mid.append(statusLine());
-  const a = actionArea(); if (a) mid.append(a);
-  $main.append(mid);
+  // your hand stays at the bottom of the screen, under the table
+  if (me >= 0) $main.append(handBar());
+  else { const mid = h('section', { class: 'panel tablemid' }); mid.append(statusLine()); $main.append(mid); }
 
-  if (me >= 0) {
-    const myTurn = isMyTurn(V) && !pending && !lostHost;
-    const hand = orderedHand();
-    const handEl = h('div', { class: 'hand' });
-    for (const c of hand) {
-      const el = cardEl(c, {
-        onclick: () => { if (Date.now() - suppressClick < 400 || !myTurn) return; selCard = selCard === c ? null : c; render(); },
-        state: myTurn ? (selCard === c ? 'ok sel' : 'ok') : '',
-      });
-      el.dataset.card = c;
-      if (!myTurn) el.setAttribute('aria-disabled', 'true');
-      handEl.append(el);
-    }
-    if (hand.length > 1) enableHandDrag(handEl);
-    const ms = sideOfV(me);
-    $main.append(h('section', { class: 'panel' },
-      h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { text: 'Your hand' }),
-        h('span', { class: 'sub', text: `${V.teams ? 'Your team has' : 'You have'} taken ${V.capturedCounts[ms]} cards · ${V.escobas[ms]} escoba${V.escobas[ms] === 1 ? '' : 's'}` })),
-      hand.length > 1 ? h('div', { class: 'row', style: 'justify-content:space-between' },
-        h('span', { class: 'sub', text: 'Tap a card to choose it. Hold and drag to move it.' }),
-        h('button', { class: 'sndbtn', onclick: () => { handOrder = sortHand(V.myHand); render(); }, text: 'Sort' })) : null,
-      hand.length ? handEl : h('p', { class: 'sub', text: V.phase === 'play' ? 'Waiting for the next deal.' : 'No cards left this hand.' })));
+  const lm = lastMoveEl();
+  if (lm || V.phase !== 'play') {
+    const mid = h('section', { class: 'panel tablemid' });
+    if (lm) mid.append(lm);
+    if (V.phase !== 'play') { mid.append(statusLine()); const a = actionArea(); if (a) mid.append(a); }
+    $main.append(mid);
   }
 
   $main.append(scorePanel());
@@ -1288,6 +1281,57 @@ function renderGame() {
   $main.append(ctl);
 }
 function item(label, val) { return h('div', { class: 'item' }, h('span', { class: 'label', text: label }), val instanceof Node ? h('span', { class: 'val' }, val) : h('span', { class: 'val', text: val })); }
+
+/* ---------- playing a card ----------
+   Tap a card in your hand and it is played. If it can make 15 with cards on the table, it waits
+   on the table while you tap the cards you want to take; as soon as they add up to 15 you take them. */
+function playCard(c) {
+  if (!isMyTurn(V) || pending || lostHost || pendingCard) return;
+  if (!captures(V.table, c).length) { act({ t: 'play', c, take: [] }); return; }
+  pendingCard = c; picked = []; render();
+}
+function pickOptions() { return pendingCard ? captures(V.table, pendingCard).filter(o => picked.every(x => o.includes(x))) : []; }
+function pickTableCard(x) {
+  if (!pendingCard) return;
+  if (picked.includes(x)) picked = picked.filter(y => y !== x);
+  else if (pickOptions().some(o => o.includes(x))) picked = [...picked, x];
+  else return;
+  const done = pickOptions().find(o => o.length === picked.length);
+  if (done) { const c = pendingCard, take = picked.slice(); pendingCard = null; picked = []; act({ t: 'play', c, take }); return; }
+  render();
+}
+function leaveOnTable() {
+  if (!pendingCard) return;
+  const c = pendingCard; pendingCard = null; picked = [];
+  act({ t: 'play', c, take: [] });
+}
+function handBar() {
+  const me = V.me, myTurn = isMyTurn(V) && !pending && !lostHost;
+  const hand = orderedHand().filter(c => c !== pendingCard);
+  const handEl = h('div', { class: 'hand' });
+  for (const c of hand) {
+    const el = cardEl(c, { onclick: () => { if (Date.now() - suppressClick < 400) return; playCard(c); }, state: myTurn && !pendingCard ? 'ok' : '' });
+    el.dataset.card = c;
+    if (!myTurn || pendingCard) el.setAttribute('aria-disabled', 'true');
+    handEl.append(el);
+  }
+  if (hand.length > 1 && !pendingCard) enableHandDrag(handEl);
+  const bar = h('section', { class: 'panel handbar' }, statusLine());
+  if (pendingCard) {
+    const opts = pickOptions(), forced = V.mustTake;
+    const row = h('div', { class: 'row', style: 'justify-content:center' });
+    if (picked.length) row.append(h('button', { onclick: () => { picked = []; render(); }, text: 'Clear my picks' }));
+    if (!forced) row.append(h('button', { onclick: leaveOnTable, text: 'Leave it on the table' }));
+    if (row.childNodes.length) bar.append(row);
+    if (opts.some(o => o.length === V.table.length)) bar.append(h('p', { class: 'sub escoba', style: 'text-align:center;margin:0', text: 'Take every card on the table for an escoba!' }));
+  }
+  const ms = sideOfV(me);
+  bar.append(hand.length ? handEl : h('p', { class: 'sub', style: 'text-align:center', text: V.phase === 'play' ? 'Waiting for the next deal.' : 'No cards left this hand.' }),
+    h('div', { class: 'row', style: 'justify-content:space-between' },
+      h('span', { class: 'sub', text: `${V.teams ? 'Your team has' : 'You have'} taken ${V.capturedCounts[ms]} cards · ${V.escobas[ms]} escoba${V.escobas[ms] === 1 ? '' : 's'}` }),
+      hand.length > 1 && !pendingCard ? h('button', { class: 'sndbtn', onclick: () => { handOrder = sortHand(V.myHand); render(); }, text: 'Sort' }) : null));
+  return bar;
+}
 // Players sit around the table in playing order, you at the bottom; play goes clockwise.
 // The cards on the table lie in the middle.
 function roundTable() {
@@ -1297,18 +1341,24 @@ function roundTable() {
     const a = (90 + k * 360 / n) * Math.PI / 180;
     return `left:${(50 + rx * Math.cos(a)).toFixed(2)}%;top:${(50 + ry * Math.sin(a)).toFixed(2)}%`;
   };
-  const t = h('section', { class: 'rt', 'aria-label': 'The table' }, h('div', { class: 'rt-felt' }));
+  const t = h('section', { class: 'rt esc', 'aria-label': 'The table' }, h('div', { class: 'rt-felt' }));
   t.append(h('div', { class: 'rt-trump' }, h('span', { class: 'label', text: 'Deck' }), cardEl('X', { small: true }), h('span', { class: 'sub', style: 'font-size:.75rem', text: `${V.deckCount} left` })));
-  const pile = h('div', { class: 'rt-pile' });
-  const cand = new Set(isMyTurn(V) && selCard ? captures(V.table, selCard).flat() : []);
-  for (const c of V.table) pile.append(cardEl(c, { small: true, state: cand.has(c) ? 'cand' : '' }));
-  if (!V.table.length && V.phase === 'play') pile.append(h('span', { class: 'sub', style: 'color:var(--table-ink)', text: 'The table is empty' }));
+  const pile = h('div', { class: 'rt-pile' + (pendingCard ? ' picking' : '') });
+  const opts = pickOptions();
+  for (const c of V.table) {
+    if (pendingCard) {
+      const isPicked = picked.includes(c), can = isPicked || opts.some(o => o.includes(c));
+      pile.append(cardEl(c, { onclick: can ? () => pickTableCard(c) : null, state: isPicked ? 'picked' : can ? 'cand' : 'dim' }));
+    } else pile.append(cardEl(c));
+  }
+  if (pendingCard) pile.append(cardEl(pendingCard, { state: 'pend' }));
+  if (!V.table.length && !pendingCard && V.phase === 'play') pile.append(h('span', { class: 'sub', style: 'color:var(--table-ink)', text: 'The table is empty' }));
   t.append(pile);
   const nxt = V.phase === 'play' ? (V.turn + 1) % n : null;
   for (let i = 0; i < n; i++) {
     const s = V.seats[i], turn = V.phase === 'play' && V.turn === i, side = sideOfV(i);
     const tag = turn ? 'Playing' : (i === nxt ? 'Next' : null);
-    t.append(h('div', { class: 'rt-seat' + (turn ? ' turn' : '') + (i === me ? ' me' : '') + (s.online ? '' : ' offline'), style: at(i, 37, 43) },
+    t.append(h('div', { class: 'rt-seat' + (turn ? ' turn' : '') + (i === me ? ' me' : '') + (s.online ? '' : ' offline'), style: at(i, 37, 46) },
       tag ? h('span', { class: 'rt-tag' + (turn ? '' : ' next'), text: tag }) : null,
       i === V.dealer ? h('span', { class: 'rt-dealer', title: 'Dealer', 'aria-label': 'Dealer', text: 'D' }) : null,
       h('div', { class: 'rt-name' }, nameOf(i), V.teams ? h('span', { class: 'team', text: side ? 'B' : 'A' }) : null),
@@ -1325,16 +1375,22 @@ function lastMoveEl() {
   const row = h('div', { class: 'lastmove' });
   let txt;
   if (m.deal) txt = `The four cards dealt to the table made ${m.deal * 15}: ${who} (the dealer) took them. ` + (m.deal > 1 ? 'Two escobas!' : '¡Escoba!');
-  else if (m.take.length) txt = `${who === 'You' ? 'You' : who} played ${shortName(m.c)} and took ${m.take.map(shortName).join(', ')}.` + (m.escoba ? ' ¡Escoba!' : '');
-  else txt = `${who === 'You' ? 'You' : who} put ${shortName(m.c)} on the table.`;
+  else if (m.take.length) txt = `${who} played ${shortName(m.c)} and took ${m.take.map(shortName).join(', ')}.` + (m.escoba ? ' ¡Escoba!' : '');
+  else txt = `${who} put ${shortName(m.c)} on the table.`;
   if (m.c) row.append(cardEl(m.c, { small: true }));
   if (m.take.length) { if (m.c) row.append(h('span', { class: 'sub', text: '→' })); for (const x of m.take) row.append(cardEl(x, { small: true })); }
   return h('div', { class: 'wrap', style: 'gap:6px;align-items:center' }, h('span', { class: 'label', text: 'Last move' }), row, h('p', { class: 'sub' + (m.escoba ? ' escoba' : ''), text: txt }));
 }
 function statusLine() {
   let txt = '', mine = false;
-  if (V.phase === 'play') { mine = V.turn === V.me; txt = mine ? (selCard ? `What do you do with ${shortName(selCard)}?` : 'Your turn: tap a card in your hand.') : `Waiting for ${nameOf(V.turn)} to play.`; }
-  else if (V.phase === 'roundEnd' || V.phase === 'over') {
+  if (V.phase === 'play') {
+    mine = V.turn === V.me;
+    if (mine && pendingCard) {
+      const sum = picked.reduce((a, x) => a + valueOf(x), 0) + valueOf(pendingCard);
+      txt = picked.length ? `That makes ${sum}. Pick ${15 - sum} more.`
+        : `Tap table cards that add up to ${15 - valueOf(pendingCard)}.`;
+    } else txt = mine ? 'Your turn: tap a card to play it.' : `Waiting for ${nameOf(V.turn)} to play.`;
+  } else if (V.phase === 'roundEnd' || V.phase === 'over') {
     txt = `Hand ${V.round} is over.` + (V.lastTable ? ` ${nameOf(V.lastTable.by)} took the last ${V.lastTable.cards.length} card${V.lastTable.cards.length === 1 ? '' : 's'} on the table.` : '');
     if (V.phase === 'over') {
       const top = Math.max(...V.scores), w = V.scores.indexOf(top), name = sideName(w);
@@ -1345,22 +1401,8 @@ function statusLine() {
   return h('div', { class: 'msg' + (mine ? ' mine' : ''), text: txt });
 }
 function actionArea() {
-  const me = V.me, off = pending || lostHost;
-  if (me < 0) return null;
-  if (isMyTurn(V) && selCard) {
-    const opts = captures(V.table, selCard);
-    const box = h('div', { class: 'takes' });
-    for (const take of opts.slice(0, 8)) {
-      const esc = take.length === V.table.length;
-      box.append(h('button', { class: 'primary', disabled: off, onclick: () => { const c = selCard; selCard = null; act({ t: 'play', c, take }); } },
-        `Take ${take.map(shortName).join(' + ')}`, esc ? ' · ¡Escoba!' : ''));
-    }
-    const forced = V.mustTake && opts.length > 0;
-    box.append(h('button', { disabled: off || forced, onclick: () => { const c = selCard; selCard = null; act({ t: 'play', c, take: [] }); }, text: 'Put it on the table' }));
-    const note = !opts.length ? `${shortName(selCard)} counts ${valueOf(selCard)}: it does not make 15 with any cards on the table.`
-      : forced ? 'Taking is compulsory at this table.' : `${shortName(selCard)} counts ${valueOf(selCard)}.`;
-    return h('div', { class: 'wrap', style: 'gap:8px;align-items:center' }, h('p', { class: 'sub', text: note }), box);
-  }
+  const off = pending || lostHost;
+  if (V.me < 0) return null;
   if (V.phase === 'roundEnd') return h('button', { class: 'primary', disabled: off, onclick: () => act({ t: 'next' }), text: `Deal hand ${V.round + 1}` });
   if (V.phase === 'over' && role === 'host') return h('button', { class: 'primary', onclick: () => act({ t: 'end' }), text: 'Back to the lobby for a new game' });
   return null;
