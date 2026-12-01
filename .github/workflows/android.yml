@@ -8,6 +8,7 @@ on:
     paths:
       - 'android/**'
       - 'index.html'
+      - 'escoba.html'
       - 'mqtt.min.js'
       - 'qrcode.js'
       - 'icon-*.png'
@@ -40,7 +41,7 @@ jobs:
       - name: Copy the game into the app
         run: |
           mkdir -p android/app/src/main/assets/www
-          cp index.html mqtt.min.js qrcode.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png android/app/src/main/assets/www/
+          cp index.html escoba.html mqtt.min.js qrcode.js manifest.webmanifest manifest-escoba.webmanifest icon-192.png icon-512.png icon-escoba-192.png icon-escoba-512.png apple-touch-icon.png android/app/src/main/assets/www/
 
       - name: Build the APK
         run: |

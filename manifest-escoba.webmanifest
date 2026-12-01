@@ -1,0 +1,17 @@
+{
+  "name": "Escoba",
+  "short_name": "Escoba",
+  "description": "Play the Escoba card game with friends.",
+  "start_url": "./escoba.html",
+  "scope": "./",
+  "id": "./escoba.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12142a",
+  "theme_color": "#12142a",
+  "icons": [
+    { "src": "icon-escoba-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-escoba-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-escoba-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

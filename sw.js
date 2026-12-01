@@ -1,7 +1,7 @@
 // Keeps the game's files on the phone so the app opens quickly.
 // The page itself is always fetched fresh when online, so updates arrive straight away.
-const CACHE = 'wizard-table-v20';
-const SHELL = ['./', './index.html', './mqtt.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'wizard-table-v22';
+const SHELL = ['./', './index.html', './escoba.html', './mqtt.min.js', './manifest.webmanifest', './manifest-escoba.webmanifest', './icon-192.png', './icon-512.png', './icon-escoba-192.png', './icon-escoba-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
