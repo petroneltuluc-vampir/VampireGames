@@ -206,7 +206,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '4';
+const APP_VERSION = '5';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1671,24 +1671,46 @@ function rey(s) {
     `<path d="M43 43 L43.6 34 L46.6 38.5 L50 32 L53.4 38.5 L56.4 34 L57 43Z" fill="${GOLD}" ${OUT}/><circle cx="50" cy="36" r="1" fill="#c8302a"/>` +
     held;
 }
+const HORSE = { // coat, shade for the far legs, mane and tail
+  O: ['#9a5a2e', '#7a4420', '#2e1a0e'], // bay
+  C: ['#ece6da', '#cfc7b8', '#8a8070'], // white
+  E: ['#b9b3a8', '#9a9488', '#4a443c'], // grey
+  B: ['#b5652e', '#924d1f', '#5a2a10'], // chestnut
+};
 function caballo(s) {
   const [tunic, cape, h1] = DRESS[s];
-  const horse = '#d8c3a0', dark = '#5a3a1e';
-  return `<path d="M30 96 Q20 100 22 116 Q25 108 31 104Z" fill="${dark}" ${OUT}/>` + // tail
-    `<path d="M36 108 L35 129 H39 L40 108Z M43 109 L43.5 129 H47.5 L47 109Z M60 109 L61 129 H65 L64 109Z M66 107 L68 128 H72 L70 106Z" fill="${horse}" ${OUT}/>` +
-    `<g fill="#3a2414"><rect x="34.6" y="128" width="4.8" height="2.4" rx=".6"/><rect x="43.2" y="128" width="4.8" height="2.4" rx=".6"/><rect x="60.6" y="128" width="4.8" height="2.4" rx=".6"/><rect x="67.6" y="127" width="4.8" height="2.4" rx=".6"/></g>` +
-    `<ellipse cx="52" cy="102" rx="22" ry="10" fill="${horse}" ${OUT}/>` + // body
-    `<path d="M66 98 Q70 86 74 78 L82 80 Q79 90 74 104Z" fill="${horse}" ${OUT}/>` + // neck
-    `<path d="M72 76 Q76 69 82 69 Q88 70 90 77 Q90 80 87 80.5 L82 80Z" fill="${horse}" ${OUT}/><circle cx="83.5" cy="73.5" r=".7" fill="${INK}"/>` + // head
-    `<path d="M74 72 L75 66 L77.5 70.5Z" fill="${horse}" ${OUT}/><path d="M72 76 Q69 84 66 96 Q70 88 75 80Z" fill="${dark}" ${OUT}/>` + // ear, mane
-    `<path d="M38 95 Q52 90 66 95 L64 110 Q52 114 40 110Z" fill="${cape}" ${OUT}/><path d="M40 110 Q52 114 64 110" stroke="${GOLD}" stroke-width="1.2" fill="none"/>` + // saddle cloth
-    `<path d="M49 92 L47 106 L51 107 L53 92Z" fill="${h1}" ${OUT}/><ellipse cx="48.6" cy="107.5" rx="3" ry="1.4" fill="#3a2414"/>` + // rider's leg
-    `<path d="M44 74 Q51 70 58 74 L58 93 Q51 96 44 93Z" fill="${tunic}" ${OUT}/><rect x="44.5" y="85" width="13" height="2.2" fill="${GOLD}" ${OUT}/>` +
-    `<path d="M57.5 76 L65 66 L67.5 68 L60 79Z" fill="${tunic}" ${OUT}/><circle cx="66.5" cy="66" r="2" fill="${SP_SKIN}" ${OUT}/>` +
-    `<path d="M45 76 L41 88 L44 89 L47.5 79Z" fill="${tunic}" ${OUT}/>` +
-    `<rect x="49" y="67.5" width="4" height="4" fill="${SP_SKIN}" ${OUT}/>` + face(51, 62.5, 5.6, false) +
-    `<path d="M44.5 59.5 Q51 52.5 58 59 L56.6 60.8 Q51 57 45.8 61.2Z" fill="${cape}" ${OUT}/><path d="M55.5 57.5 Q61 51 62.5 45.5 Q58 49.5 54 55.8" fill="#f2efe6" ${OUT}/>` +
-    pip(s, 69, 57, .78, s === 'E' || s === 'B' ? 12 : 0);
+  const [coat, shade, mane] = HORSE[s];
+  const hoof = '#2a1a10';
+  return '' +
+    // tail
+    `<path d="M29 94 C20 96 17 107 21 120 C23.5 111 26 104 31 99Z" fill="${mane}" ${OUT}/>` +
+    // far legs (darker): hind leg and a lifted front leg
+    `<path d="M40 101 L44 102 C45 107 46 111 45.6 114 L44.6 125 L45.4 128 L41.2 128 L40.8 125 L41.2 114 C39.6 110 39 106 40 101Z" fill="${shade}" ${OUT}/>` +
+    `<path d="M61.5 101 L65.5 101.5 L66.4 109.5 L71 115 L73.2 118.4 L70 121 L65.4 116 L61.8 110Z" fill="${shade}" ${OUT}/>` +
+    `<path d="M69.6 120.6 L73.4 118 L74.8 120.2 L71 122.6Z" fill="${hoof}"/><rect x="41" y="127.4" width="4.6" height="2.4" rx=".6" fill="${hoof}"/>` +
+    // body, neck and head in one outline
+    `<path d="M30 93 C34 86 46 88 56 89 C62 89 65 87 68 82 C71 76 74 71 78 68 C80 66 83 65 85 66 L86 62.6 L87.6 66.4 C90 68 92 72 93.2 76 C93.6 78 92 79.6 90 79.2 C87 78.6 85 78.2 83 77.4 C80 78 77 82 74.5 88 C72.5 92 72.2 97 71.2 100.5 C70 104.5 66 106.4 60 106.6 C50 107.2 40 107.2 34 104.4 C29 102.4 26.5 98 27.4 95Z" fill="${coat}" ${OUT}/>` +
+    // mane and forelock, eye, nostril
+    `<path d="M67.6 83 C70.6 75.6 74.6 70.4 80.4 66.6 L82.4 68.6 C77.2 72 73.4 78 71.2 86.4Z" fill="${mane}" ${OUT}/>` +
+    `<path d="M84.6 66 C83.4 68.4 83.8 70 85.2 71 C85 69.2 85.6 67.8 86.4 66.8Z" fill="${mane}"/>` +
+    `<circle cx="87" cy="70.6" r=".75" fill="${INK}"/><path d="M91.2 76.2 q.8 .3 .6 1" stroke="${INK}" stroke-width=".5" fill="none"/>` +
+    // near legs: hind leg with hock, front leg with knee
+    `<path d="M30.4 99 C29.4 104 30.2 108.6 32.6 112.6 L31.4 124.4 L32 128 L36.4 128 L35.6 124.4 L37 113 C36.2 109.6 34.4 105 34.6 100Z" fill="${coat}" ${OUT}/>` +
+    `<path d="M66 101 L69.6 101 L70.4 112 L71.4 124.4 L72.2 128 L67.8 128 L67.4 124.4 L65.6 112Z" fill="${coat}" ${OUT}/>` +
+    `<rect x="31.6" y="127.4" width="4.8" height="2.4" rx=".6" fill="${hoof}"/><rect x="67.6" y="127.4" width="4.8" height="2.4" rx=".6" fill="${hoof}"/>` +
+    // saddle cloth with a gold edge
+    `<path d="M43.5 88.4 Q53 86.6 62.5 88.6 L61.6 103.4 Q52.5 106.4 44.6 103.4Z" fill="${cape}" ${OUT}/>` +
+    `<path d="M44.6 103.4 Q52.5 106.4 61.6 103.4" stroke="${GOLD}" stroke-width="1.3" fill="none"/>` +
+    // bridle and reins
+    `<path d="M84 76.6 L90.6 78.8 M85.4 70.6 L84 76.6" stroke="#5a2a10" stroke-width=".6" fill="none"/><path d="M84.6 76.8 Q72 84 59.4 81.6" stroke="#5a2a10" stroke-width=".55" fill="none"/>` +
+    // the rider: leg and boot, body, arms, head and feathered cap
+    `<path d="M51.6 89 L50.4 104.6 L54.6 105.4 L55.6 89Z" fill="${h1}" ${OUT}/><ellipse cx="52.6" cy="106" rx="3.2" ry="1.5" fill="#3a2414"/>` +
+    `<path d="M46.4 72.6 Q52.6 68.6 58.6 72.6 L58.8 90.4 Q52.6 93.4 46.4 90.4Z" fill="${tunic}" ${OUT}/><rect x="46.8" y="83.4" width="11.6" height="2.2" fill="${GOLD}" ${OUT}/>` +
+    `<path d="M57.8 74 L59.6 80.6 L57.4 82 L55.4 76Z" fill="${tunic}" ${OUT}/><circle cx="59.2" cy="81.8" r="1.9" fill="${SP_SKIN}" ${OUT}/>` +
+    `<path d="M47.4 74.4 L41.6 64.4 L44 62.8 L50 72Z" fill="${tunic}" ${OUT}/><circle cx="42.4" cy="62.6" r="1.9" fill="${SP_SKIN}" ${OUT}/>` +
+    `<rect x="50.6" y="66" width="4" height="4" fill="${SP_SKIN}" ${OUT}/>` + face(52.6, 61, 5.4, false) +
+    `<path d="M46.4 58.4 Q52.6 51.6 59.4 58 L58 59.8 Q52.6 56 47.6 60Z" fill="${cape}" ${OUT}/><path d="M57 56.4 Q62.4 50.2 63.6 45 Q59.4 48.8 55.6 54.8" fill="#f2efe6" ${OUT}/>` +
+    pip(s, 40.4, 56, .78, s === 'E' || s === 'B' ? -12 : 0);
 }
 const cardCache = {};
 function sceneURL(c) {
