@@ -182,7 +182,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '24';
+const APP_VERSION = '25';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -856,6 +856,8 @@ function sendToHost(msg) {
   sendChain = sendChain.then(async () => { m.publish(b + '/h', JSON.stringify({ w, c: await seal(cKey, msg) }), { qos: 1 }); }).catch(() => {});
 }
 setInterval(() => { if (role === 'client') lsSet('live-' + myToken, Date.now()); }, 3000);
+// a page that closes frees its seat at once, so coming back in a new tab gets the same seat
+window.addEventListener('pagehide', () => { if (role === 'client') lsDel('live-' + myToken); });
 setInterval(() => {
   if (role !== 'client' || !hostConn || !V) return;
   if (lostHost) { sendHello(); return; }
@@ -954,6 +956,7 @@ function receiveView(v) {
   const lt = v.lastTrick ? v.lastTrick.id : null;
   if (lastTrickSeen !== undefined && lt && lt !== lastTrickSeen) { holdUntil = Date.now() + 2200; setTimeout(render, 2300); }
   lastTrickSeen = lt;
+  if (role === 'client' && v.me >= 0) { const last = lsGet('lastjoined'); if (!last || last.name !== v.code || Date.now() - (last.at || 0) > 60000) lsSet('lastjoined', { name: v.code, at: Date.now() }); }
   const wasMyTurn = V && isMyTurn(V);
   V = v;
   if (!wasMyTurn && isMyTurn(V)) { soundTurn(); try { navigator.vibrate && navigator.vibrate(60); } catch {} }
@@ -1117,6 +1120,14 @@ function modePanel() {
 }
 function renderHome() {
   const mp = modePanel(); if (mp) $main.append(mp);
+  const last = lsGet('lastjoined');
+  if (!new URLSearchParams(location.search).get('table') && last && last.name && Date.now() - (last.at || 0) < 24 * 3600 * 1000 && !savedGames()[normName(last.name)]) {
+    $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Your last table' }),
+      h('p', { class: 'sub', text: `You were playing at "${last.name}". Tap to go back to your seat and your cards.` }),
+      h('div', { class: 'row' },
+        h('button', { class: 'primary', onclick: () => { if (!myName) { toast('Type your name below first.'); return; } joinError = ''; clientJoin(last.name); }, text: `Rejoin "${last.name}"` }),
+        h('button', { onclick: () => { lsDel('lastjoined'); render(); }, text: 'Forget it' }))));
+  }
   const params = new URLSearchParams(location.search);
   const linkTable = cleanTable(params.get('table') || '');
   const games = savedGames();
@@ -1287,6 +1298,16 @@ function renderGame() {
       h('button', { class: 'primary', onclick: () => { confirmEnd = false; act({ t: 'end' }); }, text: 'Yes, end it' }),
       h('button', { onclick: () => { confirmEnd = false; render(); }, text: 'Keep playing' }));
   } else ctl.append(h('button', { onclick: () => leaveTable(), text: 'Leave for now' }), h('span', { class: 'sub', text: 'Your seat is kept. Open the same link to come back to it.' }));
+  if (role === 'host' && LOCAL) {
+    const ip = hostAddress();
+    const box = h('section', { class: 'panel' }, h('h2', { text: 'Invite or bring back a player' }));
+    if (ip) {
+      box.append(h('p', { class: 'sub', text: 'Anyone who left: connect to this phone\'s hotspot, then scan the code or open the address. You get your seat and your cards back.' }),
+        h('div', { class: 'bigcode', style: 'font-size:1.2rem', text: `http://${ip}:${LOCALINFO.port || 8080}` }));
+      const q = qrCode(shareLink(V.code)); if (q) box.append(q);
+    } else box.append(h('p', { class: 'sub', text: 'Turn on this phone\'s hotspot to show the address and QR code here.' }));
+    $main.append(box);
+  }
   $main.append(ctl);
 }
 function item(label, val) { return h('div', { class: 'item' }, h('span', { class: 'label', text: label }), val instanceof Node ? h('span', { class: 'val' }, val) : h('span', { class: 'val', text: val })); }

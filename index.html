@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
-  // Old invite links pointed here (…/Wizard/?table=Name): send them on to the Wizard game.
+  // Old invite links pointed here (…/?table=Name): send them on to the Wizard game.
   if (new URLSearchParams(location.search).has('table')) location.replace('wizard.html' + location.search);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,6 +71,11 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     </a>
   </section>
 
+  <section class="panel" id="rejoin" hidden>
+    <h2>Your last table</h2>
+    <div class="row" id="rejoinRow"></div>
+  </section>
+
   <section class="panel" id="getapp" hidden>
     <h2>Get the app</h2>
     <div id="install"></div>
@@ -106,6 +111,15 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; show(); });
   window.addEventListener('appinstalled', () => { prompt = null; show(); });
   show();
+  // the last table this phone joined, in each game
+  const rj = document.getElementById('rejoin'), row = document.getElementById('rejoinRow');
+  for (const [key, page, game] of [['wizard-lastjoined', 'wizard.html', 'Wizard'], ['escoba-lastjoined', 'escoba.html', 'Escoba']]) {
+    let last = null; try { last = JSON.parse(localStorage.getItem(key)); } catch {}
+    if (!last || !last.name || Date.now() - (last.at || 0) > 24 * 3600 * 1000) continue;
+    const a = document.createElement('a'); a.className = 'btn'; a.href = page + '?table=' + encodeURIComponent(last.name);
+    a.textContent = `Rejoin "${last.name}" (${game})`;
+    row.append(a); rj.hidden = false;
+  }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
