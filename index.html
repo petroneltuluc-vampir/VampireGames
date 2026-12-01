@@ -48,6 +48,8 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .label{font-size:.75rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
 .bigcode{font-family:var(--display);font-size:2rem;letter-spacing:.02em;color:var(--gold);line-height:1.1;overflow-wrap:anywhere}
 .sndbtn{padding:4px 10px;font-size:.85rem}
+.qr{background:#fff;border-radius:10px;padding:8px;width:min(220px,70vw);line-height:0;align-self:flex-start}
+.qr svg{width:100%;height:auto;display:block}
 .bidwrap{display:flex;gap:14px;align-items:center;justify-content:center;width:100%}
 .bidwrap .bids{justify-content:flex-start;flex:1;min-width:0}
 .bidtrump{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
@@ -175,11 +177,12 @@ details summary{cursor:pointer;color:var(--muted)}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="mqtt.min.js"></script>
+<script>if (location.protocol === 'http:' && location.port === '8080') document.write('<script src="local.js"><\/script>');</script>
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '19';
+const APP_VERSION = '20';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -352,25 +355,67 @@ if (!myToken) { myToken = newToken(); ssSet('token', myToken); }
    each player sends the host a fresh secret key encrypted with it, and from then on all
    messages between that player and the host are encrypted. The relay and the other players
    cannot read them, so each player only ever sees their own cards. */
-const BROKERS = window.__WIZ_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+/* Offline mode: the Android app runs a small server on the host's phone. The host's app and the
+   other players' browsers (connected to the host's hotspot) talk through it, with no internet. */
+const LOCALINFO = window.__WIZ_LOCAL || null; // set by the app's server
+const IN_APP = !!(LOCALINFO && LOCALINFO.app);
+const ONLINE_URL = 'https://petroneltuluc-vampir.github.io/Wizard/';
+const playMode = IN_APP ? (lsGet('mode') || 'offline') : (LOCALINFO ? 'offline' : 'online');
+const LOCAL = playMode === 'offline' && !!LOCALINFO;
+const BROKERS = window.__WIZ_BROKERS || (LOCAL ? ['ws://' + location.host + '/ws'] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']);
 const enc = new TextEncoder(), dec = new TextDecoder();
 function b64(buf) { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); }
 function unb64(s) { return Uint8Array.from(atob(s), ch => ch.charCodeAt(0)); }
 async function topicBase(c) {
+  if (LOCAL) { // simple hash: browsers on a plain local address have no crypto.subtle
+    const str = 'wizard-table-v3:' + normName(c);
+    let a = 0x811c9dc5, b = 0x9747b28c;
+    for (let i = 0; i < str.length; i++) { const x = str.charCodeAt(i); a = Math.imul(a ^ x, 0x01000193) >>> 0; b = Math.imul(b ^ x, 0x5bd1e995) >>> 0; }
+    return 'wiztable2/' + a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+  }
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('wizard-table-v3:' + normName(c))));
   return 'wiztable2/' + [...d.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-function aesKey(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); }
+function aesKey(raw) { return LOCAL ? Promise.resolve(null) : crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); }
 async function seal(key, obj) {
+  if (!key) return 'p' + JSON.stringify(obj);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj)));
   return b64(iv) + '.' + b64(ct);
 }
 async function unseal(key, str) {
+  if (!key) { const t = String(str); if (t[0] !== 'p') throw new Error('not plain'); return JSON.parse(t.slice(1)); }
   const [iv, ct] = String(str).split('.');
   return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, key, unb64(ct))));
 }
+// The same calls as the online relay library, over a WebSocket to the app's own server.
+function localConnect(url, will) {
+  const handlers = {};
+  let ws = null, up = false, stopped = false;
+  const emit = (ev, ...args) => (handlers[ev] || []).forEach(fn => { try { fn(...args); } catch {} });
+  const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  const client = {
+    on(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); return client; },
+    subscribe(topics, opts, cb) { send({ op: 'sub', topics: [].concat(topics) }); const done = typeof opts === 'function' ? opts : cb; if (done) setTimeout(done, 0); },
+    publish(topic, payload, opts) { send({ op: 'pub', topic, payload: String(payload), retain: !!(opts && opts.retain) }); },
+    end(force) {
+      stopped = true;
+      if (ws && ws.readyState === 1) { if (!force) send({ op: 'bye' }); ws.close(); }
+    },
+  };
+  const open = () => {
+    if (stopped) return;
+    ws = new WebSocket(url);
+    ws.onopen = () => { up = true; if (will) send({ op: 'will', topic: will.topic, payload: String(will.payload || ''), retain: !!will.retain }); emit('connect'); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.op === 'msg') emit('message', m.topic, { toString: () => m.payload }); };
+    ws.onerror = () => emit('error', new Error('connection'));
+    ws.onclose = () => { const was = up; up = false; if (was) emit('offline'); emit('close'); if (!stopped) setTimeout(open, 2000); };
+  };
+  open();
+  return client;
+}
 function mqttConnect(url, will) {
+  if (LOCAL) return localConnect(url, will);
   return mqtt.connect(url, { clientId: 'wiz_' + newToken().slice(0, 16), clean: true, keepalive: 20, reconnectPeriod: 2500, connectTimeout: 8000, will });
 }
 
@@ -409,7 +454,38 @@ function toast(msg) {
 }
 function setConn(s) { connState = s; $conn.textContent = s; }
 function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Player'; }
-function shareLink(c) { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('table', c); return u.toString(); }
+let localAddrs = (LOCALINFO && LOCALINFO.addresses) || [];
+// The address other phones use to reach this server: the hotspot (or Wi-Fi) address of the host's phone.
+function hostAddress() {
+  if (!IN_APP) return location.hostname;
+  const pick = localAddrs.find(a => /^(ap|swlan|softap)/.test(a.name)) || localAddrs.find(a => /^wlan/.test(a.name)) || localAddrs[0];
+  return pick ? pick.ip : null;
+}
+function shareLink(c) {
+  let u;
+  if (LOCAL) { const ip = hostAddress(); u = new URL(ip ? `http://${ip}:${LOCALINFO.port || 8080}/` : location.href); }
+  else u = new URL(IN_APP ? ONLINE_URL : location.href);
+  u.search = ''; u.hash = ''; u.searchParams.set('table', c); return u.toString();
+}
+// The app keeps an eye on its addresses: the hotspot can be turned on after the app starts.
+if (IN_APP && LOCAL) setInterval(async () => {
+  try {
+    const list = await (await fetch('addresses.json', { cache: 'no-store' })).json();
+    if (JSON.stringify(list) !== JSON.stringify(localAddrs)) { localAddrs = list; if (!role || (V && V.phase === 'lobby')) render(); }
+  } catch {}
+}, 4000);
+// QR code for the invite link (the QR library is only loaded when needed)
+let qrLoading = false;
+function qrCode(text) {
+  if (!window.qrcode) {
+    if (!qrLoading) { qrLoading = true; const sc = document.createElement('script'); sc.src = 'qrcode.js'; sc.onload = () => render(); document.head.append(sc); }
+    return null;
+  }
+  const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+  const box = h('div', { class: 'qr', role: 'img', 'aria-label': 'QR code for the invite link' });
+  box.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+  return box;
+}
 
 /* ================= host ================= */
 function viewFor(token) {
@@ -467,8 +543,11 @@ async function hostStart(isResume, tableName) {
   }
   setConn('Opening table…'); render();
   requestWake();
-  hostKeys = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
-  hostPub = JSON.stringify(await crypto.subtle.exportKey('jwk', hostKeys.publicKey));
+  if (LOCAL) { hostKeys = null; hostPub = 'plain'; }
+  else {
+    hostKeys = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
+    hostPub = JSON.stringify(await crypto.subtle.exportKey('jwk', hostKeys.publicKey));
+  }
   hostSid = newToken();
   hostConnect();
 }
@@ -529,9 +608,13 @@ async function hostOnRelay(m, topic, str) {
   if (!cp) {
     cp = (async () => {
       try {
-        const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, hostKeys.privateKey, unb64(env.w));
-        const info = JSON.parse(dec.decode(raw));
-        const key = await aesKey(unb64(info.k));
+        let info, key = null;
+        if (env.w.startsWith('p:')) { if (!LOCAL) return null; info = JSON.parse(env.w.slice(2)); }
+        else {
+          const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, hostKeys.privateKey, unb64(env.w));
+          info = JSON.parse(dec.decode(raw));
+          key = await aesKey(unb64(info.k));
+        }
         const inbox = String(info.i).replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
         const c = {
           key, inbox, open: true, m,
@@ -746,8 +829,11 @@ async function clientOnRelay(topic, str) {
     let k; try { k = JSON.parse(str); } catch { return; }
     if (!k.pub || k.pub === hostPubSeen) return;
     hostPubSeen = k.pub;
-    const pub = await crypto.subtle.importKey('jwk', JSON.parse(k.pub), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
-    cW = b64(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, enc.encode(JSON.stringify({ k: b64(cRaw), i: cInbox }))));
+    if (k.pub === 'plain') cW = 'p:' + JSON.stringify({ i: cInbox });
+    else {
+      const pub = await crypto.subtle.importKey('jwk', JSON.parse(k.pub), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+      cW = b64(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, enc.encode(JSON.stringify({ k: b64(cRaw), i: cInbox }))));
+    }
     hostConn = { open: true, send: sendToHost };
     lastHostMsg = Date.now();
     if (!V) { joinState = 'joining'; render(); }
@@ -1003,7 +1089,7 @@ const isStandalone = () => matchMedia('(display-mode: standalone)').matches || n
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (!role) render(); });
 window.addEventListener('appinstalled', () => { installPrompt = null; toast('Installed. Open Wizard Table from your home screen.'); if (!role) render(); });
 function installPanel() {
-  if (isStandalone()) return null;
+  if (isStandalone() || LOCALINFO) return null;
   const p = h('section', { class: 'panel' }, h('h2', { text: 'Get the app' }));
   if (installPrompt) {
     p.append(h('p', { class: 'sub', text: 'Install Wizard Table on this phone: it gets its own icon and opens full screen.' }),
@@ -1016,9 +1102,21 @@ function installPanel() {
     p.append(h('p', { class: 'sub', text: 'Android: open this page in Chrome, tap the ⋮ menu (top right) and choose "Install app" or "Add to Home screen".' }),
       h('p', { class: 'sub', text: 'iPhone: open this page in Safari, tap the Share button and choose "Add to Home Screen".' }));
   }
+  p.append(h('p', { class: 'sub', text: 'No internet where you play? The host can install the Android app: it runs the game on the host\'s phone, and friends join over its hotspot from their browser.' }),
+    h('div', { class: 'row' }, h('a', { class: 'sndbtn', style: 'color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px', href: 'https://github.com/petroneltuluc-vampir/Wizard/releases/download/android/WizardTable.apk', text: 'Download the Android app (APK)' })));
   return p;
 }
+function modePanel() {
+  if (!IN_APP) return LOCALINFO ? h('div', { class: 'banner note', text: 'You are on the offline network of a friend\'s phone. Type the table name and join.' }) : null;
+  const btn = (m, label) => h('button', { class: playMode === m ? 'primary' : '', 'aria-pressed': String(playMode === m), onclick: () => { if (playMode !== m) { lsSet('mode', m); location.reload(); } }, text: label });
+  return h('section', { class: 'panel' }, h('h2', { text: 'How do you want to play?' }),
+    h('div', { class: 'row' }, btn('offline', 'Offline, over my hotspot'), btn('online', 'Online, over the internet')),
+    h('p', { class: 'sub', text: LOCAL
+      ? 'Offline: this phone runs the game, no internet needed. Turn on its hotspot; your friends connect to it and open the address shown in the lobby in their browser.'
+      : 'Online: play over the internet, like on the website. Friends can join from the website or the app.' }));
+}
 function renderHome() {
+  const mp = modePanel(); if (mp) $main.append(mp);
   const params = new URLSearchParams(location.search);
   const linkTable = cleanTable(params.get('table') || '');
   const games = savedGames();
@@ -1088,7 +1186,17 @@ function renderLobby() {
       catch { toast('Copy did not work. Select the link and copy it.'); }
     };
     const share = async () => { try { await navigator.share({ title: 'Wizard Table', text: `Join my Wizard table "${V.code}"`, url: link }); } catch {} };
-    p.append(h('div', { class: 'label', text: 'Table name' }), h('div', { class: 'bigcode', text: V.code }),
+    if (LOCAL) {
+      const ip = hostAddress();
+      p.append(h('div', { class: 'label', text: 'Table name' }), h('div', { class: 'bigcode', text: V.code }));
+      if (!ip) p.append(h('div', { class: 'banner', text: 'Turn on this phone\'s hotspot (Settings, then Hotspot). The address for your friends appears here as soon as it is on.' }));
+      else {
+        const qr = qrCode(link);
+        p.append(h('p', { class: 'sub', text: 'Friends: connect to this phone\'s hotspot, then scan the code with the camera, or open this address in the browser:' }),
+          h('div', { class: 'bigcode', style: 'font-size:1.35rem', text: `http://${ip}:${LOCALINFO.port || 8080}` }), qr,
+          h('p', { class: 'sub', text: 'No internet is needed. Keep this app open while you play: this phone runs the game.' }));
+      }
+    } else p.append(h('div', { class: 'label', text: 'Table name' }), h('div', { class: 'bigcode', text: V.code }),
       h('div', { class: 'link', text: link }),
       h('div', { class: 'row' }, h('button', { onclick: copy, text: 'Copy invite link' }), navigator.share ? h('button', { onclick: share, text: 'Share…' }) : null),
       h('p', { class: 'sub', text: 'Send the link (or the table name) to your friends, then come straight back to this page. While this page is in the background or your screen is off, nobody can join or play. The table is saved on this device: you can close it and continue it later from the start page.' }));
@@ -1481,7 +1589,7 @@ function sceneURL(c) {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-if (typeof mqtt === 'undefined' || !window.crypto || !crypto.subtle) {
+if (!LOCAL && (typeof mqtt === 'undefined' || !window.crypto || !crypto.subtle)) {
   $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Could not load the connection library' }),
     h('p', { class: 'sub', text: 'Check your internet connection and reload the page. Some ad or content blockers stop it from loading.' })));
 } else render();

@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+def buildNumber = Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+
+android {
+    namespace 'com.wizardtable.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.wizardtable.app'
+        minSdk 24
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.${buildNumber}"
+    }
+
+    // One fixed signing key, so a newer APK installs over the old one and keeps your saved tables.
+    signingConfigs {
+        shared {
+            storeFile file('wizard-table.keystore')
+            storePassword 'wizardtable'
+            keyAlias 'wizard'
+            keyPassword 'wizardtable'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'org.nanohttpd:nanohttpd-websocket:2.3.1'
+}

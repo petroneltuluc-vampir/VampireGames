@@ -1,0 +1,72 @@
+name: Build Android app
+
+# Builds the Android app (for offline play over a hotspot) whenever the game changes,
+# and puts the APK on the "android" release for download.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'index.html'
+      - 'mqtt.min.js'
+      - 'qrcode.js'
+      - 'icon-*.png'
+      - 'manifest.webmanifest'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Copy the game into the app
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp index.html mqtt.min.js qrcode.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png android/app/src/main/assets/www/
+
+      - name: Build the APK
+        run: |
+          set -o pipefail
+          gradle -p android assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk WizardTable.apk
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android WizardTable.apk --target "$GITHUB_SHA" \
+            --title "Wizard Table for Android" \
+            --notes "Install this on the host's phone to play without internet, over the phone's hotspot. Built from ${GITHUB_SHA::7}."
+
+      - name: Save the build result
+        if: always()
+        run: |
+          mkdir -p out
+          cp build.log out/ 2>/dev/null || true
+          if [ -f WizardTable.apk ]; then cp WizardTable.apk out/; fi
+          echo "${{ job.status }} ${GITHUB_SHA}" > out/status.txt
+          cd out
+          git init -q
+          git checkout -q -b android-build
+          git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Android build ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-build

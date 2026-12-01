@@ -1,0 +1,6 @@
+.gradle/
+build/
+app/build/
+local.properties
+# filled in from the website files at build time
+app/src/main/assets/www/
