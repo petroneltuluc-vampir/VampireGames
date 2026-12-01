@@ -167,6 +167,12 @@ details summary{cursor:pointer;color:var(--muted)}
 .rt-center .card{--w:clamp(51px,13.5vw,66px)}
 .rt-lbl{font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;opacity:.85;white-space:nowrap}
 /* Escoba */
+.card.sp{background:#fbf7ec var(--scene) center/100% 100% no-repeat;border:1px solid #cdbf9f;color:#2a2118;text-shadow:none;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.card.sp::before{display:none}
+.card.sp .emb,.card.sp .num,.card.sp .ct,.card.sp .cr{display:none}
+.card.sp.small .cr:not(.flip){display:block;top:1px;left:2px;background:none;border:none;padding:0;color:#2a2118;font-size:calc(var(--w)*.3);font-family:Georgia,'Times New Roman',serif}
+.card.sp.small::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#fbf7ec 0 26%,transparent 26%)}
+.card.sp.small .cr:not(.flip){z-index:2}
 .s-O{--c1:#f0c23a;--c2:#8c5806;--glow:#fff1a8} .s-C{--c1:#e2503f;--c2:#7d1a12;--glow:#ffb35c} .s-E{--c1:#3f82dc;--c2:#15386f;--glow:#9fd0ff} .s-B{--c1:#3ea862;--c2:#134726;--glow:#c9f5b0}
 .card .vchip{position:absolute;top:calc(var(--w)*.085);right:calc(var(--w)*.085);width:calc(var(--w)*.26);height:calc(var(--w)*.26);border-radius:50%;background:var(--gold);color:var(--gold-ink);font-weight:700;font-size:calc(var(--w)*.15);display:flex;align-items:center;justify-content:center;text-shadow:none;z-index:1;font-family:var(--body)}
 .card.small .vchip{display:none}
@@ -200,7 +206,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '3';
+const APP_VERSION = '4';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1029,7 +1035,7 @@ function cardEl(c, opts = {}) {
   if (c === 'X') { cls += ' back'; kids.push(h('span', { class: 'num', text: '' })); label = 'Card back'; }
   else {
     const s = suitOf(c), r = rankOf(c), fig = FIGNAME[r];
-    cls += ' s-' + s + (fig ? ' fig' : '');
+    cls += ' sp s-' + s + (fig ? ' fig' : '');
     kids.push(...corner(r), emblem(s), h('span', { class: 'num', text: r }));
     if (fig) kids.push(h('span', { class: 'vchip', text: valueOf(c), title: 'Counts as ' + valueOf(c) }), h('span', { class: 'ct', text: `${fig.toUpperCase()} · ${valueOf(c)}` }));
     label = `${fig || r} de ${SUITNAME[s].toLowerCase()}` + (fig ? `, counts ${valueOf(c)}` : '');
@@ -1574,14 +1580,124 @@ function jesterFigure() {
     <path d="M43.5 73 Q41 64 33 66 Q40 68 44.5 71Z" fill="#a8263a"/><path d="M56.5 73 Q59 64 67 66 Q60 68 55.5 71Z" fill="#1f5f63"/>
     <path d="M43.5 73 Q50 66 56.5 73 Q50 71 43.5 73Z" fill="#e9dfc8"/><circle cx="32.8" cy="66.2" r="1.4" fill="#f3d48a"/><circle cx="67.2" cy="66.2" r="1.4" fill="#f3d48a"/>`;
 }
-const sceneCache = {};
-const SCENE_OF = { O: 'D', C: 'H', E: 'S', B: 'C' }; // oros: wheat fields, copas: red dunes, espadas: the sea, bastos: the forest
+/* ---------- classic Spanish-style cards (all drawn here, original artwork) ----------
+   Cream cards with a thin frame whose breaks show the suit (1 oros, 2 copas, 3 espadas,
+   4 bastos), the number in two corners, suit symbols in the traditional layouts, and
+   full-length figures for the sota (a page), caballo (a rider) and rey (a king). */
+const INK = '#2a2118';
+function starPath(n, R, r) {
+  let d = '';
+  for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (q * Math.cos(a)).toFixed(2) + ' ' + (q * Math.sin(a)).toFixed(2); }
+  return d + 'Z';
+}
+// One suit symbol, about 20 units tall, centred on 0,0.
+const SYM = {
+  O: `<g stroke="#7a4d05" stroke-width=".8"><circle r="9.6" fill="#e9b52e"/><circle r="7.1" fill="#ffd95a" stroke="#b07a10" stroke-width=".6"/><path d="${starPath(8, 5.4, 2.5)}" fill="#d69a1a" stroke="#9a6608" stroke-width=".4"/><circle r="1.7" fill="#fff3c0" stroke="none"/></g>`,
+  C: `<g stroke="#5a1a10" stroke-width=".6" stroke-linejoin="round"><path d="M-8.5 -9.5h17c0 6.5-3.6 9.6-6.4 10.6v3.6c2.2.5 3.8 1.4 3.8 2.5v2.3h-11.8v-2.3c0-1.1 1.6-2 3.8-2.5v-3.6c-2.8-1-6.4-4.1-6.4-10.6z" fill="#e9b52e"/><path d="M-8.5 -9.5h17c-.2 2.6-.9 4.6-1.9 6.1h-13.2c-1-1.5-1.7-3.5-1.9-6.1z" fill="#c8302a"/><ellipse cy="-9.5" rx="8.5" ry="1.5" fill="#7a1a12"/><circle cy="4" r="1.1" fill="#c8302a" stroke="none"/></g>`,
+  E: `<g stroke="#1d2f55" stroke-width=".5" stroke-linejoin="round"><path d="M0 -12 L1.7 -9 L1.35 5 H-1.35 L-1.7 -9Z" fill="#a9d2f5"/><path d="M0 -10.5 V4.5" stroke="#3a78c9" stroke-width=".8"/><path d="M-6.5 5 H6.5 L5.5 7 H-5.5Z" fill="#e9b52e"/><rect x="-1.15" y="7" width="2.3" height="3.8" fill="#c8302a"/><circle cy="12" r="1.5" fill="#e9b52e"/></g>`,
+  B: `<g stroke="#1f4a17" stroke-width=".6" stroke-linejoin="round"><path d="M-1.6 11.5 C-2.4 4 -4.6 -2 -4.4 -7 C-4.2 -10.5 -1.8 -11.8 .4 -11.6 C3 -11.3 4.6 -9.2 4.2 -6.2 C3.6 -1.5 2 4 1.6 11.5Z" fill="#4f9f3a"/><path d="M-1.6 11.5 C-1.9 9.5 -2.1 8.5 -2.2 7.5 H2.3 C2.1 8.5 1.9 9.5 1.6 11.5Z" fill="#e0782a"/><path d="M-1.2 6.5 C-1.8 2 -3.4 -2 -3.3 -6" stroke="#a6d880" stroke-width=".8" fill="none"/><g fill="#2f6e22" stroke="none"><circle cx="-2.6" cy="-3" r=".9"/><circle cx="2.4" cy="-6.2" r=".9"/><circle cx="1.7" cy="1.2" r=".8"/></g><path d="M3.8 -4.5 q3 -1.6 4.2 .9 q-2.7 .7 -4.2 -.9z" fill="#6cc04a"/></g>`,
+};
+const pip = (s, x, y, scale, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">${SYM[s]}</g>`;
+function pips(s, r) {
+  const crossed = s === 'E' || s === 'B';
+  if (r === 1) return pip(s, 50, 72.5, 2.8, crossed ? -12 : 0);
+  if (crossed && (r === 2 || r === 3)) // crossed swords / clubs, like the old decks
+    return pip(s, 50, 72.5, 2.3, -24) + pip(s, 50, 72.5, 2.3, 24) + (r === 3 ? pip(s, 50, 72.5, 2.3, 0) : '');
+  const L = {
+    2: [[50, 44], [50, 101]],
+    3: [[50, 38], [50, 72.5], [50, 107]],
+    4: [[33, 46], [67, 46], [33, 99], [67, 99]],
+    5: [[33, 42], [67, 42], [50, 72.5], [33, 103], [67, 103]],
+    6: [[33, 40], [67, 40], [33, 72.5], [67, 72.5], [33, 105], [67, 105]],
+    7: [[27, 38], [50, 38], [73, 38], [33, 72.5], [67, 72.5], [33, 107], [67, 107]],
+  }[r];
+  const long = s === 'E' || s === 'B'; // swords and clubs are narrow, so they are drawn bigger
+  const sc = r === 7 ? (long ? 1.15 : 1.0) : r === 6 ? (long ? 1.25 : 1.1) : (long ? 1.4 : 1.22);
+  return L.map(([x, y]) => pip(s, x, y, sc)).join('');
+}
+// The frame, with 1-4 breaks top and bottom that tell the suit.
+function frame(s) {
+  const gaps = { O: 1, C: 2, E: 3, B: 4 }[s], gw = 4, gs = 3, x0 = 7, x1 = 93, top = 7, bot = 138;
+  const total = gaps * gw + (gaps - 1) * gs, start = 50 - total / 2;
+  let segs = [x0], cx = start;
+  for (let i = 0; i < gaps; i++) { segs.push(cx, cx + gw); cx += gw + gs; }
+  segs.push(x1);
+  let d = '';
+  for (const y of [top, bot]) for (let i = 0; i < segs.length; i += 2) d += `M${segs[i]} ${y}H${segs[i + 1]}`;
+  d += `M${x0} ${top}V${bot}M${x1} ${top}V${bot}`;
+  return `<path d="${d}" stroke="${INK}" stroke-width=".8" fill="none"/>`;
+}
+const corner = n => `<text x="11" y="21" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="13" fill="${INK}" text-anchor="middle">${n}</text>`;
+
+// ---------- figures ----------
+const DRESS = { // [tunic, cape, hose 1, hose 2]
+  O: ['#c8302a', '#3a78c9', '#e9b52e', '#3a78c9'],
+  C: ['#3a78c9', '#c8302a', '#c8302a', '#e9b52e'],
+  E: ['#2f8f4e', '#c8302a', '#3a78c9', '#c8302a'],
+  B: ['#c8302a', '#2f8f4e', '#2f8f4e', '#e9b52e'],
+};
+const SP_SKIN = '#f3cfae', GOLD = '#e9b52e', OUT = `stroke="${INK}" stroke-width=".55" stroke-linejoin="round"`;
+const face = (cx, cy, r, beard) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${SP_SKIN}" ${OUT}/>` +
+  `<circle cx="${cx - r * .35}" cy="${cy - r * .05}" r=".55" fill="${INK}"/><circle cx="${cx + r * .35}" cy="${cy - r * .05}" r=".55" fill="${INK}"/>` +
+  `<path d="M${cx - r * .3} ${cy + r * .45} q${r * .3} ${r * .2} ${r * .6} 0" stroke="${INK}" stroke-width=".45" fill="none"/>` +
+  (beard ? `<path d="M${cx - r * .95} ${cy + r * .1} Q${cx - r} ${cy + r * 1.9} ${cx} ${cy + r * 2.2} Q${cx + r} ${cy + r * 1.9} ${cx + r * .95} ${cy + r * .1} Q${cx} ${cy + r * .9} ${cx - r * .95} ${cy + r * .1}Z" fill="#f2efe6" ${OUT}/>` : '');
+function sota(s) {
+  const [tunic, cape, h1, h2] = DRESS[s];
+  return `<path d="M44.5 100 L43.5 129 H48.5 L49.3 100Z" fill="${h1}" ${OUT}/><path d="M50.7 100 L51.5 129 H56.5 L55.5 100Z" fill="${h2}" ${OUT}/>` +
+    `<ellipse cx="45.5" cy="130" rx="3.6" ry="1.6" fill="#3a2414"/><ellipse cx="54.5" cy="130" rx="3.6" ry="1.6" fill="#3a2414"/>` +
+    `<path d="M40 58 Q50 53 60 58 L63 101 Q50 106 37 101Z" fill="${tunic}" ${OUT}/>` +
+    `<path d="M37 101 L40 98 L43 102 L46 98 L49 102 L52 98 L55 102 L58 98 L61 102 L63 101" stroke="${GOLD}" stroke-width="1.2" fill="none"/>` +
+    `<rect x="40.5" y="78" width="19" height="2.6" fill="${GOLD}" ${OUT}/><path d="M50 58 V101" stroke="${GOLD}" stroke-width=".8"/>` +
+    `<path d="M40.5 60 L33 86 L36.5 87.5 L44 64Z" fill="${cape}" ${OUT}/><circle cx="34.5" cy="88.5" r="2.2" fill="${SP_SKIN}" ${OUT}/>` +
+    `<path d="M59.5 60 L67 70 L64.5 72.5 L57 64Z" fill="${cape}" ${OUT}/><circle cx="66.5" cy="71.5" r="2.2" fill="${SP_SKIN}" ${OUT}/>` +
+    `<rect x="48" y="51" width="4" height="5" fill="${SP_SKIN}" ${OUT}/>` + face(50, 45, 6.4, false) +
+    `<path d="M43.6 44 Q43.4 37.6 50 37.2 Q56.6 37.6 56.4 44 Q53.5 40.8 50 41.2 Q46.5 40.8 43.6 44Z" fill="#6b3d1e" ${OUT}/>` +
+    `<path d="M42 39 Q50 31.5 58.5 38.5 L57 40.5 Q50 36 43 41Z" fill="${cape}" ${OUT}/><path d="M57 37 Q64 30 66 24 Q61 28 55.5 35" fill="#f2efe6" ${OUT}/>` +
+    pip(s, 68, 60, .78, s === 'E' || s === 'B' ? 10 : 0);
+}
+function rey(s) {
+  const [tunic, cape] = DRESS[s];
+  const held = s === 'E' ? pip(s, 66, 66, 1.05, 0) : s === 'B' ? pip(s, 64, 70, 1.05, 20) : pip(s, 64, 82, .85);
+  return `<path d="M38 60 L26 129 H74 L62 60Z" fill="${cape}" ${OUT}/>` +
+    `<path d="M38 60 L26 129 H31 L41 64Z M62 60 L74 129 H69 L59 64Z" fill="#f7f4ea" ${OUT}/>` +
+    `<g fill="${INK}"><circle cx="31" cy="110" r=".6"/><circle cx="34" cy="95" r=".6"/><circle cx="37" cy="80" r=".6"/><circle cx="69" cy="110" r=".6"/><circle cx="66" cy="95" r=".6"/><circle cx="63" cy="80" r=".6"/></g>` +
+    `<path d="M41 62 Q50 58 59 62 L63 129 H37Z" fill="${tunic}" ${OUT}/>` +
+    `<path d="M50 62 V129" stroke="${GOLD}" stroke-width="1.4"/><rect x="41.5" y="84" width="17" height="2.6" fill="${GOLD}" ${OUT}/>` +
+    `<ellipse cx="44" cy="130" rx="4" ry="1.6" fill="#3a2414"/><ellipse cx="56" cy="130" rx="4" ry="1.6" fill="#3a2414"/>` +
+    `<path d="M41.5 64 L35 92 L38.5 93.5 L45 68Z" fill="${tunic}" ${OUT}/><circle cx="36.5" cy="94.5" r="2.2" fill="${SP_SKIN}" ${OUT}/>` +
+    `<path d="M58.5 64 L63.5 80 L60.5 81.5 L55.5 68Z" fill="${tunic}" ${OUT}/><circle cx="62.5" cy="81.5" r="2.2" fill="${SP_SKIN}" ${OUT}/>` +
+    face(50, 50, 6.6, true) +
+    `<path d="M43.2 48 Q43.4 42 50 41.6 Q56.6 42 56.8 48 Q54 45 50 45.4 Q46 45 43.2 48Z" fill="#cfcabd" ${OUT}/>` +
+    `<path d="M43 43 L43.6 34 L46.6 38.5 L50 32 L53.4 38.5 L56.4 34 L57 43Z" fill="${GOLD}" ${OUT}/><circle cx="50" cy="36" r="1" fill="#c8302a"/>` +
+    held;
+}
+function caballo(s) {
+  const [tunic, cape, h1] = DRESS[s];
+  const horse = '#d8c3a0', dark = '#5a3a1e';
+  return `<path d="M30 96 Q20 100 22 116 Q25 108 31 104Z" fill="${dark}" ${OUT}/>` + // tail
+    `<path d="M36 108 L35 129 H39 L40 108Z M43 109 L43.5 129 H47.5 L47 109Z M60 109 L61 129 H65 L64 109Z M66 107 L68 128 H72 L70 106Z" fill="${horse}" ${OUT}/>` +
+    `<g fill="#3a2414"><rect x="34.6" y="128" width="4.8" height="2.4" rx=".6"/><rect x="43.2" y="128" width="4.8" height="2.4" rx=".6"/><rect x="60.6" y="128" width="4.8" height="2.4" rx=".6"/><rect x="67.6" y="127" width="4.8" height="2.4" rx=".6"/></g>` +
+    `<ellipse cx="52" cy="102" rx="22" ry="10" fill="${horse}" ${OUT}/>` + // body
+    `<path d="M66 98 Q70 86 74 78 L82 80 Q79 90 74 104Z" fill="${horse}" ${OUT}/>` + // neck
+    `<path d="M72 76 Q76 69 82 69 Q88 70 90 77 Q90 80 87 80.5 L82 80Z" fill="${horse}" ${OUT}/><circle cx="83.5" cy="73.5" r=".7" fill="${INK}"/>` + // head
+    `<path d="M74 72 L75 66 L77.5 70.5Z" fill="${horse}" ${OUT}/><path d="M72 76 Q69 84 66 96 Q70 88 75 80Z" fill="${dark}" ${OUT}/>` + // ear, mane
+    `<path d="M38 95 Q52 90 66 95 L64 110 Q52 114 40 110Z" fill="${cape}" ${OUT}/><path d="M40 110 Q52 114 64 110" stroke="${GOLD}" stroke-width="1.2" fill="none"/>` + // saddle cloth
+    `<path d="M49 92 L47 106 L51 107 L53 92Z" fill="${h1}" ${OUT}/><ellipse cx="48.6" cy="107.5" rx="3" ry="1.4" fill="#3a2414"/>` + // rider's leg
+    `<path d="M44 74 Q51 70 58 74 L58 93 Q51 96 44 93Z" fill="${tunic}" ${OUT}/><rect x="44.5" y="85" width="13" height="2.2" fill="${GOLD}" ${OUT}/>` +
+    `<path d="M57.5 76 L65 66 L67.5 68 L60 79Z" fill="${tunic}" ${OUT}/><circle cx="66.5" cy="66" r="2" fill="${SP_SKIN}" ${OUT}/>` +
+    `<path d="M45 76 L41 88 L44 89 L47.5 79Z" fill="${tunic}" ${OUT}/>` +
+    `<rect x="49" y="67.5" width="4" height="4" fill="${SP_SKIN}" ${OUT}/>` + face(51, 62.5, 5.6, false) +
+    `<path d="M44.5 59.5 Q51 52.5 58 59 L56.6 60.8 Q51 57 45.8 61.2Z" fill="${cape}" ${OUT}/><path d="M55.5 57.5 Q61 51 62.5 45.5 Q58 49.5 54 55.8" fill="#f2efe6" ${OUT}/>` +
+    pip(s, 69, 57, .78, s === 'E' || s === 'B' ? 12 : 0);
+}
+const cardCache = {};
 function sceneURL(c) {
-  if (sceneCache[c]) return sceneCache[c];
-  const k = SCENE_OF[suitOf(c)], r = rankOf(c);
-  const fig = r === 10 ? figureSVG(k, 8) : r === 11 ? figureSVG(k, 11) : r === 12 ? figureSVG(k, 12) : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 145" preserveAspectRatio="xMidYMid slice">${SCENES[k]}${fig ? `<g transform="translate(50 133) scale(1.3) translate(-50 -131)">${fig}</g>` : ''}</svg>`;
-  return (sceneCache[c] = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  if (cardCache[c]) return cardCache[c];
+  const s = suitOf(c), r = rankOf(c);
+  const art = r <= 7 ? pips(s, r) : r === 10 ? sota(s) : r === 11 ? caballo(s) : rey(s);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 145" preserveAspectRatio="none">` +
+    `<rect width="100" height="145" fill="#fbf7ec"/>${frame(s)}${art}${corner(r)}<g transform="rotate(180 50 72.5)">${corner(r)}</g></svg>`;
+  return (cardCache[c] = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
 }
 (() => {
   const css = Object.entries(SCENES).map(([k, body]) => {
