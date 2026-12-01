@@ -200,7 +200,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '2';
+const APP_VERSION = '3';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -339,7 +339,7 @@ if (!myToken) { myToken = newToken(); ssSet('token', myToken); }
    other players' browsers (connected to the host's hotspot) talk through it, with no internet. */
 const LOCALINFO = window.__WIZ_LOCAL || null; // set by the app's server
 const IN_APP = !!(LOCALINFO && LOCALINFO.app);
-const ONLINE_URL = 'https://petroneltuluc-vampir.github.io/Wizard/escoba.html';
+const ONLINE_URL = 'https://petroneltuluc-vampir.github.io/VampireGames/escoba.html';
 const playMode = IN_APP ? (lsGet('mode') || 'offline') : (LOCALINFO ? 'offline' : 'online');
 const LOCAL = playMode === 'offline' && !!LOCALINFO;
 const BROKERS = window.__WIZ_BROKERS || (LOCAL ? ['ws://' + location.host + '/ws'] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']);
@@ -1086,7 +1086,7 @@ function installPanel() {
       h('p', { class: 'sub', text: 'iPhone: open this page in Safari, tap the Share button and choose "Add to Home Screen".' }));
   }
   p.append(h('p', { class: 'sub', text: 'No internet where you play? The host can install the Android app: it runs the game on the host\'s phone, and friends join over its hotspot from their browser.' }),
-    h('div', { class: 'row' }, h('a', { class: 'sndbtn', style: 'color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px', href: 'https://github.com/petroneltuluc-vampir/Wizard/releases/download/android/VampireGames.apk', text: 'Download the Android app (APK)' })));
+    h('div', { class: 'row' }, h('a', { class: 'sndbtn', style: 'color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px', href: 'https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/VampireGames.apk', text: 'Download the Android app (APK)' })));
   return p;
 }
 function modePanel() {
