@@ -183,7 +183,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '28';
+const APP_VERSION = '29';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1739,13 +1739,31 @@ function roboFigure(k, r) {
     head = `<path d="M41.6 79 V71 Q41.6 63 50 63 Q58.4 63 58.4 71 V79 L54 83 H46Z" fill="#2a2f36" ${RO}/><path d="M42.4 67 Q37 63 36.6 56 Q40.4 60 44.6 64Z M57.6 67 Q63 63 63.4 56 Q59.6 60 55.4 64Z" fill="#2a2f36" ${RO}/><path d="M44.4 72.4 L48.6 74 M55.6 72.4 L51.4 74" stroke="#ff3b3b" stroke-width="1.7"/><path d="M46 79 h8" stroke="${a}" stroke-width="1"/>`;
     const rot = [-20, 25, 0, 40][v];
     arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 65, 95) + rHand(65, 95) + P.saber(65, 95, '#ff3b3b', rot);
-  } else if (r === 10) { // treasurers: coins and code
-    torso = rTorso(RB.gold) + `<path d="M40 99 h20" stroke="${a}" stroke-width="1.4"/>`;
-    head = rRoundHead(a, '#5ff2a0') + `<rect x="44" y="70.6" width="12" height="7.4" rx="1.6" fill="none" stroke="${RB.gold}" stroke-width=".8"/>`;
-    const code = [`1011`, `0110`, `1101`, `0011`][v];
-    extra = `<text x="${v % 2 ? 22 : 64}" y="70" font-family="monospace" font-size="5" fill="#5ff2a0">${code}</text><text x="${v % 2 ? 24 : 68}" y="78" font-family="monospace" font-size="5" fill="#5ff2a0" opacity=".7">${code.split('').reverse().join('')}</text>` +
-      P.coin(70, 122, 3.6) + P.coin(74, 116, 3.4) + P.coin(68, 112, 3.2) + P.coin(30, 124, 3.2);
-    arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 65, 98) + rHand(65, 98) + P.coin(66, 94, 4.2);
+  } else if (r === 10) { // treasurers: they gather resources and minerals
+    const cr = (x, y, hh, w, c, rot = 0) => `<g transform="rotate(${rot} ${x} ${y})"><path d="M${x - w} ${y} L${x - w} ${y - hh * .7} L${x} ${y - hh} L${x + w} ${y - hh * .7} L${x + w} ${y}Z" fill="${c}" ${RO}/><path d="M${x} ${y - hh} V${y}" stroke="#fff" stroke-opacity=".45" stroke-width=".6"/><path d="M${x - w} ${y - hh * .7} L${x} ${y - hh * .55} L${x + w} ${y - hh * .7}" stroke="#141018" stroke-opacity=".4" stroke-width=".4" fill="none"/></g>`;
+    const gem = ['#ff3b5c', '#4aa8ff', '#7dff6a', '#ffe14a'][v];
+    torso = rTorso(a) + `<path d="M40 99 h20" stroke="#5a3a1a" stroke-width="2.2"/><rect x="47.6" y="97.6" width="4.8" height="3" rx=".6" fill="${RB.met2}" ${RO}/>`;
+    head = `<circle cx="50" cy="75" r="8.2" fill="${RB.met}" ${RO}/>` + rVisor(gem) + `<path d="M41.4 72 Q41.4 63.6 50 63.6 Q58.6 63.6 58.6 72Z" fill="#e9b52e" ${RO}/><path d="M40 72 H60" stroke="#141018" stroke-width="1.6"/><path d="M40 72 H60" stroke="#e9b52e" stroke-width="1"/>` +
+      `<circle cx="50" cy="67" r="2.2" fill="#fff6c0" ${RO}/><circle cx="50" cy="67" r="4.4" fill="#fff6c0" opacity=".25"/>`;
+    if (v === 0) { // a mine cart full of red crystals
+      arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 65, 104) + rHand(65, 105) + P.pick(30, 112);
+      extra = `<path d="M60 128.6 H86" stroke="${RB.met3}" stroke-width="1.2"/>` + cr(68, 114, 9, 2.4, gem, -12) + cr(73, 113, 12, 2.8, gem) + cr(78, 114, 8, 2.2, gem, 14) +
+        `<path d="M63 112 H83 L81 125 H65Z" fill="#6b4a2a" ${RO}/><path d="M64 116 H82 M64.6 120.6 H81.4" stroke="#3a2414" stroke-width=".6"/><circle cx="67.4" cy="126.6" r="2.2" fill="${RB.dark}" ${RO}/><circle cx="78.6" cy="126.6" r="2.2" fill="${RB.dark}" ${RO}/>`;
+    } else if (v === 1) { // holds up a big blue crystal; more grow at its feet
+      arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 82) + rHand(66, 82);
+      extra = `<circle cx="67" cy="72" r="9" fill="${gem}" opacity=".2"/>` + cr(67, 82, 15, 3.6, gem) + cr(28, 131, 9, 2.4, gem, -14) + cr(32, 131, 12, 2.8, gem) + cr(36.4, 131, 7, 2, gem, 16) + `<path d="M62 64 l1.6 1.6 M72 66 l-1.6 1.6 M67 58 v2" stroke="#fff" stroke-width=".6"/>`;
+    } else if (v === 2) { // a glowing ore sample in a canister, checked with a scanner
+      arms = rLimb(41, 89, 36, 100) + rHand(36, 100) + rLimb(59, 89, 64, 101) + rHand(64, 101);
+      extra = `<rect x="59" y="96" width="11" height="15" rx="2" fill="#dff1ff" fill-opacity=".35" ${RO}/><rect x="58" y="94" width="13" height="3" rx="1" fill="${RB.met3}" ${RO}/><rect x="58" y="110" width="13" height="2.6" rx="1" fill="${RB.met3}" ${RO}/>` +
+        `<path d="M61.4 108 l1.6 -5 l3 -1.4 l2.4 3 l-.6 3.4z" fill="${gem}" ${RO}/><circle cx="64.6" cy="104" r="8" fill="${gem}" opacity=".22"/>` +
+        `<rect x="29" y="96" width="8" height="6" rx="1.2" fill="${RB.dark}" ${RO}/><rect x="30.2" y="97.2" width="5.6" height="3.6" fill="#0d2a1a"/><path d="M30.6 99.6 l1.4 -1.4 l1 1 l1.6 -1.6" stroke="${gem}" stroke-width=".6" fill="none"/><path d="M37 99 L58 103" stroke="${gem}" stroke-width=".5" stroke-dasharray="1 1"/>` +
+        cr(74, 131, 6, 2, '#5a6a50') + cr(78, 131, 9, 2.4, gem);
+    } else { // a crate of yellow lithium crystals, labelled for the battery plant
+      arms = rLimb(41, 89, 38, 103) + rHand(38, 104) + rLimb(59, 89, 66, 112) + rHand(66, 112);
+      extra = cr(67, 116, 8, 2.4, gem, -14) + cr(71.6, 115, 11, 2.6, gem) + cr(76, 116, 7, 2.2, gem, 16) +
+        `<rect x="62" y="114" width="18" height="16" rx="1" fill="#8a6a3a" ${RO}/><path d="M62 119.4 H80 M62 124.8 H80" stroke="#5a3a1a" stroke-width=".6"/><rect x="66" y="117.6" width="10" height="6" rx="1" fill="#141018"/><text x="71" y="122.6" text-anchor="middle" font-family="monospace" font-weight="700" font-size="5" fill="${gem}">Li</text>` +
+        cr(28, 131, 7, 2.2, gem, -10) + `<path d="M27 107 l3 -6 h-2 l2 -5" stroke="${gem}" stroke-width=".8" fill="none"/>`;
+    }
   } else if (r === 11) { // princes and princesses
     const princess = v === 0 || v === 3;
     if (princess) {
