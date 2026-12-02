@@ -183,7 +183,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '29';
+const APP_VERSION = '30';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1883,14 +1883,16 @@ function roboJesterFig(n = 1) { // humans: idle, cheerful and good for nothing b
 // neon city at night, tinted with the suit colour
 function roboScene(k) {
   const a = k === 'W' ? '#8f6bff' : k === 'J' ? '#ff4a8a' : RACC[k];
-  const sky = `<linearGradient id="rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05060f"/><stop offset=".62" stop-color="#121633"/><stop offset=".72" stop-color="${a}" stop-opacity=".55"/></linearGradient>`;
+  const T = { H: ['#3a0e16', '#6a1e2a', '#2a0910', '#300b12'], S: ['#0c1d4a', '#1d3c80', '#08143a', '#0a1840'], C: ['#0b3a20', '#1a6a3a', '#072a16', '#09301a'],
+    D: ['#4a3606', '#7a5c10', '#352604', '#3c2c05'], W: ['#22124e', '#3e2486', '#180c3a', '#1c0f44'], J: ['#3e0c30', '#6e1e56', '#2c0822', '#340a28'] }[k];
+  const sky = `<linearGradient id="rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T[0]}"/><stop offset=".62" stop-color="${T[1]}"/><stop offset=".72" stop-color="${a}" stop-opacity=".55"/></linearGradient>`;
   let win = '';
   const B = [[4, 70, 12], [16, 58, 10], [26, 76, 9], [35, 64, 8], [62, 60, 11], [73, 72, 9], [82, 54, 14]];
   for (const [x, y, w] of B) for (let yy = y + 4; yy < 100; yy += 6) for (let xx = x + 2; xx < x + w - 1; xx += 3.4) if ((xx * 7 + yy * 3) % 5 < 2) win += `<rect x="${xx.toFixed(1)}" y="${yy}" width="1.4" height="2" fill="${a}" opacity=".8"/>`;
   return `<defs>${sky}</defs><rect width="100" height="145" fill="url(#rs)"/>` +
     `<g fill="#fff" opacity=".7"><circle cx="12" cy="14" r=".5"/><circle cx="38" cy="10" r=".4"/><circle cx="70" cy="18" r=".5"/><circle cx="90" cy="8" r=".4"/><circle cx="56" cy="30" r=".35"/></g>` +
-    `<g fill="#0b0d1c">${B.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${102 - y}"/>`).join('')}</g>` + win +
-    `<rect y="101" width="100" height="44" fill="#07081a"/><path d="M0 101 H100" stroke="${a}" stroke-width="1"/>` +
+    `<g fill="${T[2]}">${B.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${102 - y}"/>`).join('')}</g>` + win +
+    `<rect y="101" width="100" height="44" fill="${T[3]}"/><path d="M0 101 H100" stroke="${a}" stroke-width="1"/>` +
     `<g stroke="${a}" stroke-opacity=".35" stroke-width=".5">${[-60, -30, -10, 10, 30, 60, 110, 160].map(x => `<path d="M50 101 L${x} 145"/>`).join('')}<path d="M0 110 H100 M0 121 H100 M0 135 H100"/></g>`;
 }
 const sceneCache = {};
