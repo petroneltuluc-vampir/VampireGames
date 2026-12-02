@@ -213,7 +213,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '10';
+const APP_VERSION = '11';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -484,7 +484,7 @@ function qrCode(text) {
 function viewFor(token) {
   const me = G.seats.findIndex(s => s.token === token);
   const v = {
-    code: G.code, phase: G.phase, me, target: G.target || 21, mustTake: !!G.mustTake,
+    code: G.code, phase: G.phase, me, target: G.target || 21, mustTake: !!G.mustTake, figures: G.figures || 'robots',
     seats: G.seats.map(s => ({ name: s.name, online: s.online, host: s.token === myToken, bot: !!s.bot, autoplay: !!(s.autoplay && !s.online) })),
   };
   if (G.phase !== 'lobby') {
@@ -710,6 +710,7 @@ function applyAction(token, a) {
       if (!isHost || g.phase !== 'lobby') break;
       if ([11, 15, 21, 31].includes(a.target)) g.target = a.target;
       if (typeof a.mustTake === 'boolean') g.mustTake = a.mustTake;
+      if (a.figures === 'classic' || a.figures === 'robots') g.figures = a.figures;
       changed = true; break;
     case 'start':
       if (!isHost || g.phase !== 'lobby' || n < MIN_SEATS || n > MAX_SEATS || g.seats.some(x => !x.online)) break;
@@ -757,7 +758,7 @@ function applyAction(token, a) {
       break;
     case 'end':
       if (!isHost) break;
-      G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats, target: g.target, mustTake: g.mustTake };
+      G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats, target: g.target, mustTake: g.mustTake, figures: g.figures };
       changed = true; break;
   }
   if (changed) broadcast();
@@ -1227,8 +1228,11 @@ function renderLobby() {
     must.addEventListener('change', () => act({ t: 'settings', mustTake: must.checked }));
     rulesBox.append(
       h('div', { class: 'row' }, h('span', { class: 'sub', text: 'Play to' }), ...[11, 15, 21, 31].map(x => h('button', { class: V.target === x ? 'primary' : '', 'aria-pressed': String(V.target === x), onclick: () => act({ t: 'settings', target: x }), text: x })), h('span', { class: 'sub', text: 'points' })),
-      h('label', { class: 'row', style: 'gap:8px;cursor:pointer', for: 'musttake' }, must, h('span', { class: 'sub', text: 'Taking is compulsory: if your card can make 15, you must take.' })));
-  } else rulesBox.append(h('p', { class: 'sub', text: `Play to ${V.target} points.` + (V.mustTake ? ' Taking is compulsory.' : '') }));
+      h('label', { class: 'row', style: 'gap:8px;cursor:pointer;flex-wrap:nowrap;align-items:flex-start', for: 'musttake' }, must, h('span', { class: 'sub', style: 'flex:1;min-width:0', text: 'Taking is compulsory: if your card can make 15, you must take.' })));
+    rulesBox.append(h('span', { class: 'sub', text: 'Court cards (10, 11, 12)' }), h('div', { class: 'row' },
+      ...[['classic', 'Classic'], ['robots', 'Robots']].map(([v, label]) => h('button', { class: V.figures === v ? 'primary' : '', 'aria-pressed': String(V.figures === v), onclick: () => act({ t: 'settings', figures: v }), text: label }))),
+      h('div', { class: 'row', style: 'gap:6px' }, ...[10, 11, 12].map(r => cardEl('O' + r, { small: true }))));
+  } else rulesBox.append(h('p', { class: 'sub', text: `Play to ${V.target} points.` + (V.mustTake ? ' Taking is compulsory.' : '') + ` Court cards: ${V.figures === 'classic' ? 'classic' : 'robots'}.` }));
   rulesBox.append(h('p', { class: 'sub', text: 'With 2 or 3 players, everyone plays for themselves. With 4, partners sit opposite each other: seats 1 and 3 against 2 and 4.' }));
   p.append(rulesBox);
 
@@ -1889,12 +1893,13 @@ function robotCaballo(s) {
 }
 const cardCache = {};
 function sceneURL(c) {
-  if (cardCache[c]) return cardCache[c];
+  const style = (V && V.figures) || 'robots', key = c + ':' + style; // classic figures or robots, as the host chose
+  if (cardCache[key]) return cardCache[key];
   const s = suitOf(c), r = rankOf(c);
-  const art = r <= 7 ? pips(s, r) : `<g transform="translate(-3.5 -3) translate(50 62) scale(.85) translate(-50 -62)">${r === 10 ? robotSota(s) : r === 11 ? robotCaballo(s) : robotRey(s)}</g>`;
+  const art = r <= 7 ? pips(s, r) : `<g transform="translate(-3.5 -3) translate(50 62) scale(.85) translate(-50 -62)">${style === 'classic' ? (r === 10 ? sota(s) : r === 11 ? caballo(s) : rey(s)) : (r === 10 ? robotSota(s) : r === 11 ? robotCaballo(s) : robotRey(s))}</g>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 145" preserveAspectRatio="none">` +
     `<rect width="100" height="145" fill="#fbf7ec"/>${frame(s)}${art}${corner(r)}<g transform="rotate(180 50 72.5)">${corner(r)}</g></svg>`;
-  return (cardCache[c] = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  return (cardCache[key] = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
 }
 (() => {
   const css = Object.entries(SCENES).map(([k, body]) => {
