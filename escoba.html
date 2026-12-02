@@ -170,9 +170,6 @@ details summary{cursor:pointer;color:var(--muted)}
 .card.sp{background:#fbf7ec var(--scene) center/100% 100% no-repeat;border:1px solid #cdbf9f;color:#2a2118;text-shadow:none;box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .card.sp::before{display:none}
 .card.sp .emb,.card.sp .num,.card.sp .ct,.card.sp .cr{display:none}
-.card.sp.small .cr:not(.flip){display:block;top:1px;left:2px;background:none;border:none;padding:0;color:#2a2118;font-size:calc(var(--w)*.3);font-family:Georgia,'Times New Roman',serif}
-.card.sp.small::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#fbf7ec 0 26%,transparent 26%)}
-.card.sp.small .cr:not(.flip){z-index:2}
 .s-O{--c1:#f0c23a;--c2:#8c5806;--glow:#fff1a8} .s-C{--c1:#e2503f;--c2:#7d1a12;--glow:#ffb35c} .s-E{--c1:#3f82dc;--c2:#15386f;--glow:#9fd0ff} .s-B{--c1:#3ea862;--c2:#134726;--glow:#c9f5b0}
 .card .vchip{position:absolute;top:calc(var(--w)*.085);right:calc(var(--w)*.085);width:calc(var(--w)*.26);height:calc(var(--w)*.26);border-radius:50%;background:var(--gold);color:var(--gold-ink);font-weight:700;font-size:calc(var(--w)*.15);display:flex;align-items:center;justify-content:center;text-shadow:none;z-index:1;font-family:var(--body)}
 .card.small .vchip{display:none}
@@ -216,7 +213,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '8';
+const APP_VERSION = '9';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1670,12 +1667,12 @@ function pips(s, r) {
     2: [[50, 44], [50, 101]],
     3: [[50, 38], [50, 72.5], [50, 107]],
     4: [[33, 46], [67, 46], [33, 99], [67, 99]],
-    5: [[33, 42], [67, 42], [50, 72.5], [33, 103], [67, 103]],
-    6: [[33, 40], [67, 40], [33, 72.5], [67, 72.5], [33, 105], [67, 105]],
-    7: [[27, 38], [50, 38], [73, 38], [33, 72.5], [67, 72.5], [33, 107], [67, 107]],
+    5: [[33, 46], [67, 46], [50, 72.5], [33, 99], [67, 99]],
+    6: [[33, 44], [67, 44], [33, 72.5], [67, 72.5], [33, 101], [67, 101]],
+    7: [[29, 41], [50, 41], [71, 41], [33, 72.5], [67, 72.5], [33, 104], [67, 104]],
   }[r];
   const long = s === 'E' || s === 'B'; // swords and clubs are narrow, so they are drawn bigger
-  const sc = r === 7 ? (long ? 1.15 : 1.0) : r === 6 ? (long ? 1.25 : 1.1) : (long ? 1.4 : 1.22);
+  const sc = r === 7 ? (long ? 1.1 : 1.0) : r === 6 ? (long ? 1.12 : 1.05) : (long ? 1.32 : 1.2);
   return L.map(([x, y]) => pip(s, x, y, sc)).join('');
 }
 // The frame, with 1-4 breaks top and bottom that tell the suit.
@@ -1690,7 +1687,7 @@ function frame(s) {
   d += `M${x0} ${top}V${bot}M${x1} ${top}V${bot}`;
   return `<path d="${d}" stroke="${INK}" stroke-width=".8" fill="none"/>`;
 }
-const corner = n => `<text x="11" y="21" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="13" fill="${INK}" text-anchor="middle">${n}</text>`;
+const corner = n => `<text x="9.6" y="27.6" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="22" letter-spacing="-1.2" fill="${INK}">${n}</text>`;
 
 // ---------- figures ----------
 const DRESS = { // [tunic, cape, hose 1, hose 2]
@@ -1802,7 +1799,7 @@ const cardCache = {};
 function sceneURL(c) {
   if (cardCache[c]) return cardCache[c];
   const s = suitOf(c), r = rankOf(c);
-  const art = r <= 7 ? pips(s, r) : r === 10 ? sota(s) : r === 11 ? caballo(s) : rey(s);
+  const art = r <= 7 ? pips(s, r) : `<g transform="translate(-3.5 -3) translate(50 62) scale(.85) translate(-50 -62)">${r === 10 ? sota(s) : r === 11 ? caballo(s) : rey(s)}</g>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 145" preserveAspectRatio="none">` +
     `<rect width="100" height="145" fill="#fbf7ec"/>${frame(s)}${art}${corner(r)}<g transform="rotate(180 50 72.5)">${corner(r)}</g></svg>`;
   return (cardCache[c] = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
