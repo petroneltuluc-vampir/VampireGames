@@ -1,6 +1,6 @@
 // Keeps the game's files on the phone so the app opens quickly.
 // The page itself is always fetched fresh when online, so updates arrive straight away.
-const CACHE = 'vampire-games-v25';
+const CACHE = 'vampire-games-v26';
 const SHELL = ['./', './index.html', './wizard.html', './escoba.html', './mqtt.min.js', './manifest.webmanifest', './manifest-wizard.webmanifest', './manifest-escoba.webmanifest', './icon-192.png', './icon-512.png', './icon-wizard-192.png', './icon-wizard-512.png', './icon-escoba-192.png', './icon-escoba-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

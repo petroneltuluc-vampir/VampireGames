@@ -182,7 +182,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '25';
+const APP_VERSION = '26';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -491,7 +491,7 @@ function qrCode(text) {
 function viewFor(token) {
   const me = G.seats.findIndex(s => s.token === token);
   const v = {
-    code: G.code, phase: G.phase, me,
+    code: G.code, phase: G.phase, me, figures: G.figures || 'robots',
     seats: G.seats.map(s => ({ name: s.name, online: s.online, host: s.token === myToken, bot: !!s.bot, autoplay: !!(s.autoplay && !s.online) })),
   };
   if (G.phase !== 'lobby') {
@@ -713,6 +713,10 @@ function applyAction(token, a) {
       g.seats.splice(i, 1); changed = true;
       break;
     }
+    case 'settings':
+      if (!isHost || g.phase !== 'lobby') break;
+      if (a.figures === 'classic' || a.figures === 'robots') { g.figures = a.figures; changed = true; }
+      break;
     case 'rename':
       if (g.phase === 'lobby' && me >= 0) { g.seats[me].name = cleanName(a.name); changed = true; }
       break;
@@ -760,7 +764,7 @@ function applyAction(token, a) {
       break;
     case 'end':
       if (!isHost) break;
-      G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats };
+      G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats, figures: g.figures };
       changed = true; break;
   }
   if (changed) broadcast();
@@ -1056,7 +1060,7 @@ function cardEl(c, opts = {}) {
   }
   if (opts.state) cls += ' ' + opts.state;
   const el = h(tag, { class: cls, 'aria-label': label, title: label, onclick: opts.onclick, disabled: opts.disabled }, kids);
-  if (c !== 'X') el.style.setProperty('--scene', sceneURL(c));
+  if (c !== 'X') el.style.setProperty('--scene', sceneURL(c, opts.style));
   return el;
 }
 
@@ -1223,6 +1227,12 @@ function renderLobby() {
     isHost && (!s.online || s.bot) ? h('button', { onclick: () => act({ t: 'remove', i }), text: 'Remove' }) : null)));
   for (let i = V.seats.length; i < 4; i++) list.append(h('li', { class: 'sub' }, h('span', { text: `${i + 1}. Empty seat` })));
   p.append(h('div', { class: 'label', text: `Players ${V.seats.length} of ${MAX_SEATS}` }), list);
+  const cardsBox = h('div', { class: 'wrap', style: 'gap:8px' }, h('div', { class: 'label', text: 'Cards' }));
+  if (isHost) cardsBox.append(h('div', { class: 'row' },
+    ...[['classic', 'Classic'], ['robots', 'Robots']].map(([v, label]) => h('button', { class: V.figures === v ? 'primary' : '', 'aria-pressed': String(V.figures === v), onclick: () => act({ t: 'settings', figures: v }), text: label }))));
+  else cardsBox.append(h('p', { class: 'sub', text: `Cards: ${V.figures === 'classic' ? 'classic' : 'robots'}.` }));
+  cardsBox.append(h('div', { class: 'row', style: 'gap:6px' }, ...['H1', 'S7', 'D12', 'C13', 'W1'].map(c => cardEl(c, { small: true }))));
+  p.append(cardsBox);
 
   const row = h('div', { class: 'row' });
   if (isHost) {
@@ -1589,13 +1599,228 @@ function jesterFigure() {
     <path d="M43.5 73 Q41 64 33 66 Q40 68 44.5 71Z" fill="#a8263a"/><path d="M56.5 73 Q59 64 67 66 Q60 68 55.5 71Z" fill="#1f5f63"/>
     <path d="M43.5 73 Q50 66 56.5 73 Q50 71 43.5 73Z" fill="#e9dfc8"/><circle cx="32.8" cy="66.2" r="1.4" fill="#f3d48a"/><circle cx="67.2" cy="66.2" r="1.4" fill="#f3d48a"/>`;
 }
+/* ================= robot card set (original designs) =================
+   Every number has four robots, one per colour, plus a robot sorcerer (Wizard)
+   and a robot jester (Jester), on neon city backgrounds. */
+const RB = { met: '#cdd5dd', met2: '#9aa6b2', met3: '#6b7783', dark: '#2f3740', glow: '#5ff2ff', visor: '#12222e', gold: '#f3d48a', wood: '#7a4a1e' };
+const RO = 'stroke="#141018" stroke-width=".5" stroke-linejoin="round" stroke-linecap="round"';
+const RACC = { H: '#e2503f', S: '#3f82dc', C: '#3ea862', D: '#e9b52e' };
+const RVAR = { H: 0, S: 1, C: 2, D: 3 };
+function rLimb(x1, y1, x2, y2, w = 3.2, c = RB.met2) {
+  return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#141018" stroke-width="${w + 1}" stroke-linecap="round"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+}
+const rHand = (x, y) => `<circle cx="${x}" cy="${y}" r="2.1" fill="${RB.met3}" ${RO}/>`;
+const rShadow = (rx = 15) => `<ellipse cx="50" cy="131" rx="${rx}" ry="2.4" fill="#000" opacity=".35"/>`;
+function rLegs(o = {}) {
+  const c = o.legColor || RB.met2;
+  let s = rLimb(46, 111, 45, 128, 3.6, c);
+  s += o.peg ? `<path d="M54 111 L55.4 129.4" stroke="#141018" stroke-width="3.2" stroke-linecap="round"/><path d="M54 111 L55.4 129.4" stroke="${RB.wood}" stroke-width="2.4" stroke-linecap="round"/>`
+    : rLimb(54, 111, 55, 128, 3.6, c) + `<rect x="51.6" y="127.4" width="8" height="3.4" rx="1.6" fill="${RB.met3}" ${RO}/>`;
+  return s + `<rect x="41" y="127.4" width="8" height="3.4" rx="1.6" fill="${RB.met3}" ${RO}/>`;
+}
+function rTorso(acc, o = {}) {
+  let s = `<rect x="40" y="86" width="20" height="26" rx="6" fill="${o.torso || RB.met}" ${RO}/>`;
+  if (!o.noPanel) s += `<rect x="44" y="90" width="12" height="11" rx="2.4" fill="${acc}" ${RO}/><circle cx="46.6" cy="105.6" r=".9" fill="${RB.glow}"/><circle cx="50" cy="105.6" r=".9" fill="#ffd95a"/><circle cx="53.4" cy="105.6" r=".9" fill="${RB.glow}"/>`;
+  return s;
+}
+const rNeck = () => `<rect x="47.6" y="82" width="4.8" height="5" fill="${RB.met3}" ${RO}/>`;
+const rVisor = (eye = RB.glow, y = 72) => `<rect x="44" y="${y}" width="12" height="5" rx="2.5" fill="${RB.visor}" ${RO}/><rect x="45.2" y="${y + 1.5}" width="9.6" height="2" rx="1" fill="${eye}"/>`;
+const rAntenna = acc => `<path d="M50 66.8 V61.6" stroke="${RB.met3}" stroke-width="1"/><circle cx="50" cy="60.8" r="1.5" fill="${acc}" ${RO}/>`;
+const rRoundHead = (acc, eye) => `<circle cx="50" cy="75" r="8.2" fill="${RB.met}" ${RO}/>` + rVisor(eye) + rAntenna(acc);
+function rCape(color, tattered, lining) {
+  const holes = tattered ? ' M44 104 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 M55 112 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 M39 116 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0' : '';
+  const hem = tattered ? 'L66 118 L62 122 L59 117 L55 123 L51 117 L47 122 L43 116 L39 121 L34 118' : 'L67 124 Q50 128 33 124';
+  return `<path d="M41 87 L59 87 ${hem} Z${holes}" fill="${color}" fill-rule="evenodd" ${RO}/>` + (lining ? `<path d="M41 87 L59 87" stroke="${lining}" stroke-width="1.4"/>` : '');
+}
+function rRobe(color, trim = RB.gold) {
+  return `<path d="M40.4 88 Q50 85 59.6 88 L64 130 Q50 132.4 36 130Z" fill="${color}" ${RO}/><path d="M50 88 V131" stroke="${trim}" stroke-width="1.2"/><path d="M36 130 Q50 132.4 64 130" stroke="${trim}" stroke-width="1.3" fill="none"/>`;
+}
+// ---------- props ----------
+const P = {
+  broom: (x, y) => `<path d="M${x} ${y - 16} L${x + 3} ${y + 20}" stroke="#141018" stroke-width="2.2"/><path d="M${x} ${y - 16} L${x + 3} ${y + 20}" stroke="${RB.wood}" stroke-width="1.6"/><path d="M${x - 1} ${y + 18} L${x + 7} ${y + 18} L${x + 10} ${y + 29} L${x - 5} ${y + 29}Z" fill="#e8c35a" ${RO}/><path d="M${x} ${y + 21} l-2 7 M${x + 3} ${y + 21} v8 M${x + 6} ${y + 21} l2 7" stroke="#a8801e" stroke-width=".5"/>`,
+  basket: (x, y) => `<path d="M${x - 8} ${y} H${x + 8} L${x + 6} ${y + 10} H${x - 6}Z" fill="#c9a26a" ${RO}/><path d="M${x - 7} ${y + 3.4} H${x + 7} M${x - 6.4} ${y + 6.8} H${x + 6.4}" stroke="#8a6a3a" stroke-width=".6"/><circle cx="${x - 4}" cy="${y - 1}" r="3" fill="#7fb0e0" ${RO}/><circle cx="${x + 1}" cy="${y - 2}" r="3.4" fill="#f2efe6" ${RO}/><circle cx="${x + 5}" cy="${y - .6}" r="2.6" fill="#e2503f" ${RO}/>`,
+  pan: (x, y) => `<ellipse cx="${x + 6}" cy="${y}" rx="7" ry="2.6" fill="#2a2f36" ${RO}/><path d="M${x - 1} ${y} L${x - 8} ${y + 1}" stroke="#2a2f36" stroke-width="1.8"/><circle cx="${x + 4}" cy="${y - 1}" r="1.8" fill="#ffd95a"/><circle cx="${x + 8}" cy="${y - 1}" r="1.5" fill="#f2efe6"/><path d="M${x + 3} ${y - 4} q-1.6 -2.6 0 -5 M${x + 7} ${y - 4} q-1.6 -2.6 0 -5" stroke="#dfe8ee" stroke-width=".8" fill="none" opacity=".9"/>`,
+  baby: (x, y) => `<path d="M${x - 9} ${y + 6} H${x + 9} Q${x + 9} ${y + 15} ${x} ${y + 15} Q${x - 9} ${y + 15} ${x - 9} ${y + 6}Z" fill="#f2b6c8" ${RO}/><path d="M${x - 9} ${y + 6} Q${x - 9} ${y - 3} ${x} ${y - 3}" stroke="#141018" stroke-width=".6" fill="#e58fae"/><circle cx="${x + 2}" cy="${y + 3}" r="4.2" fill="${RB.met}" ${RO}/><circle cx="${x + .6}" cy="${y + 2.6}" r=".8" fill="${RB.glow}"/><circle cx="${x + 3.6}" cy="${y + 2.6}" r=".8" fill="${RB.glow}"/><circle cx="${x - 5}" cy="${y + 17}" r="2.2" fill="#2a2f36"/><circle cx="${x + 5}" cy="${y + 17}" r="2.2" fill="#2a2f36"/><path d="M${x + 9} ${y + 6} l4 -6" stroke="#141018" stroke-width="1"/>`,
+  eel: (x, y) => `<path d="M${x} ${y} q4 -6 0 -10 q-4 -4 0 -9 q4 -5 0 -9" stroke="#141018" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M${x} ${y} q4 -6 0 -10 q-4 -4 0 -9 q4 -5 0 -9" stroke="#3fd0b8" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M${x} ${y - 3} l1 1 M${x + 1.6} ${y - 7} l1 1 M${x - 1.6} ${y - 13} l1 1 M${x + 1.6} ${y - 18} l1 1" stroke="#1b6e62" stroke-width=".6"/><circle cx="${x + .6}" cy="${y - 27.4}" r=".8" fill="#ff3b3b"/>`,
+  fish: (x, y) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="4.4" fill="${RB.met}" ${RO}/><path d="M${x - 8} ${y} l-5 -4 v8z" fill="${RB.met2}" ${RO}/><circle cx="${x + 4.6}" cy="${y - 1}" r="1.1" fill="${RB.glow}"/><path d="M${x - 3} ${y - 4} v8 M${x} ${y - 4.4} v8.8" stroke="${RB.met3}" stroke-width=".5"/><circle cx="${x - 1.5}" cy="${y + 2}" r=".5" fill="${RB.met3}"/>`,
+  rake: (x, y) => `<path d="M${x} ${y + 22} L${x + 2} ${y - 18}" stroke="#141018" stroke-width="2.2"/><path d="M${x} ${y + 22} L${x + 2} ${y - 18}" stroke="${RB.wood}" stroke-width="1.6"/><path d="M${x - 5} ${y - 18} H${x + 9}" stroke="${RB.met3}" stroke-width="1.6"/><path d="M${x - 4} ${y - 18} v-4 M${x} ${y - 18} v-4 M${x + 4} ${y - 18} v-4 M${x + 8} ${y - 18} v-4" stroke="${RB.met3}" stroke-width=".9"/>`,
+  corn: (x, y) => `<path d="M${x - 8} ${y} H${x + 8} L${x + 6.4} ${y + 9} H${x - 6.4}Z" fill="#c9a26a" ${RO}/><g ${RO}><ellipse cx="${x - 4}" cy="${y - 3}" rx="2.2" ry="5" fill="#ffd23a" transform="rotate(-15 ${x - 4} ${y - 3})"/><ellipse cx="${x + 1}" cy="${y - 4}" rx="2.2" ry="5.4" fill="#ffd23a"/><ellipse cx="${x + 5}" cy="${y - 2.6}" rx="2.2" ry="4.8" fill="#ffd23a" transform="rotate(15 ${x + 5} ${y - 2.6})"/></g><path d="M${x - 6} ${y - 1} q-3 -5 1 -8 M${x + 7} ${y - 1} q3 -5 -1 -8" stroke="#4f9f3a" stroke-width="1.2" fill="none"/>`,
+  shovel: (x, y) => `<path d="M${x} ${y - 16} L${x + 2} ${y + 16}" stroke="#141018" stroke-width="2.2"/><path d="M${x} ${y - 16} L${x + 2} ${y + 16}" stroke="${RB.wood}" stroke-width="1.6"/><path d="M${x - 2} ${y - 17} h4" stroke="#141018" stroke-width="1.6"/><path d="M${x - 2.8} ${y + 15} h9.6 l-1 7 q-3.8 3 -7.6 0z" fill="${RB.met2}" ${RO}/>`,
+  sheep: (x, y) => `<g ${RO}><circle cx="${x - 5}" cy="${y}" r="4" fill="#f4f2ec"/><circle cx="${x}" cy="${y - 2}" r="4.4" fill="#f4f2ec"/><circle cx="${x + 5}" cy="${y}" r="4" fill="#f4f2ec"/><circle cx="${x}" cy="${y + 2}" r="4.2" fill="#f4f2ec"/></g><rect x="${x + 7}" y="${y - 6}" width="6" height="5" rx="1.4" fill="${RB.met}" ${RO}/><circle cx="${x + 11}" cy="${y - 4}" r=".7" fill="${RB.glow}"/><path d="M${x - 5} ${y + 4} v6 M${x - 1} ${y + 5} v6 M${x + 3} ${y + 5} v6 M${x + 6} ${y + 4} v6" stroke="${RB.met3}" stroke-width="1.2"/>`,
+  chip: (x, y) => `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" rx="1" fill="#20262d" ${RO}/><rect x="${x - 2.6}" y="${y - 2.6}" width="5.2" height="5.2" fill="${RB.gold}"/><path d="M${x - 3} ${y - 5} v-2 M${x} ${y - 5} v-2 M${x + 3} ${y - 5} v-2 M${x - 3} ${y + 5} v2 M${x} ${y + 5} v2 M${x + 3} ${y + 5} v2 M${x - 5} ${y - 3} h-2 M${x - 5} ${y} h-2 M${x - 5} ${y + 3} h-2 M${x + 5} ${y - 3} h2 M${x + 5} ${y} h2 M${x + 5} ${y + 3} h2" stroke="${RB.met2}" stroke-width=".8"/>`,
+  laptop: (x, y) => `<path d="M${x - 9} ${y} h18 l2 3 h-22z" fill="${RB.met2}" ${RO}/><rect x="${x - 8}" y="${y - 12}" width="16" height="12" rx="1" fill="#0d1a24" ${RO}/><path d="M${x - 6} ${y - 9} h6 M${x - 4} ${y - 6.6} h8 M${x - 4} ${y - 4.2} h5 M${x - 6} ${y - 1.8} h4" stroke="#5ff2a0" stroke-width=".9"/>`,
+  conveyor: (x, y) => `<rect x="${x - 12}" y="${y}" width="24" height="4" rx="2" fill="#2a2f36" ${RO}/><circle cx="${x - 10}" cy="${y + 2}" r="1.2" fill="${RB.met2}"/><circle cx="${x + 10}" cy="${y + 2}" r="1.2" fill="${RB.met2}"/><rect x="${x - 9}" y="${y - 6}" width="6" height="6" fill="#c9a26a" ${RO}/><rect x="${x + 1}" y="${y - 5}" width="5" height="5" fill="${RB.met}" ${RO}/><path d="M${x + 1} ${y - 5} l2.5 -2 l2.5 2" fill="none" stroke="#141018" stroke-width=".5"/>`,
+  reactor: (x, y) => `<rect x="${x - 7}" y="${y - 14}" width="14" height="22" rx="3" fill="${RB.met2}" ${RO}/><rect x="${x - 4.6}" y="${y - 11}" width="9.2" height="16" rx="2" fill="#0d2a1a" ${RO}/><rect x="${x - 3.6}" y="${y - 10}" width="7.2" height="14" rx="1.6" fill="#7dff9a" opacity=".85"/><circle cx="${x}" cy="${y - 3}" r="8" fill="#7dff9a" opacity=".2"/><path d="M${x - 7} ${y - 6} h14 M${x - 7} ${y + 1} h14" stroke="${RB.met3}" stroke-width=".8"/>`,
+  coin: (x, y, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f2b632" stroke="#8a5a06" stroke-width=".6"/><circle cx="${x}" cy="${y}" r="${r * .66}" fill="none" stroke="#8a5a06" stroke-width=".5"/><path d="M${x - r * .35} ${y - r * .45} v${r * .9} M${x + r * .1} ${y - r * .45} v${r * .9} M${x - r * .5} ${y - r * .2} h${r * .9} M${x - r * .5} ${y + r * .2} h${r * .9}" stroke="#8a5a06" stroke-width=".5"/>`,
+  chart: (x, y) => `<rect x="${x - 9}" y="${y - 9}" width="18" height="13" rx="1.4" fill="#0d1a24" ${RO}/><path d="M${x - 7} ${y + 1} l4 -3 l3 2 l6 -7" stroke="#5ff2a0" stroke-width="1.1" fill="none"/><path d="M${x + 4} ${y - 7} h2 v2" stroke="#5ff2a0" stroke-width="1.1" fill="none"/>`,
+  pick: (x, y) => `<path d="M${x} ${y} L${x + 7} ${y - 12}" stroke="#141018" stroke-width="2"/><path d="M${x} ${y} L${x + 7} ${y - 12}" stroke="${RB.wood}" stroke-width="1.4"/><path d="M${x + 1} ${y - 14} Q${x + 7} ${y - 17} ${x + 13} ${y - 10}" stroke="${RB.met2}" stroke-width="2" fill="none"/>`,
+  gpu: (x, y) => `<rect x="${x - 9}" y="${y - 5}" width="18" height="9" rx="1" fill="#2a2f36" ${RO}/><circle cx="${x - 4}" cy="${y - .5}" r="3" fill="#3a434c" stroke="${RB.glow}" stroke-width=".6"/><circle cx="${x + 4}" cy="${y - .5}" r="3" fill="#3a434c" stroke="${RB.glow}" stroke-width=".6"/>`,
+  bag: (x, y) => `<path d="M${x - 6} ${y - 6} q6 -4 12 0 l3 10 q-9 5 -18 0z" fill="#8a6a3a" ${RO}/><path d="M${x - 4} ${y - 7} q4 -3 8 0" stroke="${RB.gold}" stroke-width="1" fill="none"/>`,
+  book: (x, y) => `<path d="M${x - 7} ${y - 4} q3.5 -1.6 7 0 q3.5 -1.6 7 0 v9 q-3.5 -1.6 -7 0 q-3.5 -1.6 -7 0z" fill="#f2efe6" ${RO}/><path d="M${x} ${y - 4} v9" stroke="#141018" stroke-width=".5"/><path d="M${x - 5.4} ${y - 1.4} h3.6 M${x - 5.4} ${y + 1} h3.6 M${x + 1.8} ${y - 1.4} h3.6 M${x + 1.8} ${y + 1} h3.6" stroke="#6b7783" stroke-width=".5"/>`,
+  miniBot: (x, y, c) => `<rect x="${x - 2.6}" y="${y - 3}" width="5.2" height="7" rx="1.6" fill="${RB.met}" ${RO}/><circle cx="${x}" cy="${y - 5.6}" r="2.6" fill="${RB.met}" ${RO}/><rect x="${x - 1.8}" y="${y - 6.4}" width="3.6" height="1.4" rx=".7" fill="${c}"/>`,
+  miniHuman: (x, y, c) => `<path d="M${x - 2.6} ${y + 4} v-5 q0 -2 2.6 -2 q2.6 0 2.6 2 v5z" fill="${c}" ${RO}/><circle cx="${x}" cy="${y - 5}" r="2.3" fill="#f1c9a5" ${RO}/>`,
+  skull: (x, y) => `<path d="M${x - 4} ${y} q0 -6 4 -6 q4 0 4 6 q0 2 -1.6 2.6 v2 h-4.8 v-2 q-1.6 -.6 -1.6 -2.6z" fill="#f4f0e4" ${RO}/><circle cx="${x - 1.5}" cy="${y - 1}" r="1.1" fill="#141018"/><circle cx="${x + 1.5}" cy="${y - 1}" r="1.1" fill="#141018"/><path d="M${x - 1} ${y + 3.6} v1 M${x} ${y + 3.6} v1 M${x + 1} ${y + 3.6} v1" stroke="#141018" stroke-width=".4"/>`,
+  saber: (x, y, color, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 -26 V-2" stroke="${color}" stroke-width="4.4" stroke-opacity=".3" stroke-linecap="round"/><path d="M0 -26 V-2" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/><path d="M0 -25.4 V-2" stroke="#fff" stroke-width=".9" stroke-linecap="round"/><rect x="-1.4" y="-2" width="2.8" height="7" rx=".6" fill="${RB.met2}" ${RO}/></g>`,
+  drone: (x, y, c) => `<path d="M${x - 8} ${y - 3} h16" stroke="${RB.met3}" stroke-width="1.2"/><ellipse cx="${x - 8}" cy="${y - 4}" rx="3.4" ry=".8" fill="${RB.met2}" opacity=".8"/><ellipse cx="${x + 8}" cy="${y - 4}" rx="3.4" ry=".8" fill="${RB.met2}" opacity=".8"/><rect x="${x - 4}" y="${y - 3}" width="8" height="5" rx="2" fill="${RB.met}" ${RO}/><circle cx="${x}" cy="${y - .4}" r="1.3" fill="${c}"/>`,
+  pulse: (x, y) => `<rect x="${x - 2}" y="${y - 3}" width="15" height="5" rx="1.6" fill="${RB.dark}" ${RO}/><rect x="${x + 2}" y="${y - 4.4}" width="8" height="1.6" rx=".6" fill="${RB.glow}"/><path d="M${x + 1} ${y + 2} l-1.6 5 h3 l1 -5" fill="${RB.dark}" ${RO}/><circle cx="${x + 14}" cy="${y - .5}" r="1.6" fill="${RB.glow}" opacity=".9"/>`,
+  pistol: (x, y) => `<path d="M${x - 1} ${y - 2} h9 v3 h-6 l-1.6 5 h-2.6z" fill="${RB.dark}" ${RO}/>`,
+  jetpack: () => `<rect x="35" y="88" width="6" height="16" rx="2.6" fill="${RB.met2}" ${RO}/><rect x="59" y="88" width="6" height="16" rx="2.6" fill="${RB.met2}" ${RO}/><path d="M36 104 l2 8 l2 -8 M60 104 l2 8 l2 -8" fill="#ff9a3a" stroke="#ffd95a" stroke-width=".6"/>`,
+};
+const emblemArt = (k, x, y, size, color) => { const inner = EMBLEM[k].replace(/<svg[^>]*>|<\/svg>/g, ''); return `<g transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})" fill="${color}" stroke="none" color="${color}">${inner}</g>`; };
+// ---------- the figures ----------
+const armsDown = () => rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 65, 104) + rHand(65, 105);
+function roboFigure(k, r) {
+  const a = RACC[k], v = RVAR[k];
+  let back = '', front = '', legs = rLegs(), torso = rTorso(a), head = rRoundHead(a), arms = armsDown(), extra = '';
+  if (r === 1) { // thieves: torn cape with holes, face mask
+    back = rCape('#5a4a66', true, a);
+    head = `<circle cx="50" cy="75" r="8.2" fill="${RB.met}" ${RO}/><path d="M41.8 76 Q50 73 58.2 76 Q57.4 83 50 83.4 Q42.6 83 41.8 76Z" fill="#20242a" ${RO}/><path d="M41.6 71 H58.4" stroke="#20242a" stroke-width="3.4"/><path d="M45 71 h3.6 M51.4 71 h3.6" stroke="#ff4a4a" stroke-width="1.2"/>`;
+    if (v === 0) { head += `<path d="M58.2 71 L65 67.4 M58.2 72 L64.4 75" stroke="#20242a" stroke-width="1.6"/>`; arms = rLimb(41, 89, 34, 98) + rHand(34, 98) + rLimb(59, 89, 66, 80) + rHand(66, 80) + `<path d="M66 80 L72 62" stroke="#dfe8ee" stroke-width="1.4"/><path d="M64 82 h4" stroke="#141018" stroke-width="1.6"/>`; }
+    if (v === 1) arms = rLimb(41, 89, 31, 96) + rHand(31, 96) + rLimb(59, 89, 69, 96) + rHand(69, 96) + rLimb(41, 95, 32, 108) + rHand(32, 108) + rLimb(59, 95, 68, 108) + rHand(68, 108) + rLimb(42, 92, 35, 84) + rHand(35, 83) + rLimb(58, 92, 65, 84) + rHand(65, 83) + P.coin(35, 79, 2.6) + P.chip(65, 79);
+    if (v === 2) { extra = P.laptop(66, 112); arms = rLimb(41, 89, 37, 103) + rHand(37, 104) + rLimb(59, 89, 60, 105) + rHand(60, 106); }
+    if (v === 3) { arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 96) + rHand(66, 96); extra = `<g transform="rotate(-20 69 92)"><rect x="66" y="88" width="9" height="4" rx="1.6" fill="${RB.met2}" ${RO}/><circle cx="75" cy="90" r="2.4" fill="${RB.met}" ${RO}/></g><circle cx="31" cy="108" r="3" fill="${RB.met}" ${RO}/><circle cx="31" cy="108" r="1.2" fill="${RB.glow}"/>`; }
+  } else if (r === 2) { // friendly house robots
+    head = `<rect x="42" y="67" width="16" height="15" rx="4" fill="${RB.met}" ${RO}/><circle cx="46.4" cy="73.6" r="2" fill="${RB.glow}"/><circle cx="53.6" cy="73.6" r="2" fill="${RB.glow}"/><path d="M46.4 78 q3.6 2.4 7.2 0" stroke="#141018" stroke-width=".7" fill="none"/>` + rAntenna(a);
+    torso = rTorso(a, { noPanel: true }) + `<path d="M42 92 h16 v18 q-8 3 -16 0z" fill="#f4f2ec" ${RO}/><path d="M42 92 h16" stroke="${a}" stroke-width="1.6"/>`;
+    if (v === 0) { arms = rLimb(41, 89, 37, 102) + rHand(37, 102) + rLimb(59, 89, 63, 100) + rHand(63, 100); extra = P.broom(63, 100); }
+    if (v === 1) { arms = rLimb(41, 89, 40, 104) + rHand(40, 105) + rLimb(59, 89, 60, 104) + rHand(60, 105); extra = P.basket(50, 103); }
+    if (v === 2) { arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 97) + rHand(66, 97); extra = P.pan(66, 97) + `<path d="M43 66 h14 v-5 q-7 -5 -14 0z" fill="#fff" ${RO}/>`; }
+    if (v === 3) { arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 108) + rHand(66, 108); extra = P.baby(72, 108); }
+  } else if (r === 3) { // fishers
+    head = `<circle cx="50" cy="75" r="8.2" fill="${RB.met}" ${RO}/>` + rVisor() + `<path d="M41 69 Q50 61 59 69 L61 70 H39Z" fill="#e8c35a" ${RO}/>`;
+    torso = rTorso(a) + `<path d="M40 100 h20" stroke="#3d5f9a" stroke-width="4"/>`;
+    if (v === 0) { legs = rLegs({ peg: true }); extra = P.fish(68, 100); arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 64, 101) + rHand(64, 101); }
+    if (v === 1) { head += `<circle cx="46.6" cy="74.6" r="2.6" fill="#141018"/><path d="M42 71 L58 78" stroke="#141018" stroke-width=".8"/>`; arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 82) + rHand(66, 82) + `<path d="M66 82 L74 60" stroke="${RB.wood}" stroke-width="1.4"/><path d="M74 60 q4 10 2 22" stroke="#cfd8e0" stroke-width=".4" fill="none"/>` + P.fish(77, 86); }
+    if (v === 2) { arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 88) + rHand(66, 88); extra = P.eel(68, 114); }
+    if (v === 3) { arms = rLimb(41, 89, 40, 102) + rHand(40, 102) + rLimb(59, 89, 60, 102) + rHand(60, 102); extra = P.fish(50, 103); }
+  } else if (r === 4) { // farmers in overalls, checked shirt, cap
+    legs = rLegs({ legColor: '#3d5f9a' });
+    torso = `<rect x="40" y="86" width="20" height="26" rx="6" fill="${a}" ${RO}/><path d="M43 86 v26 M47 86 v26 M53 86 v26 M57 86 v26" stroke="#000" stroke-opacity=".18" stroke-width="1.2"/>` +
+      `<path d="M42 95 h16 v17 h-16z" fill="#3d5f9a" ${RO}/><path d="M43 95 L41.6 87 M57 95 L58.4 87" stroke="#3d5f9a" stroke-width="2"/><circle cx="44" cy="96.4" r=".8" fill="${RB.gold}"/><circle cx="56" cy="96.4" r=".8" fill="${RB.gold}"/>`;
+    head = `<circle cx="50" cy="75" r="8.2" fill="${RB.met}" ${RO}/>` + rVisor() + `<path d="M41.6 71 Q50 62 58.4 71Z" fill="${a}" ${RO}/><path d="M56 70.6 h7" stroke="#141018" stroke-width="1.6"/>`;
+    if (v === 0) { arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 64, 98) + rHand(64, 98); extra = P.rake(64, 100); }
+    if (v === 1) { arms = rLimb(41, 89, 40, 103) + rHand(40, 103) + rLimb(59, 89, 60, 103) + rHand(60, 103); extra = P.corn(50, 103); }
+    if (v === 2) { arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 64, 98) + rHand(64, 98); extra = P.shovel(64, 104); }
+    if (v === 3) extra = P.sheep(73, 118);
+  } else if (r === 5) { // high-tech makers
+    torso = rTorso(a) + `<path d="M40 96 h20" stroke="${RB.gold}" stroke-width="1"/>`;
+    head = `<circle cx="50" cy="75" r="8.2" fill="${RB.met}" ${RO}/><rect x="43" y="71" width="14" height="6" rx="3" fill="#2a2f36" ${RO}/><circle cx="46.6" cy="74" r="2.2" fill="#ffd95a"/><circle cx="53.4" cy="74" r="2.2" fill="#ffd95a"/>` + rAntenna(a);
+    if (v === 0) { extra = `<rect x="58" y="108" width="24" height="3" fill="${RB.met3}" ${RO}/>` + P.chip(70, 102); arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 99) + rHand(66, 99); }
+    if (v === 1) { extra = P.laptop(68, 110); arms = rLimb(41, 89, 37, 103) + rHand(37, 104) + rLimb(59, 89, 62, 106) + rHand(62, 106); }
+    if (v === 2) { extra = P.conveyor(70, 114) + `<path d="M66 96 L74 102" stroke="${RB.met2}" stroke-width="2.6" stroke-linecap="round"/>`; arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 96) + rHand(66, 96); }
+    if (v === 3) { extra = P.reactor(72, 114); arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 102) + rHand(66, 102); }
+  } else if (r === 6) { // crypto traders
+    torso = rTorso('#2a2f36', {}) + `<path d="M44.6 99 l3 -4 l2.4 2 l4 -5" stroke="#5ff2a0" stroke-width="1" fill="none"/>`;
+    head = rRoundHead(a, '#5ff2a0') + `<path d="M41.6 69.4 h16.8 l-2 -6 h-12.8z" fill="#20242a" ${RO}/><path d="M41.6 69.4 h16.8" stroke="${a}" stroke-width="1"/>`;
+    if (v === 0) { extra = P.chart(72, 104); arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 82) + rHand(66, 82) + P.coin(67, 77, 4.6); }
+    if (v === 1) { arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 65, 99) + rHand(65, 99); extra = P.chart(70, 98); }
+    if (v === 2) { extra = P.gpu(70, 125) + P.coin(76, 117, 2.8) + P.coin(64, 119, 2.4); arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 64, 101) + rHand(64, 101) + P.pick(64, 101); }
+    if (v === 3) { extra = P.bag(68, 110) + P.coin(72, 101, 3) + P.coin(65, 100, 2.6); arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 106) + rHand(66, 106); }
+  } else if (r === 7) { // preachers in robes
+    legs = ''; back = rRobe(a);
+    torso = `<path d="M40.4 88 Q50 85 59.6 88 L61 112 H39Z" fill="${a}" ${RO}/><path d="M50 88 V112" stroke="${RB.gold}" stroke-width="1.2"/>`;
+    head = `<path d="M39.6 80 Q39 64 50 63 Q61 64 60.4 80 Q50 84 39.6 80Z" fill="${a}" ${RO}/><circle cx="50" cy="75" r="6.6" fill="${RB.dark}" ${RO}/><circle cx="47.6" cy="75" r="1.2" fill="${RB.glow}"/><circle cx="52.4" cy="75" r="1.2" fill="${RB.glow}"/>`;
+    if (v === 0) { arms = rLimb(41, 90, 46, 100) + rHand(46, 100) + rLimb(59, 90, 54, 100) + rHand(54, 100); extra = P.book(50, 99); }
+    if (v === 1) { arms = rLimb(41, 90, 35, 104) + rHand(35, 105) + rLimb(59, 90, 66, 80) + rHand(66, 80); extra = P.miniBot(70, 124, RB.glow) + P.miniBot(77, 125, '#ffd95a') + P.miniBot(23, 125, RB.glow); }
+    if (v === 2) { arms = rLimb(41, 90, 35, 104) + rHand(35, 105) + rLimb(59, 90, 66, 80) + rHand(66, 80); extra = P.miniHuman(71, 124, '#c8302a') + P.miniHuman(78, 125, '#3a78c9') + P.miniHuman(24, 125, '#e9b52e'); }
+    if (v === 3) { arms = rLimb(41, 90, 35, 104) + rHand(35, 105) + rLimb(59, 90, 65, 90) + rHand(65, 90); extra = P.skull(68, 86); }
+  } else if (r === 8) { // armoured warriors
+    torso = rTorso('#2a2f36', {}) + `<circle cx="40.6" cy="89" r="3.6" fill="${a}" ${RO}/><circle cx="59.4" cy="89" r="3.6" fill="${a}" ${RO}/><path d="M44 90 h12 l-2 12 h-8z" fill="${RB.met2}" ${RO}/>`;
+    head = `<path d="M42 78 V72 Q42 64 50 64 Q58 64 58 72 V78 Q50 84 42 78Z" fill="${RB.met}" ${RO}/><path d="M44 72.4 L50 76.4 L56 72.4" stroke="${RB.glow}" stroke-width="1.6" fill="none"/><path d="M50 64 Q52 58.6 57.6 57.6 Q54.4 61 53.2 65" fill="${a}" ${RO}/>`;
+    if (v === 0) arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 92) + rHand(66, 92) + P.saber(66, 92, a === RACC.H ? '#ff4a3d' : a, 18);
+    if (v === 1) { arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 65, 102) + rHand(65, 102); extra = P.drone(72, 72, RB.glow); }
+    if (v === 2) arms = rLimb(41, 89, 37, 99) + rHand(37, 99) + rLimb(59, 89, 63, 99) + rHand(63, 99) + P.pulse(46, 99);
+    if (v === 3) { back = P.jetpack(); arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 67, 94) + rHand(67, 94) + P.pistol(67, 94); }
+  } else if (r === 9) { // dark warlords with a red laser saber
+    back = `<path d="M39 87 L61 87 L68 126 Q50 130 32 126Z" fill="#14161c" ${RO}/><path d="M39 87 L32 126" stroke="${a}" stroke-width="1.4"/><path d="M61 87 L68 126" stroke="${a}" stroke-width="1.4"/>`;
+    torso = rTorso('#2a2f36', { torso: '#3a4048' }) + `<rect x="45" y="91" width="10" height="7" rx="1.4" fill="#20242a" ${RO}/><circle cx="47.4" cy="94.4" r=".9" fill="#ff3b3b"/><circle cx="50" cy="94.4" r=".9" fill="${a}"/><circle cx="52.6" cy="94.4" r=".9" fill="#5ff2a0"/>`;
+    legs = rLegs({ legColor: '#3a4048' });
+    head = `<path d="M41.6 79 V71 Q41.6 63 50 63 Q58.4 63 58.4 71 V79 L54 83 H46Z" fill="#2a2f36" ${RO}/><path d="M42.4 67 Q37 63 36.6 56 Q40.4 60 44.6 64Z M57.6 67 Q63 63 63.4 56 Q59.6 60 55.4 64Z" fill="#2a2f36" ${RO}/><path d="M44.4 72.4 L48.6 74 M55.6 72.4 L51.4 74" stroke="#ff3b3b" stroke-width="1.7"/><path d="M46 79 h8" stroke="${a}" stroke-width="1"/>`;
+    const rot = [-20, 25, 0, 40][v];
+    arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 65, 95) + rHand(65, 95) + P.saber(65, 95, '#ff3b3b', rot);
+  } else if (r === 10) { // treasurers: coins and code
+    torso = rTorso(RB.gold) + `<path d="M40 99 h20" stroke="${a}" stroke-width="1.4"/>`;
+    head = rRoundHead(a, '#5ff2a0') + `<rect x="44" y="70.6" width="12" height="7.4" rx="1.6" fill="none" stroke="${RB.gold}" stroke-width=".8"/>`;
+    const code = [`1011`, `0110`, `1101`, `0011`][v];
+    extra = `<text x="${v % 2 ? 22 : 64}" y="70" font-family="monospace" font-size="5" fill="#5ff2a0">${code}</text><text x="${v % 2 ? 24 : 68}" y="78" font-family="monospace" font-size="5" fill="#5ff2a0" opacity=".7">${code.split('').reverse().join('')}</text>` +
+      P.coin(70, 122, 3.6) + P.coin(74, 116, 3.4) + P.coin(68, 112, 3.2) + P.coin(30, 124, 3.2);
+    arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 65, 98) + rHand(65, 98) + P.coin(66, 94, 4.2);
+  } else if (r === 11) { // princes and princesses
+    const princess = v === 0 || v === 3;
+    if (princess) {
+      legs = ''; back = `<path d="M41 88 Q50 85 59 88 L66 130 Q50 133 34 130Z" fill="${a}" ${RO}/><path d="M34 130 Q50 133 66 130" stroke="${RB.gold}" stroke-width="1.4" fill="none"/><path d="M43 104 Q50 108 57 104" stroke="${RB.gold}" stroke-width=".8" fill="none"/>`;
+      torso = `<path d="M42 88 Q50 85.6 58 88 L56 104 Q50 106 44 104Z" fill="${RB.met}" ${RO}/><path d="M44 92 Q50 95 56 92" stroke="${a}" stroke-width="1.2" fill="none"/>`;
+      head = `<path d="M43 70 Q40 84 36 96 Q41 90 44 84Z" fill="#e8eef4" ${RO}/><path d="M57 70 Q61 86 66 98 Q60 92 56 84Z" fill="#e8eef4" ${RO}/>` +
+        `<ellipse cx="50" cy="75" rx="7.2" ry="8.4" fill="${RB.met}" ${RO}/><ellipse cx="47.2" cy="75" rx="1.2" ry="1.5" fill="${RB.glow}"/><ellipse cx="52.8" cy="75" rx="1.2" ry="1.5" fill="${RB.glow}"/>` +
+        `<path d="M45.6 73.2 l-1 -1 M46.8 72.8 l-.4 -1.2 M54.4 73.2 l1 -1 M53.2 72.8 l.4 -1.2" stroke="#141018" stroke-width=".4"/><path d="M48.4 79.6 q1.6 1 3.2 0" stroke="#e2508a" stroke-width=".8" fill="none"/>` +
+        `<path d="M44 68 L45.6 63 L48 66.6 L50 62 L52 66.6 L54.4 63 L56 68Z" fill="${RB.gold}" ${RO}/><circle cx="50" cy="65" r="1" fill="${a}"/>`;
+      arms = rLimb(42, 89, 38, 102, 2.6) + rHand(38, 103) + rLimb(58, 89, 63, 96, 2.6) + rHand(63, 96) + (v === 0 ? `<circle cx="65" cy="92" r="2.4" fill="#ff8ab0" ${RO}/><path d="M64 94 l1 6" stroke="#3ea862" stroke-width=".8"/>` : `<path d="M63 96 L67 80" stroke="${RB.gold}" stroke-width="1.2"/><circle cx="67.4" cy="79" r="2" fill="${a}" ${RO}/>`);
+    } else {
+      back = rCape(a, false, RB.gold);
+      head = `<circle cx="50" cy="75" r="8.2" fill="${RB.met}" ${RO}/><circle cx="47.2" cy="75.4" r="1.3" fill="${RB.glow}"/><circle cx="52.8" cy="75.4" r="1.3" fill="${RB.glow}"/><path d="M47.6 79.4 q2.4 1.4 4.8 0" stroke="#141018" stroke-width=".6" fill="none"/>` +
+        `<path d="M42 72 Q42 64 50 64.4 Q58 64 61 68 Q66 67 72 63 Q68 70 63 72 Q68 73 74 71 Q68 76 60 74 Q58 70 50 69.6 Q45 70 42 72Z" fill="#f5d36b" ${RO}/><path d="M60 70 Q66 69 71 66 M60 73 Q66 73 71 72" stroke="#c9a23a" stroke-width=".5" fill="none"/>` +
+        `<path d="M44.6 66.6 L46 63 L48 65.6 L50 62.4 L52 65.6 L54 63 L55.4 66.6Z" fill="${RB.gold}" ${RO}/>`;
+      arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 66, 96) + rHand(66, 96) + P.saber(66, 96, RB.gold, 10);
+    }
+  } else if (r === 12) { // kings: a large head that is an orb of light, with a face
+    legs = ''; back = rRobe(a) + `<path d="M38 88 L33 130 H37 L41 90Z M62 88 L67 130 H63 L59 90Z" fill="#f4f2ec" ${RO}/>`;
+    torso = `<path d="M40.4 88 Q50 85 59.6 88 L61 112 H39Z" fill="${RB.met}" ${RO}/><circle cx="50" cy="96" r="3.4" fill="${RB.gold}" ${RO}/>`;
+    head = `<defs><radialGradient id="orb${k}"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fff6d0"/><stop offset="1" stop-color="${a}"/></radialGradient></defs>` +
+      `<circle cx="50" cy="68" r="19" fill="${a}" opacity=".18"/><circle cx="50" cy="68" r="13.5" fill="url(#orb${k})" ${RO}/>` +
+      `<ellipse cx="45.4" cy="66" rx="1.3" ry="1.7" fill="#141018"/><ellipse cx="54.6" cy="66" rx="1.3" ry="1.7" fill="#141018"/><path d="M43.4 62.6 q2 -1.2 4 0 M52.6 62.6 q2 -1.2 4 0" stroke="#141018" stroke-width=".6" fill="none"/>` +
+      `<path d="M50 67 v4 l-1.2 .6" stroke="#141018" stroke-width=".5" fill="none"/><path d="M46 74.6 q4 3 8 0" stroke="#141018" stroke-width=".8" fill="none"/>` +
+      `<path d="M41.6 55 L43.6 49 L47 53.4 L50 47.4 L53 53.4 L56.4 49 L58.4 55Z" fill="${RB.gold}" ${RO}/>`;
+    arms = rLimb(41, 89, 35, 104) + rHand(35, 105) + rLimb(59, 89, 65, 100) + rHand(65, 100) + `<path d="M65 100 L67.4 80" stroke="${RB.gold}" stroke-width="1.4"/><circle cx="67.6" cy="78.4" r="2.6" fill="${a}" ${RO}/>` + rNeck();
+  } else { // 13: a drone projects a giant hologram banner with the colour's emblem
+    const by = 52;
+    return `<path d="M50 ${by - 6} L28 ${by + 16} H72Z" fill="${a}" opacity=".16"/>` +
+      `<rect x="28" y="${by + 14}" width="44" height="44" rx="3" fill="${a}" opacity=".28" stroke="${a}" stroke-width=".8"/>` +
+      `<path d="M28 ${by + 22} H72 M28 ${by + 50} H72" stroke="#fff" stroke-opacity=".35" stroke-width=".5"/>` +
+      emblemArt(k, 50, by + 36, 26, '#ffffff') + `<g opacity=".5">${emblemArt(k, 50.6, by + 36.6, 26, a)}</g>` +
+      P.drone(50, by - 6, a) +
+      `<path d="M38 124 L50 ${by + 58} L62 124" stroke="${a}" stroke-width=".8" fill="none" opacity=".6"/>` + P.miniBot(40, 125, a) + P.miniBot(50, 126, RB.glow) + P.miniBot(60, 125, a) + rShadow(14);
+  }
+  return rShadow(r === 12 || r === 7 ? 17 : 14) + back + legs + torso + arms + (r === 12 ? '' : rNeck()) + head + extra;
+}
+function roboWizardFig() { // a robot sorcerer: pointed hood, glowing eyes, staff with a plasma orb
+  return rShadow(16) + `<path d="M40 88 Q50 85 60 88 L66 130 Q50 133 34 130Z" fill="#3b2a8f" ${RO}/><g fill="${RB.gold}"><circle cx="44" cy="112" r=".8"/><circle cx="56" cy="104" r=".8"/><circle cx="47" cy="98" r=".6"/><circle cx="58" cy="120" r=".7"/></g>` +
+    rLimb(41, 90, 35, 104) + rHand(35, 105) + rLimb(59, 90, 66, 96) + rHand(66, 96) +
+    `<path d="M66.5 70 L64.4 131" stroke="${RB.met3}" stroke-width="1.6" stroke-linecap="round"/><circle cx="66.8" cy="67" r="8" fill="#b9a4ff" opacity=".35"/><circle cx="66.8" cy="67" r="3.4" fill="#efe8ff"/>` +
+    `<path d="M40 82 Q39 66 50 50 Q61 66 60 82 Q50 86 40 82Z" fill="#2a1d6e" ${RO}/><circle cx="50" cy="75" r="6" fill="${RB.dark}" ${RO}/><circle cx="47.6" cy="75" r="1.3" fill="#b9a4ff"/><circle cx="52.4" cy="75" r="1.3" fill="#b9a4ff"/>` +
+    `<g fill="#b9a4ff" opacity=".8"><circle cx="30" cy="80" r="1"/><circle cx="26" cy="92" r=".8"/><circle cx="74" cy="100" r=".9"/></g>`;
+}
+function roboJesterFig() { // a robot jester: light-up two-point cap, checkered lights, juggling glowing orbs
+  return rShadow(14) + rLegs({ legColor: '#a8263a' }) +
+    `<rect x="40" y="86" width="20" height="26" rx="6" fill="${RB.met}" ${RO}/><g opacity=".9"><rect x="42" y="90" width="4" height="4" fill="#ff4a8a"/><rect x="50" y="90" width="4" height="4" fill="#5ff2ff"/><rect x="46" y="94" width="4" height="4" fill="#ffd95a"/><rect x="54" y="94" width="4" height="4" fill="#7dff9a"/><rect x="42" y="98" width="4" height="4" fill="#5ff2ff"/><rect x="50" y="98" width="4" height="4" fill="#ff4a8a"/></g>` +
+    rLimb(41, 89, 34, 77) + rHand(34, 76) + rLimb(59, 89, 66, 77) + rHand(66, 76) + rNeck() +
+    `<circle cx="50" cy="75" r="8.2" fill="${RB.met}" ${RO}/>` + rVisor('#ff4a8a') + `<path d="M46 80 q4 2.6 8 0" stroke="#141018" stroke-width=".6" fill="none"/>` +
+    `<path d="M42.6 70 Q40 62 31 63 Q38 66 43.6 68.6Z" fill="#a8263a" ${RO}/><path d="M57.4 70 Q60 62 69 63 Q62 66 56.4 68.6Z" fill="#1f5f63" ${RO}/><circle cx="30.6" cy="63" r="1.6" fill="#ffd95a"/><circle cx="69.4" cy="63" r="1.6" fill="#5ff2ff"/>` +
+    `<circle cx="36" cy="58" r="2.4" fill="#ff4a8a"/><circle cx="50" cy="52" r="2.4" fill="#5ff2ff"/><circle cx="64" cy="58" r="2.4" fill="#ffd95a"/><path d="M36 55 Q42 47 48 50 M52 50 Q58 47 64 55" stroke="#fff" stroke-width=".4" stroke-dasharray="1 1.4" fill="none" opacity=".7"/>`;
+}
+// neon city at night, tinted with the suit colour
+function roboScene(k) {
+  const a = k === 'W' ? '#8f6bff' : k === 'J' ? '#ff4a8a' : RACC[k];
+  const sky = `<linearGradient id="rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05060f"/><stop offset=".62" stop-color="#121633"/><stop offset=".72" stop-color="${a}" stop-opacity=".55"/></linearGradient>`;
+  let win = '';
+  const B = [[4, 70, 12], [16, 58, 10], [26, 76, 9], [35, 64, 8], [62, 60, 11], [73, 72, 9], [82, 54, 14]];
+  for (const [x, y, w] of B) for (let yy = y + 4; yy < 100; yy += 6) for (let xx = x + 2; xx < x + w - 1; xx += 3.4) if ((xx * 7 + yy * 3) % 5 < 2) win += `<rect x="${xx.toFixed(1)}" y="${yy}" width="1.4" height="2" fill="${a}" opacity=".8"/>`;
+  return `<defs>${sky}</defs><rect width="100" height="145" fill="url(#rs)"/>` +
+    `<g fill="#fff" opacity=".7"><circle cx="12" cy="14" r=".5"/><circle cx="38" cy="10" r=".4"/><circle cx="70" cy="18" r=".5"/><circle cx="90" cy="8" r=".4"/><circle cx="56" cy="30" r=".35"/></g>` +
+    `<g fill="#0b0d1c">${B.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${102 - y}"/>`).join('')}</g>` + win +
+    `<rect y="101" width="100" height="44" fill="#07081a"/><path d="M0 101 H100" stroke="${a}" stroke-width="1"/>` +
+    `<g stroke="${a}" stroke-opacity=".35" stroke-width=".5">${[-60, -30, -10, 10, 30, 60, 110, 160].map(x => `<path d="M50 101 L${x} 145"/>`).join('')}<path d="M0 110 H100 M0 121 H100 M0 135 H100"/></g>`;
+}
 const sceneCache = {};
-function sceneURL(c) {
-  if (sceneCache[c]) return sceneCache[c];
+function sceneURL(c, style) {
+  style = style || (V && V.figures) || 'robots';
+  const key = c + ':' + style;
+  if (sceneCache[key]) return sceneCache[key];
   const k = isWiz(c) ? 'W' : isJes(c) ? 'J' : suitOf(c);
-  const fig = k === 'W' ? wizardFigure() : k === 'J' ? jesterFigure() : figureSVG(k, rankOf(c));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 145" preserveAspectRatio="xMidYMid slice">${SCENES[k]}<g transform="translate(50 133) scale(1.3) translate(-50 -131)">${fig}</g></svg>`;
-  return (sceneCache[c] = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  let bg, fig;
+  if (style === 'robots') { bg = roboScene(k); fig = k === 'W' ? roboWizardFig() : k === 'J' ? roboJesterFig() : roboFigure(k, rankOf(c)); }
+  else { bg = SCENES[k]; fig = k === 'W' ? wizardFigure() : k === 'J' ? jesterFigure() : figureSVG(k, rankOf(c)); }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 145" preserveAspectRatio="xMidYMid slice">${bg}<g transform="translate(50 133) scale(1.3) translate(-50 -131)">${fig}</g></svg>`;
+  return (sceneCache[key] = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
 }
 (() => {
   const css = Object.entries(SCENES).map(([k, body]) => {
