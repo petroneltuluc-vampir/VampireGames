@@ -213,7 +213,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '9';
+const APP_VERSION = '10';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1795,11 +1795,103 @@ function caballo(s) {
     `<path d="M56.6 56.2 Q62.6 50 63.8 44 Q60.6 47 58.2 50.4 Q59.6 46.4 59.4 44.6 Q56.6 49.6 55.6 55" fill="#f2efe6" ${OUT}/>` +
     pip(s, 40.4, 56, .8, s === 'E' || s === 'B' ? -12 : 0);
 }
+/* ---------- robot court cards (original designs) ----------
+   10 sota: a small scout robot · 11 caballo: a robot riding a robot dog · 12 rey: a tall king robot.
+   Silver metal with parts in the suit's colour, glowing visors. */
+const MET = '#cdd5dd', MET2 = '#9aa6b2', MET3 = '#6b7783', GLOW = '#5ff2ff', VISOR = '#12222e';
+const ACC = { O: '#e0a82a', C: '#c8302a', E: '#3a78c9', B: '#2f8f4e' };
+const glowEye = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${VISOR}" ${OUT}/><rect x="${x + 1.2}" y="${y + h * .3}" width="${w - 2.4}" height="${h * .4}" rx="${h * .2}" fill="${GLOW}"/>`;
+const bolt = (x, y, r = .7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${MET3}"/>`;
+const shadow = (cx, rx) => `<ellipse cx="${cx}" cy="130" rx="${rx}" ry="2.4" fill="#000" opacity=".14"/>`;
+function robotSota(s) {
+  const a = ACC[s];
+  return shadow(50, 14) +
+    // legs with knee joints, feet
+    `<rect x="43" y="104" width="4.4" height="23" rx="2" fill="${MET2}" ${OUT}/><rect x="52.6" y="104" width="4.4" height="23" rx="2" fill="${MET2}" ${OUT}/>` +
+    `<circle cx="45.2" cy="116" r="2.4" fill="${a}" ${OUT}/><circle cx="54.8" cy="116" r="2.4" fill="${a}" ${OUT}/>` +
+    `<rect x="40" y="126" width="9" height="3.6" rx="1.8" fill="${MET3}" ${OUT}/><rect x="51" y="126" width="9" height="3.6" rx="1.8" fill="${MET3}" ${OUT}/>` +
+    // arms: one down, one up holding the suit symbol
+    `<path d="M39 76 L33.5 92 L36.5 93.4 L41.6 79Z" fill="${MET2}" ${OUT}/><circle cx="35" cy="95" r="2.6" fill="${MET3}" ${OUT}/>` +
+    `<path d="M61 76 L66.4 64.6 L69 66.2 L63.4 79Z" fill="${MET2}" ${OUT}/><circle cx="67.6" cy="64" r="2.4" fill="${MET3}" ${OUT}/>` +
+    // body with a chest plate and lights
+    `<rect x="38" y="70" width="24" height="36" rx="8" fill="${MET}" ${OUT}/>` +
+    `<rect x="42.6" y="77" width="14.8" height="17" rx="3" fill="${a}" ${OUT}/>` +
+    `<circle cx="46.4" cy="99.6" r="1.1" fill="${GLOW}"/><circle cx="50" cy="99.6" r="1.1" fill="#ffd95a"/><circle cx="53.6" cy="99.6" r="1.1" fill="${GLOW}"/>` +
+    `<path d="M45 82 h10 M45 86 h10 M45 90 h10" stroke="#000" stroke-opacity=".25" stroke-width=".8"/>` +
+    // neck, head, visor, ears, antenna
+    `<rect x="47.4" y="65" width="5.2" height="6" fill="${MET3}" ${OUT}/>` +
+    `<rect x="40.6" y="47" width="18.8" height="19" rx="7" fill="${MET}" ${OUT}/>` + glowEye(43, 52.6, 14, 6) +
+    `<rect x="38.4" y="53" width="2.6" height="6" rx="1.2" fill="${a}" ${OUT}/><rect x="59" y="53" width="2.6" height="6" rx="1.2" fill="${a}" ${OUT}/>` +
+    `<path d="M50 47 V39.6" stroke="${MET3}" stroke-width="1.1"/><circle cx="50" cy="38.6" r="1.8" fill="${a}" ${OUT}/>` +
+    bolt(44, 62) + bolt(56, 62) +
+    pip(s, 69, 58, .78, s === 'E' || s === 'B' ? 10 : 0);
+}
+function robotRey(s) {
+  const a = ACC[s];
+  const held = s === 'E' ? pip(s, 67, 66, 1.05, 0) : s === 'B' ? pip(s, 65, 70, 1.05, 20) : pip(s, 66, 81, .85);
+  return shadow(50, 22) +
+    // armour cape behind, with a gold edge
+    `<path d="M36 60 L25 127 H75 L64 60Z" fill="${a}" ${OUT}/><path d="M25 127 H75" stroke="${GOLD}" stroke-width="1.6"/>` +
+    `<path d="M30 92 L38 90 M28 108 L38 106 M70 92 L62 90 M72 108 L62 106" stroke="#000" stroke-opacity=".22" stroke-width=".9"/>` +
+    // sturdy legs and feet
+    `<rect x="41" y="112" width="7" height="15" rx="2" fill="${MET2}" ${OUT}/><rect x="52" y="112" width="7" height="15" rx="2" fill="${MET2}" ${OUT}/>` +
+    `<rect x="38.6" y="125.6" width="11.4" height="4" rx="2" fill="${MET3}" ${OUT}/><rect x="50" y="125.6" width="11.4" height="4" rx="2" fill="${MET3}" ${OUT}/>` +
+    // body: a broad chest with a glowing core
+    `<path d="M38 60 Q50 55 62 60 L64 114 Q50 118 36 114Z" fill="${MET}" ${OUT}/>` +
+    `<circle cx="50" cy="78" r="6" fill="${VISOR}" ${OUT}/><circle cx="50" cy="78" r="3.6" fill="${GLOW}"/><circle cx="50" cy="78" r="6.6" fill="none" stroke="${GOLD}" stroke-width="1.1"/>` +
+    `<rect x="40" y="92" width="20" height="3" rx="1" fill="${GOLD}" ${OUT}/>` +
+    `<path d="M42 99 h16 M42 104 h16 M42 109 h16" stroke="#000" stroke-opacity=".2" stroke-width=".8"/>` +
+    bolt(41, 64) + bolt(59, 64) +
+    // arms
+    `<path d="M38.6 63 L32 90 L35.6 91.4 L42 67Z" fill="${MET2}" ${OUT}/><circle cx="33.6" cy="93" r="2.6" fill="${MET3}" ${OUT}/>` +
+    `<path d="M61.4 63 L66.4 79 L63 80.6 L58 67Z" fill="${MET2}" ${OUT}/><circle cx="65" cy="81.4" r="2.4" fill="${MET3}" ${OUT}/>` +
+    // head: a dome with a visor, and a crown of gold-tipped antennas
+    `<rect x="46.6" y="54" width="6.8" height="5" fill="${MET3}" ${OUT}/>` +
+    `<path d="M40 54 V45 Q40 35 50 35 Q60 35 60 45 V54 Q50 57 40 54Z" fill="${MET}" ${OUT}/>` + glowEye(42.2, 43, 15.6, 5.6) +
+    `<path d="M43 37.6 L41.6 29 M50 35 V26.4 M57 37.6 L58.4 29" stroke="${MET3}" stroke-width="1.1"/>` +
+    `<circle cx="41.6" cy="28.2" r="1.7" fill="${GOLD}" ${OUT}/><circle cx="50" cy="25.4" r="2" fill="${GOLD}" ${OUT}/><circle cx="58.4" cy="28.2" r="1.7" fill="${GOLD}" ${OUT}/>` +
+    `<path d="M41 39 Q50 33 59 39" stroke="${GOLD}" stroke-width="1.4" fill="none"/>` +
+    held;
+}
+function robotCaballo(s) {
+  const a = ACC[s];
+  return shadow(51, 26) +
+    // tail antenna with a glowing tip
+    `<path d="M31 93 Q24 88 22.6 79" stroke="${MET3}" stroke-width="1.4" fill="none"/><circle cx="22.4" cy="77.8" r="2" fill="${GLOW}" ${OUT}/>` +
+    // far legs (darker)
+    `<path d="M40 102 L42.4 113 L39.4 126" stroke="${MET3}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +
+    `<path d="M64.4 102 L68 112 L72.6 118" stroke="${MET3}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +
+    `<rect x="36" y="125.4" width="7" height="3.4" rx="1.6" fill="#3a434c"/><path d="M71 116.6 l4.4 2.4 -1.4 2.6 -4.4 -2.4z" fill="#3a434c"/>` +
+    // body with a side panel in the suit colour, and a seat
+    `<rect x="29" y="87" width="42" height="19" rx="8" fill="${MET}" ${OUT}/>` +
+    `<rect x="36" y="91" width="26" height="10" rx="4" fill="${a}" ${OUT}/><path d="M40 96 h18" stroke="#000" stroke-opacity=".25" stroke-width=".8"/>` +
+    bolt(33, 92) + bolt(33, 101) + bolt(67, 92) +
+    `<rect x="44" y="84.6" width="13" height="4" rx="2" fill="${MET3}" ${OUT}/>` +
+    // neck and head with a glowing visor, fin ears and a jaw
+    `<path d="M65 90 L71 80 L76 83 L71 94Z" fill="${MET2}" ${OUT}/>` +
+    `<rect x="69" y="71" width="19" height="13" rx="4" fill="${MET}" ${OUT}/>` + glowEye(76, 74, 10.4, 4.6) +
+    `<path d="M71 71.4 L72 64 L76 70.6Z M76.4 71 L78.6 64.4 L81 70.8Z" fill="${a}" ${OUT}/>` +
+    `<path d="M71.4 84 H86 L84.6 87.6 H73Z" fill="${MET2}" ${OUT}/>` +
+    // near legs with joints and feet
+    `<path d="M34 102 L31.6 114 L33.6 126" stroke="${MET2}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +
+    `<path d="M60 102 L62.6 114 L62 126" stroke="${MET2}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +
+    `<circle cx="31.6" cy="114" r="2.4" fill="${a}" ${OUT}/><circle cx="62.6" cy="114" r="2.4" fill="${a}" ${OUT}/>` +
+    `<rect x="29.6" y="125.4" width="8" height="3.6" rx="1.6" fill="#3a434c"/><rect x="58.4" y="125.4" width="8" height="3.6" rx="1.6" fill="#3a434c"/>` +
+    // the rider: a small robot on the seat
+    `<path d="M50 89 L49.4 100 L53.6 100.4 L54 89Z" fill="${MET2}" ${OUT}/><rect x="47.6" y="99.6" width="7.4" height="3" rx="1.4" fill="${MET3}" ${OUT}/>` +
+    `<rect x="45.6" y="68" width="13" height="20" rx="5" fill="${MET}" ${OUT}/><rect x="48" y="72" width="8.2" height="9" rx="2" fill="${a}" ${OUT}/>` +
+    `<path d="M57.4 72 L63 80.4 L60.8 82 L55.6 75Z" fill="${MET2}" ${OUT}/><circle cx="62.4" cy="82" r="1.9" fill="${MET3}" ${OUT}/>` +
+    `<path d="M46.6 71 L41.6 61.4 L44 60 L49 69Z" fill="${MET2}" ${OUT}/><circle cx="42.4" cy="60" r="1.9" fill="${MET3}" ${OUT}/>` +
+    `<rect x="50.2" y="64" width="3.8" height="4.4" fill="${MET3}" ${OUT}/>` +
+    `<rect x="45.4" y="51" width="13.4" height="13.6" rx="5" fill="${MET}" ${OUT}/>` + glowEye(47.2, 55, 9.8, 4.4) +
+    `<path d="M52 51 V45.6" stroke="${MET3}" stroke-width="1"/><circle cx="52" cy="44.6" r="1.5" fill="${a}" ${OUT}/>` +
+    pip(s, 40.4, 54, .78, s === 'E' || s === 'B' ? -12 : 0);
+}
 const cardCache = {};
 function sceneURL(c) {
   if (cardCache[c]) return cardCache[c];
   const s = suitOf(c), r = rankOf(c);
-  const art = r <= 7 ? pips(s, r) : `<g transform="translate(-3.5 -3) translate(50 62) scale(.85) translate(-50 -62)">${r === 10 ? sota(s) : r === 11 ? caballo(s) : rey(s)}</g>`;
+  const art = r <= 7 ? pips(s, r) : `<g transform="translate(-3.5 -3) translate(50 62) scale(.85) translate(-50 -62)">${r === 10 ? robotSota(s) : r === 11 ? robotCaballo(s) : robotRey(s)}</g>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 145" preserveAspectRatio="none">` +
     `<rect width="100" height="145" fill="#fbf7ec"/>${frame(s)}${art}${corner(r)}<g transform="rotate(180 50 72.5)">${corner(r)}</g></svg>`;
   return (cardCache[c] = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
