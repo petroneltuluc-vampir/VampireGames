@@ -9,6 +9,7 @@ on:
       - 'android/**'
       - 'index.html'
       - 'escoba.html'
+      - 'chess.html'
       - 'wizard.html'
       - 'mqtt.min.js'
       - 'qrcode.js'
@@ -42,7 +43,7 @@ jobs:
       - name: Copy the game into the app
         run: |
           mkdir -p android/app/src/main/assets/www
-          cp index.html wizard.html escoba.html mqtt.min.js qrcode.js manifest.webmanifest manifest-wizard.webmanifest manifest-escoba.webmanifest icon-192.png icon-512.png icon-wizard-192.png icon-wizard-512.png icon-escoba-192.png icon-escoba-512.png apple-touch-icon.png android/app/src/main/assets/www/
+          cp index.html wizard.html escoba.html chess.html mqtt.min.js qrcode.js manifest.webmanifest manifest-wizard.webmanifest manifest-escoba.webmanifest manifest-chess.webmanifest icon-192.png icon-512.png icon-wizard-192.png icon-wizard-512.png icon-escoba-192.png icon-escoba-512.png icon-chess-192.png icon-chess-512.png apple-touch-icon.png android/app/src/main/assets/www/
 
       - name: Build the APK
         run: |

@@ -57,7 +57,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
 <div class="wrap">
   <header>
     <img src="icon-192.png" alt="">
-    <div><h1>Vampire Games</h1><p class="tag">Card games to play with friends, online or offline.</p></div>
+    <div><h1>Vampire Games</h1><p class="tag">Games to play with friends, online or offline.</p></div>
   </header>
 
   <section class="games" aria-label="Pick a game">
@@ -68,6 +68,10 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     <a class="game" href="escoba.html">
       <img src="icon-escoba-192.png" alt="">
       <span class="t"><span class="name">Escoba</span><span class="sub">Make 15 with the cards on the table and sweep it clean. 2 to 4 players.</span><span class="go">Play</span></span>
+    </a>
+    <a class="game" href="chess.html">
+      <img src="icon-chess-192.png" alt="">
+      <span class="t"><span class="name">Chess</span><span class="sub">The classic, against a friend or the computer, with or without a clock. 2 players.</span><span class="go">Play</span></span>
     </a>
   </section>
 
@@ -113,7 +117,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   show();
   // the last table this phone joined, in each game
   const rj = document.getElementById('rejoin'), row = document.getElementById('rejoinRow');
-  for (const [key, page, game] of [['wizard-lastjoined', 'wizard.html', 'Wizard'], ['escoba-lastjoined', 'escoba.html', 'Escoba']]) {
+  for (const [key, page, game] of [['wizard-lastjoined', 'wizard.html', 'Wizard'], ['escoba-lastjoined', 'escoba.html', 'Escoba'], ['chess-lastjoined', 'chess.html', 'Chess']]) {
     let last = null; try { last = JSON.parse(localStorage.getItem(key)); } catch {}
     if (!last || !last.name || Date.now() - (last.at || 0) > 24 * 3600 * 1000) continue;
     const a = document.createElement('a'); a.className = 'btn'; a.href = page + '?table=' + encodeURIComponent(last.name);

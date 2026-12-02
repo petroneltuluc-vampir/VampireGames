@@ -1189,7 +1189,7 @@ function renderHome() {
       h('p', { class: 'sub', text: 'Tables you host are saved on this device. Continue one and your friends can rejoin with the same table name or link.' }), ul));
   }
   const ip = installPanel(); if (ip) $main.append(ip);
-  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'row' }, ...[['index.html', 'All games'], ['escoba.html', 'Escoba']].map(([href, text]) => h('a', { href, class: 'sndbtn', style: 'color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px', text })))));
+  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'row' }, ...[['index.html', 'All games'], ['escoba.html', 'Escoba'], ['chess.html', 'Chess']].map(([href, text]) => h('a', { href, class: 'sndbtn', style: 'color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px', text })))));
   if (linkTable) setTimeout(() => (myName ? joinBtn : nameIn).focus(), 0);
 }
 

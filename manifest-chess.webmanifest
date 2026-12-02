@@ -1,0 +1,32 @@
+{
+  "name": "Chess",
+  "short_name": "Chess",
+  "description": "Play chess with a friend or the computer.",
+  "start_url": "./chess.html",
+  "scope": "./",
+  "id": "./chess.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12142a",
+  "theme_color": "#12142a",
+  "icons": [
+    {
+      "src": "icon-chess-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-chess-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-chess-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
