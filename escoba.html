@@ -213,7 +213,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '15';
+const APP_VERSION = '16';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -503,7 +503,7 @@ function saveGame() {
   const gs = savedGames();
   gs[normName(G.code)] = Object.assign({}, G, { savedAt: Date.now() });
   const keys = Object.keys(gs).sort((a, b) => (gs[b].savedAt || 0) - (gs[a].savedAt || 0));
-  for (const k of keys.slice(12)) delete gs[k];
+  for (const k of keys.slice(30)) delete gs[k];
   lsSet('games', gs);
 }
 function deleteGame(name) { const gs = savedGames(); delete gs[normName(name)]; lsSet('games', gs); }
@@ -1133,7 +1133,7 @@ function renderHome() {
   const nameIn = h('input', { type: 'text', id: 'name', maxlength: '20', placeholder: 'Your name', autocomplete: 'nickname', 'aria-label': 'Your name' });
   nameIn.value = myName;
   const tableIn = h('input', { type: 'text', id: 'table', maxlength: '30', placeholder: 'e.g. Friday Wizard', autocomplete: 'off', 'aria-label': 'Table name' });
-  tableIn.value = linkTable || lsGet('lasttable') || '';
+  tableIn.value = linkTable || ''; // empty, so a new table is always one name away
   const needName = () => {
     const n = nameIn.value.trim();
     if (!n) { toast('Type your name first.'); nameIn.focus(); return false; }
@@ -1149,15 +1149,21 @@ function renderHome() {
   const doJoin = () => { if (!needName()) return; const t = needTable(); if (t) clientJoin(t); };
   const hostBtn = h('button', { class: linkTable ? '' : 'primary', onclick: doHost });
   const joinBtn = h('button', { class: linkTable ? 'primary' : '', onclick: doJoin, text: "Join a friend's table" });
-  const label = () => { hostBtn.textContent = mine() ? 'Continue my table' : 'Create this table'; };
+  const hint = h('p', { class: 'sub', style: 'color:var(--gold);margin:0' });
+  const label = () => {
+    const g = mine();
+    hostBtn.textContent = g ? 'Continue this saved table' : 'Create a new table';
+    hint.textContent = g ? `You already have a saved table called "${g.code}". To start a new table and keep this one, type a different name.` : '';
+    hint.hidden = !g;
+  };
   tableIn.addEventListener('input', label); label();
   tableIn.addEventListener('keydown', e => { if (e.key === 'Enter') (linkTable ? doJoin : doHost)(); });
 
   const p = h('section', { class: 'panel' },
     h('h2', { text: linkTable ? `You're invited to the table "${linkTable}"` : 'Play Escoba with friends' }),
-    h('p', { class: 'sub', text: 'No accounts needed. Give your table a name and create it, or type the name of a friend\'s table to join it. Pick an unusual name: anyone who types the same name can find the table.' }),
+    h('p', { class: 'sub', text: 'No accounts needed. Give a new table a name and create it, or type the name of a friend\'s table to join it. You can keep as many tables as you like: each is saved under its own name. Pick an unusual name: anyone who types the same name can find the table.' }),
     h('div', { class: 'label', text: 'Your name' }), nameIn,
-    h('div', { class: 'label', text: 'Table name' }), tableIn);
+    h('div', { class: 'label', text: 'Table name' }), tableIn, hint);
   if (joinError) p.append(h('div', { class: 'banner', text: joinError }));
   p.append(h('div', { class: 'row' }, ...(linkTable ? [joinBtn, hostBtn] : [hostBtn, joinBtn])));
   $main.append(p);
@@ -1179,7 +1185,7 @@ function renderHome() {
       ul.append(h('li', null, h('div', { style: 'min-width:0' }, h('div', { class: 'nm', text: g.code }), h('div', { class: 'sub', text: `${status} · ${who}${when ? ' · saved ' + when : ''}` })), btns));
     }
     $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Your saved tables' }),
-      h('p', { class: 'sub', text: 'Tables you host are saved on this device. Continue one and your friends can rejoin with the same table name or link.' }), ul));
+      h('p', { class: 'sub', text: 'Tables you host are saved on this device. You can have several at once. Continue one and your friends can rejoin with the same table name or link.' }), ul));
   }
   const ip = installPanel(); if (ip) $main.append(ip);
   $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'games' }, h('a', { href: 'index.html', text: 'All games' }), h('a', { href: 'wizard.html', text: 'Wizard' }), h('a', { href: 'chess.html', text: 'Chess' }))));
