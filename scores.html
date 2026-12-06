@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Score Boards</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12142a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#12142a; --felt:#1b2148; --felt-2:#232a5a; --line:#353d77;
+  --ink:#eee7d5; --muted:#a2a5c9; --gold:#e0ad4c; --gold-ink:#2a1d05; --good:#5cc48a;
+  --display:"Alegreya SC", Georgia, serif;
+  --body:"Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--body);font-size:16px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;gap:14px}
+header img{width:56px;height:56px;border-radius:14px;flex:none}
+h1{font-family:var(--display);font-weight:700;font-size:2rem;margin:0;color:var(--gold);line-height:1.05}
+h2{font-family:var(--display);font-weight:500;font-size:1.3rem;margin:0}
+.panel{background:var(--felt);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel p,.sub{margin:0;color:var(--muted);font-size:.92rem;max-width:65ch}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,a.btn{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--felt-2);color:var(--ink);padding:8px 14px;text-decoration:none}
+a.btn{color:var(--gold)}
+button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}
+.versus .nm{font-family:var(--display);font-size:1.35rem;font-weight:700}
+.versus .pts{font:700 2.6rem/1 var(--body);font-variant-numeric:tabular-nums}
+.versus .lead{color:var(--gold)}
+.versus .dash{color:var(--muted);font-size:1.6rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:500}
+td:first-child,th:first-child{text-align:left}
+tr.total td{font-weight:700;color:var(--gold);border-bottom:0}
+td.best{color:var(--good);font-weight:700}
+ul.recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+ul.recent li{background:var(--felt-2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+ul.recent .g{font-weight:700}
+ul.recent .w{color:var(--gold)}
+#status{font-size:.85rem}
+footer{text-align:center;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icon-192.png" alt="">
+    <div><h1>Score Boards</h1><p class="sub">Every finished game of Wizard, Escoba and Chess counts.</p></div>
+  </header>
+  <main id="main" class="wrap" style="width:100%"></main>
+  <section class="panel">
+    <h2>How it works</h2>
+    <p>A game counts when it is played to the end, and the names are typed as Petro, Hannah, Kathi and Reini (upper or lower case doesn't matter, and anything after the first word is ignored, so "Petro T" counts as Petro). Computer players don't count.</p>
+    <p>Petro against Hannah: every game both played. Whoever finished ahead of the other wins it; the same place is a draw. In Escoba with four players, partners on the same team don't count against each other.</p>
+    <p>Petro, Hannah, Kathi and Reini: every game all four played. Each counts the games they won (in Escoba with teams, both partners win).</p>
+    <p>Each phone keeps the results. Phones swap results whenever they play together, also offline over the hotspot, and online a copy is kept on the game server, so this page can show games played on other phones.</p>
+    <div class="row"><a class="btn" href="index.html">All games</a></div>
+  </section>
+  <footer>Vampire Games</footer>
+</div>
+<script src="mqtt.min.js"></script>
+<script src="scores.js"></script>
+<script>
+(() => {
+  const S = window.VGScores, $main = document.getElementById('main');
+  const GN = { wizard: 'Wizard', escoba: 'Escoba', chess: 'Chess' };
+  const offline = location.protocol === 'http:' && location.port === '8080' && !(localStorage.getItem('escoba-mode') === '"online"' || localStorage.getItem('wizard-mode') === '"online"');
+  let status = '';
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    if (props) for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v; else if (k === 'text') el.textContent = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    return el;
+  }
+  const half = x => (x % 1 ? (Math.floor(x) || '') + '½' : String(x));
+  function render() {
+    const B = S.boards();
+    $main.replaceChildren();
+    // Petro against Hannah
+    const d = B.duel, pts = k => d.total[k] + d.total.draws / 2;
+    const p1 = pts('petro'), p2 = pts('hannah');
+    const duel = h('section', { class: 'panel' }, h('h2', { text: 'Petro against Hannah' }),
+      h('div', { class: 'versus' },
+        h('div', null, h('div', { class: 'nm', text: 'Petro' }), h('div', { class: 'pts' + (p1 > p2 ? ' lead' : ''), text: half(p1) })),
+        h('div', { class: 'dash', text: '–' }),
+        h('div', null, h('div', { class: 'nm', text: 'Hannah' }), h('div', { class: 'pts' + (p2 > p1 ? ' lead' : ''), text: half(p2) }))),
+      h('p', { style: 'text-align:center;max-width:none', text: d.total.n ? `${d.total.n} game${d.total.n === 1 ? '' : 's'} · ${d.total.petro} won by Petro · ${d.total.hannah} won by Hannah · ${d.total.draws} draw${d.total.draws === 1 ? '' : 's'} (½ point each)` : 'No games yet.' }));
+    const t1 = h('table', null, h('thead', null, h('tr', null, ...['Game', 'Played', 'Petro', 'Hannah', 'Draws'].map(x => h('th', { text: x })))));
+    const b1 = h('tbody');
+    for (const g of S.GAMES) { const x = d[g]; b1.append(h('tr', null, h('td', { text: GN[g] }), h('td', { text: x.n }), h('td', { class: x.petro > x.hannah ? 'best' : '', text: x.petro }), h('td', { class: x.hannah > x.petro ? 'best' : '', text: x.hannah }), h('td', { text: x.draws }))); }
+    b1.append(h('tr', { class: 'total' }, h('td', { text: 'All' }), h('td', { text: d.total.n }), h('td', { text: d.total.petro }), h('td', { text: d.total.hannah }), h('td', { text: d.total.draws })));
+    t1.append(b1); duel.append(h('div', { class: 'scroll' }, t1));
+    $main.append(duel);
+    // the four of them
+    const f = B.four;
+    const four = h('section', { class: 'panel' }, h('h2', { text: 'Petro, Hannah, Kathi and Reini' }));
+    const t2 = h('table', null, h('thead', null, h('tr', null, ...['Game', 'Played', ...S.TRACK.map(k => S.NAMES[k])].map(x => h('th', { text: x })))));
+    const b2 = h('tbody');
+    const line = (label, x, cls) => {
+      const top = Math.max(...S.TRACK.map(k => x.wins[k]));
+      return h('tr', { class: cls }, h('td', { text: label }), h('td', { text: x.n }), ...S.TRACK.map(k => h('td', { class: top > 0 && x.wins[k] === top && !cls ? 'best' : '', text: x.wins[k] })));
+    };
+    for (const g of S.GAMES) if (g !== 'chess') b2.append(line(GN[g], f[g]));
+    b2.append(line('All', f.total, 'total'));
+    t2.append(b2);
+    const top = Math.max(...S.TRACK.map(k => f.total.wins[k]));
+    const leaders = S.TRACK.filter(k => f.total.wins[k] === top).map(k => S.NAMES[k]);
+    four.append(h('p', { text: f.total.n ? (top ? `Games won when all four played. Leading: ${leaders.join(' and ')} with ${top} win${top === 1 ? '' : 's'}.` : 'Games won when all four played.') : 'No games with all four yet.' }), h('div', { class: 'scroll' }, t2));
+    $main.append(four);
+    // recent results
+    const rec = h('section', { class: 'panel' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { text: 'Recent games' }),
+      offline ? null : h('button', { onclick: sync, text: 'Update now' })));
+    if (status) rec.append(h('p', { id: 'status', text: status }));
+    if (B.recent.length) {
+      const ul = h('ul', { class: 'recent' });
+      for (const r of B.recent) {
+        const when = new Date(r.at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const ps = r.p.slice().sort((a, b) => a[1] - b[1]);
+        const winners = ps.filter(x => x[1] === 1).map(x => x[0]);
+        const res = r.g === 'chess' && winners.length === 2 ? 'Draw' : `Won by ${winners.join(' & ')}`;
+        ul.append(h('li', null, h('div', null, h('span', { class: 'g', text: GN[r.g] }), h('span', { class: 'sub', text: ' · ' + when })),
+          h('div', null, h('span', { class: 'w', text: res }), h('span', { class: 'sub', text: ' · ' + ps.map(x => `${x[1]}. ${x[0]}`).join(', ') }))));
+      }
+      rec.append(ul);
+    } else rec.append(h('p', { text: 'No games yet. Finish a game with at least two of the four names and it appears here.' }));
+    $main.append(rec);
+  }
+  async function sync() {
+    status = 'Updating from the game server…'; render();
+    const r = await S.cloudSync();
+    status = r.ok ? (r.added ? `Updated: ${r.added} new result${r.added === 1 ? '' : 's'} from other phones.` : 'Up to date.') : 'Could not reach the game server. Showing the results on this phone.';
+    render();
+  }
+  window.addEventListener('vgscores', render);
+  render();
+  if (!offline) sync(); else { status = 'Offline: showing the results on this phone. They are swapped with the other phones whenever you play together.'; render(); }
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

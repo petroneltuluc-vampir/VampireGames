@@ -179,11 +179,12 @@ details summary{cursor:pointer;color:var(--muted)}
 <div class="toast" id="toast" hidden></div>
 
 <script src="mqtt.min.js"></script>
+<script src="scores.js"></script>
 <script>if (location.protocol === 'http:' && location.port === '8080') document.write('<script src="local.js"><\/script>');</script>
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '32';
+const APP_VERSION = '33';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -530,7 +531,26 @@ function continueGame(saved) {
   myName = (G.seats.find(s => s.token === myToken) || {}).name || myName;
   hostStart(true);
 }
+/* ---------- score boards ----------
+   When a game is over, the host adds the result to the score boards (scores.js) and passes it on
+   to everyone at the table. Phones also swap their results when someone joins, so every phone
+   ends up with the whole list. */
+const SB = window.VGScores || null;
+function finalPlaces() {
+  return G.seats.map((s, i) => s.bot ? null : { name: s.name, place: 1 + G.scores.filter(x => x > G.scores[i]).length }).filter(Boolean);
+}
+function recordResult() {
+  if (!G || !SB) return;
+  if (G.phase !== 'over') { G._sb = false; return; }
+  if (G._sb) return;
+  G._sb = true;
+  const r = SB.record('wizard', finalPlaces());
+  if (!r) return;
+  for (const [, c] of conns) { try { if (c.open) c.send({ t: 'sb', recs: [r] }); } catch {} }
+  if (!LOCAL) SB.cloudSync();
+}
 function broadcast() {
+  recordResult();
   for (const [token, c] of conns) { try { if (c.open) c.send({ t: 'view', v: viewFor(token) }); } catch {} }
   saveGame();
   receiveView(viewFor(myToken));
@@ -666,6 +686,10 @@ function hostOnData(c, msg) {
     conns.set(token, c);
     s.online = true; s.autoplay = false;
     broadcast();
+    if (SB) { // swap score board results with the player who just arrived
+      if (SB.merge(msg.sb)) for (const [, o] of conns) { try { if (o.open && o !== c) o.send({ t: 'sb', recs: SB.all() }); } catch {} }
+      c.send({ t: 'sb', recs: SB.all() });
+    }
   } else if (msg.t === 'act' && c._token) {
     applyAction(c._token, msg.a || {});
   }
@@ -851,10 +875,11 @@ async function clientOnRelay(topic, str) {
     if (lostHost) { lostHost = false; setConn('Connected'); }
     if (msg.t === 'view') { setConn('Connected'); receiveView(msg.v); }
     else if (msg.t === 'rehello') sendHello();
+    else if (msg.t === 'sb') { if (window.VGScores) window.VGScores.merge(msg.recs); }
     else if (msg.t === 'reject') { joinError = String(msg.msg || 'The host turned you away.'); leaveTable(true); }
   }
 }
-function sendHello() { sendToHost({ t: 'hello', name: myName, token: myToken }); }
+function sendHello() { sendToHost({ t: 'hello', name: myName, token: myToken, sb: window.VGScores ? window.VGScores.all() : [] }); }
 function sendToHost(msg) {
   const m = mq, b = base, w = cW;
   if (!m || !w) return;
@@ -1195,7 +1220,7 @@ function renderHome() {
       h('p', { class: 'sub', text: 'Tables you host are saved on this device. You can have several at once. Continue one and your friends can rejoin with the same table name or link.' }), ul));
   }
   const ip = installPanel(); if (ip) $main.append(ip);
-  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'row' }, ...[['index.html', 'All games'], ['escoba.html', 'Escoba'], ['chess.html', 'Chess']].map(([href, text]) => h('a', { href, class: 'sndbtn', style: 'color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px', text })))));
+  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'row' }, ...[['index.html', 'All games'], ['scores.html', 'Score Boards'], ['escoba.html', 'Escoba'], ['chess.html', 'Chess']].map(([href, text]) => h('a', { href, class: 'sndbtn', style: 'color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px', text })))));
   if (linkTable) setTimeout(() => (myName ? joinBtn : nameIn).focus(), 0);
 }
 

@@ -1,7 +1,7 @@
 // Keeps the game's files on the phone so the app opens quickly.
 // The page itself is always fetched fresh when online, so updates arrive straight away.
-const CACHE = 'vampire-games-v33';
-const SHELL = ['./', './index.html', './wizard.html', './escoba.html', './chess.html', './mqtt.min.js', './manifest.webmanifest', './manifest-wizard.webmanifest', './manifest-escoba.webmanifest', './manifest-chess.webmanifest', './icon-192.png', './icon-512.png', './icon-wizard-192.png', './icon-wizard-512.png', './icon-escoba-192.png', './icon-escoba-512.png', './icon-chess-192.png', './icon-chess-512.png', './apple-touch-icon.png'];
+const CACHE = 'vampire-games-v34';
+const SHELL = ['./', './index.html', './wizard.html', './escoba.html', './chess.html', './scores.html', './scores.js', './mqtt.min.js', './manifest.webmanifest', './manifest-wizard.webmanifest', './manifest-escoba.webmanifest', './manifest-chess.webmanifest', './icon-192.png', './icon-512.png', './icon-wizard-192.png', './icon-wizard-512.png', './icon-escoba-192.png', './icon-escoba-512.png', './icon-chess-192.png', './icon-chess-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
