@@ -10,6 +10,9 @@ MIT License — https://github.com/mqttjs/MQTT.js/blob/main/LICENSE.md
 Copyright (c) 2009 Kazuhiko Arase. MIT License.
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
+## three.js (`three.module.min.js`, used by Forest Flight)
+Copyright 2010-2023 three.js authors. MIT License — https://github.com/mrdoob/three.js/blob/dev/LICENSE
+
 ## NanoHTTPD (Android app only)
 Copyright (c) 2012-2013 by Paul S. Hawke, 2001,2005-2013 by Jarno Elonen, 2010 by Konstantinos Togias.
 BSD 3-Clause License — https://github.com/NanoHttpd/nanohttpd/blob/master/LICENSE.md
