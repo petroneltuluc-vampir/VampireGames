@@ -75,7 +75,10 @@
 <div class="screen" id="menu">
   <div class="card">
     <h1>Forest Flight</h1>
-    <p>Race a hover bike through an old forest. Fly through every gate and don't hit the trees.</p>
+    <p id="mDesc">Race a hover bike through an old forest. Fly through every gate and don't hit the trees.</p>
+    <div class="row"><span class="small">Track</span>
+      <div class="seg" id="trk"><button data-t="forest">Forest</button><button data-t="desert">Alien desert</button></div>
+    </div>
     <div class="best" id="mBest"></div>
     <button class="go" id="bStart">Fly</button>
     <ul class="how" id="howTilt">
@@ -125,7 +128,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '1';
+const APP_VERSION = '2';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -133,6 +136,9 @@ const store = {
   set(k, v) { try { localStorage.setItem('flight-' + k, JSON.stringify(v)); } catch (e) {} }
 };
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const TRACK = (() => { const t = new URLSearchParams(location.search).get('track') || store.get('track', 'forest'); return t === 'desert' ? 'desert' : 'forest'; })();
+const DESERT = TRACK === 'desert';
+const KEY = DESERT ? '-desert' : ''; // best times are kept per track
 if (!isTouch) { $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide'); }
 
 // ---------------------------------------------------------------- random & noise
@@ -167,32 +173,55 @@ renderer.shadowMap.enabled = quality === 'high';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const FOG = new THREE.Color('#a9bfae');
-scene.fog = new THREE.FogExp2(FOG, quality === 'high' ? 0.0105 : 0.014);
-scene.background = FOG;
-const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, 320);
+const FOG = new THREE.Color(DESERT ? '#7d8fa8' : '#a9bfae');
+scene.fog = new THREE.FogExp2(FOG, DESERT ? (quality === 'high' ? 0.0058 : 0.0072) : (quality === 'high' ? 0.0105 : 0.014));
+const skyScene = new THREE.Scene(); // sky dome, planet and moons: drawn first, then the world on top
+skyScene.background = FOG;
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, DESERT ? 380 : 320);
 
-const SUN_DIR = new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
-const hemi = new THREE.HemisphereLight('#cfe3ff', '#3b4a26', 1.25);
+const SUN_DIR = DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
+const hemi = DESERT ? new THREE.HemisphereLight('#5d7cc0', '#8a5d3a', 1.0) : new THREE.HemisphereLight('#cfe3ff', '#3b4a26', 1.25);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight('#fff0d2', 2.6);
+const sun = new THREE.DirectionalLight(DESERT ? '#ffd39c' : '#fff0d2', DESERT ? 3.0 : 2.6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-const SC = sun.shadow.camera; SC.left = -55; SC.right = 55; SC.top = 55; SC.bottom = -55; SC.near = 1; SC.far = 220;
+const SC = sun.shadow.camera; SC.left = -60; SC.right = 60; SC.top = 60; SC.bottom = -60; SC.near = 1; SC.far = 260;
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
 scene.add(sun, sun.target);
 
 // sky dome
 {
-  const g = new THREE.SphereGeometry(300, 32, 16);
+  const g = new THREE.SphereGeometry(DESERT ? 360 : 300, 32, 16);
+  const vert = 'varying vec3 vP; void main(){ vP = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w*0.99999; }';
+  const dayFrag = 'uniform vec3 top; uniform vec3 mid; uniform vec3 sun; varying vec3 vP; void main(){ float h = clamp(vP.y,0.,1.); vec3 c = mix(mid, top, pow(h,0.55)); float s = max(dot(vP, sun),0.); c += vec3(1.,.93,.75)*(pow(s,300.)*3.0 + pow(s,12.)*0.35); gl_FragColor = vec4(c,1.); }';
+  // night sky of the alien planet: stars, a milky way with dark dust lanes, haze at the horizon
+  const nightFrag = `uniform vec3 top; uniform vec3 mid; uniform vec3 sun; varying vec3 vP;
+    float h1(vec3 p){ p = fract(p*0.3183099 + .1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
+      return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }
+    void main(){
+      vec3 d = normalize(vP); float h = clamp(d.y, 0., 1.);
+      vec3 c = mix(mid, top, pow(h, .42));
+      vec3 bn = normalize(vec3(.55, .42, .72));
+      float band = exp(-pow(dot(d, bn)*4.2, 2.));
+      float cl = n3(d*5.)*.55 + n3(d*13.)*.3 + n3(d*29.)*.15;
+      float up = smoothstep(.02, .3, h);
+      c += vec3(.62, .58, .74) * band * smoothstep(.32, .9, cl) * .5 * up;
+      c *= 1. - .35*band*smoothstep(.5, .72, n3(d*17. + 4.)) * up;
+      vec3 q = d*300.; vec3 qi = floor(q); float r = h1(qi);
+      float st = step(.982 - band*.03, r) * smoothstep(.55, .05, length(fract(q) - .5));
+      c += vec3(1., .96, .9) * st * (.35 + 1.4*h1(qi + 3.)) * smoothstep(.03, .25, h);
+      float s = max(dot(d, sun), 0.); c += vec3(1., .75, .45) * pow(s, 8.) * .25;
+      gl_FragColor = vec4(c, 1.);
+    }`;
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color('#5d8fc9') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR } },
-    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w*0.99999; }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 sun; varying vec3 vP; void main(){ float h = clamp(vP.y,0.,1.); vec3 c = mix(mid, top, pow(h,0.55)); float s = max(dot(vP, sun),0.); c += vec3(1.,.93,.75)*(pow(s,300.)*3.0 + pow(s,12.)*0.35); gl_FragColor = vec4(c,1.); }'
+    uniforms: { top: { value: new THREE.Color(DESERT ? '#050a1d' : '#5d8fc9') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR } },
+    vertexShader: vert, fragmentShader: DESERT ? nightFrag : dayFrag
   });
   const sky = new THREE.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = -1;
-  scene.add(sky);
+  skyScene.add(sky);
   scene.userData.sky = sky;
 }
 
@@ -331,6 +360,82 @@ const texCheck = canvasTex(256, 64, (g, w, h) => {
   for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#f4f4f4'; g.fillRect(i * 16, j * 16, 16, 16); }
 });
 
+const texSand = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#d6cbb8'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 14000; i++) { const v = 150 + R() * 105 | 0; g.fillStyle = `rgba(${v},${v - 8},${v - 22},.5)`; g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2); }
+  g.lineCap = 'round';
+  for (let k = 0; k < 46; k++) { // wind ripples
+    let y = R() * h; g.strokeStyle = `rgba(120,96,70,${.12 + R() * .12})`; g.lineWidth = 1.5 + R() * 2; g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= w; x += 16) { y += (R() - .5) * 5; g.lineTo(x, y + Math.sin(x / 40) * 4); } g.stroke();
+  }
+  for (let i = 0; i < 260; i++) { const v = 90 + R() * 80 | 0; g.fillStyle = `rgba(${v},${v - 10},${v - 25},.6)`; g.beginPath(); g.ellipse(R() * w, R() * h, 1.5 + R() * 3, 1 + R() * 2, R() * 3, 0, 7); g.fill(); }
+}, { repeat: true });
+const texRock = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#d9d0c0'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 6000; i++) { const v = 140 + R() * 115 | 0; g.fillStyle = `rgba(${v},${v - 6},${v - 18},.45)`; g.fillRect(R() * w, R() * h, 1 + R() * 3, 1 + R() * 3); }
+  for (let k = 0; k < 22; k++) { // layers in the stone
+    const y = R() * h; g.strokeStyle = `rgba(110,85,60,${.15 + R() * .2})`; g.lineWidth = 1 + R() * 2.5; g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= w; x += 12) g.lineTo(x, y + (R() - .5) * 3); g.stroke();
+  }
+  for (let i = 0; i < 220; i++) { g.fillStyle = `rgba(70,55,40,${.25 + R() * .35})`; g.beginPath(); g.ellipse(R() * w, R() * h, 1 + R() * 4, 1 + R() * 3, 0, 0, 7); g.fill(); }
+}, { repeat: true });
+const texShrub = canvasTex(256, 256, (g, w, h) => {
+  g.lineCap = 'round';
+  for (let k = 0; k < 40; k++) {
+    let x = w / 2 + (R() - .5) * 30, y = h - 2, a = -Math.PI / 2 + (R() - .5) * 2.2, L = 60 + R() * 120;
+    g.strokeStyle = pick(['#5b4a38', '#6e5c46', '#4c3d2e']); g.lineWidth = 2.5;
+    for (let i = 0; i < 6; i++) {
+      const nx = x + Math.cos(a) * L / 6, ny = y + Math.sin(a) * L / 6;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); g.lineWidth *= .8;
+      if (i > 1) for (let j = 0; j < 4; j++) { g.fillStyle = pick(['#7d8a5a', '#8f9a66', '#6a7548', '#a0a070']); g.beginPath(); g.arc(nx + (R() - .5) * 14, ny + (R() - .5) * 14, 2 + R() * 3, 0, 7); g.fill(); }
+      x = nx; y = ny; a += (R() - .5) * .5;
+    }
+  }
+});
+
+// ---------------------------------------------------------------- alien sky: a ringed planet and two moons
+const SKY_OBJECTS = new THREE.Group();
+if (DESERT) {
+  R = mulberry(808);
+  const planetTex = canvasTex(512, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9cc4ea'); gr.addColorStop(.5, '#4f86c4'); gr.addColorStop(1, '#2d5a95');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { // soft bands
+      const y = R() * h, bh = 3 + R() * 14; g.fillStyle = `rgba(${R() < .5 ? '210,232,250' : '30,70,130'},${.08 + R() * .15})`; g.fillRect(0, y, w, bh);
+    }
+    for (let i = 0; i < 260; i++) { // cloud swirls
+      const x = R() * w, y = R() * h, rx = 6 + R() * 30, ry = 2 + R() * 8;
+      g.fillStyle = `rgba(225,240,255,${.05 + R() * .12})`; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill();
+    }
+  });
+  const ringTex = canvasTex(512, 512, (g, w, h) => {
+    const c = w / 2, r0 = 80 / 137 * c;
+    for (let r = r0; r < c; r += 1) {
+      const t = (r - r0) / (c - r0);
+      const a = (.25 + .6 * Math.pow(Math.sin(t * Math.PI), .6)) * (.55 + .45 * Math.sin(t * 55 + Math.sin(t * 13) * 3)) * (t > .62 && t < .67 ? .15 : 1);
+      g.strokeStyle = `rgba(${255},${Math.round(225 - t * 40)},${Math.round(190 - t * 70)},${Math.max(0, a).toFixed(3)})`;
+      g.lineWidth = 1.5; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke();
+    }
+  });
+  const moonTex = canvasTex(128, 64, (g, w, h) => {
+    g.fillStyle = '#b8c4cf'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(80,95,110,${.1 + R() * .25})`; g.beginPath(); g.arc(R() * w, R() * h, 1 + R() * 5, 0, 7); g.fill(); }
+  });
+  const planet = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 32), new THREE.MeshLambertMaterial({ map: planetTex, fog: false, emissive: new THREE.Color('#1c3458') }));
+  ball.rotation.z = .35; planet.add(ball);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(80, 137, 128, 1), new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false, toneMapped: false, opacity: .95 }));
+  ring.rotation.set(-Math.PI / 2 + .32, .12, .5); planet.add(ring);
+  planet.position.copy(new THREE.Vector3(.36, .15, -.92).normalize().multiplyScalar(230));
+  SKY_OBJECTS.add(planet);
+  for (const [dir, rad] of [[[-.9, .18, -.38], 7], [[.55, .62, .55], 4]]) {
+    const mo = new THREE.Mesh(new THREE.SphereGeometry(rad, 24, 16), new THREE.MeshLambertMaterial({ map: moonTex, fog: false, emissive: new THREE.Color('#2a3440') }));
+    mo.position.copy(new THREE.Vector3(...dir).normalize().multiplyScalar(300)); SKY_OBJECTS.add(mo);
+  }
+  skyScene.add(SKY_OBJECTS);
+  const skySun = new THREE.DirectionalLight('#ffe2b8', 2.6); skySun.position.copy(SUN_DIR); skyScene.add(skySun, new THREE.AmbientLight('#8090b0', .5));
+}
+
 // ---------------------------------------------------------------- the course
 const PATH_X = [], PATH_Z = [], PATH_TX = [], PATH_TZ = [];
 let LOOP = 0; // samples (1 m each) in one lap
@@ -338,7 +443,8 @@ let LOOP = 0; // samples (1 m each) in one lap
   const raw = [], M = 6000, extra = 0.12;
   for (let k = 0; k <= M; k++) {
     const th = k / M * Math.PI * 2 * (1 + extra);
-    const r = 300 + 62 * Math.sin(3 * th + 0.4) + 22 * Math.sin(8 * th + 1.3) + 6 * Math.sin(13 * th + 2);
+    const r = DESERT ? 262 + 58 * Math.sin(2 * th + 1.1) + 24 * Math.sin(5 * th + 0.3) + 8 * Math.sin(11 * th + 2.2)
+                     : 300 + 62 * Math.sin(3 * th + 0.4) + 22 * Math.sin(8 * th + 1.3) + 6 * Math.sin(13 * th + 2);
     raw.push([Math.cos(th) * r, Math.sin(th) * r, th]);
   }
   let acc = 0, px = raw[0][0], pz = raw[0][1];
@@ -364,7 +470,7 @@ const START_I = 0, LINE_I = 30, FINISH_I = LOOP + LINE_I;
 const HALF_W = 7.5; // trail half width
 
 // distance-to-trail field on a 4 m grid
-const DF_C = 4, DF_MIN = -460, DF_N = 231;
+const DF_C = 4, DF_MIN = DESERT ? -560 : -460, DF_N = -DF_MIN / 2 + 1;
 const DF = new Float32Array(DF_N * DF_N).fill(1e9);
 const DFI = new Int32Array(DF_N * DF_N).fill(-1);
 for (let i = 0; i < LOOP; i += 2) {
@@ -388,6 +494,11 @@ function trailIndex(x, z) {
 }
 function groundH(x, z) {
   const d = trailDist(x, z);
+  if (DESERT) {
+    let h = 7 * fbm(x / 210, z / 210, 3) - 3.5 + 1.1 * vnoise(x / 24, z / 24);
+    if (d > HALF_W) h += 0.5 * fbm(x / 9, z / 9, 2) * Math.min(1, (d - HALF_W) / 8);
+    return h;
+  }
   let h = 9 * fbm(x / 170, z / 170, 3) - 4.5 + 1.6 * vnoise(x / 28, z / 28);
   if (d < 30) h += 0; // trail just follows the land
   if (d > HALF_W) h += 0.35 * vnoise(x / 6, z / 6) * Math.min(1, (d - HALF_W) / 6);
@@ -397,10 +508,13 @@ function groundH(x, z) {
 // ---------------------------------------------------------------- ground (tiles, so the ones out of view are skipped)
 const GROUND_TILES = [];
 {
-  const S = 900, T = 9, size = S / T, segs = quality === 'high' ? 36 : 26;
+  const S = DESERT ? 1120 : 900, T = DESERT ? 11 : 9, size = S / T, segs = quality === 'high' ? 36 : 26;
   const cMoss = new THREE.Color('#62842f'), cNeedle = new THREE.Color('#5d5131'), cTrail = new THREE.Color('#a38059'), cDark = new THREE.Color('#2f3d1c'), tmp = new THREE.Color();
+  const cSand = new THREE.Color('#cfa468'), cLight = new THREE.Color('#ebcb92'), cRed = new THREE.Color('#b47c48');
+  if (DESERT) cTrail.set('#a97d52');
   texGround.repeat.set(size / 5, size / 5);
-  const m = new THREE.MeshLambertMaterial({ map: texGround, vertexColors: true });
+  const m = new THREE.MeshLambertMaterial({ map: DESERT ? texSand : texGround, vertexColors: true });
+  if (DESERT) texSand.repeat.set(size / 6, size / 6);
   for (let ti = 0; ti < T; ti++) for (let tj = 0; tj < T; tj++) {
     const ox = -S / 2 + (ti + .5) * size, oz = -S / 2 + (tj + .5) * size;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs); geo.rotateX(-Math.PI / 2);
@@ -410,6 +524,12 @@ const GROUND_TILES = [];
       pos.setXYZ(i, x, groundH(x, z), z);
       const d = trailDist(x, z);
       const n = fbm(x / 22, z / 22, 3);
+      if (DESERT) {
+        tmp.copy(cSand).lerp(cLight, clamp((fbm(x / 40, z / 40, 3) - .35) * 2.2, 0, 1)).lerp(cRed, clamp((n - .55) * 2.5, 0, .6));
+        tmp.lerp(cTrail, clamp((HALF_W + 1 - d) / 3, 0, 1) * (0.75 + .25 * vnoise(x / 2.5, z / 2.5)));
+        col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+        continue;
+      }
       tmp.copy(cNeedle).lerp(cMoss, clamp((n - .24) * 2.4, 0, 1)).lerp(cDark, clamp((fbm(x / 9, z / 9, 2) - .45) * 1.5, 0, .55));
       const tw = clamp((HALF_W + 1.5 - d) / 3, 0, 1) * (0.8 + .2 * vnoise(x / 3, z / 3));
       tmp.lerp(cTrail, tw);
@@ -537,7 +657,7 @@ const birchMat = new THREE.MeshLambertMaterial({ map: texBirch, vertexColors: tr
 const spruceBranchMat = foliageMat(texBranch, '#0c1a0d'), spruceSilMat = foliageMat(texSpruce, '#0c1a0d');
 const pineMat = foliageMat(texPineTuft, '#0d190d'), birchLeafMat = foliageMat(texLeaves, '#121c08');
 // each part: [geometry, material, which colour (1 = foliage tint, 2 = bark tint), casts shadow]
-const TYPES = {
+const TYPES = DESERT ? desertTypes() : {
   spruce: {
     rad: 0.022,
     near: [[trunkGeo(0.003, 0.022, 1, 8, '#6b5a4a', '#5a4434', 6), barkMat, 2, true], [stubsGeo(5), stubMat, 2, false],
@@ -574,6 +694,37 @@ const rockGeo = (() => {
   return g;
 })();
 
+
+// tall stone pinnacles for the alien desert (unit height 1)
+function pinnacleGeo(seed, radial, rows) {
+  R = mulberry(seed);
+  const g = new THREE.CylinderGeometry(1, 1, 1, radial, rows, true); g.translate(0, .5, 0);
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  const ph = R() * 6, ph2 = R() * 6, lean = (R() - .5) * .08, base = .17, topR = .25 + R() * .25, sharp = R();
+  const cBase = new THREE.Color('#a86c3c'), cMid = new THREE.Color('#d6b27a'), cTop = new THREE.Color('#ead2a0'), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), t = pos.getY(i), a = Math.atan2(z, x);
+    let r = base * (1 - (1 - topR) * Math.pow(t, 1.2)) * (1 + .16 * Math.sin(t * 7 + ph) + .08 * Math.sin(t * 17 + ph2));
+    r *= .8 + .4 * vnoise(Math.cos(a) * 1.6 + seed, Math.sin(a) * 1.6 + t * 4);
+    if (t > .8) r *= Math.pow(Math.max(0, 1 - ((t - .8) / .2) ** 2), .5 + sharp * .8);
+    if (t < .04) r *= 1.25; // a little apron of sand at the bottom
+    pos.setXYZ(i, Math.cos(a) * r + lean * t * t, t, Math.sin(a) * r);
+    c.copy(cBase).lerp(cMid, clamp(t * 6, 0, 1)).lerp(cTop, clamp((t - .5) * 2, 0, 1));
+    c.multiplyScalar(.9 + .1 * Math.sin(t * 46 + ph));
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+function desertTypes() {
+  const mat = new THREE.MeshLambertMaterial({ map: texRock, vertexColors: true });
+  const T = {};
+  [101, 202, 303, 404].forEach((seed, k) => {
+    T['rock' + k] = { rad: .17, near: [[pinnacleGeo(seed, 16, 12), mat, 1, true]], far: [[pinnacleGeo(seed, 7, 4), mat, 1, false]] };
+  });
+  return T;
+}
 
 // ---------------------------------------------------------------- place trees, ferns and rocks
 // Every object lives in a store; each frame only the ones near the camera and in view are copied
@@ -618,7 +769,34 @@ const GATE_HALF = 6.2;
 function nearGate(idx) { for (const g of GATES) if (Math.abs(idx - g.i) < 16) return true; return Math.abs(idx - LINE_I) < 18 || idx < 100 || idx > LOOP - 20; }
 
 let TREE_COUNT = 0;
-{
+if (DESERT) {
+  // pinnacles: thick on both sides of the trail, a few on it, in groups
+  for (const t in TYPES) TYPES[t].store = makeStore();
+  const SP = 8.5, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), names = Object.keys(TYPES);
+  for (let gx = DF_MIN + 8; gx < -DF_MIN - 8; gx += SP) for (let gz = DF_MIN + 8; gz < -DF_MIN - 8; gz += SP) {
+    const x = gx + (R() - .5) * SP * .8, z = gz + (R() - .5) * SP * .8;
+    const d = trailDist(x, z); if (d > 120) continue;
+    const idx = trailIndex(x, z);
+    const group = fbm(x / 45 + 11, z / 45 - 3, 2);
+    let prob;
+    if (d < HALF_W) { if (nearGate(idx)) continue; prob = d < 2.4 ? 0.07 : 0.13; }
+    else if (d < HALF_W + 3) prob = nearGate(idx) ? 0 : 0.3;
+    else prob = clamp((group - .3) * 1.4, 0.05, 0.75);
+    if (R() > prob) continue;
+    let h = rnd(3.5, 11) * (0.7 + group * .8), w = rnd(.7, 1.35);
+    if (R() < .05 && d > HALF_W + 6) { h = rnd(16, 30); w = rnd(.8, 1.1); }   // a few towers
+    if (R() < .12) { h = rnd(1.5, 3.5); w = rnd(1.4, 2.4); }                   // squat boulders
+    if (d < HALF_W) { h = Math.min(h, 12); w = Math.min(w, 1.1); }
+    const T = TYPES[pick(names)];
+    const y = groundH(x, z) - 0.3;
+    q.setFromAxisAngle(Y, R() * Math.PI * 2);
+    m4.compose(V3(x, y, z), q, V3(h * w, h, h * w));
+    const tint = new THREE.Color().setHSL(rnd(.07, .11), rnd(.1, .35), rnd(.75, .95));
+    storeAdd(T.store, m4, tint, tint, x, y + h * .5, z, h * .6);
+    collAdd(x, z, .17 * h * w * .9 + 0.1); TREE_COUNT++;
+  }
+  for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 900); T.farPool = makePool(T.far, 3000); }
+} else {
   for (const t in TYPES) TYPES[t].store = makeStore();
   const SP = 6.3, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(), p = new THREE.Vector3(), Y = V3(0, 1, 0);
   for (let gx = DF_MIN + 8; gx < -DF_MIN - 8; gx += SP) for (let gz = DF_MIN + 8; gz < -DF_MIN - 8; gz += SP) {
@@ -661,23 +839,25 @@ const fernStore = makeStore(), rockStore = makeStore();
     const x = PATH_X[i] - PATH_TZ[i] * off * side + (R() - .5) * 3, z = PATH_Z[i] + PATH_TX[i] * off * side + (R() - .5) * 3;
     if (trailDist(x, z) < HALF_W - 1) continue;
     const y = groundH(x, z);
-    if (R() < .06) {
+    if (DESERT && R() < .7) continue; // the desert is bare
+    if (R() < (DESERT ? .45 : .06)) {
       const s = rnd(.4, 1.5);
       q.setFromEuler(new THREE.Euler(R() * .3, R() * 6, R() * .3));
       m4.compose(V3(x, y - s * .15, z), q, V3(s * rnd(1, 1.6), s, s));
-      storeAdd(rockStore, m4, new THREE.Color().setScalar(rnd(.8, 1.1)), one, x, y, z, s * 1.6);
+      storeAdd(rockStore, m4, DESERT ? new THREE.Color().setHSL(rnd(.07, .1), rnd(.3, .5), rnd(.6, .8)) : new THREE.Color().setScalar(rnd(.8, 1.1)), one, x, y, z, s * 1.6);
     } else {
       const s = rnd(.7, 1.6);
       q.setFromAxisAngle(Y, R() * 6);
       m4.compose(V3(x, y - .05, z), q, V3(s, s * rnd(.8, 1.1), s));
-      storeAdd(fernStore, m4, new THREE.Color().setHSL(rnd(.2, .3), rnd(.25, .5), rnd(.7, .9)), one, x, y + .5, z, s);
+      storeAdd(fernStore, m4, DESERT ? new THREE.Color().setHSL(rnd(.1, .2), rnd(.1, .3), rnd(.7, .9)) : new THREE.Color().setHSL(rnd(.2, .3), rnd(.25, .5), rnd(.7, .9)), one, x, y + .5, z, s);
     }
   }
   finishStore(fernStore); finishStore(rockStore);
 }
-const fernPool = makePool([[fern, foliageMat(texFern, '#0a1406'), 1, false]], 3000);
-const rockPool = makePool([[rockGeo, new THREE.MeshLambertMaterial({ vertexColors: true, map: texGround }), 1, true]], 600);
-const LOD = quality === 'high' ? { near: 85, far: 190, fern: 75, rock: 130 } : { near: 55, far: 150, fern: 50, rock: 90 };
+const fernPool = makePool([[fern, DESERT ? foliageMat(texShrub, '#140e08') : foliageMat(texFern, '#0a1406'), 1, false]], 3000);
+const rockPool = makePool([[rockGeo, new THREE.MeshLambertMaterial({ vertexColors: !DESERT, color: DESERT ? '#e0c49a' : '#ffffff', map: DESERT ? texRock : texGround }), 1, true]], 900);
+const LOD = DESERT ? (quality === 'high' ? { near: 90, far: 260, fern: 70, rock: 120 } : { near: 60, far: 200, fern: 45, rock: 80 })
+                   : (quality === 'high' ? { near: 85, far: 190, fern: 75, rock: 130 } : { near: 55, far: 150, fern: 50, rock: 90 });
 const frustum = new THREE.Frustum(), projView = new THREE.Matrix4();
 function scatterUpdate() {
   camera.updateMatrixWorld();
@@ -710,7 +890,7 @@ function scatterUpdate() {
   rockPool.k = 0; walk(rockStore, LOD.rock, (i, d2, x, y, z, r) => { if (inView(x, y, z, r + 6)) poolPut(rockPool, rockStore, i); }); poolDone(rockPool);
 }
 // sun rays between the trees
-{
+if (!DESERT) {
   R = mulberry(31337);
   const mat = new THREE.MeshBasicMaterial({ map: texRay, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true });
   const geo = new THREE.PlaneGeometry(1, 1);
@@ -821,7 +1001,7 @@ const DUST_N = 500, dustGeo = new THREE.BufferGeometry(), dustPos = new Float32A
 R = mulberry(5);
 for (let i = 0; i < DUST_N * 3; i++) dustPos[i] = (R() - .5) * 60;
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: .07, color: '#fff3d0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: .07, color: DESERT ? '#ffd9a8' : '#fff3d0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
 dust.frustumCulled = false; scene.add(dust);
 
 // ---------------------------------------------------------------- sound
@@ -942,7 +1122,7 @@ function readInput(dt) {
 }
 
 // ---------------------------------------------------------------- game state
-const S = { state: 'menu', t: 0, penalty: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, idx: 0, gate: 0, crashes: 0, misses: 0, crashT: 0, invuln: 0, bank: 0, vy: 0, count: 0, lastNear: 0, msgT: 0, best: store.get('best', null) };
+const S = { state: 'menu', t: 0, penalty: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, idx: 0, gate: 0, crashes: 0, misses: 0, crashT: 0, invuln: 0, bank: 0, vy: 0, count: 0, lastNear: 0, msgT: 0, best: store.get('best' + KEY, null) };
 function showMsg(text, sub = '', dur = 1.6) {
   const m = $('msg'); m.innerHTML = ''; m.append(text); if (sub) { const s = document.createElement('span'); s.className = 's'; s.textContent = sub; m.append(s); }
   m.classList.add('on'); S.msgT = dur;
@@ -1057,11 +1237,11 @@ function finish() {
   S.state = 'done';
   const total = S.t + S.penalty;
   sfx.finish();
-  const times = store.get('times', []);
+  const times = store.get('times' + KEY, []);
   times.push({ t: +total.toFixed(2), at: Date.now(), c: S.crashes, m: S.misses });
-  times.sort((a, b) => a.t - b.t); store.set('times', times.slice(0, 10));
+  times.sort((a, b) => a.t - b.t); store.set('times' + KEY, times.slice(0, 10));
   const isBest = S.best == null || total < S.best;
-  if (isBest) { S.best = total; store.set('best', total); }
+  if (isBest) { S.best = total; store.set('best' + KEY, total); }
   $('dTitle').textContent = isBest ? 'New best time!' : 'Finished!';
   $('dTime').textContent = fmt(total);
   const bits = ['Flying time ' + fmt(S.t)];
@@ -1074,6 +1254,8 @@ function finish() {
 }
 
 // ---------------------------------------------------------------- camera & visuals
+renderer.autoClear = false;
+function renderAll() { renderer.clear(); renderer.render(skyScene, camera); renderer.clearDepth(); renderer.render(scene, camera); }
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function camTarget(out, look) {
   const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
@@ -1108,7 +1290,7 @@ function visuals(dt, now) {
   // sun follows (shadow area around the bike)
   sun.position.set(S.x + SUN_DIR.x * 120, S.y + SUN_DIR.y * 120, S.z + SUN_DIR.z * 120);
   sun.target.position.set(S.x + Math.sin(S.yaw) * 20, S.y, S.z + Math.cos(S.yaw) * 20);
-  scene.userData.sky.position.copy(camera.position);
+  scene.userData.sky.position.copy(camera.position); SKY_OBJECTS.position.copy(camera.position);
   camera.lookAt(camLook); scatterUpdate();
   for (const g of GROUND_TILES) g.visible = g.geometry.boundingSphere.center.distanceTo(camera.position) < LOD.far + 80;
   // dust around the camera, wraps around
@@ -1151,7 +1333,7 @@ function frame(now) {
   } else if (S.state !== 'paused') step(dt);
   visuals(dt, now);
   audioUpdate(S.v, S.state === 'fly' || S.state === 'count' || S.state === 'crash');
-  renderer.render(scene, camera);
+  renderAll();
   // adapt the resolution if the phone struggles
   if (S.state === 'fly') {
     fpsAcc += dt; fpsN++;
@@ -1169,7 +1351,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && (S.
 // ---------------------------------------------------------------- menus
 function refreshMenu() {
   $('mBest').innerHTML = S.best != null ? 'Your best time: <b>' + fmt(S.best) + '</b>' : 'No time yet. Fly your first run!';
-  const times = store.get('times', []);
+  const times = store.get('times' + KEY, []);
   const tb = $('mTimes'); tb.innerHTML = '';
   times.slice(0, 5).forEach((r, i) => {
     const tr = document.createElement('tr');
@@ -1178,12 +1360,18 @@ function refreshMenu() {
     tb.append(tr);
   });
   for (const b of $('qual').children) b.classList.toggle('on', b.dataset.q === quality);
+  for (const b of $('trk').children) b.classList.toggle('on', b.dataset.t === TRACK);
+  if (DESERT) $('mDesc').textContent = 'Race across an alien desert under a ringed planet. Weave between the stone pinnacles, fly through every gate and don\'t hit the rocks.';
   for (const b of $('snd').children) b.classList.toggle('on', (b.dataset.s === '1') === AU.on);
 }
 refreshMenu();
 $('qual').addEventListener('click', e => {
   const q = e.target.dataset && e.target.dataset.q; if (!q || q === quality) return;
   store.set('quality', q); location.reload();
+});
+$('trk').addEventListener('click', e => {
+  const t = e.target.dataset && e.target.dataset.t; if (!t || t === TRACK) return;
+  store.set('track', t); location.replace('flight.html?track=' + t);
 });
 $('snd').addEventListener('click', e => {
   const s = e.target.dataset && e.target.dataset.s; if (s == null) return;
@@ -1223,7 +1411,7 @@ $('bPause').onclick = togglePause; $('bResume').onclick = togglePause;
 $('bRestart').onclick = () => { $('pause').classList.add('hide'); start(); };
 $('bMenu').onclick = toMenu; $('bMenu2').onclick = toMenu;
 $('bCenter').onclick = () => { recenter(); showMsg('Centered', '', .6); };
-window.__FLIGHT = { snapCamera, step, visuals, render: () => renderer.render(scene, camera), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, FINISH_I, collide, trees: TREE_COUNT };
+window.__FLIGHT = { snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, FINISH_I, collide, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
