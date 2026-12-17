@@ -2,10 +2,13 @@ package com.wizardtable.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -20,6 +23,7 @@ public class MainActivity extends Activity {
 
     private LocalServer server;
     private WebView web;
+    private Updater updater;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -43,8 +47,18 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true); // saved tables, your name, sound setting
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        updater = new Updater(this);
+        web.addJavascriptInterface(new AppBridge(), "VGApp"); // only our own pages load in this view
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                // Forest Flight is played with the phone sideways; everything else stays upright.
+                setRequestedOrientation(url != null && url.contains("flight.html")
+                        ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
@@ -59,6 +73,32 @@ public class MainActivity extends Activity {
         setContentView(web);
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("http://127.0.0.1:" + LocalServer.PORT + "/index.html");
+    }
+
+    /** What the pages can ask the app (window.VGApp). */
+    class AppBridge {
+        @JavascriptInterface
+        public String version() {
+            return "1." + updater.versionCode();
+        }
+
+        @JavascriptInterface
+        public void update(boolean force) {
+            updater.update(force);
+        }
+    }
+
+    /** Runs a bit of JavaScript in the page. */
+    void toPage(String js) {
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript(js, null);
+        });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent != null && Updater.ACTION_INSTALL_RESULT.equals(intent.getAction())) updater.onInstallResult(intent);
     }
 
     @Override

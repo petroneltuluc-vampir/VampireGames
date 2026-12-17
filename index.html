@@ -90,6 +90,13 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     <div class="row" id="rejoinRow"></div>
   </section>
 
+  <section class="panel" id="update" hidden>
+    <h2>Update</h2>
+    <p id="updVer"></p>
+    <div class="row"><button class="primary" id="updBtn">Update to the newest version</button></div>
+    <p id="updMsg" aria-live="polite"></p>
+  </section>
+
   <section class="panel" id="getapp" hidden>
     <h2>Get the app</h2>
     <div id="install"></div>
@@ -135,6 +142,51 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     row.append(a); rj.hidden = false;
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // ---- Update button
+  // In the Android app: the app downloads the newest APK from GitHub and Android installs it.
+  // On the website or the installed web app: fetch the newest files and reload.
+  // Friends who joined the app's hotspot from a browser get the games from the host, so no button for them.
+  const up = document.getElementById('update'), btn = document.getElementById('updBtn'), msg = document.getElementById('updMsg'), ver = document.getElementById('updVer');
+  const say = t => { msg.textContent = t; };
+  const app = window.VGApp;
+  if (app) {
+    up.hidden = false;
+    let v = ''; try { v = app.version(); } catch {}
+    ver.textContent = 'This is the Android app, version ' + v + '. The update comes from the internet, so you need a connection.';
+    let force = false;
+    window.VGUpdate = {
+      on(o) {
+        const busy = ['checking', 'downloading', 'installing'].includes(o.state);
+        btn.disabled = busy;
+        if (o.state === 'checking') say('Looking for a newer version…');
+        else if (o.state === 'latest') { say('You already have the newest version (' + o.version + '). Tap again to reinstall it anyway.'); force = true; btn.textContent = 'Reinstall the newest version'; }
+        else if (o.state === 'downloading') say('Downloading' + (o.version ? ' version ' + o.version : '') + (o.pct >= 0 ? '… ' + o.pct + '%' : '…'));
+        else if (o.state === 'installing') say('Android will now ask you to confirm the update. Tap "Update" (or "Install"). The app closes when it is done: open it again. Your saved tables and scores stay.');
+        else if (o.state === 'cancelled') say('The update was cancelled.');
+        else if (o.state === 'done') say('Updated! Open the app again.');
+        else if (o.state === 'error') say(o.msg || 'The update did not work.');
+      }
+    };
+    btn.addEventListener('click', () => { say('Looking for a newer version…'); btn.disabled = true; try { app.update(force); } catch (e) { btn.disabled = false; say('The update did not work.'); } });
+  } else if (!inApp && 'caches' in window) {
+    up.hidden = false;
+    ver.textContent = 'Games get better now and then. This loads the newest version of all the games.';
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; say('Checking…');
+      try {
+        const r = await fetch('index.html?fresh=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw new Error();
+      } catch { btn.disabled = false; say('No internet connection. Connect to the internet and try again.'); return; }
+      try {
+        const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.update().catch(() => {});
+        for (const k of await caches.keys()) await caches.delete(k);
+      } catch {}
+      say('Updated. Reloading…');
+      setTimeout(() => location.reload(), 400);
+    });
+  }
 })();
 </script>
 </body>
