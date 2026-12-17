@@ -157,14 +157,11 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     let force = false;
     window.VGUpdate = {
       on(o) {
-        const busy = ['checking', 'downloading', 'installing'].includes(o.state);
+        const busy = o.state === 'checking';
         btn.disabled = busy;
         if (o.state === 'checking') say('Looking for a newer version…');
         else if (o.state === 'latest') { say('You already have the newest version (' + o.version + '). Tap again to reinstall it anyway.'); force = true; btn.textContent = 'Reinstall the newest version'; }
-        else if (o.state === 'downloading') say('Downloading' + (o.version ? ' version ' + o.version : '') + (o.pct >= 0 ? '… ' + o.pct + '%' : '…'));
-        else if (o.state === 'installing') say('Android will now ask you to confirm the update. Tap "Update" (or "Install"). The app closes when it is done: open it again. Your saved tables and scores stay.');
-        else if (o.state === 'cancelled') say('The update was cancelled.');
-        else if (o.state === 'done') say('Updated! Open the app again.');
+        else if (o.state === 'opened') say('The download' + (o.version ? ' of version ' + o.version : '') + ' opened in your browser. When it has finished, tap the downloaded file (in the notification, or in Downloads) and then "Update". Your saved tables and scores stay.');
         else if (o.state === 'error') say(o.msg || 'The update did not work.');
       }
     };
