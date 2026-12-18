@@ -183,7 +183,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '3';
+const APP_VERSION = '4';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -1061,52 +1061,91 @@ dust.frustumCulled = false; scene.add(dust);
 
 // ---------------------------------------------------------------- sound
 const AU = { on: store.get('sound', 1) === 1 };
-// The bike: the airy roar of a turbine (filtered noise), a soft low hum and a faint whine,
-// with wind that grows with speed. No buzzing oscillators.
+// The bike sounds like a car engine: a sampled-style 4-cylinder firing pattern whose speed follows
+// the revs, a gearbox that shifts up and down with the speed, and a brief throttle cut on each
+// upshift (a throttle blip on downshifts). A little wind underneath, nothing more.
+const ENG_BASE = 1500;                        // rpm the engine buffer is made at
+const GEAR_TOP = [10, 16, 23, 31, 40, 52];        // speed at which each gear would hit the limiter
+const RPM_IDLE = 950, RPM_SPAN = 6800;
+const EN = { gear: 0, rpm: RPM_IDLE, lastV: 0, lastT: 0, cut: 0, acc: 0 };
+function engineBuffer(C) {
+  // 24 firings of a 4-cylinder (4 per two crank turns) at ENG_BASE rpm, each a slightly different
+  // exhaust pulse, so the loop never sounds like a pure tone.
+  const sr = C.sampleRate, per = 60 / ENG_BASE / 2, n = 24, len = Math.round(per * n * sr);
+  const buf = C.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  let R2 = mulberry(77);
+  const cyl = [1, .82, .94, .76].map(x => x * (.9 + R2() * .2));
+  for (let k = 0; k < n; k++) {
+    const t0 = Math.round(k * per * sr), amp = cyl[k % 4] * (.85 + R2() * .3), ph = R2() * 6.28;
+    const f1 = 95 + R2() * 12, f2 = 290 + R2() * 40, f3 = 640 + R2() * 90;
+    for (let i = 0; i < per * sr * 2.2 && t0 + i < len; i++) {
+      const t = i / sr;
+      d[t0 + i] += amp * (Math.exp(-t / .006) * Math.sin(6.283 * f1 * t)
+        + .55 * Math.exp(-t / .0035) * Math.sin(6.283 * f2 * t + ph)
+        + .22 * Math.exp(-t / .002) * Math.sin(6.283 * f3 * t)
+        + .25 * Math.exp(-t / .0015) * (R2() * 2 - 1));
+    }
+  }
+  let mx = 0; for (let i = 0; i < len; i++) mx = Math.max(mx, Math.abs(d[i]));
+  for (let i = 0; i < len; i++) d[i] /= mx;
+  return buf;
+}
 function audioInit() {
   if (AU.ctx || !AU.on) return;
   try {
     const C = AU.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const master = AU.master = C.createGain(); master.gain.value = .7; master.connect(C.destination);
+    const master = AU.master = C.createGain(); master.gain.value = .8; master.connect(C.destination);
     const len = C.sampleRate * 3;
     const white = C.createBuffer(1, len, C.sampleRate), w = white.getChannelData(0);
     for (let i = 0; i < len; i++) w[i] = Math.random() * 2 - 1;
-    const brown = C.createBuffer(1, len, C.sampleRate), br = brown.getChannelData(0);
-    let last = 0; for (let i = 0; i < len; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; br[i] = last * 3.5; }
     AU.noise = white;
-    const loop = (buf) => { const n = C.createBufferSource(); n.buffer = buf; n.loop = true; n.start(0, Math.random() * 2); return n; };
-    // turbine rush
-    AU.rushF = C.createBiquadFilter(); AU.rushF.type = 'bandpass'; AU.rushF.frequency.value = 400; AU.rushF.Q.value = .9;
-    AU.rushG = C.createGain(); AU.rushG.gain.value = 0;
-    loop(white).connect(AU.rushF); AU.rushF.connect(AU.rushG); AU.rushG.connect(master);
-    // deep rumble underneath
-    AU.rumF = C.createBiquadFilter(); AU.rumF.type = 'lowpass'; AU.rumF.frequency.value = 140;
-    AU.rumG = C.createGain(); AU.rumG.gain.value = 0;
-    loop(brown).connect(AU.rumF); AU.rumF.connect(AU.rumG); AU.rumG.connect(master);
-    // soft hum and a faint turbine whine, with a slow wobble so they never sound like a pure tone
-    AU.hum = C.createOscillator(); AU.hum.type = 'sine'; AU.hum.frequency.value = 70;
-    AU.humG = C.createGain(); AU.humG.gain.value = 0; AU.hum.connect(AU.humG); AU.humG.connect(master); AU.hum.start();
-    AU.whine = C.createOscillator(); AU.whine.type = 'sine'; AU.whine.frequency.value = 900;
-    AU.whineG = C.createGain(); AU.whineG.gain.value = 0; AU.whine.connect(AU.whineG); AU.whineG.connect(master); AU.whine.start();
-    const lfo = C.createOscillator(); lfo.frequency.value = 3.3; const lfoG = C.createGain(); lfoG.gain.value = 6;
-    lfo.connect(lfoG); lfoG.connect(AU.whine.frequency); lfoG.connect(AU.hum.frequency); lfo.start();
-    // wind
-    AU.bp = C.createBiquadFilter(); AU.bp.type = 'bandpass'; AU.bp.frequency.value = 900; AU.bp.Q.value = .5;
-    const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 350;
+    const loop = (buf) => { const n = C.createBufferSource(); n.buffer = buf; n.loop = true; n.start(0, Math.random() * buf.duration * .9); return n; };
+    // engine: firing pulses -> a little saturation -> tone filter -> volume
+    AU.engBuf = engineBuffer(C);
+    AU.eng = loop(AU.engBuf); AU.eng.playbackRate.value = RPM_IDLE / ENG_BASE;
+    const sh = C.createWaveShaper(), curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * 2.2); }
+    sh.curve = curve;
+    AU.engPre = C.createGain(); AU.engPre.gain.value = .6;
+    AU.engF = C.createBiquadFilter(); AU.engF.type = 'lowpass'; AU.engF.frequency.value = 600; AU.engF.Q.value = 1.4;
+    AU.engG = C.createGain(); AU.engG.gain.value = 0;
+    AU.eng.connect(AU.engPre); AU.engPre.connect(sh); sh.connect(AU.engF); AU.engF.connect(AU.engG); AU.engG.connect(master);
+    // the low body of the engine (crank rotation)
+    AU.body = C.createOscillator(); AU.body.type = 'triangle'; AU.body.frequency.value = RPM_IDLE / 60;
+    AU.bodyG = C.createGain(); AU.bodyG.gain.value = 0; AU.body.connect(AU.bodyG); AU.bodyG.connect(master); AU.body.start();
+    // soft wind
+    AU.bp = C.createBiquadFilter(); AU.bp.type = 'lowpass'; AU.bp.frequency.value = 500; AU.bp.Q.value = .3;
     AU.windGain = C.createGain(); AU.windGain.gain.value = 0;
-    loop(white).connect(hp); hp.connect(AU.bp); AU.bp.connect(AU.windGain); AU.windGain.connect(master);
+    loop(white).connect(AU.bp); AU.bp.connect(AU.windGain); AU.windGain.connect(master);
   } catch (e) { AU.ctx = null; }
 }
 function audioUpdate(v, active) {
   if (!AU.ctx) return;
-  const t = AU.ctx.currentTime, k = clamp(v / 46, 0, 1.2), on = active ? 1 : 0;
-  AU.rushF.frequency.setTargetAtTime(260 + v * 16, t, .15);
-  AU.rushG.gain.setTargetAtTime(on * (.1 + .22 * k), t, .2);
-  AU.rumG.gain.setTargetAtTime(on * (.22 + .12 * k), t, .2);
-  AU.rumF.frequency.setTargetAtTime(110 + v * 2.5, t, .2);
-  AU.hum.frequency.setTargetAtTime(62 + v * 1.1, t, .2); AU.humG.gain.setTargetAtTime(on * .05, t, .2);
-  AU.whine.frequency.setTargetAtTime(700 + v * 26, t, .2); AU.whineG.gain.setTargetAtTime(on * (.006 + .012 * k), t, .2);
-  AU.windGain.gain.setTargetAtTime(on * (.03 + .3 * k * k), t, .25); AU.bp.frequency.setTargetAtTime(500 + v * 28, t, .25);
+  const t = AU.ctx.currentTime, dt = clamp(t - EN.lastT, .001, .2), on = active ? 1 : 0;
+  EN.lastT = t;
+  EN.acc += ((v - EN.lastV) / dt - EN.acc) * Math.min(1, dt * 6); EN.lastV = v;
+  const rpmIn = g => RPM_IDLE + RPM_SPAN * Math.max(0, v) / GEAR_TOP[g];
+  // gearbox
+  let r = rpmIn(EN.gear);
+  if (EN.cut <= 0) {
+    if (EN.gear < GEAR_TOP.length - 1 && r > (EN.acc > 1 ? 6900 : 6300)) { EN.gear++; EN.cut = .16; }
+    else if (EN.gear > 0 && r < (EN.acc < -1 ? 4300 : 3100)) { EN.gear--; EN.cut = -.12; }
+  }
+  r = Math.min(8000, rpmIn(EN.gear));
+  if (v < 1) r = RPM_IDLE + 60 * Math.sin(t * 7);              // idle, with a slight lope
+  let load = clamp(.35 + EN.acc / 9, .08, 1);
+  if (EN.cut > 0) { EN.cut = Math.max(0, EN.cut - dt); load = .05; }               // lift off while shifting up
+  else if (EN.cut < 0) { EN.cut = Math.min(0, EN.cut + dt); r += 900; load = .7; } // blip on the way down
+  EN.rpm = r;
+  const k = (r - RPM_IDLE) / RPM_SPAN;
+  AU.eng.playbackRate.setTargetAtTime(r / ENG_BASE, t, .045);
+  AU.body.frequency.setTargetAtTime(r / 60, t, .045);
+  AU.engPre.gain.setTargetAtTime(.45 + load * .9, t, .05);
+  AU.engF.frequency.setTargetAtTime(380 + k * 1400 + load * 1600, t, .06);
+  AU.engG.gain.setTargetAtTime(on * (.2 + .2 * load + .12 * k), t, .05);
+  AU.bodyG.gain.setTargetAtTime(on * (.05 + .05 * load), t, .06);
+  const s = clamp(v / 46, 0, 1.2);
+  AU.windGain.gain.setTargetAtTime(on * .12 * s * s, t, .3); AU.bp.frequency.setTargetAtTime(300 + v * 12, t, .3);
 }
 function noiseBurst(dur, f0, f1, gain, q = 1) {
   if (!AU.ctx) return;
@@ -1122,9 +1161,16 @@ function tone(f, dur, type = 'sine', gain = .2, at = 0) {
   o.connect(g); g.connect(AU.master); o.start(t); o.stop(t + dur + .05);
 }
 const sfx = {
-  whoosh() { noiseBurst(.45, 2400, 500, .5, 1.2); },
-  pass() { noiseBurst(.9, 700, 2600, .35, .8); setTimeout(() => noiseBurst(.7, 2600, 400, .35, .8), 350); },
-  crash() { noiseBurst(.9, 900, 80, 1.2, .6); tone(55, .6, 'sine', .5); tone(38, .9, 'triangle', .4); },
+  // another racer's engine going past: its revs fall as it moves away (Doppler)
+  pass() {
+    if (!AU.ctx || !AU.engBuf) return;
+    const C = AU.ctx, t = C.currentTime, src = C.createBufferSource(); src.buffer = AU.engBuf; src.loop = true;
+    src.playbackRate.setValueAtTime(4.6, t); src.playbackRate.setValueAtTime(4.6, t + .35); src.playbackRate.exponentialRampToValueAtTime(3.4, t + .7);
+    const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800;
+    const g = C.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .3); g.gain.exponentialRampToValueAtTime(.0001, t + 1.3);
+    src.connect(f); f.connect(g); g.connect(AU.master); src.start(t, Math.random()); src.stop(t + 1.4);
+  },
+  crash() { noiseBurst(.6, 600, 80, 1.0, .6); tone(55, .6, 'sine', .5); tone(38, .9, 'triangle', .4); },
   gate() { tone(880, .25, 'sine', .18); tone(1320, .35, 'sine', .14, .08); },
   miss() { tone(220, .35, 'square', .08); tone(165, .45, 'square', .08, .12); },
   beep(hi) { tone(hi ? 1046 : 523, hi ? .5 : .18, 'sine', .22); },
@@ -1298,7 +1344,7 @@ function step(dt) {
     if (gap < 0) {
       S.state = 'crash'; S.crashT = 1.3; S.crashes++; S.penalty += 2; sfx.crash(); S.shake = 1;
       showMsg('Crash!', '+2 seconds', 1.3); navigator.vibrate?.(250);
-    } else if (gap < 1.6 && S.v > 25 && S.t - S.lastNear > .35) { S.lastNear = S.t; sfx.whoosh(); }
+    }
   }
 }
 function hover(dt, v) {
@@ -1621,7 +1667,7 @@ function racersStep(dt, now) {
       r.x2 = r.x + Math.sin(r.yaw) * r.v * age; r.z2 = r.z + Math.cos(r.yaw) * r.v * age;
     }
   }
-  // the whoosh of someone flying past
+  // the engine of someone flying past
   for (const r of RACE.list) {
     if (r.me || r.gone || r.dx == null) continue;
     const d = Math.hypot(r.dx - S.x, r.dz - S.z);
@@ -2006,7 +2052,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, FINISH_I, collide, trees: TREE_COUNT };
+window.__FLIGHT = { EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, FINISH_I, collide, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
