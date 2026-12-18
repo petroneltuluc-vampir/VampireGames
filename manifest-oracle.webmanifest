@@ -2,7 +2,7 @@
   "name": "Robot Oracle",
   "short_name": "Robot Oracle",
   "description": "Play the Robot Oracle card game with friends.",
-  "start_url": "./wizard.html",
+  "start_url": "./oracle.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -10,23 +10,23 @@
   "theme_color": "#12142a",
   "icons": [
     {
-      "src": "icon-wizard-192.png",
+      "src": "icon-oracle-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-wizard-512.png",
+      "src": "icon-oracle-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-wizard-512.png",
+      "src": "icon-oracle-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
-  "id": "./wizard.html"
+  "id": "./oracle.html"
 }
