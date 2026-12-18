@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Wizard</title>
+<title>Robot Oracle</title>
 <link rel="manifest" href="manifest-wizard.webmanifest">
 <meta name="theme-color" content="#12142a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Wizard">
+<meta name="apple-mobile-web-app-title" content="Robot Oracle">
 <link rel="icon" href="icon-wizard-192.png">
 <link rel="apple-touch-icon" href="icon-wizard-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -172,7 +172,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>Wizard</h1>
+    <h1>Robot Oracle</h1>
     <div class="row" style="gap:10px"><span class="sub" id="conn"></span><button id="snd" class="sndbtn" type="button"></button></div>
   </header>
   <main id="main" class="wrap" style="max-width:none;width:100%"></main>
@@ -185,13 +185,13 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '33';
+const APP_VERSION = '34';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const SUITS = ['S','H','D','C'];
 const SUITNAME = {S:'Blue',H:'Red',D:'Yellow',C:'Green'};
-// Original emblems: red flame, blue drop, green leaf, yellow sun; a star for Wizards, a cap for Jesters.
+// Original emblems: red flame, blue drop, green leaf, yellow sun; a star for Oracles, a cap for Jesters.
 const EMBLEM = {
   H: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c.8 3.6 5.5 5.9 5.5 11.5a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.6 2.6-6.2.2 1.9 1.1 3 2.1 3.3-.4-3.3.1-6 .8-8.6z"/></svg>',
   S: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c3.6 5 6.5 8.4 6.5 12.2a6.5 6.5 0 0 1-13 0C5.5 10.4 8.4 7 12 2z"/></svg>',
@@ -1077,8 +1077,8 @@ function cardEl(c, opts = {}) {
   const kids = [];
   const corner = t => [h('span', { class: 'cr', text: t }), h('span', { class: 'cr flip', text: t })];
   if (c === 'X') { cls += ' back'; kids.push(h('span', { class: 'num', text: '?' })); label = 'Your hidden card'; }
-  else if (isWiz(c)) { cls += ' wiz'; kids.push(...corner('Z'), emblem('W'), h('span', { class: 'ct', text: 'WIZARD' })); label = 'Wizard'; }
-  else if (isJes(c)) { cls += ' jes'; kids.push(...corner('N'), emblem('J'), h('span', { class: 'ct', text: 'JESTER' })); label = 'Jester'; }
+  else if (isWiz(c)) { cls += ' wiz'; kids.push(...corner('O'), emblem('W'), h('span', { class: 'ct', text: 'ORACLE' })); label = 'Oracle'; }
+  else if (isJes(c)) { cls += ' jes'; kids.push(...corner('J'), emblem('J'), h('span', { class: 'ct', text: 'JESTER' })); label = 'Jester'; }
   else {
     const s = suitOf(c), r = rankOf(c);
     cls += ' s-' + s;
@@ -1114,19 +1114,19 @@ function render() {
     if (V.phase === 'lobby') renderLobby(); else renderGame();
   }
   $main.append(rulesPanel());
-  $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Wizard · version ${APP_VERSION}` }));
+  $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Robot Oracle · version ${APP_VERSION}` }));
 }
 
 let confirmDel = null;
 let installPrompt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (!role) render(); });
-window.addEventListener('appinstalled', () => { installPrompt = null; toast('Installed. Open Wizard from your home screen.'); if (!role) render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast('Installed. Open Robot Oracle from your home screen.'); if (!role) render(); });
 function installPanel() {
   if (isStandalone() || LOCALINFO) return null;
   const p = h('section', { class: 'panel' }, h('h2', { text: 'Get the app' }));
   if (installPrompt) {
-    p.append(h('p', { class: 'sub', text: 'Install Wizard on this phone: it gets its own icon and opens full screen.' }),
+    p.append(h('p', { class: 'sub', text: 'Install Robot Oracle on this phone: it gets its own icon and opens full screen.' }),
       h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => {
         const ev = installPrompt; installPrompt = null;
         try { ev.prompt(); await ev.userChoice; } catch {}
@@ -1165,7 +1165,7 @@ function renderHome() {
 
   const nameIn = h('input', { type: 'text', id: 'name', maxlength: '20', placeholder: 'Your name', autocomplete: 'nickname', 'aria-label': 'Your name' });
   nameIn.value = myName;
-  const tableIn = h('input', { type: 'text', id: 'table', maxlength: '30', placeholder: 'e.g. Friday Wizard', autocomplete: 'off', 'aria-label': 'Table name' });
+  const tableIn = h('input', { type: 'text', id: 'table', maxlength: '30', placeholder: 'e.g. Friday Oracle', autocomplete: 'off', 'aria-label': 'Table name' });
   tableIn.value = linkTable || ''; // empty, so a new table is always one name away
   const needName = () => {
     const n = nameIn.value.trim();
@@ -1193,7 +1193,7 @@ function renderHome() {
   tableIn.addEventListener('keydown', e => { if (e.key === 'Enter') (linkTable ? doJoin : doHost)(); });
 
   const p = h('section', { class: 'panel' },
-    h('h2', { text: linkTable ? `You're invited to the table "${linkTable}"` : 'Play Wizard with friends' }),
+    h('h2', { text: linkTable ? `You're invited to the table "${linkTable}"` : 'Play Robot Oracle with friends' }),
     h('p', { class: 'sub', text: 'No accounts needed. Give a new table a name and create it, or type the name of a friend\'s table to join it. You can keep as many tables as you like: each is saved under its own name. Pick an unusual name: anyone who types the same name can find the table.' }),
     h('div', { class: 'label', text: 'Your name' }), nameIn,
     h('div', { class: 'label', text: 'Table name' }), tableIn, hint);
@@ -1234,7 +1234,7 @@ function renderLobby() {
       try { await navigator.clipboard.writeText(link); toast('Link copied'); }
       catch { toast('Copy did not work. Select the link and copy it.'); }
     };
-    const share = async () => { try { await navigator.share({ title: 'Wizard', text: `Join my Wizard table "${V.code}"`, url: link }); } catch {} };
+    const share = async () => { try { await navigator.share({ title: 'Robot Oracle', text: `Join my Robot Oracle table "${V.code}"`, url: link }); } catch {} };
     if (LOCAL) {
       const ip = hostAddress();
       p.append(h('div', { class: 'label', text: 'Table name' }), h('div', { class: 'bigcode', text: V.code }));
@@ -1275,7 +1275,7 @@ function renderLobby() {
       h('button', { onclick: () => act({ t: 'addbot' }), text: 'Add a computer player' }),
       h('span', { class: 'sub', text: 'Fills an empty seat. You can remove it again.' })));
     row.append(h('button', { class: 'primary', disabled: n < MIN_SEATS || away.length > 0, onclick: () => act({ t: 'start' }), text: 'Start game' }),
-      h('span', { class: 'sub', text: n < MIN_SEATS ? `Wizard needs at least ${MIN_SEATS} players. Waiting for ${MIN_SEATS - n} more.`
+      h('span', { class: 'sub', text: n < MIN_SEATS ? `Robot Oracle needs at least ${MIN_SEATS} players. Waiting for ${MIN_SEATS - n} more.`
         : away.length ? `Waiting for ${away.join(', ')} to come back, or remove them.` : `${n} players · ${Math.floor(60 / n)} rounds` }));
   }
   row.append(h('button', { onclick: () => { if (!isHost) sendToHost({ t: 'leave' }); setTimeout(() => leaveTable(), isHost ? 0 : 400); }, text: isHost ? 'Close table' : 'Leave table' }));
@@ -1402,7 +1402,7 @@ function statusLine(showLast) {
   let txt = '', mine = false;
   const me = V.me;
   if (showLast && V.phase === 'play') txt = `${nameOf(V.lastTrick.winner)} won the trick.`;
-  else if (V.phase === 'trump') { mine = V.dealer === me; txt = mine ? 'A Wizard was turned up. You are the dealer: pick trump.' : `A Wizard was turned up. ${nameOf(V.dealer)} picks trump.`; }
+  else if (V.phase === 'trump') { mine = V.dealer === me; txt = mine ? 'An Oracle was turned up. You are the dealer: pick trump.' : `An Oracle was turned up. ${nameOf(V.dealer)} picks trump.`; }
   else if (V.phase === 'bid') { mine = V.turn === me; txt = mine ? 'Your bid: how many tricks will you take?' : `Waiting for ${nameOf(V.turn)} to bid.`; }
   else if (V.phase === 'play') { mine = V.turn === me; txt = mine ? (V.trick.length ? 'Your turn. Play a card.' : 'Your lead. Play any card.') : `Waiting for ${nameOf(V.turn)} to play.`; }
   else if (V.phase === 'roundEnd') txt = `Round ${V.round} is over.${V.lastTrick ? ' ' + nameOf(V.lastTrick.winner) + ' won the last trick.' : ''}`;
@@ -1445,18 +1445,18 @@ function scoreSheet() {
 }
 function rulesPanel() {
   return h('details', { class: 'panel rules' }, h('summary', { text: 'How to play' }),
-    h('p', { text: 'The deck has 60 cards: four colours (red, blue, green, yellow) numbered 1 to 13, plus 4 Wizards (Z) and 4 Jesters (N). Round 1 deals one card each, round 2 deals two, and so on.' }),
-    h('p', { text: 'The next card in the deck sets trump. A Jester means no trump. A Wizard lets the dealer choose. In the last round there is no trump.' }),
+    h('p', { text: 'The deck has 60 cards: four colours (red, blue, green, yellow) numbered 1 to 13, plus 4 Oracles (O) and 4 Jesters (J). Round 1 deals one card each, round 2 deals two, and so on.' }),
+    h('p', { text: 'The next card in the deck sets trump. A Jester means no trump. An Oracle lets the dealer choose. In the last round there is no trump.' }),
     h('p', { text: 'Round 1 is played blind: you see everyone else\'s card but not your own, and you play it without looking.' }),
     h('p', { text: 'Everyone bids how many tricks they will win. The dealer bids last. In round 1, if everyone else bid 0, the dealer must bid 1. From round 2 on, the dealer may not make the bids add up to the number of tricks, so someone always misses.' }),
-    h('p', { text: 'You must follow the led suit if you can. Wizards and Jesters can be played at any time.' }),
-    h('p', { text: 'The first Wizard played wins the trick. Otherwise the highest trump wins, then the highest card of the led suit. Jesters always lose, unless every card is a Jester.' }),
+    h('p', { text: 'You must follow the led suit if you can. Oracles and Jesters can be played at any time.' }),
+    h('p', { text: 'The first Oracle played wins the trick. Otherwise the highest trump wins, then the highest card of the led suit. Jesters always lose, unless every card is a Jester.' }),
     h('p', { text: 'Hit your bid exactly: 20 points plus 10 per trick. Miss it: lose 10 points for each trick you were off.' }));
 }
 
 /* ================= card scenes =================
    Original landscapes drawn here: red dunes at sunset, blue sea, green hills,
-   yellow wheat fields, a starry night for Wizards and a harlequin stage for Jesters. */
+   yellow wheat fields, a starry night for Oracles and a harlequin stage for Jesters. */
 const SCENES = {
   // Red: ember desert at dusk
   H: `<defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0b2e"/><stop offset=".35" stop-color="#7a1838"/><stop offset=".6" stop-color="#e0533a"/><stop offset=".73" stop-color="#ffb35c"/></linearGradient>
@@ -1518,7 +1518,7 @@ const SCENES = {
       <g transform="rotate(20 26 72)" fill="#f8ecd0" stroke="#5a3a1a" stroke-width=".4"><rect x="25.3" y="55" width="1.4" height="34"/><rect x="9" y="71.3" width="34" height="1.4"/><rect x="26.7" y="56" width="3" height="13"/><rect x="23" y="75" width="3" height="13"/><rect x="10" y="68.7" width="13" height="3"/><rect x="29" y="72.7" width="13" height="3"/></g>
       <g fill="#8a5506"><ellipse cx="64" cy="122" rx="5" ry="3.5"/><ellipse cx="80" cy="126" rx="4.5" ry="3"/></g>
       <path d="M44 30 l3 2 l3-2 M56 22 l2 1.5 l2-1.5" stroke="#7a4a08" stroke-width=".8" fill="none"/>`,
-  // Wizard: aurora night, a robed figure on a cliff
+  // Oracle: aurora night, a robed figure on a cliff
   W: `<defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05031c"/><stop offset=".55" stop-color="#1d1260"/><stop offset=".9" stop-color="#4a2a8f"/></linearGradient>
       <linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6fffd2" stop-opacity="0"/><stop offset=".5" stop-color="#6fffd2" stop-opacity=".35"/><stop offset="1" stop-color="#b388ff" stop-opacity="0"/></linearGradient>
       <radialGradient id="o"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#d8ccff" stop-opacity=".9"/><stop offset="1" stop-color="#8f6bff" stop-opacity="0"/></radialGradient></defs>
@@ -1633,7 +1633,7 @@ function jesterFigure() {
     <path d="M43.5 73 Q50 66 56.5 73 Q50 71 43.5 73Z" fill="#e9dfc8"/><circle cx="32.8" cy="66.2" r="1.4" fill="#f3d48a"/><circle cx="67.2" cy="66.2" r="1.4" fill="#f3d48a"/>`;
 }
 /* ================= robot card set (original designs) =================
-   Every number has four robots, one per colour, plus a robot sorcerer (Wizard)
+   Every number has four robots, one per colour, plus a robot sorcerer (Oracle)
    and a robot jester (Jester), on neon city backgrounds. */
 const RB = { met: '#cdd5dd', met2: '#9aa6b2', met3: '#6b7783', dark: '#2f3740', glow: '#5ff2ff', visor: '#12222e', gold: '#f3d48a', wood: '#7a4a1e' };
 const RO = 'stroke="#141018" stroke-width=".5" stroke-linejoin="round" stroke-linecap="round"';

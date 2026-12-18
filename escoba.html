@@ -1158,7 +1158,7 @@ function renderHome() {
 
   const nameIn = h('input', { type: 'text', id: 'name', maxlength: '20', placeholder: 'Your name', autocomplete: 'nickname', 'aria-label': 'Your name' });
   nameIn.value = myName;
-  const tableIn = h('input', { type: 'text', id: 'table', maxlength: '30', placeholder: 'e.g. Friday Wizard', autocomplete: 'off', 'aria-label': 'Table name' });
+  const tableIn = h('input', { type: 'text', id: 'table', maxlength: '30', placeholder: 'e.g. Friday Escoba', autocomplete: 'off', 'aria-label': 'Table name' });
   tableIn.value = linkTable || ''; // empty, so a new table is always one name away
   const needName = () => {
     const n = nameIn.value.trim();
@@ -1214,7 +1214,7 @@ function renderHome() {
       h('p', { class: 'sub', text: 'Tables you host are saved on this device. You can have several at once. Continue one and your friends can rejoin with the same table name or link.' }), ul));
   }
   const ip = installPanel(); if (ip) $main.append(ip);
-  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'games' }, h('a', { href: 'index.html', text: 'All games' }), h('a', { href: 'scores.html', text: 'Score Boards' }), h('a', { href: 'wizard.html', text: 'Wizard' }), h('a', { href: 'chess.html', text: 'Chess' }), h('a', { href: 'flight.html', text: 'Forest Flight' }))));
+  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'games' }, h('a', { href: 'index.html', text: 'All games' }), h('a', { href: 'scores.html', text: 'Score Boards' }), h('a', { href: 'wizard.html', text: 'Robot Oracle' }), h('a', { href: 'chess.html', text: 'Chess' }), h('a', { href: 'flight.html', text: 'Forest Flight' }))));
   if (linkTable) setTimeout(() => (myName ? joinBtn : nameIn).focus(), 0);
 }
 
@@ -1500,7 +1500,7 @@ function rulesPanel() {
 
 /* ================= card scenes =================
    Original landscapes drawn here: red dunes at sunset, blue sea, green hills,
-   yellow wheat fields, a starry night for Wizards and a harlequin stage for Jesters. */
+   yellow wheat fields, a starry night for Oracles and a harlequin stage for Jesters. */
 const SCENES = {
   // Red: ember desert at dusk
   H: `<defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0b2e"/><stop offset=".35" stop-color="#7a1838"/><stop offset=".6" stop-color="#e0533a"/><stop offset=".73" stop-color="#ffb35c"/></linearGradient>
@@ -1562,7 +1562,7 @@ const SCENES = {
       <g transform="rotate(20 26 72)" fill="#f8ecd0" stroke="#5a3a1a" stroke-width=".4"><rect x="25.3" y="55" width="1.4" height="34"/><rect x="9" y="71.3" width="34" height="1.4"/><rect x="26.7" y="56" width="3" height="13"/><rect x="23" y="75" width="3" height="13"/><rect x="10" y="68.7" width="13" height="3"/><rect x="29" y="72.7" width="13" height="3"/></g>
       <g fill="#8a5506"><ellipse cx="64" cy="122" rx="5" ry="3.5"/><ellipse cx="80" cy="126" rx="4.5" ry="3"/></g>
       <path d="M44 30 l3 2 l3-2 M56 22 l2 1.5 l2-1.5" stroke="#7a4a08" stroke-width=".8" fill="none"/>`,
-  // Wizard: aurora night, a robed figure on a cliff
+  // Oracle: aurora night, a robed figure on a cliff
   W: `<defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05031c"/><stop offset=".55" stop-color="#1d1260"/><stop offset=".9" stop-color="#4a2a8f"/></linearGradient>
       <linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6fffd2" stop-opacity="0"/><stop offset=".5" stop-color="#6fffd2" stop-opacity=".35"/><stop offset="1" stop-color="#b388ff" stop-opacity="0"/></linearGradient>
       <radialGradient id="o"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#d8ccff" stop-opacity=".9"/><stop offset="1" stop-color="#8f6bff" stop-opacity="0"/></radialGradient></defs>

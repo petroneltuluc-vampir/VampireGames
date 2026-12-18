@@ -58,7 +58,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
 <div class="wrap">
   <header>
     <img src="icon-192.png" alt="">
-    <div><h1>Score Boards</h1><p class="sub">Every finished game of Wizard, Escoba and Chess counts.</p></div>
+    <div><h1>Score Boards</h1><p class="sub">Every finished game of Robot Oracle, Escoba and Chess counts.</p></div>
   </header>
   <main id="main" class="wrap" style="width:100%"></main>
   <section class="panel">
@@ -76,7 +76,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
 <script>
 (() => {
   const S = window.VGScores, $main = document.getElementById('main');
-  const GN = { wizard: 'Wizard', escoba: 'Escoba', chess: 'Chess' };
+  const GN = { wizard: 'Robot Oracle', escoba: 'Escoba', chess: 'Chess' };
   const offline = location.protocol === 'http:' && location.port === '8080' && !(localStorage.getItem('escoba-mode') === '"online"' || localStorage.getItem('wizard-mode') === '"online"');
   let status = '';
   function h(tag, props, ...kids) {

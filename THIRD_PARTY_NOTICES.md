@@ -1,6 +1,6 @@
 # Third-party software
 
-Wizard includes these open-source libraries, used under their licenses.
+Vampire Games includes these open-source libraries, used under their licenses.
 
 ## MQTT.js (`mqtt.min.js`)
 Copyright (c) 2015-2016 MQTT.js contributors; copyright 2011-2014 Adam Rudd.

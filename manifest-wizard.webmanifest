@@ -1,7 +1,7 @@
 {
-  "name": "Wizard",
-  "short_name": "Wizard",
-  "description": "Play the Wizard card game with friends.",
+  "name": "Robot Oracle",
+  "short_name": "Robot Oracle",
+  "description": "Play the Robot Oracle card game with friends.",
   "start_url": "./wizard.html",
   "scope": "./",
   "display": "standalone",

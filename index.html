@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
-  // Old invite links pointed here (…/?table=Name): send them on to the Wizard game.
+  // Old invite links pointed here (…/?table=Name): send them on to the Robot Oracle game.
   if (new URLSearchParams(location.search).has('table')) location.replace('wizard.html' + location.search);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -64,7 +64,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   <section class="games" aria-label="Pick a game">
     <a class="game" href="wizard.html">
       <img src="icon-wizard-192.png" alt="">
-      <span class="t"><span class="name">Wizard</span><span class="sub">Bid how many tricks you will win, then win exactly that many. 3 to 6 players.</span><span class="go">Play</span></span>
+      <span class="t"><span class="name">Robot Oracle</span><span class="sub">Bid how many tricks you will win, then win exactly that many. 3 to 6 players.</span><span class="go">Play</span></span>
     </a>
     <a class="game" href="escoba.html">
       <img src="icon-escoba-192.png" alt="">
@@ -135,7 +135,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   show();
   // the last table this phone joined, in each game
   const rj = document.getElementById('rejoin'), row = document.getElementById('rejoinRow');
-  for (const [key, page, game] of [['wizard-lastjoined', 'wizard.html', 'Wizard'], ['escoba-lastjoined', 'escoba.html', 'Escoba'], ['chess-lastjoined', 'chess.html', 'Chess']]) {
+  for (const [key, page, game] of [['wizard-lastjoined', 'wizard.html', 'Robot Oracle'], ['escoba-lastjoined', 'escoba.html', 'Escoba'], ['chess-lastjoined', 'chess.html', 'Chess']]) {
     let last = null; try { last = JSON.parse(localStorage.getItem(key)); } catch {}
     if (!last || !last.name || Date.now() - (last.at || 0) > 24 * 3600 * 1000) continue;
     const a = document.createElement('a'); a.className = 'btn'; a.href = page + '?table=' + encodeURIComponent(last.name);

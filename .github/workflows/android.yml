@@ -63,7 +63,7 @@ jobs:
           gh release delete android --yes --cleanup-tag || true
           gh release create android VampireGames.apk --target "$GITHUB_SHA" \
             --title "Vampire Games for Android 1.${GITHUB_RUN_NUMBER}" \
-            --notes "Vampire Games (Wizard, Escoba, Chess, Forest Flight). Install this on the host's phone to play without internet, over the phone's hotspot. Built from ${GITHUB_SHA::7}."
+            --notes "Vampire Games (Robot Oracle, Escoba, Chess, Forest Flight). Install this on the host's phone to play without internet, over the phone's hotspot. Built from ${GITHUB_SHA::7}."
 
       - name: Save the build result
         if: always()
