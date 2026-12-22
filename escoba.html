@@ -1,31 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-game="escoba">
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Escoba</title>
 <link rel="manifest" href="manifest-escoba.webmanifest">
-<meta name="theme-color" content="#12142a">
+<meta name="theme-color" content="#f0f1f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Escoba">
 <link rel="icon" href="icon-escoba-192.png">
 <link rel="apple-touch-icon" href="icon-escoba-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&display=swap">
 <style>
 :root{
-  --bg:#12142a; --felt:#1b2148; --felt-2:#232a5a; --line:#353d77;
-  --ink:#eee7d5; --muted:#a2a5c9; --gold:#e0ad4c; --gold-ink:#2a1d05;
   --card:#f6f0e1; --card-ink:#1e1a12; --card-edge:#cbbf9f;
   --s-S:#2b4f9e; --s-H:#c23a2c; --s-D:#c07812; --s-C:#2d7f50;
   --wiz-a:#4a2f91; --wiz-b:#7b4cc4; --jes-a:#8c8576; --jes-b:#b7ae99;
-  --good:#5cc48a; --bad:#e46b5d;
-  --table:#24594a; --table-2:#14352b; --rim:#6b4626; --table-ink:#d9e6dc;
-  --display:"Alegreya SC", Georgia, serif;
-  --body:"Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--ink);margin:0}
@@ -198,11 +192,12 @@ details summary{cursor:pointer;color:var(--muted)}
 .games a{color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:6px 12px}
 @media (prefers-reduced-motion:reduce){button.card{transition:none}button.card.ok:hover{transform:none}}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>Escoba</h1>
+    <a class="brand" href="index.html" aria-label="Escoba, back to all games"><img src="icon-escoba-192.png" alt=""><h1>Escoba</h1></a>
     <div class="row" style="gap:10px"><span class="sub" id="conn"></span><button id="snd" class="sndbtn" type="button"></button></div>
   </header>
   <main id="main" class="wrap" style="max-width:none;width:100%"></main>
@@ -215,7 +210,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '17';
+const APP_VERSION = '18';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1130,7 +1125,7 @@ function installPanel() {
       h('p', { class: 'sub', text: 'iPhone: open this page in Safari, tap the Share button and choose "Add to Home Screen".' }));
   }
   p.append(h('p', { class: 'sub', text: 'No internet where you play? The host can install the Android app: it runs the game on the host\'s phone, and friends join over its hotspot from their browser.' }),
-    h('div', { class: 'row' }, h('a', { class: 'sndbtn', style: 'color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px', href: 'https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/VampireGames.apk', text: 'Download the Android app (APK)' })));
+    h('div', { class: 'row' }, h('a', { class: 'btn', href: 'https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/VampireGames.apk', text: 'Download the Android app (APK)' })));
   return p;
 }
 function modePanel() {
@@ -1187,11 +1182,11 @@ function renderHome() {
 
   const p = h('section', { class: 'panel' },
     h('h2', { text: linkTable ? `You're invited to the table "${linkTable}"` : 'Play Escoba with friends' }),
-    h('p', { class: 'sub', text: 'No accounts needed. Give a new table a name and create it, or type the name of a friend\'s table to join it. You can keep as many tables as you like: each is saved under its own name. Pick an unusual name: anyone who types the same name can find the table.' }),
+    h('p', { class: 'sub', text: 'Create a table, or type a friend\'s table name to join it. Pick an unusual name: anyone who types it can find the table.' }),
     h('div', { class: 'label', text: 'Your name' }), nameIn,
     h('div', { class: 'label', text: 'Table name' }), tableIn, hint);
   if (joinError) p.append(h('div', { class: 'banner', text: joinError }));
-  p.append(h('div', { class: 'row' }, ...(linkTable ? [joinBtn, hostBtn] : [hostBtn, joinBtn])));
+  p.append(h('div', { class: 'startbtns' }, ...(linkTable ? [joinBtn, hostBtn] : [hostBtn, joinBtn])));
   $main.append(p);
 
   const list = Object.values(games).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));

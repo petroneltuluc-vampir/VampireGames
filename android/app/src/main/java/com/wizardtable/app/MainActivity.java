@@ -3,10 +3,13 @@ package com.wizardtable.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -29,9 +32,6 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); // the host's screen stays on
-        int bg = Color.parseColor("#12142a");
-        getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(bg);
 
         server = new LocalServer(LocalServer.PORT, path -> getAssets().open("www/" + path));
         try {
@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
         }
 
         web = new WebView(this);
-        web.setBackgroundColor(bg);
+        applyBarColors();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true); // saved tables, your name, sound setting
@@ -73,6 +73,29 @@ public class MainActivity extends Activity {
         setContentView(web);
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("http://127.0.0.1:" + LocalServer.PORT + "/index.html");
+    }
+
+    /** Status bar, navigation bar and page background in the same light or dark colour as theme.css. */
+    private void applyBarColors() {
+        boolean night = Build.VERSION.SDK_INT >= 29
+                && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        int bg = Color.parseColor(night ? "#131314" : "#f0f1f3");
+        boolean darkNavIcons = Build.VERSION.SDK_INT >= 26; // before that, navigation icons are always white
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(night || darkNavIcons ? bg : Color.BLACK);
+        int flags = 0;
+        if (!night) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (darkNavIcons) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+        web.setBackgroundColor(bg);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (web != null) applyBarColors();
     }
 
     /** What the pages can ask the app (window.VGApp). */

@@ -1,0 +1,127 @@
+/* The look shared by every page: light by day, neutral charcoal when the phone is in dark mode.
+   Each page sets data-game on <html>, which picks its accent colour. Loaded after the page's own styles. */
+@font-face{font-family:"Bricolage Grotesque";src:url(font-bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Figtree";src:url(font-figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+
+:root{
+  color-scheme:light dark;
+  --display:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* surfaces */
+  --bg:#f0f1f3; --felt:#ffffff; --felt-2:#eceef1; --line:#dcdfe4; --ink:#17181b; --muted:#5d626b;
+  /* accent: --gold is accent text and outlines, --fill is accent buttons */
+  --gold:#b5173a; --fill:#c81e45; --gold-ink:#ffffff;
+  --good:#12784a; --bad:#c42b1c;
+  /* the card table, and the marker for "your turn" and picked cards on it */
+  --table:#2f7d62; --table-2:#266a53; --rim:#1f5946; --table-ink:#e6f3ec; --hi:#ffcf3f; --hi-ink:#2b2000;
+  --shadow:0 1px 2px rgba(20,22,28,.05),0 6px 20px rgba(20,22,28,.06);
+}
+:root[data-game=oracle]{--gold:#5a36c9;--fill:#5f3bd1}
+:root[data-game=escoba]{--gold:#0b7049;--fill:#0d7a50}
+:root[data-game=chess]{--gold:#97480c;--fill:#a34f10}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#131314; --felt:#1f1f21; --felt-2:#2c2c2f; --line:#3b3b3f; --ink:#f3f3f4; --muted:#a9a9b0;
+    --gold:#ff8ba0; --fill:#d92c53; --good:#5fd39a; --bad:#ff8674;
+    --table:#22604b; --table-2:#1b4e3d; --rim:#153d30;
+    --shadow:none;
+  }
+  :root[data-game=oracle]{--gold:#b9a4ff;--fill:#6f4be0}
+  :root[data-game=escoba]{--gold:#63d6a3;--fill:#12805a}
+  :root[data-game=chess]{--gold:#f2ab6c;--fill:#ad5716}
+}
+
+body{font-family:var(--body);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,h2,.bigcode{font-family:var(--display);letter-spacing:-.02em}
+h1{font-weight:800;color:var(--ink);font-size:2rem;line-height:1.05}
+h2{font-weight:700;font-size:1.3rem;line-height:1.2}
+.panel{background:var(--felt);border:0;border-radius:22px;padding:20px;box-shadow:var(--shadow)}
+.sub{font-size:.95rem}
+.label{font-size:.88rem;font-weight:600;text-transform:none;letter-spacing:0;color:var(--muted)}
+.panel>.label+input,.panel>.label+.bigcode{margin-top:-6px}
+.bigcode{color:var(--ink);font-weight:800}
+.link{background:var(--felt-2);border-radius:12px;padding:10px 12px}
+
+/* controls */
+button,a.btn,.games a{font:inherit;font-weight:600;min-height:44px;padding:9px 16px;border:0;border-radius:13px;background:var(--felt-2);color:var(--ink)}
+a.btn,.games a{display:inline-flex;align-items:center;text-decoration:none}
+button.primary,a.btn.primary{background:var(--fill);color:var(--gold-ink);font-weight:700}
+@media (hover:hover){button:not(.card):not(.sq):not(:disabled):hover,a.btn:hover,.games a:hover{filter:brightness(.95)}}
+button:not(.card):not(.sq):not(:disabled):active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sndbtn{min-height:40px;padding:6px 14px;font-size:.92rem}
+input[type=text]{min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:13px;background:var(--felt);color:var(--ink)}
+input[type=text]::placeholder{color:var(--muted);opacity:.75}
+.panel>input[type=text]{max-width:440px}
+input[type=checkbox]{accent-color:var(--fill);width:20px;height:20px}
+.toast{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.banner{border:0;border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--bad) 13%,var(--felt))}
+.banner.note{background:var(--felt)}
+details summary{min-height:28px;font-weight:600;color:var(--ink)}
+.startbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;max-width:440px}
+.startbtns button{min-height:50px;padding-inline:10px}
+
+.panel .wrap{width:100%}
+main>button:not(.primary),main>.row>button:not(.primary){background:var(--felt);box-shadow:var(--shadow)}
+
+/* top bar of a game page */
+header.top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding-top:4px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;color:inherit;text-decoration:none;border-radius:14px}
+.brand img{width:44px;height:44px;border-radius:13px;flex:none}
+header.top h1{font-size:1.55rem}
+header.top>.row{display:contents}
+header.top #snd{grid-column:2;grid-row:1}
+header.top #conn{grid-column:1/-1;grid-row:2;font-size:.88rem}
+header.top #conn:empty{display:none}
+header.top .sndbtn{background:var(--felt);box-shadow:var(--shadow)}
+
+/* lists */
+.saved li,.players li,ul.recent li{background:var(--felt-2);border:0;border-radius:14px;padding:12px 14px}
+.saved li button:not(.primary),.players li button{background:var(--felt)}
+.badge,.cpu,.team{border:0;border-radius:7px;padding:2px 7px;font-size:.75rem;font-weight:700;letter-spacing:0;text-transform:none}
+.badge{background:color-mix(in srgb,var(--fill) 16%,var(--felt));color:var(--gold)}
+.cpu,.team{background:var(--felt);color:var(--muted)}
+.sheet th,th{text-transform:none;letter-spacing:0;font-size:.85rem;font-weight:600}
+.sheet tr.total td,tr.total td{color:var(--ink);font-weight:800}
+
+/* cards keep the lettering they were drawn for */
+.card{font-family:"Alegreya SC",Georgia,serif}
+button.card{min-height:0;padding:0;border:2px solid rgba(0,0,0,.45);color:#fff}
+button.card.sp{border:1px solid #cdbf9f}
+.card.wiz,button.card.wiz{color:#ffd86b}
+.card.back{background:repeating-linear-gradient(45deg,#5a3fb0 0 7px,#46309a 7px 14px);color:#ffd86b}
+button.card.ok{box-shadow:0 0 0 3px var(--gold),0 2px 0 rgba(0,0,0,.25)}
+.card .vchip{background:var(--hi);color:var(--hi-ink)}
+.hand button.card.sel{box-shadow:0 0 0 4px var(--gold),0 10px 18px rgba(0,0,0,.3)}
+.tcard.win .card{box-shadow:0 0 0 3px var(--gold)}
+.suitbtn{border:0;background:var(--c2);background:linear-gradient(var(--c1),var(--c2));color:#fff}
+.s-D.suitbtn{color:#fff}
+
+/* the round table */
+.rt-felt{background:var(--table);border:6px solid var(--rim);box-shadow:none}
+.rt-seat,.rt-seat.me{background:var(--felt);border:0;border-radius:14px;box-shadow:0 3px 12px rgba(0,0,0,.18)}
+.rt-seat.turn{box-shadow:0 0 0 3px var(--hi),0 4px 16px rgba(0,0,0,.25)}
+.rt-tag{background:var(--hi);color:var(--hi-ink);border-radius:8px;font-size:.7rem;letter-spacing:0;text-transform:none;padding:1px 8px}
+.rt-tag.next{background:var(--ink);color:var(--bg);border:0}
+.rt-dealer{border:0;background:var(--ink);color:var(--bg)}
+.rt-card.win .card,.rt-pile .card.picked,.rt-pile .card.cand{box-shadow:0 0 0 4px var(--hi),0 6px 16px rgba(0,0,0,.35)}
+.rt-lbl,.rt-trump .label{font-size:.75rem;letter-spacing:0;text-transform:none;font-weight:600;opacity:1}
+.handbar{box-shadow:0 -6px 24px rgba(0,0,0,.14)}
+.rt-seat .cpu{background:none;padding:0;vertical-align:baseline;font-size:.7rem}
+.msg{font-weight:600}
+
+/* chess */
+.board,.board.robots{border:0;border-radius:14px;box-shadow:0 6px 20px rgba(20,22,28,.16)}
+button.sq{min-height:0;background-clip:border-box}
+.sq.lt,button.sq.lt{background:#f0dfc0}
+.sq.dk,button.sq.dk{background:#b9855a}
+.board.robots .sq.lt{background:#d3dae1}
+.board.robots .sq.dk{background:#71808f}
+.pbar{background:var(--felt-2);border:0;border-radius:14px;padding:8px 12px}
+.pbar.turn{box-shadow:0 0 0 2.5px var(--gold)}
+.clock{background:var(--felt);color:var(--ink);border-radius:10px}
+.clock.run{background:var(--fill);color:#fff}
+.clock.low{color:var(--bad)}
+.clock.run.low{background:#c42b1c;color:#fff}
+.promo{border:0;border-radius:18px}
+.promo .pbtn{border:0;background:#f0dfc0}

@@ -13,6 +13,11 @@ Copyright (c) 2009 Kazuhiko Arase. MIT License.
 ## three.js (`three.module.min.js`, used by Forest Flight)
 Copyright 2010-2023 three.js authors. MIT License — https://github.com/mrdoob/three.js/blob/dev/LICENSE
 
+## Fonts (`font-bricolage.woff2`, `font-figtree.woff2`)
+Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage).
+Figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree).
+Both under the SIL Open Font License 1.1 — https://openfontlicense.org
+
 ## NanoHTTPD (Android app only)
 Copyright (c) 2012-2013 by Paul S. Hawke, 2001,2005-2013 by Jarno Elonen, 2010 by Konstantinos Togias.
 BSD 3-Clause License — https://github.com/NanoHttpd/nanohttpd/blob/master/LICENSE.md

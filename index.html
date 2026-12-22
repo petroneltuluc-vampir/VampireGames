@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vampire Games</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#12142a">
+<meta name="theme-color" content="#f0f1f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vampire Games">
@@ -16,43 +17,38 @@
   // Old invite links pointed here (…/?table=Name): send them on to the Robot Oracle game.
   if (new URLSearchParams(location.search).has('table')) location.replace('oracle.html' + location.search);
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
 <style>
-:root{
-  --bg:#12142a; --felt:#1b2148; --felt-2:#232a5a; --line:#353d77;
-  --ink:#eee7d5; --muted:#a2a5c9; --gold:#e0ad4c; --gold-ink:#2a1d05;
-  --display:"Alegreya SC", Georgia, serif;
-  --body:"Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme:dark;
-}
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--ink);margin:0}
-body{font-family:var(--body);font-size:16px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+body{font-size:16px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 [hidden]{display:none!important}
-.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-header{display:flex;align-items:center;gap:14px}
-header img{width:64px;height:64px;border-radius:16px;flex:none}
-h1{font-family:var(--display);font-weight:700;font-size:2.1rem;margin:0;color:var(--gold);line-height:1.05}
-.tag{color:var(--muted);margin:2px 0 0}
-h2{font-family:var(--display);font-weight:500;font-size:1.25rem;margin:0}
-.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-a.game{display:flex;gap:14px;align-items:center;text-decoration:none;color:var(--ink);background:var(--felt);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
-a.game:hover,a.game:focus-visible{border-color:var(--gold);outline:none}
-a.game img{width:84px;height:84px;border-radius:18px;flex:none}
-a.game .t{display:flex;flex-direction:column;gap:4px;min-width:0}
-a.game .name{font-family:var(--display);font-size:1.5rem;font-weight:700;color:var(--gold);line-height:1}
-a.game .sub{color:var(--muted);font-size:.92rem}
-a.game .go{margin-top:4px;align-self:flex-start;background:var(--gold);color:var(--gold-ink);font-weight:700;border-radius:10px;padding:5px 14px}
-.panel{background:var(--felt);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.panel p{margin:0;color:var(--muted);font-size:.92rem;max-width:65ch}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;gap:14px;padding-bottom:4px}
+header img{width:56px;height:56px;border-radius:17px;flex:none}
+h1,h2{margin:0}
+.tag{color:var(--muted);margin:4px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+a.tile{display:flex;flex-direction:column;border-radius:24px;overflow:hidden;text-decoration:none;color:#fff;background:var(--c);box-shadow:var(--shadow);transition:transform .15s}
+a.tile:active{transform:scale(.975)}
+@media (hover:hover){a.tile:hover{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){a.tile{transition:none}a.tile:hover,a.tile:active{transform:none}}
+a.tile img{width:100%;aspect-ratio:1.12;object-fit:cover;display:block}
+a.tile .t{display:flex;flex-direction:column;gap:3px;padding:12px 14px 16px;flex:1}
+a.tile .name{font-family:var(--display);font-weight:800;font-size:1.28rem;letter-spacing:-.02em;line-height:1.1}
+a.tile .sub{font-size:.9rem;line-height:1.35;color:rgba(255,255,255,.88)}
+a.tile .who{margin-top:auto;padding-top:8px;font-size:.85rem;font-weight:700}
+.panel{display:flex;flex-direction:column;gap:12px}
+.panel p{margin:0;color:var(--muted);font-size:.95rem;max-width:65ch}
+a.scores{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;text-decoration:none;color:var(--ink)}
+a.scores p{margin-top:4px}
+a.scores svg{flex:none;width:24px;height:24px;color:var(--muted)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-button,a.btn{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--felt-2);color:var(--ink);padding:8px 14px;text-decoration:none}
-button.primary{background:var(--gold);color:var(--gold-ink);border-color:var(--gold);font-weight:700}
-a.btn{color:var(--gold)}
-button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button,a.btn{cursor:pointer}
+#install{display:flex;flex-direction:column;gap:10px}
 footer{text-align:center;color:var(--muted);font-size:.85rem}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div class="wrap">
@@ -61,35 +57,34 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     <div><h1>Vampire Games</h1><p class="tag">Games to play with friends, online or offline.</p></div>
   </header>
 
-  <section class="games" aria-label="Pick a game">
-    <a class="game" href="oracle.html">
-      <img src="icon-oracle-192.png" alt="">
-      <span class="t"><span class="name">Robot Oracle</span><span class="sub">Bid how many tricks you will win, then win exactly that many. 3 to 6 players.</span><span class="go">Play</span></span>
-    </a>
-    <a class="game" href="escoba.html">
-      <img src="icon-escoba-192.png" alt="">
-      <span class="t"><span class="name">Escoba</span><span class="sub">Make 15 with the cards on the table and sweep it clean. 2 to 4 players.</span><span class="go">Play</span></span>
-    </a>
-    <a class="game" href="chess.html">
-      <img src="icon-chess-192.png" alt="">
-      <span class="t"><span class="name">Chess</span><span class="sub">The classic, against a friend or the computer, with or without a clock. 2 players.</span><span class="go">Play</span></span>
-    </a>
-    <a class="game" href="flight.html">
-      <img src="icon-flight-192.png" alt="">
-      <span class="t"><span class="name">Forest Flight</span><span class="sub">Race hover bikes through a forest or an alien desert, alone, against the computer, or with friends online. Tilt your phone to steer.</span><span class="go">Play</span></span>
-    </a>
-  </section>
-
-  <section class="panel">
-    <h2>Score Boards</h2>
-    <p>Petro against Hannah, and Petro, Hannah, Kathi and Reini: who wins the most, across all the games.</p>
-    <div class="row"><a class="btn" href="scores.html">Open the Score Boards</a></div>
-  </section>
-
   <section class="panel" id="rejoin" hidden>
     <h2>Your last table</h2>
     <div class="row" id="rejoinRow"></div>
   </section>
+
+  <section class="tiles" aria-label="Pick a game">
+    <a class="tile" href="oracle.html" style="--c:#4c2fae">
+      <img src="icon-oracle-512.png" alt="">
+      <span class="t"><span class="name">Robot Oracle</span><span class="sub">Predict exactly how many tricks you will win.</span><span class="who">3 to 6 players</span></span>
+    </a>
+    <a class="tile" href="escoba.html" style="--c:#0d6b47">
+      <img src="icon-escoba-512.png" alt="">
+      <span class="t"><span class="name">Escoba</span><span class="sub">Make 15 and sweep the table clean.</span><span class="who">2 to 4 players</span></span>
+    </a>
+    <a class="tile" href="chess.html" style="--c:#8a4a1c">
+      <img src="icon-chess-512.png" alt="">
+      <span class="t"><span class="name">Chess</span><span class="sub">Against a friend or the computer.</span><span class="who">2 players</span></span>
+    </a>
+    <a class="tile" href="flight.html" style="--c:#2c5560">
+      <img src="icon-flight-512.png" alt="">
+      <span class="t"><span class="name">Forest Flight</span><span class="sub">Race hover bikes. Tilt the phone to steer.</span><span class="who">Alone or with friends</span></span>
+    </a>
+  </section>
+
+  <a class="panel scores" href="scores.html">
+    <div><h2>Score Boards</h2><p>Petro against Hannah, and all four of you: who wins the most?</p></div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+  </a>
 
   <section class="panel" id="update" hidden>
     <h2>Update</h2>

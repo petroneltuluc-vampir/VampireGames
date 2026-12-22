@@ -6,19 +6,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Score Boards</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#12142a">
+<meta name="theme-color" content="#f0f1f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
 <style>
-:root{
-  --bg:#12142a; --felt:#1b2148; --felt-2:#232a5a; --line:#353d77;
-  --ink:#eee7d5; --muted:#a2a5c9; --gold:#e0ad4c; --gold-ink:#2a1d05; --good:#5cc48a;
-  --display:"Alegreya SC", Georgia, serif;
-  --body:"Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme:dark;
-}
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--ink);margin:0}
 body{font-family:var(--body);font-size:16px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
@@ -52,12 +44,15 @@ ul.recent .g{font-weight:700}
 ul.recent .w{color:var(--gold)}
 #status{font-size:.85rem}
 footer{text-align:center;color:var(--muted);font-size:.85rem}
+.versus .nm{font-family:var(--body);font-size:1.05rem;font-weight:600;color:var(--muted)}
+.versus .pts{font:800 4rem/1 var(--display);letter-spacing:-.04em}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div class="wrap">
   <header>
-    <img src="icon-192.png" alt="">
+    <a href="index.html" aria-label="Back to all games" style="line-height:0;border-radius:14px"><img src="icon-192.png" alt=""></a>
     <div><h1>Score Boards</h1><p class="sub">Every finished game of Robot Oracle, Escoba and Chess counts.</p></div>
   </header>
   <main id="main" class="wrap" style="width:100%"></main>

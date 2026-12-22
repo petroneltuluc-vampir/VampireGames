@@ -99,7 +99,8 @@ public class LocalServer extends NanoWSD {
         if (u.endsWith(".json") || u.endsWith(".webmanifest")) return "application/json";
         if (u.endsWith(".png")) return "image/png";
         if (u.endsWith(".svg")) return "image/svg+xml";
-        if (u.endsWith(".css")) return "text/css";
+        if (u.endsWith(".css")) return "text/css; charset=utf-8";
+        if (u.endsWith(".woff2")) return "font/woff2";
         return "application/octet-stream";
     }
 
