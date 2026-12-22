@@ -10,7 +10,7 @@ MIT License — https://github.com/mqttjs/MQTT.js/blob/main/LICENSE.md
 Copyright (c) 2009 Kazuhiko Arase. MIT License.
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
-## three.js (`three.module.min.js`, used by Forest Flight)
+## three.js (`three.module.min.js`, used by Alien Worlds)
 Copyright 2010-2023 three.js authors. MIT License — https://github.com/mrdoob/three.js/blob/dev/LICENSE
 
 ## Fonts (`font-bricolage.woff2`, `font-figtree.woff2`)

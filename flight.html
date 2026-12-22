@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Forest Flight</title>
+<title>Alien Worlds</title>
 <meta name="description" content="Race a hover bike through a forest, steering by tilting your phone.">
 <link rel="manifest" href="manifest-flight.webmanifest">
 <meta name="theme-color" content="#0f1c14">
@@ -21,7 +21,7 @@
   canvas#c { position:fixed; inset:0; width:100%; height:100%; display:block; }
   .hud { position:fixed; inset:0; pointer-events:none; }
   .hud .tl,.hud .tr { position:absolute; top:max(10px,env(safe-area-inset-top)); padding:6px 12px; border-radius:12px;
-    background:rgba(8,14,10,.45); backdrop-filter:blur(3px); font-variant-numeric:tabular-nums; }
+    background:rgba(8,14,10,.55); font-variant-numeric:tabular-nums; }
   .hud .tl { left:max(10px,env(safe-area-inset-left)); }
   .hud .tr { right:max(10px,env(safe-area-inset-right)); text-align:right; }
   .big { font-size:1.6rem; font-weight:700; letter-spacing:.02em; }
@@ -40,7 +40,7 @@
     padding:9px 14px; font-size:.85rem; font-weight:600; }
   .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:16px;
     background:rgba(8,11,10,.45); overflow:auto; }
-  .card { width:100%; max-width:460px; background:rgba(24,28,27,.86); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+  .card { width:100%; max-width:460px; background:rgba(24,28,27,.92);
     border-radius:26px; padding:20px 20px 16px; box-shadow:0 20px 60px rgba(0,0,0,.5); margin:auto; }
   h1 { margin:0 0 4px; font-family:"Bricolage Grotesque",system-ui,sans-serif; font-weight:800; font-size:1.9rem; line-height:1.1; letter-spacing:-.02em; }
   p { margin:.5em 0; line-height:1.4; font-size:.95rem; }
@@ -90,7 +90,7 @@
 
 <div class="screen" id="menu">
   <div class="card">
-    <h1>Forest Flight</h1>
+    <h1>Alien Worlds</h1>
     <p id="mDesc">Race a hover bike through an old forest. Fly through every gate and don't hit the trees.</p>
     <div class="row"><span class="small">Track</span>
       <div class="seg" id="trk"><button data-t="forest">Forest</button><button data-t="desert">Alien desert</button></div>
@@ -114,11 +114,12 @@
       <li>Missing a gate costs 5 seconds. A crash costs time too.</li>
     </ul>
     <div class="row"><span class="small">Graphics</span>
-      <div class="seg" id="qual"><button data-q="high">Beautiful</button><button data-q="low">Fast</button></div>
+      <div class="seg" id="qual"><button data-q="auto">Automatic</button><button data-q="high">Beautiful</button><button data-q="low">Fast</button></div>
     </div>
     <div class="row"><span class="small">Sound</span>
       <div class="seg" id="snd"><button data-s="1">On</button><button data-s="0">Off</button></div>
     </div>
+    <p class="small" id="mSpeed"></p>
     <table class="times" id="mTimes"></table>
     <div class="row" style="justify-content:space-between"><a class="back" href="index.html">‹ Vampire Games</a><span class="small" id="ver"></span></div>
   </div>
@@ -186,12 +187,13 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '5';
+const APP_VERSION = '6';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('flight-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('flight-' + k, JSON.stringify(v)); } catch (e) {} }
+  set(k, v) { try { localStorage.setItem('flight-' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('flight-' + k); } catch (e) {} }
 };
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 const TRACK = (() => { const t = new URLSearchParams(location.search).get('track') || store.get('track', 'forest'); return t === 'desert' ? 'desert' : 'forest'; })();
@@ -215,24 +217,45 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- renderer
+// Graphics level: 0 = everything, 4 = the bare minimum. "Automatic" measures the frame rate (already
+// behind the menu) and moves the level until the game runs smoothly; the level is kept for next time.
+const LEVELS = [
+  { scale: 1,   px: 2.6e6, shadow: 1, near: 1,   far: 1,   small: 1,   fog: 1 },
+  { scale: .9,  px: 1.7e6, shadow: 2, near: .7,  far: .9,  small: .75, fog: 1.08 },
+  { scale: .8,  px: 1.1e6, shadow: 0, near: .55, far: .8,  small: .6,  fog: 1.3 },
+  { scale: .65, px: 6.5e5, shadow: 0, near: .3,  far: .65, small: .4,  fog: 1.6 },
+  { scale: .5,  px: 2.6e5, shadow: 0, near: .12, far: .5,  small: .2,  fog: 2.1 }
+];
+const gfx = store.get('gfx', 'auto'); // auto | high | low
+const GPU = (() => { // the graphics card's name, to spot browsers that draw without one
+  try {
+    const g = document.createElement('canvas').getContext('webgl'), x = g.getExtension('WEBGL_debug_renderer_info');
+    const n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return n;
+  } catch { return ''; }
+})();
+const NO_GPU = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(GPU);
+let level = gfx === 'high' ? 0 : gfx === 'low' ? Math.max(2, store.get('gfxLevel', 2)) : store.get('gfxLevel', NO_GPU ? 4 : 0);
+level = Math.min(LEVELS.length - 1, Math.max(0, level | 0));
+const DETAILED = level < 2; // how finely the ground and the undergrowth are built (fixed while the page is open)
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: level < 2, powerPreference: 'high-performance' });
 } catch (e) { $('menu').classList.add('hide'); $('err').classList.remove('hide'); throw e; }
-let quality = store.get('quality', 'high');
-let pixelScale = 1;
-function basePR() { return Math.min(window.devicePixelRatio || 1, quality === 'high' ? (isTouch ? 1.5 : 2) : 1); }
-renderer.setPixelRatio(basePR());
-renderer.setSize(innerWidth, innerHeight, false);
+function setResolution() {
+  const L = LEVELS[level], w = innerWidth, h = innerHeight;
+  const pr = Math.min(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2) * L.scale, Math.sqrt(L.px / Math.max(1, w * h)));
+  renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
+}
+setResolution();
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = quality === 'high';
+renderer.shadowMap.enabled = true; // switched per level through sun.castShadow
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const FOG = new THREE.Color(DESERT ? '#7d8fa8' : '#a9bfae');
-scene.fog = new THREE.FogExp2(FOG, DESERT ? (quality === 'high' ? 0.0058 : 0.0072) : (quality === 'high' ? 0.0105 : 0.014));
+scene.fog = new THREE.FogExp2(FOG, DESERT ? 0.0058 : 0.0105);
 const skyScene = new THREE.Scene(); // sky dome, planet and moons: drawn first, then the world on top
 skyScene.background = FOG;
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, DESERT ? 380 : 320);
@@ -566,7 +589,7 @@ function groundH(x, z) {
 // ---------------------------------------------------------------- ground (tiles, so the ones out of view are skipped)
 const GROUND_TILES = [];
 {
-  const S = DESERT ? 1120 : 900, T = DESERT ? 11 : 9, size = S / T, segs = quality === 'high' ? 36 : 26;
+  const S = DESERT ? 1120 : 900, T = DESERT ? 11 : 9, size = S / T, segs = DETAILED ? 36 : 26;
   const cMoss = new THREE.Color('#62842f'), cNeedle = new THREE.Color('#5d5131'), cTrail = new THREE.Color('#a38059'), cDark = new THREE.Color('#2f3d1c'), tmp = new THREE.Color();
   const cSand = new THREE.Color('#cfa468'), cLight = new THREE.Color('#ebcb92'), cRed = new THREE.Color('#b47c48');
   if (DESERT) cTrail.set('#a97d52');
@@ -805,7 +828,7 @@ function makePool(parts, cap) {
   const meshes = parts.map(([geo, m, ci, sh]) => {
     const im = new THREE.InstancedMesh(geo, m, cap);
     im.instanceMatrix = mat; im.instanceColor = ci === 2 ? c2 : c1;
-    im.castShadow = sh && renderer.shadowMap.enabled; im.receiveShadow = true; im.frustumCulled = false; im.count = 0;
+    im.castShadow = sh; im.receiveShadow = true; im.frustumCulled = false; im.count = 0;
     scene.add(im); return im;
   });
   return { mat, c1, c2, meshes, cap, k: 0 };
@@ -891,7 +914,7 @@ const fernStore = makeStore(), rockStore = makeStore();
 {
   R = mulberry(999);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), one = new THREE.Color(1, 1, 1);
-  const tries = quality === 'high' ? 30000 : 15000;
+  const tries = DETAILED ? 30000 : 15000;
   for (let k = 0; k < tries; k++) {
     const i = Math.floor(R() * LOOP), side = R() < .5 ? -1 : 1, off = HALF_W - 0.5 + Math.pow(R(), 1.6) * 60;
     const x = PATH_X[i] - PATH_TZ[i] * off * side + (R() - .5) * 3, z = PATH_Z[i] + PATH_TX[i] * off * side + (R() - .5) * 3;
@@ -914,8 +937,17 @@ const fernStore = makeStore(), rockStore = makeStore();
 }
 const fernPool = makePool([[fern, DESERT ? foliageMat(texShrub, '#140e08') : foliageMat(texFern, '#0a1406'), 1, false]], 3000);
 const rockPool = makePool([[rockGeo, new THREE.MeshLambertMaterial({ vertexColors: !DESERT, color: DESERT ? '#e0c49a' : '#ffffff', map: DESERT ? texRock : texGround }), 1, true]], 900);
-const LOD = DESERT ? (quality === 'high' ? { near: 90, far: 260, fern: 70, rock: 120 } : { near: 60, far: 200, fern: 45, rock: 80 })
-                   : (quality === 'high' ? { near: 85, far: 190, fern: 75, rock: 130 } : { near: 55, far: 150, fern: 50, rock: 90 });
+const LOD_FULL = DESERT ? { near: 90, far: 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
+function setLevel(n) {
+  level = clamp(n, 0, LEVELS.length - 1);
+  const L = LEVELS[level];
+  LOD.near = LOD_FULL.near * L.near; LOD.far = LOD_FULL.far * L.far; LOD.fern = LOD_FULL.fern * L.small; LOD.rock = LOD_FULL.rock * L.small;
+  scene.fog.density = (DESERT ? 0.0058 : 0.0105) * L.fog;
+  sun.castShadow = L.shadow > 0;
+  renderer.shadowMap.autoUpdate = L.shadow === 1; renderer.shadowMap.needsUpdate = true;
+  setResolution();
+}
+setLevel(level);
 const frustum = new THREE.Frustum(), projView = new THREE.Matrix4();
 function scatterUpdate() {
   camera.updateMatrixWorld();
@@ -1382,7 +1414,11 @@ function finish() {
 
 // ---------------------------------------------------------------- camera & visuals
 renderer.autoClear = false;
-function renderAll() { renderer.clear(); renderer.render(skyScene, camera); renderer.clearDepth(); renderer.render(scene, camera); }
+let frameNo = 0;
+function renderAll() {
+  if (LEVELS[level].shadow === 2 && (++frameNo & 1)) renderer.shadowMap.needsUpdate = true; // shadows every second frame
+  renderer.clear(); renderer.render(skyScene, camera); renderer.clearDepth(); renderer.render(scene, camera);
+}
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function camTarget(out, look) {
   const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
@@ -1449,36 +1485,64 @@ function visuals(dt, now) {
 }
 
 // ---------------------------------------------------------------- loop, FPS watch
-let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsT = 0;
+// The world always moves in real time: a slow computer shows fewer pictures, never slow motion.
+let last = performance.now();
+const MAX_STEP = 1 / 30;
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = (now - last) / 1000; last = now;
-  if (dt > .05) dt = .05; if (dt <= 0) return;
+  const real = (now - last) / 1000; last = now;
+  if (real <= 0) return;
+  const dt = Math.min(real, .25);
   if (S.state === 'menu') {
     // slow fly-by behind the menu
     S.t += dt; const i = Math.floor((S.t * 9) % (LOOP - 20)); placeAt(i, 9); S.v = 9;
     hover(dt, 9);
-  } else if (S.state !== 'paused' || NET.role) step(dt);
-  if (RACE.on && (S.state !== 'paused' || NET.role)) racersStep(dt, now);
+  } else {
+    const n = Math.ceil(dt / MAX_STEP), h = dt / n;
+    for (let k = 0; k < n; k++) {
+      if (S.state !== 'paused' || NET.role) { step(h); if (RACE.on) racersStep(h, now); }
+    }
+  }
   visuals(dt, now);
   racersDraw(dt, now);
   audioUpdate(S.v, S.state === 'fly' || S.state === 'count' || S.state === 'crash');
   renderAll();
-  // adapt the resolution if the phone struggles
-  if (S.state === 'fly') {
-    fpsAcc += dt; fpsN++;
-    if (fpsAcc > 3) {
-      const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
-      if (fps < 40 && pixelScale > .6) { pixelScale -= .15; renderer.setPixelRatio(basePR() * pixelScale); renderer.setSize(innerWidth, innerHeight, false); }
-      else if (fps > 57 && pixelScale < 1) { pixelScale = Math.min(1, pixelScale + .1); renderer.setPixelRatio(basePR() * pixelScale); renderer.setSize(innerWidth, innerHeight, false); }
-    }
+  watchSpeed(real);
+}
+// frame-rate watch
+const FPS = { t: 0, n: 0, skip: 1.5, now: 0, good: 0, before: 0, floor: 0, locked: false };
+function watchSpeed(real) {
+  if (document.hidden || real > 1) { FPS.t = FPS.n = 0; FPS.skip = 1; return; }     // tab was away
+  if (FPS.skip > 0) { FPS.skip -= real; return; }                                     // loading or just changed: let it settle
+  FPS.t += real; FPS.n++;
+  if (FPS.t < 1.2 || (FPS.n < 8 && FPS.t < 2.5)) return;
+  const fps = FPS.now = FPS.n / FPS.t; FPS.t = FPS.n = 0;
+  if (S.state === 'menu') showSpeed();
+  if (gfx === 'high') return;
+  const go = n => { setLevel(n); store.set('gfxLevel', level); FPS.skip = .7; FPS.good = 0; };
+  const cap30 = f => f > 28.5 && f < 31.5;
+  if (FPS.before && cap30(FPS.before) && cap30(fps)) { // the phone itself limits to 30 (battery saver): less detail doesn't help
+    FPS.locked = true; FPS.floor = 0; go(level - 1); FPS.before = 0; return;
   }
+  FPS.before = 0;
+  if (fps < 48 && !(FPS.locked && fps > 27) && level < LEVELS.length - 1) {
+    FPS.before = fps; FPS.floor = level + 1;           // this level was too heavy: don't come back to it
+    go(level + (fps < 22 ? 2 : 1));
+  } else if (fps > 57 && level > Math.max(FPS.floor, gfx === 'low' ? 2 : 0)) {
+    if (++FPS.good >= 6) go(level - 1);                // smooth for a while: try more detail
+  } else FPS.good = 0;
 }
 requestAnimationFrame(frame);
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight, false); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setResolution(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !NET.role && (S.state === 'fly' || S.state === 'count')) togglePause(); });
 
 // ---------------------------------------------------------------- menus
+function showSpeed() {
+  const card = (GPU.match(/ANGLE \([^,]*, ([^,(]+)/) || [, GPU])[1].replace(/ (Direct3D|OpenGL|Vulkan).*/, '').trim();
+  $('mSpeed').textContent = NO_GPU
+    ? 'This browser is drawing without your graphics card, so the game can\'t run smoothly. In the browser\'s settings, search for "graphics acceleration" (or "hardware acceleration"), turn it on and restart the browser.'
+    : Math.round(FPS.now) + ' pictures a second' + (card && !isTouch ? ' on ' + card : '') + '.';
+}
 function refreshMenu() {
   $('mBest').innerHTML = S.best != null ? 'Your best time: <b>' + fmt(S.best) + '</b>' : 'No time yet. Fly your first run!';
   const times = store.get('times' + KEY, []);
@@ -1489,7 +1553,7 @@ function refreshMenu() {
     tr.innerHTML = `<td>${i + 1}.</td><td><b>${fmt(r.t)}</b></td><td class="small">${d.toLocaleDateString()}</td><td class="small">${r.c ? r.c + ' crash' + (r.c > 1 ? 'es' : '') : ''}</td>`;
     tb.append(tr);
   });
-  for (const b of $('qual').children) b.classList.toggle('on', b.dataset.q === quality);
+  for (const b of $('qual').children) b.classList.toggle('on', b.dataset.q === gfx);
   for (const b of $('trk').children) b.classList.toggle('on', b.dataset.t === TRACK);
   if (DESERT) $('mDesc').textContent = 'Race across an alien desert under a ringed planet. Weave between the stone pinnacles, fly through every gate and don\'t hit the rocks.';
   for (const b of $('snd').children) b.classList.toggle('on', (b.dataset.s === '1') === AU.on);
@@ -1498,8 +1562,8 @@ function refreshMenu() {
 refreshMenu();
 $('botsSeg').addEventListener('click', e => { const b = e.target.dataset && e.target.dataset.b; if (b == null) return; store.set('bots', +b); refreshMenu(); });
 $('qual').addEventListener('click', e => {
-  const q = e.target.dataset && e.target.dataset.q; if (!q || q === quality) return;
-  store.set('quality', q); location.reload();
+  const q = e.target.dataset && e.target.dataset.q; if (!q || q === gfx) return;
+  store.set('gfx', q); store.del('gfxLevel'); location.reload();
 });
 $('trk').addEventListener('click', e => {
   const t = e.target.dataset && e.target.dataset.t; if (!t || t === TRACK) return;
@@ -1984,13 +2048,13 @@ function renderLobby() {
   const inv = $('lInvite'); inv.innerHTML = '';
   if (NET.role) {
     const link = inviteLink();
-    const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Invite friends: they open this link, or open Forest Flight and join the room "' + NET.room + '".'; inv.append(p);
+    const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Invite friends: they open this link, or open Alien Worlds and join the room "' + NET.room + '".'; inv.append(p);
     const l = document.createElement('div'); l.className = 'invite'; l.textContent = link; inv.append(l);
     const row = document.createElement('div'); row.className = 'row';
     const cb = document.createElement('button'); cb.className = 'rb'; cb.textContent = 'Copy the link';
     cb.onclick = async () => { try { await navigator.clipboard.writeText(link); cb.textContent = 'Copied'; } catch (e) { cb.textContent = 'Select the link above to copy it'; } };
     row.append(cb);
-    if (navigator.share && !NET.local) { const sb = document.createElement('button'); sb.className = 'rb'; sb.textContent = 'Share'; sb.onclick = () => navigator.share({ title: 'Forest Flight', text: 'Race with me in Forest Flight', url: link }).catch(() => {}); row.append(sb); }
+    if (navigator.share && !NET.local) { const sb = document.createElement('button'); sb.className = 'rb'; sb.textContent = 'Share'; sb.onclick = () => navigator.share({ title: 'Alien Worlds', text: 'Race with me in Alien Worlds', url: link }).catch(() => {}); row.append(sb); }
     inv.append(row);
     if (NET.local) { const q = qrBox(link); if (q) inv.append(q); }
   }
@@ -2055,7 +2119,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, FINISH_I, collide, trees: TREE_COUNT };
+window.__FLIGHT = { FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, FINISH_I, collide, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

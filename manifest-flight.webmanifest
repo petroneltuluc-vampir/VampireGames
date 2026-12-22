@@ -1,6 +1,6 @@
 {
-  "name": "Forest Flight",
-  "short_name": "Forest Flight",
+  "name": "Alien Worlds",
+  "short_name": "Alien Worlds",
   "description": "Race a hover bike through a forest, steering by tilting your phone.",
   "start_url": "./flight.html",
   "scope": "./",
