@@ -87,7 +87,7 @@
 
 <div class="hud hide" id="hud">
   <div class="tl"><div class="big" id="tTime">0:00.00</div><div class="small" id="tBest"></div><div class="small" id="tItems"></div></div>
-  <div class="tr"><div class="big"><span id="tSpeed">0</span> <span class="small">km/h</span></div><div class="small" id="tGates"></div><div class="small" id="tPlace"></div></div>
+  <div class="tr"><div class="big"><span id="tSpeed">0</span> <span class="small">km/h</span></div><div class="small" id="tLap" style="font-weight:700;opacity:1"></div><div class="small" id="tGates"></div><div class="small" id="tPlace"></div></div>
   <svg id="arrow" viewBox="0 0 44 44"><path d="M22 4 L36 30 L22 24 L8 30 Z" fill="#ffb35c" stroke="#2a1600" stroke-width="2" stroke-linejoin="round"/></svg>
   <div id="msg"></div>
   <div id="prog"><i></i></div>
@@ -107,6 +107,9 @@
     </div>
     <div class="row"><span class="small">Computer players</span>
       <div class="seg" id="botsSeg"><button data-b="0">None</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button></div>
+    </div>
+    <div class="row"><span class="small">Laps</span>
+      <div class="seg" id="lapSeg"><button data-l="1">1</button><button data-l="2">2</button><button data-l="3">3</button><button data-l="4">4</button><button data-l="5">5</button></div>
     </div>
     <div class="best" id="mBest"></div>
     <button class="go" id="bStart">Fly</button>
@@ -161,6 +164,9 @@
     <div class="row" id="lBotsRow"><span class="small">Computer players</span>
       <div class="seg" id="lBots"><button data-b="0">None</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button></div>
     </div>
+    <div class="row" id="lLapsRow"><span class="small">Laps</span>
+      <div class="seg" id="lLaps"><button data-l="1">1</button><button data-l="2">2</button><button data-l="3">3</button><button data-l="4">4</button><button data-l="5">5</button></div>
+    </div>
     <button class="go" id="lStart">Start the race</button>
     <p id="lWait"></p>
     <p class="err" id="lErr"></p>
@@ -197,7 +203,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '13';
+const APP_VERSION = '14';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -605,8 +611,13 @@ let LOOP = 0; // samples (1 m each) in one lap
     PATH_TX.push(dx / l); PATH_TZ.push(dz / l);
   }
 }
+// The course is one closed loop; the lists simply repeat it, so a position keeps counting up lap after lap.
+const MAX_LAPS = 5;
+for (const A of [PATH_X, PATH_Z, PATH_TX, PATH_TZ]) { const n = MAX_LAPS * LOOP + Math.min(240, A.length - LOOP); A.length = LOOP; for (let i = LOOP; i < n; i++) A.push(A[i - LOOP]); }
 const NP = PATH_X.length;
-const START_I = 0, LINE_I = 30, FINISH_I = LOOP + LINE_I;
+const START_I = 0, LINE_I = 30;
+let LAPS = 1, FINISH_I = LOOP + LINE_I; // set for each race by setLaps()
+const lapOf = idx => clamp(Math.floor((idx - LINE_I) / LOOP), 0, LAPS - 1); // 0 = first lap
 const HALF_W = 7.5; // trail half width
 
 // distance-to-trail field on a 4 m grid
@@ -1363,6 +1374,7 @@ function makeGate(i, finish) {
   return { g, glow: [g.children[1], g.children[3], finish ? null : arch].filter(Boolean), cur };
 }
 GATES.forEach(G => Object.assign(G, makeGate(G.i, false)));
+const LAP_GATES = GATES.slice(); // the gates that stand on the course; GATES lists them once for every lap
 const LINE = makeGate(LINE_I, true);
 
 // ---------------------------------------------------------------- the hover bike
@@ -1502,6 +1514,7 @@ const sfx = {
   thud() { noiseBurst(.22, 500, 160, .7, .8); tone(95, .25, 'sine', .45); },
   boost() { [392, 523, 659, 880].forEach((f, i) => tone(f, .2, 'triangle', .16, i * .06)); },
   empty() { tone(150, .08, 'square', .05); },
+  lap() { [660, 880, 1320].forEach((f, i) => tone(f, .3, 'triangle', .16, i * .09)); },
   beep(hi) { tone(hi ? 1046 : 523, hi ? .5 : .18, 'sine', .22); },
   finish() { [523, 659, 784, 1046].forEach((f, i) => tone(f, .5, 'triangle', .16, i * .12)); }
 };
@@ -1597,7 +1610,15 @@ function readInput(dt) {
 }
 
 // ---------------------------------------------------------------- game state
-const S = { state: 'menu', t: 0, penalty: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, idx: 0, gate: 0, crashes: 0, misses: 0, crashT: 0, invuln: 0, bank: 0, vy: 0, count: 0, lastNear: 0, msgT: 0, best: store.get('best' + KEY, null) };
+const S = { state: 'menu', t: 0, penalty: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, idx: 0, gate: 0, crashes: 0, misses: 0, crashT: 0, invuln: 0, bank: 0, vy: 0, count: 0, lastNear: 0, msgT: 0, best: null, lapT: 0, lap: 0, bestLap: null };
+let TKEY = KEY; // best times are kept per track and number of laps
+function setLaps(n) {
+  LAPS = clamp(Math.round(n) || 1, 1, MAX_LAPS); FINISH_I = LAPS * LOOP + LINE_I; TKEY = KEY + (LAPS > 1 ? '-' + LAPS + 'laps' : '');
+  GATES.length = 0;
+  for (let l = 0; l < LAPS; l++) for (const G of LAP_GATES) GATES.push({ i: G.i + l * LOOP, passed: false, missed: false });
+  S.best = store.get('best' + TKEY, null);
+}
+const lapText = n => n + (n === 1 ? ' lap' : ' laps');
 function showMsg(text, sub = '', dur = 1.6) {
   const m = $('msg'); m.innerHTML = ''; m.append(text); if (sub) { const s = document.createElement('span'); s.className = 's'; s.textContent = sub; m.append(s); }
   m.classList.add('on'); S.msgT = dur;
@@ -1609,7 +1630,7 @@ function placeAt(i, speed, lat = 0) {
   S.y = groundH(S.x, S.z) + 2.1;
 }
 function resetRace() {
-  S.t = 0; S.penalty = 0; S.crashes = 0; S.misses = 0; S.gate = 0; S.crashT = 0; S.invuln = 0;
+  S.t = 0; S.penalty = 0; S.crashes = 0; S.misses = 0; S.gate = 0; S.crashT = 0; S.invuln = 0; S.lap = 0; S.lapT = 0; S.bestLap = null;
   GATES.forEach(G => { G.passed = G.missed = false; });
   const g = gridSlot(RACE.mySlot || 0); placeAt(g.i, 0, g.lat); S.fin = null;
   updateGateLooks();
@@ -1617,9 +1638,11 @@ function resetRace() {
   snapCamera();
 }
 function updateGateLooks() {
-  GATES.forEach((G, k) => {
-    const m = G.passed ? gateMatDone : G.missed ? gateMatMiss : k === S.gate ? gateMatNext : gateMatGlow;
-    G.glow.forEach(o => o.material = m); G.cur.visible = k === S.gate;
+  const n = LAP_GATES.length, lap = Math.min(LAPS - 1, Math.floor(S.gate / n));
+  LAP_GATES.forEach((L, k) => { // each gate shows how it stands in the current lap
+    const j = lap * n + k, G = S.gate === j - k && k === n - 1 && lap > 0 ? GATES[j - n] : GATES[j];
+    const m = G.passed ? gateMatDone : G.missed ? gateMatMiss : j === S.gate ? gateMatNext : gateMatGlow;
+    L.glow.forEach(o => o.material = m); L.cur.visible = j === S.gate;
   });
 }
 function nearestIdx(x, z, from) {
@@ -1683,6 +1706,10 @@ function step(dt) {
   if (S.gate < GATES.length && S.idx > GATES[S.gate].i + 30) { // skipped ahead a long way
     const G = GATES[S.gate]; G.missed = true; S.misses++; S.penalty += 5; S.gate++; updateGateLooks(); sfx.miss(); showMsg('Missed a gate', '+5 seconds', 1.4);
   }
+  if (lapOf(S.idx) > S.lap) { // over the line: next lap
+    const t = S.t + S.penalty, lt = t - S.lapT; S.bestLap = Math.min(S.bestLap ?? 1e9, lt); S.lapT = t; S.lap = lapOf(S.idx);
+    sfx.lap(); showMsg(S.lap === LAPS - 1 ? 'Last lap!' : 'Lap ' + (S.lap + 1), 'Lap time ' + fmt(lt), 1.8);
+  }
   if (S.idx >= FINISH_I && S.gate >= GATES.length) { finish(); return; }
   // off course
   const off = Math.hypot(S.x - PATH_X[S.idx], S.z - PATH_Z[S.idx]);
@@ -1714,14 +1741,15 @@ function finish() {
   S.fin = total;
   if (NET.role) netSend({ t: 'fin', id: NET.id, raceId: RACE.id, time: total, c: S.crashes, m: S.misses });
   sfx.finish();
-  const times = store.get('times' + KEY, []);
+  const times = store.get('times' + TKEY, []);
   times.push({ t: +total.toFixed(2), at: Date.now(), c: S.crashes, m: S.misses });
-  times.sort((a, b) => a.t - b.t); store.set('times' + KEY, times.slice(0, 10));
+  times.sort((a, b) => a.t - b.t); store.set('times' + TKEY, times.slice(0, 10));
   const isBest = S.best == null || total < S.best;
-  if (isBest) { S.best = total; store.set('best' + KEY, total); }
+  if (isBest) { S.best = total; store.set('best' + TKEY, total); }
   $('dTitle').textContent = isBest ? 'New best time!' : 'Finished!';
   $('dTime').textContent = fmt(total);
-  const bits = ['Flying time ' + fmt(S.t)];
+  const bits = [lapText(LAPS), 'flying time ' + fmt(S.t)];
+  if (LAPS > 1) bits.push('fastest lap ' + fmt(Math.min(S.bestLap ?? 1e9, total - S.lapT)));
   if (S.misses) bits.push(S.misses + (S.misses === 1 ? ' missed gate' : ' missed gates') + ' (+' + S.misses * 5 + ' s)');
   if (S.crashes) bits.push(S.crashes + (S.crashes === 1 ? ' crash' : ' crashes'));
   if (!S.misses && !S.crashes) bits.push('a clean run, no crashes and no missed gates');
@@ -1820,7 +1848,8 @@ function visuals(dt, now) {
   if (S.state !== 'menu') {
     $('tTime').textContent = fmt(S.t + S.penalty);
     $('tSpeed').textContent = Math.round(S.v * 3.6);
-    $('tGates').textContent = 'Gate ' + Math.min(S.gate + 1, GATES.length) + ' of ' + GATES.length + (S.crashes ? ' · ' + S.crashes + ' crash' + (S.crashes > 1 ? 'es' : '') : '');
+    $('tLap').textContent = LAPS > 1 ? 'Lap ' + (lapOf(S.idx) + 1) + ' of ' + LAPS : '';
+    $('tGates').textContent = 'Gate ' + (S.gate >= GATES.length ? LAP_GATES.length : S.gate % LAP_GATES.length + 1) + ' of ' + LAP_GATES.length + (S.crashes ? ' · ' + S.crashes + ' crash' + (S.crashes > 1 ? 'es' : '') : '');
     $('tPlace').textContent = RACE.on && RACE.list.length > 1 ? placeText(myPlace(), RACE.list.length) : '';
     $('prog').firstElementChild.style.width = (clamp(S.idx / FINISH_I, 0, 1) * 100).toFixed(1) + '%';
     // arrow to the next gate (or the finish)
@@ -1889,9 +1918,11 @@ function showSpeed() {
     ? 'This browser is drawing without your graphics card, so the game can\'t run smoothly. In the browser\'s settings, search for "graphics acceleration" (or "hardware acceleration"), turn it on and restart the browser.'
     : Math.round(FPS.now) + ' pictures a second' + (card && !isTouch ? ' on ' + card : '') + '.';
 }
+const myLaps = () => clamp(store.get('laps', 3) | 0, 1, MAX_LAPS);
 function refreshMenu() {
-  $('mBest').innerHTML = S.best != null ? 'Your best time: <b>' + fmt(S.best) + '</b>' : 'No time yet. Fly your first run!';
-  const times = store.get('times' + KEY, []);
+  setLaps(myLaps()); for (const b of $('lapSeg').children) b.classList.toggle('on', +b.dataset.l === LAPS);
+  $('mBest').innerHTML = S.best != null ? 'Your best time for ' + lapText(LAPS) + ': <b>' + fmt(S.best) + '</b>' : 'No time for ' + lapText(LAPS) + ' yet. Fly your first run!';
+  const times = store.get('times' + TKEY, []);
   const tb = $('mTimes'); tb.innerHTML = '';
   times.slice(0, 5).forEach((r, i) => {
     const tr = document.createElement('tr');
@@ -1907,6 +1938,7 @@ function refreshMenu() {
   for (const b of $('botsSeg').children) b.classList.toggle('on', +b.dataset.b === store.get('bots', 0));
 }
 refreshMenu();
+$('lapSeg').addEventListener('click', e => { const l = e.target.dataset && e.target.dataset.l; if (l == null) return; store.set('laps', +l); refreshMenu(); });
 $('botsSeg').addEventListener('click', e => { const b = e.target.dataset && e.target.dataset.b; if (b == null) return; store.set('bots', +b); refreshMenu(); });
 $('qual').addEventListener('click', e => {
   const q = e.target.dataset && e.target.dataset.q; if (!q || q === gfx) return;
@@ -1940,9 +1972,10 @@ async function start() {
   const n = store.get('bots', 0);
   const racers = [{ id: 'me', name: 'You' }];
   for (let i = 0; i < n; i++) racers.push({ id: 'bot' + i, name: BOT_NAMES[i], bot: true, skill: BOT_SKILL[i] });
-  beginRace({ raceId: Date.now(), racers }, 'me');
+  beginRace({ raceId: Date.now(), laps: myLaps(), racers }, 'me');
 }
 function beginRace(go, myId) {
+  setLaps(go.laps || 1);
   setupRacers(go, myId);
   IN.neutral = null; document.activeElement?.blur?.(); // or Space would press the start button again
   ['menu', 'done', 'pause', 'lobby', 'roomEntry'].forEach(id => $(id).classList.add('hide')); $('hud').classList.remove('hide');
@@ -2063,7 +2096,7 @@ function botStep(b, dt) {
   b.y += (groundH(b.x, b.z) + 2 - b.y) * (1 - Math.exp(-dt * 8));
   b.bank += (b.steer * .55 - b.bank) * (1 - Math.exp(-dt * 7));
   if ((b.laneT -= dt) <= 0) { b.lane = rnd2(-3, 3); b.laneT = rnd2(2, 5); }
-  if (!b.have || b.have[0] + b.have[1] < ITEM_MAX) for (const it of ITEMS.list) if (it.wait <= 0 && it.idx > b.idx + 8 && it.idx < b.idx + 45 && Math.abs(it.lat) < 4.5) { b.lane = it.lat; b.laneT = 1; break; } // go for the next item
+  if (!b.have || b.have[0] + b.have[1] < ITEM_MAX) for (const it of ITEMS.list) if (it.wait <= 0 && Math.abs(it.lat) < 4.5 && itemAhead(it, b.idx) > 8 && itemAhead(it, b.idx) < 45) { b.lane = it.lat; b.laneT = 1; break; } // go for the next item
   const prev = b.idx; b.idx = nearestIdx(b.x, b.z, b.idx);
   while (b.gate < GATES.length && b.idx >= GATES[b.gate].i && prev < GATES[b.gate].i + 1) {
     const g = GATES[b.gate], ox = b.x - PATH_X[g.i], oz = b.z - PATH_Z[g.i];
@@ -2242,9 +2275,10 @@ function clearItems() {
   for (const L of [ITEMS.list, ITEMS.shots, ITEMS.bits]) { for (const o of L) if (o.mesh) scene.remove(o.mesh); L.length = 0; }
   ITEMS.have = [0, 0]; ITEMS.cool = 0; S.slowT = S.boostT = 0; S.fx = 1; if (S.halo) S.halo.visible = false; aimRing.visible = false;
 }
+const itemAhead = (it, idx) => { const d = (((it.idx - idx) % LOOP) + LOOP) % LOOP; return d > LOOP / 2 ? d - LOOP : d; }; // metres along the loop, whatever the lap
 function setupItems(raceId) {
   clearItems(); ITEMS.seed = Number(raceId) % 2147483647 | 0;
-  for (let k = 0; 66 + (k + 1) * ITEM_GAP < FINISH_I - 25; k++) { const it = { k, n: 0, wait: 0 }; placeItem(it); ITEMS.list.push(it); }
+  for (let k = 0; 66 + (k + 1) * ITEM_GAP < LOOP + LINE_I - 25; k++) { const it = { k, n: 0, wait: 0 }; placeItem(it); ITEMS.list.push(it); }
   showItems();
 }
 function takeItem(it, n) { it.n = Math.max(it.n, n) + 1; it.wait = 6; it.mesh.visible = false; }
@@ -2321,7 +2355,7 @@ function itemsStep(dt) {
     // collect: anything the bike passed over since the last step
     const ox = p.ix ?? p.x, oz = p.iz ?? p.z; p.ix = p.x; p.iz = p.z;
     for (const it of ITEMS.list) {
-      if (it.wait > 0 || Math.abs(it.idx - p.idx) > 14 || have[0] + have[1] >= ITEM_MAX) continue;
+      if (it.wait > 0 || Math.abs(itemAhead(it, p.idx)) > 14 || have[0] + have[1] >= ITEM_MAX) continue;
       if (!r.me && have[it.kind] >= 5) continue; // computer players keep room for both kinds
       if (segDist(ox, oz, p.x, p.z, it.x, it.z) > 2.3) continue;
       have[it.kind]++; const n = it.n; takeItem(it, n);
@@ -2427,7 +2461,7 @@ addEventListener('keydown', e => {
 const LOCALINFO = window.__WIZ_LOCAL || null;
 const IN_APP = !!(LOCALINFO && LOCALINFO.app);
 const ONLINE_URL = 'https://petroneltuluc-vampir.github.io/VampireGames/flight.html';
-const NET = { role: null, room: '', id: '', name: '', mq: null, base: '', key: null, local: false, info: null, players: new Map(), bots: store.get('bots', 0), phase: 'lobby', raceId: 0, lastHost: 0, joined: false, brokerIdx: 0, tries: 0, checking: false };
+const NET = { role: null, room: '', id: '', name: '', mq: null, base: '', key: null, local: false, info: null, players: new Map(), bots: store.get('bots', 0), laps: 3, phase: 'lobby', raceId: 0, lastHost: 0, joined: false, brokerIdx: 0, tries: 0, checking: false };
 const encT = new TextEncoder(), decT = new TextDecoder();
 const normName = n => String(n || '').replace(/\s+/g, ' ').trim().toLowerCase();
 const cleanRoom = n => String(n || '').replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30);
@@ -2494,7 +2528,7 @@ function netSend(msg, qos = 1) {
 }
 function publishRoom() {
   if (NET.role !== 'host' || !NET.mq) return;
-  const info = { host: NET.id, room: NET.room, track: TRACK, bots: NET.bots, phase: NET.phase, raceId: NET.raceId,
+  const info = { host: NET.id, room: NET.room, track: TRACK, bots: NET.bots, laps: NET.laps, phase: NET.phase, raceId: NET.raceId,
     players: [...NET.players.values()].map(p => ({ id: p.id, name: p.name })) };
   NET.info = info;
   const m = NET.mq, b = NET.base;
@@ -2504,7 +2538,7 @@ function publishRoom() {
 async function netOpen(room, role) {
   NET.role = role; NET.room = room; NET.id = NET.id || rid(12); NET.joined = false; NET.info = null; NET.tries = 0;
   NET.local = !!LOCALINFO && (!IN_APP || store.get('net', 'hotspot') === 'hotspot');
-  NET.players = new Map(); NET.phase = 'lobby'; NET.bots = store.get('bots', 0);
+  NET.players = new Map(); NET.phase = 'lobby'; NET.bots = store.get('bots', 0); NET.laps = myLaps();
   if (role === 'host') NET.players.set(NET.id, { id: NET.id, name: NET.name, seen: Date.now() });
   await loadMqtt();
   NET.base = await roomBase(room); NET.key = await roomKey(room);
@@ -2671,7 +2705,7 @@ function showLobby() {
 function renderLobby() {
   const host = NET.role === 'host', info = NET.info;
   $('lTitle').textContent = NET.room || 'Room';
-  $('lInfo').textContent = TRACK_NAMES[TRACK] + ' track · ' + (host ? 'you are the host' : 'the host starts the race') + (NET.local ? ' · over the hotspot' : '');
+  $('lInfo').textContent = TRACK_NAMES[TRACK] + ' track · ' + (host || info ? lapText(host ? NET.laps : info.laps || 1) + ' · ' : '') + (host ? 'you are the host' : 'the host starts the race') + (NET.local ? ' · over the hotspot' : '');
   const inv = $('lInvite'); inv.innerHTML = '';
   if (NET.role) {
     const link = inviteLink();
@@ -2699,7 +2733,8 @@ function renderLobby() {
     const nm = document.createElement('span'); nm.textContent = BOT_NAMES[i]; const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'computer';
     li.append(dot, nm, tag); ul.append(li);
   }
-  $('lBotsRow').classList.toggle('hide', !host);
+  $('lBotsRow').classList.toggle('hide', !host); $('lLapsRow').classList.toggle('hide', !host);
+  for (const b of $('lLaps').children) b.classList.toggle('on', +b.dataset.l === NET.laps);
   for (const b of $('lBots').children) b.classList.toggle('on', +b.dataset.b === NET.bots);
   $('lStart').classList.toggle('hide', !host);
   $('lStart').disabled = NET.checking;
@@ -2711,7 +2746,7 @@ function hostStartRace() {
   const racers = [...NET.players.values()].map(p => ({ id: p.id, name: p.name }));
   for (let i = 0; i < NET.bots; i++) racers.push({ id: 'bot' + i, name: BOT_NAMES[i], bot: true, skill: BOT_SKILL[i] });
   NET.raceId = Date.now(); NET.phase = 'race';
-  const go = { t: 'go', raceId: NET.raceId, racers };
+  const go = { t: 'go', raceId: NET.raceId, laps: NET.laps, racers };
   publishRoom(); netSend(go);
   beginRace(go, NET.id);
 }
@@ -2733,6 +2768,7 @@ async function enterRoom(role) {
 $('rCreate').onclick = () => enterRoom('host');
 $('rJoin').onclick = () => enterRoom('guest');
 $('lStart').onclick = hostStartRace;
+$('lLaps').addEventListener('click', e => { const l = e.target.dataset && e.target.dataset.l; if (l == null || NET.role !== 'host') return; NET.laps = +l; store.set('laps', NET.laps); publishRoom(); renderLobby(); });
 $('lBots').addEventListener('click', e => { const b = e.target.dataset && e.target.dataset.b; if (b == null || NET.role !== 'host') return; NET.bots = +b; store.set('bots', NET.bots); publishRoom(); renderLobby(); });
 $('lLeave').onclick = leaveRoom; $('bLeave2').onclick = leaveRoom; $('bLeaveRace').onclick = leaveRoom;
 addEventListener('pagehide', () => { if (NET.role) netClose(); });
@@ -2746,7 +2782,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { aimRing, ITEMS, fire, useItem, hitRacer, targetFor, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, FINISH_I, collide, trees: TREE_COUNT };
+window.__FLIGHT = { aimRing, ITEMS, fire, useItem, hitRacer, targetFor, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
