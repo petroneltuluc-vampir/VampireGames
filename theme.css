@@ -1,10 +1,10 @@
-/* The look shared by every page: light by day, neutral charcoal when the phone is in dark mode.
+/* The look shared by every page: light, or neutral charcoal when theme.js sets data-theme="dark".
    Each page sets data-game on <html>, which picks its accent colour. Loaded after the page's own styles. */
 @font-face{font-family:"Bricolage Grotesque";src:url(font-bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Figtree";src:url(font-figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 
 :root{
-  color-scheme:light dark;
+  color-scheme:light;
   --display:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
   /* surfaces */
@@ -19,17 +19,16 @@
 :root[data-game=oracle]{--gold:#5a36c9;--fill:#5f3bd1}
 :root[data-game=escoba]{--gold:#0b7049;--fill:#0d7a50}
 :root[data-game=chess]{--gold:#97480c;--fill:#a34f10}
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#131314; --felt:#1f1f21; --felt-2:#2c2c2f; --line:#3b3b3f; --ink:#f3f3f4; --muted:#a9a9b0;
-    --gold:#ff8ba0; --fill:#d92c53; --good:#5fd39a; --bad:#ff8674;
-    --table:#22604b; --table-2:#1b4e3d; --rim:#153d30;
-    --shadow:none;
-  }
-  :root[data-game=oracle]{--gold:#b9a4ff;--fill:#6f4be0}
-  :root[data-game=escoba]{--gold:#63d6a3;--fill:#12805a}
-  :root[data-game=chess]{--gold:#f2ab6c;--fill:#ad5716}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#131314; --felt:#1f1f21; --felt-2:#2c2c2f; --line:#3b3b3f; --ink:#f3f3f4; --muted:#a9a9b0;
+  --gold:#ff8ba0; --fill:#d92c53; --good:#5fd39a; --bad:#ff8674;
+  --table:#22604b; --table-2:#1b4e3d; --rim:#153d30;
+  --shadow:none;
 }
+:root[data-theme=dark][data-game=oracle]{--gold:#b9a4ff;--fill:#6f4be0}
+:root[data-theme=dark][data-game=escoba]{--gold:#63d6a3;--fill:#12805a}
+:root[data-theme=dark][data-game=chess]{--gold:#f2ab6c;--fill:#ad5716}
 
 body{font-family:var(--body);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 h1,h2,.bigcode{font-family:var(--display);letter-spacing:-.02em}

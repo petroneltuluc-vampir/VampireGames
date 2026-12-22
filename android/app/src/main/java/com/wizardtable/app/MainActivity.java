@@ -77,8 +77,10 @@ public class MainActivity extends Activity {
 
     /** Status bar, navigation bar and page background in the same light or dark colour as theme.css. */
     private void applyBarColors() {
-        boolean night = Build.VERSION.SDK_INT >= 29
+        boolean phoneNight = Build.VERSION.SDK_INT >= 29
                 && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        // What the pages last showed (the light/dark button on the main page); the phone's setting before that.
+        boolean night = getPreferences(MODE_PRIVATE).getBoolean("dark", phoneNight);
         int bg = Color.parseColor(night ? "#131314" : "#f0f1f3");
         boolean darkNavIcons = Build.VERSION.SDK_INT >= 26; // before that, navigation icons are always white
         getWindow().setStatusBarColor(bg);
@@ -103,6 +105,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() {
             return "1." + updater.versionCode();
+        }
+
+        /** theme.js reports whether the pages are dark, so the bars match. */
+        @JavascriptInterface
+        public void setDark(boolean dark) {
+            runOnUiThread(() -> {
+                getPreferences(MODE_PRIVATE).edit().putBoolean("dark", dark).apply();
+                if (web != null) applyBarColors();
+            });
         }
 
         @JavascriptInterface

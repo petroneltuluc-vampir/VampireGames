@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vampire Games</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f0f1f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f0f1f3">
+<script src="theme.js"></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vampire Games">
@@ -26,6 +26,10 @@ body{font-size:16px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-l
 header{display:flex;align-items:center;gap:14px;padding-bottom:4px}
 header img{width:56px;height:56px;border-radius:17px;flex:none}
 h1,h2{margin:0}
+header h1{font-size:clamp(1.4rem,7vw,2rem);white-space:nowrap}
+#mode{margin-left:auto;flex:none;width:48px;height:48px;display:grid;place-items:center;background:var(--felt)!important;box-shadow:var(--shadow);padding:0}
+#mode svg{width:24px;height:24px}
+:root[data-theme=dark] #mode .moon,:root:not([data-theme=dark]) #mode .sun{display:none}
 .tag{color:var(--muted);margin:4px 0 0}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -55,6 +59,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   <header>
     <img src="icon-192.png" alt="">
     <div><h1>Vampire Games</h1><p class="tag">Games to play with friends, online or offline.</p></div>
+    <button id="mode" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button>
   </header>
 
   <section class="panel" id="rejoin" hidden>
@@ -102,6 +107,14 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
 
   <footer>Vampire Games</footer>
 </div>
+<script>
+(() => { // light / dark button
+  const b = document.getElementById('mode');
+  const label = () => { const t = VGTheme.dark() ? 'Switch to light mode' : 'Switch to dark mode'; b.setAttribute('aria-label', t); b.title = t; };
+  b.addEventListener('click', () => VGTheme.toggle());
+  window.addEventListener('vg-theme', label); label();
+})();
+</script>
 <script>
 (() => {
   const inApp = location.protocol === 'http:' && location.port === '8080'; // opened in the Android app, or over its hotspot
