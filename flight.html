@@ -18,7 +18,7 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); overflow:hidden;
     font-family: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action:none; user-select:none; -webkit-user-select:none; }
-  canvas#c { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  canvas#c { cursor:crosshair; position:fixed; inset:0; width:100%; height:100%; display:block; }
   .hud { position:fixed; inset:0; pointer-events:none; }
   .hud .tl,.hud .tr { position:absolute; top:max(10px,env(safe-area-inset-top)); padding:6px 12px; border-radius:12px;
     background:rgba(8,14,10,.55); font-variant-numeric:tabular-nums; }
@@ -108,9 +108,9 @@
       <li>Missing a gate costs 5 seconds. A crash costs time too.</li>
     </ul>
     <ul class="how hide" id="howKeys">
-      <li><b>Left / right arrows</b> (or A / D) to steer.</li>
-      <li><b>Up / down arrows</b> (or W / S) to go faster or slower.</li>
-      <li>On a phone you steer by tilting it.</li>
+      <li><b>Move the mouse left or right</b> to steer. The further from the middle of the screen, the sharper the turn.</li>
+      <li><b>Move it up</b> to go faster, <b>down</b> to slow down.</li>
+      <li>You can also use the arrow keys, or W A S D. Press Esc to pause.</li>
       <li>Missing a gate costs 5 seconds. A crash costs time too.</li>
     </ul>
     <div class="row"><span class="small">Graphics</span>
@@ -187,7 +187,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '6';
+const APP_VERSION = '7';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -195,7 +195,8 @@ const store = {
   set(k, v) { try { localStorage.setItem('flight-' + k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem('flight-' + k); } catch (e) {} }
 };
-const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+// a phone or tablet; a laptop with a touch screen counts as a PC, because its main pointer is a mouse or touchpad
+const isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && !matchMedia('(hover: hover) and (pointer: fine)').matches;
 const TRACK = (() => { const t = new URLSearchParams(location.search).get('track') || store.get('track', 'forest'); return t === 'desert' ? 'desert' : 'forest'; })();
 const DESERT = TRACK === 'desert';
 const KEY = DESERT ? '-desert' : ''; // best times are kept per track
@@ -1213,7 +1214,8 @@ const sfx = {
 };
 
 // ---------------------------------------------------------------- input: tilt, keys, touch
-const IN = { steer: 0, speed: 0, tiltOK: false, lastTilt: 0, up: null, neutral: null, neutralPitch: 0, keys: {}, touchSteer: 0, mode: isTouch ? 'tilt' : 'keys' };
+const IN = { steer: 0, speed: 0, tiltOK: false, lastTilt: 0, up: null, neutral: null, neutralPitch: 0, keys: {}, touchSteer: 0, mode: isTouch ? 'tilt' : 'mouse', mx: 0, my: 0, useMouse: false };
+const STEER_KEYS = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's'];
 function upFromOrientation(b, g) {
   const B = b * Math.PI / 180, G = g * Math.PI / 180;
   return [-Math.sin(G) * Math.cos(B), Math.sin(B), Math.cos(G) * Math.cos(B)];
@@ -1247,11 +1249,21 @@ async function askMotion() {
   } catch (e) { return false; }
   return true;
 }
-addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; IN.keys[e.key.toLowerCase()] = true; if (e.key === 'Escape' || e.key === 'p') togglePause(); });
+addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); IN.keys[k] = true;
+  if (STEER_KEYS.includes(k)) IN.useMouse = false; // the keys take over until the mouse moves again
+  if (e.key === 'Escape' || e.key === 'p') togglePause(); });
 addEventListener('keyup', e => { IN.keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { IN.keys = {}; });
+// mouse: where the pointer is on the screen. Left / right of the middle steers, above / below it is faster / slower.
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) IN.useMouse = true;
+  IN.mx = (e.clientX / innerWidth) * 2 - 1; IN.my = (e.clientY / innerHeight) * 2 - 1;
+});
+function curve(v, dead, full, pow) { return Math.sign(v) * Math.pow(clamp((Math.abs(v) - dead) / (full - dead), 0, 1), pow); }
 // touch fallback (when the phone has no tilt sensor): hold the left or right side of the screen
 const touches = new Map();
-$('c').addEventListener('pointerdown', e => { touches.set(e.pointerId, e.clientX); });
+$('c').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') touches.set(e.pointerId, e.clientX); });
 $('c').addEventListener('pointermove', e => { if (touches.has(e.pointerId)) touches.set(e.pointerId, e.clientX); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('c').addEventListener(ev, e => touches.delete(e.pointerId));
 
@@ -1270,11 +1282,14 @@ function readInput(dt) {
     const p = tilt.pitch, ap = Math.abs(p);
     sp += Math.sign(p) * clamp((ap - 4) / 18, 0, 1); // top of the phone away from you = faster
     $('tiltDot').firstElementChild.style.left = (50 + clamp(r / full, -1, 1) * 50) + '%';
-  } else if (isTouch && touches.size) {
+  } else if (touches.size) {
     for (const x of touches.values()) st += x < innerWidth / 2 ? -1 : 1;
+  } else if (IN.useMouse) {
+    st = curve(IN.mx, .03, .7, 1.3); sp = curve(-IN.my, .12, .7, 1);
   }
   st = clamp(st, -1, 1); sp = clamp(sp, -1, 1);
   const k = 1 - Math.exp(-dt * 14);
+  if (IN.mode === 'mouse') $('tiltDot').firstElementChild.style.left = (50 + st * 50) + '%';
   IN.steer += (st - IN.steer) * k; IN.speed += (sp - IN.speed) * (1 - Math.exp(-dt * 6));
 }
 
@@ -1601,9 +1616,9 @@ function beginRace(go, myId) {
   ['menu', 'done', 'pause', 'lobby', 'roomEntry'].forEach(id => $(id).classList.add('hide')); $('hud').classList.remove('hide');
   $('bPause').textContent = NET.role ? 'Menu' : 'Pause';
   $('tBest').textContent = S.best != null ? 'best ' + fmt(S.best) : '';
-  $('tiltDot').classList.toggle('hide', IN.mode !== 'tilt'); $('bCenter').classList.toggle('hide', IN.mode !== 'tilt');
+  $('tiltDot').classList.toggle('hide', IN.mode === 'touch'); $('bCenter').classList.toggle('hide', IN.mode !== 'tilt');
   resetRace();
-  showMsg('Get ready', IN.mode === 'tilt' ? 'Hold the phone the way you want to fly' : IN.mode === 'touch' ? 'No tilt sensor: hold the left or right side of the screen to steer' : 'Arrow keys to steer', 1.4);
+  showMsg('Get ready', IN.mode === 'tilt' ? 'Hold the phone the way you want to fly' : IN.mode === 'touch' ? 'No tilt sensor: hold the left or right side of the screen to steer' : 'Move the mouse to steer', 1.4);
   if (IN.mode === 'tilt') setTimeout(() => { if (!IN.tiltOK && S.state !== 'menu') { IN.mode = 'touch'; IN.noTilt = true; $('tiltDot').classList.add('hide'); showMsg('No tilt sensor found', 'Hold the left or right side of the screen to steer', 3); } }, 1500);
 }
 function togglePause() {
