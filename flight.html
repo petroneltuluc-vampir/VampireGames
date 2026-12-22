@@ -197,7 +197,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '9';
+const APP_VERSION = '10';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -1789,7 +1789,6 @@ function racersStep(dt, now) {
   }
 }
 function racersDraw(dt, now) {
-  itemsDraw(dt, now);
   const k = 1 - Math.exp(-dt * 10);
   for (const r of RACE.list) {
     if (r.me || !r.mesh) continue;
@@ -1809,6 +1808,7 @@ function racersDraw(dt, now) {
     const fl = .55 + (r.v || 0) / MAXV * .9 + Math.random() * .15; B.flames.forEach(f => f.scale.set(fl, fl, fl));
     r.label.position.set(r.dx, r.dy + 2.5, r.dz);
   }
+  itemsDraw(dt, now); // after the bikes, so rings and glows sit exactly on them
 }
 // places: whoever finished is ahead (by time), the others by how far along the trail they are
 function progressOf(r) {
@@ -1843,7 +1843,8 @@ setInterval(() => { if (RACE.on && !$('done').classList.contains('hide')) render
 
 // ================================================================ things to collect and throw
 // Forest: pine cones and nuts. Alien desert: tumbleweeds and crystals. Kind 0 (cone, tumbleweed) is thrown at the
-// vehicle ahead and halves its speed; kind 1 (nut, crystal) lands on your own bike and doubles its speed.
+// vehicle ahead and halves its speed; kind 1 (nut, crystal) is thrown too and doubles the speed of the vehicle it hits, which
+// can send it into a tree. With nobody in front, a nut or crystal lands on the thrower's own bike.
 // Everyone in a race gets the same layout from the race number. Whoever flies a bike decides whether it was hit
 // (each player for their own bike, the host for the computer players) and tells the others.
 const ITEM_MAX = 10, FX_TIME = 3, ITEM_GAP = 26;
@@ -1895,6 +1896,11 @@ const itemGlowTex = (() => {
   return new THREE.CanvasTexture(c);
 })();
 const GLOW_MAT = ITEM_COLORS.map(col => new THREE.SpriteMaterial({ map: itemGlowTex, color: col, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }));
+const aimRing = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.lineWidth = 8; g.strokeStyle = '#fff'; g.lineCap = 'round';
+  for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(64, 64, 54, k * Math.PI / 2 + .3, (k + 1) * Math.PI / 2 - .3); g.stroke(); }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: .85, depthTest: false, depthWrite: false, fog: false })); s.visible = false; scene.add(s); return s;
+})();
 function itemMesh(kind, glow = 3) {
   const g = new THREE.Group(), m = new THREE.Mesh(ITEM_GEO[kind], ITEM_MAT[kind]); m.castShadow = true; g.add(m);
   if (glow) { const s = new THREE.Sprite(GLOW_MAT[kind]); s.scale.set(glow, glow, 1); g.add(s); }
@@ -1917,7 +1923,7 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
 }
 function clearItems() {
   for (const L of [ITEMS.list, ITEMS.shots, ITEMS.bits]) { for (const o of L) if (o.mesh) scene.remove(o.mesh); L.length = 0; }
-  ITEMS.have = [0, 0]; ITEMS.cool = 0; S.slowT = S.boostT = 0; S.fx = 1; if (S.halo) S.halo.visible = false;
+  ITEMS.have = [0, 0]; ITEMS.cool = 0; S.slowT = S.boostT = 0; S.fx = 1; if (S.halo) S.halo.visible = false; aimRing.visible = false;
 }
 function setupItems(raceId) {
   clearItems(); ITEMS.seed = Number(raceId) % 2147483647 | 0;
@@ -1937,11 +1943,13 @@ function fxStep(o, dt) {
 }
 function hitRacer(r, kind, by, tell) {
   applyFx(r.me ? S : r, kind);
-  const p = posOf(r); if (kind === 0) burst(kind, p.x, p.y + .4, p.z);
+  const own = by === r.id, p = posOf(r); if (!own) burst(kind, p.x, p.y + .4, p.z);
   const near = r.me || Math.hypot(p.x - S.x, p.z - S.z) < 60, name = ITEM_NAMES[kind];
-  if (near) kind === 0 ? sfx.thud() : r.me && sfx.boost();
-  if (r.me) { kind === 0 ? (showMsg('Hit by a ' + name + '!', 'Half speed for 3 seconds', 1.4), navigator.vibrate?.(120)) : showMsg('Double speed!', '', 1); }
-  else if (kind === 0 && RACE.list.some(x => x.me && x.id === by)) showMsg('You hit ' + r.name + '!', '', 1.2);
+  if (near && !own) sfx.thud();
+  if (r.me && kind === 1) sfx.boost();
+  if (r.me && own) showMsg('Double speed!', '', 1);
+  else if (r.me) { showMsg('Hit by a ' + name + '!', kind ? 'Double speed! Watch the ' + (DESERT ? 'rocks' : 'trees') : 'Half speed for 3 seconds', 1.4); navigator.vibrate?.(120); }
+  else if (!own && RACE.list.some(x => x.me && x.id === by)) showMsg('You hit ' + r.name + '!', kind ? 'Double speed for ' + r.name : 'Half speed for ' + r.name, 1.2);
   if (tell && NET.role) netSend({ t: 'hit', id: NET.id, raceId: RACE.id, v: r.id, k: kind, by });
 }
 function targetFor(r) { // the closest vehicle in front
@@ -1958,9 +1966,9 @@ function addShot(d) {
   const sh = { ...d, y: groundH(d.x, d.z) + 1.9, life: 2.6, mesh: itemMesh(d.kind, 2.2) }; sh.mesh.scale.setScalar(.75); sh.mesh.position.set(sh.x, sh.y, sh.z); scene.add(sh.mesh); ITEMS.shots.push(sh);
 }
 // use one: r is me or a computer player
-function useItem(r, kind) {
-  if (kind === 1) { hitRacer(r, 1, r.id, true); return; }
-  const p = posOf(r), t = targetFor(r);
+function useItem(r, kind, self) {
+  const p = posOf(r), t = self ? null : targetFor(r);
+  if (kind === 1 && !t) { hitRacer(r, 1, r.id, true); return; }
   const d = { sid: r.id + ':' + ITEMS.nextShot++, kind, by: r.id, target: t ? t.id : null, x: p.x + Math.sin(p.yaw) * 2.5, z: p.z + Math.cos(p.yaw) * 2.5, yaw: p.yaw, v: Math.max(p.v, BASEV) + 42 };
   addShot(d); if (r.me) sfx.shoot();
   if (NET.role) netSend({ t: 'shot', id: NET.id, raceId: RACE.id, d });
@@ -1981,7 +1989,7 @@ const dropFrom = (L, i) => { scene.remove(L[i].mesh); L.splice(i, 1); };
 function onItemMsg(msg) {
   const num = v => typeof v === 'number' && isFinite(v);
   if (msg.t === 'pick') { const it = ITEMS.list[msg.i]; if (it && num(msg.n) && msg.n >= it.n) takeItem(it, msg.n); }
-  else if (msg.t === 'shot') { const d = msg.d; if (d && [d.x, d.z, d.yaw, d.v].every(num) && d.kind === 0 && ITEMS.shots.length < 40) addShot({ sid: d.sid, kind: 0, by: d.by, target: d.target, x: d.x, z: d.z, yaw: d.yaw, v: clamp(d.v, 20, 160) }); }
+  else if (msg.t === 'shot') { const d = msg.d; if (d && [d.x, d.z, d.yaw, d.v].every(num) && ITEMS.shots.length < 40) addShot({ sid: d.sid, kind: d.kind ? 1 : 0, by: d.by, target: d.target, x: d.x, z: d.z, yaw: d.yaw, v: clamp(d.v, 20, 160) }); }
   else if (msg.t === 'hit') { const r = racerById(msg.v); if (r && !ownBike(r)) hitRacer(r, msg.k ? 1 : 0, msg.by, false); }
 }
 function itemsStep(dt) {
@@ -2007,8 +2015,9 @@ function itemsStep(dt) {
     // computer players use what they have
     r.useT = (r.useT ?? 3) - dt;
     if (r.useT > 0) continue;
-    if (have[0] && targetFor(r)) { have[0]--; useItem(r, 0); r.useT = rnd2(4.5, 9) - r.skill * 2; }
-    else if (have[1] && r.boostT <= 0 && r.clear) { have[1]--; useItem(r, 1); r.useT = rnd2(6, 11) - r.skill * 2; }
+    if (have[1] && Math.random() < .5 && targetFor(r)) { have[1]--; useItem(r, 1); r.useT = rnd2(5, 10) - r.skill * 2; }
+    else if (have[0] && targetFor(r)) { have[0]--; useItem(r, 0); r.useT = rnd2(4.5, 9) - r.skill * 2; }
+    else if (have[1] && r.boostT <= 0 && r.clear) { have[1]--; useItem(r, 1, true); r.useT = rnd2(6, 11) - r.skill * 2; }
   }
   for (let i = ITEMS.shots.length - 1; i >= 0; i--) {
     const h = ITEMS.shots[i], t = h.target != null && racerById(h.target); h.life -= dt;
@@ -2052,6 +2061,10 @@ function itemsDraw(dt, now) {
     if (!o.halo) { o.halo = new THREE.Sprite(GLOW_MAT[k]); scene.add(o.halo); }
     const p = posOf(r), z = 5 + Math.sin(now / 70) * .5; o.halo.material = GLOW_MAT[k]; o.halo.visible = true; o.halo.position.set(p.x, p.y, p.z); o.halo.scale.set(z, z, 1);
   }
+  // a ring around the vehicle that a throw would go for
+  const me = RACE.list.find(r => r.me), tg = me && S.state === 'fly' && ITEMS.have[0] + ITEMS.have[1] > 0 ? targetFor(me) : null;
+  aimRing.visible = !!tg;
+  if (tg) { const p = posOf(tg), z = Math.max(3.6, Math.hypot(p.x - camera.position.x, p.z - camera.position.z) * .085); aimRing.position.set(p.x, p.y + .3, p.z); aimRing.scale.set(z, z, 1); aimRing.material.rotation = now / 900; }
   const fx = S.slowT > 0 ? S.slowT : S.boostT > 0 ? S.boostT : 0, bar = $('fxBar');
   bar.classList.toggle('on', fx > 0 && S.state === 'fly'); if (fx) { bar.style.color = ITEM_COLORS[S.slowT > 0 ? 0 : 1]; bar.firstElementChild.textContent = S.slowT > 0 ? 'Half speed' : 'Double speed'; bar.lastElementChild.style.width = fx / FX_TIME * 100 + '%'; }
 }
@@ -2063,7 +2076,7 @@ const ITEM_SVG = DESERT ? [
   '<svg viewBox="0 0 40 40"><path d="M20 4c9 6 13 12 12 19-1 7-6 12-12 12S9 30 8 23C7 16 11 10 20 4z" fill="#b8702c"/><path d="M8 22c4-3 20-3 24 0-1 8-6 14-12 14S9 30 8 22z" fill="#e2c08a"/><path d="M15 12c2-2 3-3 5-4" stroke="#e9b67a" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'
 ];
 $('bCone').firstElementChild.innerHTML = ITEM_SVG[0]; $('bNut').firstElementChild.innerHTML = ITEM_SVG[1];
-$('bCone').setAttribute('aria-label', 'Throw a ' + ITEM_NAMES[0]); $('bNut').setAttribute('aria-label', 'Use a ' + ITEM_NAMES[1]);
+$('bCone').setAttribute('aria-label', 'Throw a ' + ITEM_NAMES[0]); $('bNut').setAttribute('aria-label', 'Throw a ' + ITEM_NAMES[1]);
 function showItems(pop) {
   const [a, b] = ITEMS.have, n = a + b;
   $('bCone').children[1].textContent = a; $('bNut').children[1].textContent = b;
@@ -2071,7 +2084,7 @@ function showItems(pop) {
   $('tItems').textContent = 'Items ' + n + ' of ' + ITEM_MAX + (n >= ITEM_MAX ? ', full' : '');
 }
 for (const [id, k] of [['bCone', 0], ['bNut', 1]]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fire(k); });
-// PC: left mouse button or space throws, right mouse button or E uses the boost
+// PC: left mouse button or space throws, right mouse button or E throws the other kind
 $('c').addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; if (e.button === 0) fire(0); else if (e.button === 2) fire(1); });
 addEventListener('contextmenu', e => { if (S.state !== 'menu') e.preventDefault(); });
 addEventListener('keydown', e => {
@@ -2083,7 +2096,7 @@ addEventListener('keydown', e => {
   for (const [id, a, b] of [['howTilt', 'the right button', 'the left button'], ['howKeys', 'the left mouse button or Space', 'the right mouse button or E']]) {
     const li = document.createElement('li'), l2 = document.createElement('li');
     li.innerHTML = `Collect <b>${s(slow)}</b> and <b>${s(fast)}</b> on the road, up to ${ITEM_MAX} together.`;
-    l2.innerHTML = `Press ${a} to throw a ${slow} at the vehicle ahead: half speed for 3 seconds. Press ${b} to use a ${fast} on your own bike: double speed for 3 seconds.`;
+    l2.innerHTML = `They fly at the vehicle with the white ring. Press ${a} to throw a ${slow}: it is slowed to half speed for 3 seconds. Press ${b} to throw a ${fast}: it shoots off at double speed for 3 seconds and may crash. With nobody in front, the ${fast} speeds up your own bike.`;
     $(id).append(li, l2);
   }
 }
@@ -2414,7 +2427,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { ITEMS, fire, useItem, hitRacer, targetFor, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, FINISH_I, collide, trees: TREE_COUNT };
+window.__FLIGHT = { aimRing, ITEMS, fire, useItem, hitRacer, targetFor, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, FINISH_I, collide, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
