@@ -187,7 +187,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '7';
+const APP_VERSION = '8';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -1214,7 +1214,7 @@ const sfx = {
 };
 
 // ---------------------------------------------------------------- input: tilt, keys, touch
-const IN = { steer: 0, speed: 0, tiltOK: false, lastTilt: 0, up: null, neutral: null, neutralPitch: 0, keys: {}, touchSteer: 0, mode: isTouch ? 'tilt' : 'mouse', mx: 0, my: 0, useMouse: false };
+const IN = { steer: 0, speed: 0, tiltOK: false, lastTilt: 0, up: null, neutral: null, neutralPitch: 0, keys: {}, touchSteer: 0, mode: isTouch ? 'tilt' : 'mouse', mx: 0, my: 0, useMouse: false, lastTouch: -1e9 };
 const STEER_KEYS = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's'];
 function upFromOrientation(b, g) {
   const B = b * Math.PI / 180, G = g * Math.PI / 180;
@@ -1255,15 +1255,25 @@ addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT')
 addEventListener('keyup', e => { IN.keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { IN.keys = {}; });
 // mouse: where the pointer is on the screen. Left / right of the middle steers, above / below it is faster / slower.
-addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse') return;
-  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) IN.useMouse = true;
-  IN.mx = (e.clientX / innerWidth) * 2 - 1; IN.my = (e.clientY / innerHeight) * 2 - 1;
-});
+// Anything that is not a finger counts as a mouse, and the first real move switches to mouse steering, whatever the
+// computer looks like (touch screen, built-in motion sensor, browsers that hide the movement distance).
+function mouseMoved(e) {
+  if (e.pointerType === 'touch' || performance.now() - IN.lastTouch < 1000) return; // fingers also send imitation mouse events
+  const x = (e.clientX / innerWidth) * 2 - 1, y = (e.clientY / innerHeight) * 2 - 1;
+  if (x === IN.mx && y === IN.my) return;
+  IN.mx = x; IN.my = y; IN.useMouse = true;
+  if (IN.mode !== 'mouse') {
+    IN.mode = 'mouse'; $('bCenter').classList.add('hide'); $('tiltDot').classList.remove('hide');
+    $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide');
+  }
+}
+addEventListener('pointermove', mouseMoved, { capture: true, passive: true });
+addEventListener('mousemove', mouseMoved, { capture: true, passive: true });
+for (const ev of ['touchstart', 'touchmove', 'touchend']) addEventListener(ev, () => { IN.lastTouch = performance.now(); }, { capture: true, passive: true });
 function curve(v, dead, full, pow) { return Math.sign(v) * Math.pow(clamp((Math.abs(v) - dead) / (full - dead), 0, 1), pow); }
 // touch fallback (when the phone has no tilt sensor): hold the left or right side of the screen
 const touches = new Map();
-$('c').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') touches.set(e.pointerId, e.clientX); });
+$('c').addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touches.set(e.pointerId, e.clientX); });
 $('c').addEventListener('pointermove', e => { if (touches.has(e.pointerId)) touches.set(e.pointerId, e.clientX); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('c').addEventListener(ev, e => touches.delete(e.pointerId));
 
@@ -1592,7 +1602,7 @@ $('snd').addEventListener('click', e => {
 });
 // Things that need a tap on the screen (motion sensors on iPhone, full screen, sound).
 async function prepareControls() {
-  if (isTouch) {
+  if (isTouch && IN.mode !== 'mouse') {
     const ok = await askMotion();
     IN.mode = ok || IN.tiltOK ? 'tilt' : 'touch';
     try {
@@ -1619,7 +1629,7 @@ function beginRace(go, myId) {
   $('tiltDot').classList.toggle('hide', IN.mode === 'touch'); $('bCenter').classList.toggle('hide', IN.mode !== 'tilt');
   resetRace();
   showMsg('Get ready', IN.mode === 'tilt' ? 'Hold the phone the way you want to fly' : IN.mode === 'touch' ? 'No tilt sensor: hold the left or right side of the screen to steer' : 'Move the mouse to steer', 1.4);
-  if (IN.mode === 'tilt') setTimeout(() => { if (!IN.tiltOK && S.state !== 'menu') { IN.mode = 'touch'; IN.noTilt = true; $('tiltDot').classList.add('hide'); showMsg('No tilt sensor found', 'Hold the left or right side of the screen to steer', 3); } }, 1500);
+  if (IN.mode === 'tilt') setTimeout(() => { if (IN.mode === 'tilt' && !IN.tiltOK && S.state !== 'menu') { IN.mode = 'touch'; IN.noTilt = true; $('tiltDot').classList.add('hide'); showMsg('No tilt sensor found', 'Hold the left or right side of the screen to steer', 3); } }, 1500);
 }
 function togglePause() {
   if (NET.role) { // a race with others does not stop: this only shows the menu

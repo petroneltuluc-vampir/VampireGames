@@ -1,6 +1,6 @@
 // Keeps the game's files on the phone so the app opens quickly.
 // The page itself is always fetched fresh when online, so updates arrive straight away.
-const CACHE = 'vampire-games-v47';
+const CACHE = 'vampire-games-v48';
 const SHELL = ['./', './index.html', './theme.css', './theme.js', './font-bricolage.woff2', './font-figtree.woff2', './oracle.html', './escoba.html', './chess.html', './flight.html', './three.module.min.js', './scores.html', './scores.js', './mqtt.min.js', './manifest.webmanifest', './manifest-oracle.webmanifest', './manifest-escoba.webmanifest', './manifest-chess.webmanifest', './manifest-flight.webmanifest', './icon-192.png', './icon-512.png', './icon-oracle-192.png', './icon-oracle-512.png', './icon-escoba-192.png', './icon-escoba-512.png', './icon-chess-192.png', './icon-chess-512.png', './icon-flight-192.png', './icon-flight-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res; })
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res; })
       .catch(() => caches.match('./index.html')));
     return;
   }
