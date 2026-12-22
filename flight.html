@@ -103,7 +103,7 @@
     <h1>Alien Worlds</h1>
     <p id="mDesc">Race a hover bike through an old forest. Fly through every gate and don't hit the trees.</p>
     <div class="row"><span class="small">Track</span>
-      <div class="seg" id="trk"><button data-t="forest">Forest</button><button data-t="desert">Alien desert</button></div>
+      <div class="seg" id="trk"><button data-t="forest">Forest</button><button data-t="desert">Alien desert</button><button data-t="mushroom">Mushrooms</button></div>
     </div>
     <div class="row"><span class="small">Computer players</span>
       <div class="seg" id="botsSeg"><button data-b="0">None</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button></div>
@@ -197,7 +197,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '10';
+const APP_VERSION = '11';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -207,9 +207,10 @@ const store = {
 };
 // a phone or tablet; a laptop with a touch screen counts as a PC, because its main pointer is a mouse or touchpad
 const isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && !matchMedia('(hover: hover) and (pointer: fine)').matches;
-const TRACK = (() => { const t = new URLSearchParams(location.search).get('track') || store.get('track', 'forest'); return t === 'desert' ? 'desert' : 'forest'; })();
-const DESERT = TRACK === 'desert';
-const KEY = DESERT ? '-desert' : ''; // best times are kept per track
+const TRACK = (() => { const t = new URLSearchParams(location.search).get('track') || store.get('track', 'forest'); return ['desert', 'mushroom'].includes(t) ? t : 'forest'; })();
+const DESERT = TRACK === 'desert', SHROOM = TRACK === 'mushroom'; // neither: the forest
+const TRACK_NAMES = { forest: 'Forest', desert: 'Alien desert', mushroom: 'Glowing mushrooms' };
+const KEY = TRACK === 'forest' ? '' : '-' + TRACK; // best times are kept per track
 if (!isTouch) { $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide'); }
 
 // ---------------------------------------------------------------- random & noise
@@ -265,16 +266,17 @@ renderer.shadowMap.enabled = true; // switched per level through sun.castShadow
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const FOG = new THREE.Color(DESERT ? '#7d8fa8' : '#a9bfae');
-scene.fog = new THREE.FogExp2(FOG, DESERT ? 0.0058 : 0.0105);
+const FOG = new THREE.Color(SHROOM ? '#11708c' : DESERT ? '#7d8fa8' : '#a9bfae');
+const FOG_DENSITY = SHROOM ? 0.0088 : DESERT ? 0.0058 : 0.0105;
+scene.fog = new THREE.FogExp2(FOG, FOG_DENSITY);
 const skyScene = new THREE.Scene(); // sky dome, planet and moons: drawn first, then the world on top
 skyScene.background = FOG;
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, DESERT ? 380 : 320);
 
 const SUN_DIR = DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
-const hemi = DESERT ? new THREE.HemisphereLight('#5d7cc0', '#8a5d3a', 1.0) : new THREE.HemisphereLight('#cfe3ff', '#3b4a26', 1.25);
+const hemi = SHROOM ? new THREE.HemisphereLight('#4aa8d8', '#4a2a78', 1.15) : DESERT ? new THREE.HemisphereLight('#5d7cc0', '#8a5d3a', 1.0) : new THREE.HemisphereLight('#cfe3ff', '#3b4a26', 1.25);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(DESERT ? '#ffd39c' : '#fff0d2', DESERT ? 3.0 : 2.6);
+const sun = new THREE.DirectionalLight(SHROOM ? '#8fdcff' : DESERT ? '#ffd39c' : '#fff0d2', SHROOM ? 1.15 : DESERT ? 3.0 : 2.6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 const SC = sun.shadow.camera; SC.left = -60; SC.right = 60; SC.top = 60; SC.bottom = -60; SC.near = 1; SC.far = 260;
@@ -307,10 +309,22 @@ scene.add(sun, sun.target);
       float s = max(dot(d, sun), 0.); c += vec3(1., .75, .45) * pow(s, 8.) * .25;
       gl_FragColor = vec4(c, 1.);
     }`;
+  // the mushroom world: teal mist, a few stars and slanting beams in the colours of a rainbow
+  const glowFrag = nightFrag.slice(0, nightFrag.indexOf('void main')) + `void main(){
+      vec3 d = normalize(vP); float h = clamp(d.y, 0., 1.);
+      vec3 c = mix(mid, top, pow(h, .5));
+      c += vec3(.05, .28, .34) * smoothstep(.35, .8, n3(d*vec3(4., 7., 4.) + 2.)) * smoothstep(.02, .2, h) * (1. - h);
+      float a = dot(d, normalize(vec3(.62, -.5, .6))) + .12, w = smoothstep(.03, .3, h) * smoothstep(.95, .45, h) * smoothstep(-.2, .5, dot(d, normalize(vec3(.5, .3, -.8))));
+      vec3 rb = .5 + .5*cos(6.2831*(a*2.4 + vec3(0., .33, .67)));
+      c += rb * w * smoothstep(.25, .75, sin(a*34.)*.5 + .5) * smoothstep(.32, .0, abs(a - .1)) * .32;
+      vec3 q = d*260.; vec3 qi = floor(q); float st = step(.988, h1(qi)) * smoothstep(.5, .05, length(fract(q) - .5));
+      c += vec3(.7, 1., .95) * st * smoothstep(.1, .4, h);
+      gl_FragColor = vec4(c, 1.);
+    }`;
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(DESERT ? '#050a1d' : '#5d8fc9') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR } },
-    vertexShader: vert, fragmentShader: DESERT ? nightFrag : dayFrag
+    uniforms: { top: { value: new THREE.Color(SHROOM ? '#0a0b33' : DESERT ? '#050a1d' : '#5d8fc9') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR } },
+    vertexShader: vert, fragmentShader: SHROOM ? glowFrag : DESERT ? nightFrag : dayFrag
   });
   const sky = new THREE.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = -1;
   skyScene.add(sky);
@@ -535,7 +549,8 @@ let LOOP = 0; // samples (1 m each) in one lap
   const raw = [], M = 6000, extra = 0.12;
   for (let k = 0; k <= M; k++) {
     const th = k / M * Math.PI * 2 * (1 + extra);
-    const r = DESERT ? 262 + 58 * Math.sin(2 * th + 1.1) + 24 * Math.sin(5 * th + 0.3) + 8 * Math.sin(11 * th + 2.2)
+    const r = SHROOM ? 292 + 50 * Math.sin(4 * th + 0.9) + 25 * Math.sin(7 * th + 2) + 7 * Math.sin(12 * th + 0.5)
+                     : DESERT ? 262 + 58 * Math.sin(2 * th + 1.1) + 24 * Math.sin(5 * th + 0.3) + 8 * Math.sin(11 * th + 2.2)
                      : 300 + 62 * Math.sin(3 * th + 0.4) + 22 * Math.sin(8 * th + 1.3) + 6 * Math.sin(13 * th + 2);
     raw.push([Math.cos(th) * r, Math.sin(th) * r, th]);
   }
@@ -605,7 +620,9 @@ const GROUND_TILES = [];
   const cSand = new THREE.Color('#cfa468'), cLight = new THREE.Color('#ebcb92'), cRed = new THREE.Color('#b47c48');
   if (DESERT) cTrail.set('#a97d52');
   texGround.repeat.set(size / 5, size / 5);
-  const m = new THREE.MeshLambertMaterial({ map: DESERT ? texSand : texGround, vertexColors: true });
+  if (SHROOM) { cMoss.set('#2a8a78'); cNeedle.set('#2b3f86'); cTrail.set('#7a5fb0'); cDark.set('#1b2358'); }
+  const m = new THREE.MeshLambertMaterial({ map: DESERT ? texSand : texGround, vertexColors: true }); if (SHROOM) glowing(m);
+  GROUND_TILES.grid = { S, T, size, segs };
   if (DESERT) texSand.repeat.set(size / 6, size / 6);
   for (let ti = 0; ti < T; ti++) for (let tj = 0; tj < T; tj++) {
     const ox = -S / 2 + (ti + .5) * size, oz = -S / 2 + (tj + .5) * size;
@@ -628,10 +645,31 @@ const GROUND_TILES = [];
       col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (SHROOM) { // shining moss, and two faint lines of light along the edges of the road
+      const gl = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i), d = trailDist(x, z), edge = Math.exp(-(((d - HALF_W - .8) / 1.9) ** 2)) * (.35 + .6 * vnoise(x / 7, z / 7)), moss = d > HALF_W ? Math.pow(clamp((fbm(x / 13 + 9, z / 13, 3) - .5) * 3.4, 0, 1), 2) * .35 : 0;
+        gl.set([.04 * moss, .85 * edge + .75 * moss, .8 * edge + .62 * moss], i * 3);
+      }
+      geo.setAttribute('aGlow', new THREE.BufferAttribute(gl, 3));
+    }
     geo.computeVertexNormals(); geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true;
     scene.add(mesh); GROUND_TILES.push(mesh);
   }
+}
+// a pool of coloured light on the ground (mushroom world)
+function lightGround(x, z, rad, col, k) {
+  const { S, T, size, segs } = GROUND_TILES.grid, c = size / segs;
+  for (let ti = Math.max(0, Math.floor((x - rad + S / 2) / size)); ti <= Math.min(T - 1, Math.floor((x + rad + S / 2) / size)); ti++)
+    for (let tj = Math.max(0, Math.floor((z - rad + S / 2) / size)); tj <= Math.min(T - 1, Math.floor((z + rad + S / 2) / size)); tj++) {
+      const a = GROUND_TILES[ti * T + tj].geometry.attributes.aGlow.array, x0 = -S / 2 + ti * size, z0 = -S / 2 + tj * size;
+      for (let i = Math.max(0, Math.ceil((x - rad - x0) / c)); i <= Math.min(segs, Math.floor((x + rad - x0) / c)); i++)
+        for (let j = Math.max(0, Math.ceil((z - rad - z0) / c)); j <= Math.min(segs, Math.floor((z + rad - z0) / c)); j++) {
+          const q = 1 - Math.hypot(x0 + i * c - x, z0 + j * c - z) / rad; if (q <= 0) continue;
+          const o = (j * (segs + 1) + i) * 3, w = q * q * k; a[o] += col.r * w; a[o + 1] += col.g * w; a[o + 2] += col.b * w;
+        }
+    }
 }
 // ---------------------------------------------------------------- tree geometries (unit height 1)
 function GeoBuilder() { this.p = []; this.n = []; this.uv = []; this.c = []; }
@@ -748,8 +786,91 @@ const barkMat = new THREE.MeshLambertMaterial({ map: texBark, vertexColors: true
 const birchMat = new THREE.MeshLambertMaterial({ map: texBirch, vertexColors: true });
 const spruceBranchMat = foliageMat(texBranch, '#0c1a0d'), spruceSilMat = foliageMat(texSpruce, '#0c1a0d');
 const pineMat = foliageMat(texPineTuft, '#0d190d'), birchLeafMat = foliageMat(texLeaves, '#121c08');
+// ---------------------------------------------------------------- giant luminous mushrooms (unit height 1)
+// A material that also shines by itself: each corner of a shape carries its own light colour (aGlow).
+function glowing(mat) {
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aGlow; varying vec3 vGlow;')
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvGlow = aGlow;\n#ifdef USE_INSTANCING_COLOR\nvGlow *= instanceColor;\n#endif');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow' + (mat.map ? ' * (diffuseColor.rgb / max(vColor.rgb, vec3(.02)))' : '') + ';');
+  };
+  mat.customProgramCacheKey = () => 'glow' + (mat.map ? 1 : 0);
+  return mat;
+}
+function SurfaceBuilder() { this.p = []; this.n = []; this.c = []; this.g = []; this.i = []; }
+// a sheet of nu x nv squares: pos(u, v) gives [x, y, z], look(u, v, column) gives [colour, light colour, light strength]
+SurfaceBuilder.prototype.sheet = function (nu, nv, pos, look, closed = true) {
+  const g = new THREE.BufferGeometry(), P = [], I = [], w = nu + 1, base = this.p.length / 3, A = new THREE.Color(), B = new THREE.Color();
+  for (let b = 0; b <= nv; b++) for (let a = 0; a <= nu; a++) {
+    P.push(...pos(closed && a === nu ? 0 : a / nu, b / nv));
+    const [col, gl, s] = look(a / nu, b / nv, a); A.set(col); B.set(gl); this.c.push(A.r, A.g, A.b); this.g.push(B.r * s, B.g * s, B.b * s);
+  }
+  for (let b = 0; b < nv; b++) for (let a = 0; a < nu; a++) { const k = b * w + a; I.push(k, k + 1, k + w, k + 1, k + w + 1, k + w); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const N = g.attributes.normal, v = new THREE.Vector3();
+  if (closed) for (let b = 0; b <= nv; b++) { const s = b * w, e = s + nu; v.set(N.getX(s) + N.getX(e), N.getY(s) + N.getY(e), N.getZ(s) + N.getZ(e)).normalize(); N.setXYZ(s, v.x, v.y, v.z); N.setXYZ(e, v.x, v.y, v.z); }
+  this.p.push(...P); this.n.push(...N.array); for (const k of I) this.i.push(k + base);
+  return this;
+};
+SurfaceBuilder.prototype.build = function () {
+  const g = new THREE.BufferGeometry();
+  for (const [k, a] of [['position', this.p], ['normal', this.n], ['color', this.c], ['aGlow', this.g]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
+  g.setIndex(this.i); return g;
+};
+const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), clamp(t, 0, 1)).getHexString();
+// o: look of one kind of mushroom; fine: full detail (close by) or a simple shape (far away)
+function addMushroom(B, o, fine, ox = 0, oz = 0, size = 1, yaw = 0) {
+  const rg = mulberry(o.seed), ph = rg() * 6, cy = Math.cos(yaw), sy = Math.sin(yaw), TAU = Math.PI * 2;
+  const place = (x, y, z) => [ox + (x * cy + z * sy) * size, y * size, oz + (z * cy - x * sy) * size];
+  const bend = t => o.lean * (t * t * (3 - 2 * t)) + o.lean * .35 * Math.sin(t * Math.PI);
+  const tilt = o.lean * .9, cx = bend(1), wav = a => 1 + o.ruffle * Math.sin(a * 5 + ph) + o.ruffle * .6 * Math.sin(a * 9 + ph * 2);
+  const cap = (r, y, a) => { const x = Math.cos(a) * r, z = Math.sin(a) * r; return place(cx + x, y - x * tilt, z); };
+  // stem: a wide foot, slim in the middle, lit from above by the gills
+  B.sheet(fine ? 16 : 5, fine ? 9 : 3, (u, v) => { const a = u * TAU, r = o.stem * (1 + .8 * Math.pow(1 - v, 5) + .7 * Math.pow(v, 9)) * (fine ? 1 + .1 * Math.sin(a * 3 + v * 9) + (Math.round(u * 16) % 2 ? .1 : 0) : 1); return place(bend(v) + Math.cos(a) * r, v * (o.rim + o.hollow), Math.sin(a) * r); },
+    (u, v, k) => [mix(o.stemCol, o.stemTop, v), mix(o.stemTop, o.gill[1], v), (fine && k % 2 ? .35 : 1) * (o.stemGlow + .6 * Math.pow(v, 5) + (fine ? .1 * vnoise(u * 9 + o.seed, v * 14) : .03))]);
+  // cap from above
+  const nu = fine ? 26 : 11;
+  B.sheet(nu, fine ? 6 : 3, (u, v) => { const a = u * TAU, t = Math.sin(v * Math.PI / 2); return cap(o.R * t * (1 + (wav(a) - 1) * t), o.rim + o.H * Math.pow(Math.cos(v * Math.PI / 2), .85) + .012 * t, a); },
+    (u, v) => [mix(o.capCol, o.capRim, v * v), o.capGlow, o.capShine * (.5 + .5 * v) + (v > .95 ? .35 : 0)]);
+  // gills underneath: every second ridge is darker
+  const G = fine ? o.gills * 2 : 14;
+  B.sheet(G, fine ? 3 : 2, (u, v) => { const a = u * TAU, r = lerp(o.stem * 1.2, o.R * .985, v) * (1 + (wav(a) - 1) * v); return cap(r, o.rim + o.hollow * (1 - Math.pow(v, 1.6)) + (fine && Math.round(u * G) % 2 ? .012 * Math.sin(v * Math.PI) : 0), a); },
+    (u, v, k) => { const c = v < .5 ? mix(o.gill[0], o.gill[1], v * 2) : mix(o.gill[1], o.gill[2], v * 2 - 1); return [mix(c, '#000000', .5), c, (fine && k % 2 ? .3 : 1) * o.gillShine * (fine ? 1 : .7) * (1.15 - .3 * v)]; });
+  if (!fine) return;
+  for (let k = 0; k < o.spots; k++) { // glowing dots on the cap
+    const a = rg() * TAU, v = .15 + .75 * Math.sqrt(rg()), t = Math.sin(v * Math.PI / 2), r = o.R * t, y = o.rim + o.H * Math.pow(Math.cos(v * Math.PI / 2), .85) + .014, s = .008 + rg() * .014;
+    B.sheet(6, 2, (u, w) => { const b = u * TAU, q = Math.sin(w * Math.PI / 2) * s, h = Math.cos(w * Math.PI / 2) * s * .6; const X = Math.cos(a) * r + Math.cos(b) * q, Z = Math.sin(a) * r + Math.sin(b) * q; return place(cx + X, y + h - X * tilt - (Math.hypot(X, Z) - r) * v * .9, Z); }, () => [o.spotCol, o.spotCol, 1.3]);
+  }
+  for (let k = 0; k < o.drips; k++) { // threads hanging from the rim, with a drop at the end
+    const a = (k + rg() * .7) / o.drips * TAU, r = o.R * .97 * wav(a), len = .05 + rg() * rg() * .26, w = .0045;
+    B.sheet(3, 4, (u, v) => { const b = u * TAU, q = v < .7 ? w * (1 - v * .7) : v > .99 ? 0 : w * 1.7, p = cap(r, o.rim - len * v, a); return [p[0] + Math.cos(b) * q * size, p[1], p[2] + Math.sin(b) * q * size]; }, (u, v) => [o.gill[1], o.gill[1], .55 + .6 * v]);
+  }
+}
+const SHROOM_LOOKS = {
+  fire: { seed: 11, R: .36, rim: .79, H: .17, hollow: .07, stem: .036, lean: .13, ruffle: .02, gills: 24, spots: 22, drips: 0, capCol: '#1c5a58', capRim: '#123c4a', capGlow: '#1b8a86', capShine: .16,
+    gill: ['#ffc247', '#ff5f3d', '#ff35c4'], gillShine: 1.3, stemCol: '#3c2450', stemTop: '#a8503c', stemGlow: .06, spotCol: '#ffb13d', halo: '#ff7a4a', pool: '#ff5a5a' },
+  violet: { seed: 23, R: .3, rim: .82, H: .15, hollow: .06, stem: .033, lean: -.08, ruffle: .015, gills: 22, spots: 16, drips: 0, capCol: '#33247a', capRim: '#5a2f9e', capGlow: '#5a3fe0', capShine: .3,
+    gill: ['#8ff2ff', '#6f7bff', '#d14dff'], gillShine: 1.05, stemCol: '#241f55', stemTop: '#5a63c8', stemGlow: .1, spotCol: '#7ff0ff', halo: '#8a5cff', pool: '#7a4dff' },
+  aqua: { seed: 37, R: .34, rim: .8, H: .13, hollow: .09, stem: .034, lean: .07, ruffle: .055, gills: 20, spots: 6, drips: 17, capCol: '#1fae9a', capRim: '#4ff0cf', capGlow: '#22d9b8', capShine: .34,
+    gill: ['#b8fff0', '#35f0cc', '#19b8a8'], gillShine: .8, stemCol: '#0c4650', stemTop: '#27b8a4', stemGlow: .13, spotCol: '#d8fff6', halo: '#2ff0d0', pool: '#1fd8c0' }
+};
+function shroomTypes() {
+  const mat = glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), T = {};
+  for (const k in SHROOM_LOOKS) {
+    const L = SHROOM_LOOKS[k], a = new SurfaceBuilder(), b = new SurfaceBuilder(); addMushroom(a, L, true); addMushroom(b, L, false);
+    T[k] = { rad: L.stem * 1.25, look: L, near: [[a.build(), mat, 1, true]], far: [[b.build(), mat, 1, false]] };
+  }
+  // little ones, growing in groups; the colour of the light comes from the group's tint
+  const white = { ...SHROOM_LOOKS.aqua, R: .4, H: .3, rim: .68, stem: .07, gills: 8, spots: 0, drips: 0, ruffle: .01, capCol: '#c8c8c8', capRim: '#ffffff', capGlow: '#ffffff', capShine: .4, gill: ['#ffffff', '#e0e0e0', '#b0b0b0'], stemCol: '#8a8a8a', stemTop: '#e8e8e8', stemGlow: .25 };
+  const a = new SurfaceBuilder(), b = new SurfaceBuilder();
+  [[0, 0, 1, 0], [.62, .2, .62, 2], [-.45, .5, .72, 4], [.1, -.62, .5, 1], [-.6, -.28, .42, 3]].forEach(([x, z, s, y], i) => { const o = { ...white, seed: 60 + i, lean: .06 + i * .03 }; addMushroom(a, o, true, x, z, s, y); if (i < 3) addMushroom(b, o, false, x, z, s, y); });
+  T.small = { rad: .75, small: true, near: [[a.build(), mat, 1, true]], far: [[b.build(), mat, 1, false]] };
+  return T;
+}
+
 // each part: [geometry, material, which colour (1 = foliage tint, 2 = bark tint), casts shadow]
-const TYPES = DESERT ? desertTypes() : {
+const TYPES = SHROOM ? shroomTypes() : DESERT ? desertTypes() : {
   spruce: {
     rad: 0.022,
     near: [[trunkGeo(0.003, 0.022, 1, 8, '#6b5a4a', '#5a4434', 6), barkMat, 2, true], [stubsGeo(5), stubMat, 2, false],
@@ -861,7 +982,46 @@ const GATE_HALF = 6.2;
 function nearGate(idx) { for (const g of GATES) if (Math.abs(idx - g.i) < 16) return true; return Math.abs(idx - LINE_I) < 18 || idx < 100 || idx > LOOP - 20; }
 
 let TREE_COUNT = 0;
-if (DESERT) {
+if (SHROOM) {
+  // giants on both sides and a few on the road; groups of little ones in between
+  for (const t in TYPES) TYPES[t].store = makeStore();
+  const SP = 8.6, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), halos = [];
+  const TINTS = ['#35f0cc', '#35f0cc', '#ff9a3d', '#ff4fc0', '#58b8ff', '#a878ff'];
+  for (let gx = DF_MIN + 8; gx < -DF_MIN - 8; gx += SP) for (let gz = DF_MIN + 8; gz < -DF_MIN - 8; gz += SP) {
+    const x = gx + (R() - .5) * SP * .8, z = gz + (R() - .5) * SP * .8;
+    const d = trailDist(x, z); if (d > 112) continue;
+    const idx = trailIndex(x, z), region = fbm(x / 70 + 5, z / 70 - 2, 2);
+    let prob, small = false;
+    if (d < HALF_W) { if (d < 2.2 || nearGate(idx)) continue; prob = .085; }
+    else if (d < HALF_W + 4) { if (nearGate(idx)) continue; small = R() < .5; prob = small ? .5 : .34; }
+    else { small = R() < .42; prob = small ? .5 : .5; }
+    if (R() > prob) continue;
+    const y = groundH(x, z) - .2; q.setFromAxisAngle(Y, R() * Math.PI * 2);
+    if (small) {
+      const h = rnd(1.1, 3.4), T = TYPES.small, tint = new THREE.Color(pick(TINTS)).multiplyScalar(rnd(.75, 1.05));
+      m4.compose(V3(x, y, z), q, V3(h, h, h)); storeAdd(T.store, m4, tint, tint, x, y + h * .5, z, h * 1.1);
+      collAdd(x, z, h * T.rad); TREE_COUNT++; halos.push([x, y + h * .6, z, h * 1.7, tint, .22]); lightGround(x, z, h * 2.2, tint, .3); continue;
+    }
+    const type = region < .33 ? (R() < .8 ? 'aqua' : 'violet') : region > .41 ? (R() < .8 ? 'fire' : 'violet') : pick(['fire', 'violet', 'aqua', 'fire']);
+    const T = TYPES[type], h = d < HALF_W + 4 ? rnd(13, 22) : R() < .12 ? rnd(26, 36) : rnd(9.5, 23), w = rnd(.85, 1.25);
+    m4.compose(V3(x, y, z), q, V3(h * w, h, h * w));
+    const tint = new THREE.Color().setHSL(R(), .25, rnd(.78, .92));
+    storeAdd(T.store, m4, tint, tint, x, y + h * .6, z, h * .72);
+    collAdd(x, z, T.rad * h * w + .15); TREE_COUNT++;
+    halos.push([x, y + h * T.look.rim, z, h * w * T.look.R * 2.3, new THREE.Color(T.look.halo), .3]);
+    lightGround(x, z, h * w * T.look.R * 1.7, new THREE.Color(T.look.pool), .42);
+  }
+  for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 900); T.farPool = makePool(T.far, 3000); }
+  // the shine around the caps: soft round pictures that always face the camera
+  const geo = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(2, 2); geo.index = quad.index; geo.setAttribute('position', quad.attributes.position);
+  const at = new Float32Array(halos.length * 4), co = new Float32Array(halos.length * 4);
+  halos.forEach(([x, y, z, r, c, a], i) => { at.set([x, y, z, r], i * 4); co.set([c.r, c.g, c.b, a], i * 4); });
+  geo.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4)); geo.setAttribute('aCol', new THREE.InstancedBufferAttribute(co, 4)); geo.instanceCount = halos.length;
+  scene.userData.halos = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { dens: { value: .01 } },
+    vertexShader: 'attribute vec4 aAt; attribute vec4 aCol; varying vec2 vQ; varying vec4 vC; uniform float dens; void main(){ vQ = position.xy; vec4 p = viewMatrix*vec4(aAt.xyz,1.); float d = -p.z; float f = exp(-pow(dens*.8*d, 2.))*smoothstep(3., 22., d); vC = vec4(aCol.rgb, aCol.a*f); p.xy += position.xy*aAt.w; gl_Position = f < .02 ? vec4(2.,2.,2.,1.) : projectionMatrix*p; }',
+    fragmentShader: 'varying vec2 vQ; varying vec4 vC; void main(){ float r = 1. - min(1., length(vQ)); gl_FragColor = vec4(vC.rgb*vC.a*r*r, 1.); }' }));
+  scene.userData.halos.frustumCulled = false; scene.userData.halos.renderOrder = 5; scene.add(scene.userData.halos);
+} else if (DESERT) {
   // pinnacles: thick on both sides of the trail, a few on it, in groups
   for (const t in TYPES) TYPES[t].store = makeStore();
   const SP = 8.5, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), names = Object.keys(TYPES);
@@ -936,24 +1096,31 @@ const fernStore = makeStore(), rockStore = makeStore();
       const s = rnd(.4, 1.5);
       q.setFromEuler(new THREE.Euler(R() * .3, R() * 6, R() * .3));
       m4.compose(V3(x, y - s * .15, z), q, V3(s * rnd(1, 1.6), s, s));
-      storeAdd(rockStore, m4, DESERT ? new THREE.Color().setHSL(rnd(.07, .1), rnd(.3, .5), rnd(.6, .8)) : new THREE.Color().setScalar(rnd(.8, 1.1)), one, x, y, z, s * 1.6);
+      storeAdd(rockStore, m4, SHROOM ? new THREE.Color().setHSL(rnd(.55, .75), rnd(.2, .5), rnd(.45, .7)) : DESERT ? new THREE.Color().setHSL(rnd(.07, .1), rnd(.3, .5), rnd(.6, .8)) : new THREE.Color().setScalar(rnd(.8, 1.1)), one, x, y, z, s * 1.6);
     } else {
-      const s = rnd(.7, 1.6);
+      const s = SHROOM ? rnd(1, 2.9) : rnd(.7, 1.6);
       q.setFromAxisAngle(Y, R() * 6);
       m4.compose(V3(x, y - .05, z), q, V3(s, s * rnd(.8, 1.1), s));
-      storeAdd(fernStore, m4, DESERT ? new THREE.Color().setHSL(rnd(.1, .2), rnd(.1, .3), rnd(.7, .9)) : new THREE.Color().setHSL(rnd(.2, .3), rnd(.25, .5), rnd(.7, .9)), one, x, y + .5, z, s);
+      storeAdd(fernStore, m4, SHROOM ? new THREE.Color().setHSL(R() < .22 ? rnd(.04, .1) : R() < .2 ? rnd(.8, .9) : rnd(.44, .6), rnd(.6, .9), rnd(.42, .62)) : DESERT ? new THREE.Color().setHSL(rnd(.1, .2), rnd(.1, .3), rnd(.7, .9)) : new THREE.Color().setHSL(rnd(.2, .3), rnd(.25, .5), rnd(.7, .9)), one, x, y + .5, z, s);
     }
   }
   finishStore(fernStore); finishStore(rockStore);
 }
-const fernPool = makePool([[fern, DESERT ? foliageMat(texShrub, '#140e08') : foliageMat(texFern, '#0a1406'), 1, false]], 3000);
-const rockPool = makePool([[rockGeo, new THREE.MeshLambertMaterial({ vertexColors: !DESERT, color: DESERT ? '#e0c49a' : '#ffffff', map: DESERT ? texRock : texGround }), 1, true]], 900);
-const LOD_FULL = DESERT ? { near: 90, far: 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
+const texFernPale = SHROOM && canvasTex(256, 256, (g, w, h) => { // the same fern without its green, so each plant can have its own colour
+  g.drawImage(texFern.image, 0, 0); const d = g.getImageData(0, 0, w, h), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const v = Math.min(255, (a[i] * .3 + a[i + 1] * .6 + a[i + 2] * .1) * 1.9); a[i] = a[i + 1] = a[i + 2] = v; }
+  g.putImageData(d, 0, 0);
+});
+function fernGlow() { const m = foliageMat(texFernPale, '#000000'); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * .9;'); }; return m; }
+const fernPool = makePool([[fern, SHROOM ? fernGlow() : DESERT ? foliageMat(texShrub, '#140e08') : foliageMat(texFern, '#0a1406'), 1, false]], 3000);
+const rockPool = makePool([[rockGeo, new THREE.MeshLambertMaterial({ vertexColors: !DESERT, color: DESERT ? '#e0c49a' : '#ffffff', emissive: SHROOM ? '#0a2230' : '#000000', map: DESERT ? texRock : texGround }), 1, true]], 900);
+const LOD_FULL = SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DESERT ? { near: 90, far: 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
 function setLevel(n) {
   level = clamp(n, 0, LEVELS.length - 1);
   const L = LEVELS[level];
   LOD.near = LOD_FULL.near * L.near; LOD.far = LOD_FULL.far * L.far; LOD.fern = LOD_FULL.fern * L.small; LOD.rock = LOD_FULL.rock * L.small;
-  scene.fog.density = (DESERT ? 0.0058 : 0.0105) * L.fog;
+  scene.fog.density = FOG_DENSITY * L.fog;
+  if (scene.userData.halos) { scene.userData.halos.visible = level < 4; scene.userData.halos.material.uniforms.dens.value = scene.fog.density; }
   sun.castShadow = L.shadow > 0;
   renderer.shadowMap.autoUpdate = L.shadow === 1; renderer.shadowMap.needsUpdate = true;
   setResolution();
@@ -993,7 +1160,7 @@ function scatterUpdate() {
 // sun rays between the trees
 if (!DESERT) {
   R = mulberry(31337);
-  const mat = new THREE.MeshBasicMaterial({ map: texRay, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true });
+  const mat = new THREE.MeshBasicMaterial({ map: texRay, color: SHROOM ? '#58d8ff' : '#ffffff', transparent: true, opacity: SHROOM ? .12 : .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true });
   const geo = new THREE.PlaneGeometry(1, 1);
   const n = 90, im = new THREE.InstancedMesh(geo, mat, n);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
@@ -1102,7 +1269,7 @@ const DUST_N = 500, dustGeo = new THREE.BufferGeometry(), dustPos = new Float32A
 R = mulberry(5);
 for (let i = 0; i < DUST_N * 3; i++) dustPos[i] = (R() - .5) * 60;
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: .07, color: DESERT ? '#ffd9a8' : '#fff3d0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .17 : .07, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: SHROOM ? '#7dffe6' : DESERT ? '#ffd9a8' : '#fff3d0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
 dust.frustumCulled = false; scene.add(dust);
 
 // ---------------------------------------------------------------- sound
@@ -1595,6 +1762,7 @@ function refreshMenu() {
   });
   for (const b of $('qual').children) b.classList.toggle('on', b.dataset.q === gfx);
   for (const b of $('trk').children) b.classList.toggle('on', b.dataset.t === TRACK);
+  if (SHROOM) $('mDesc').textContent = 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.';
   if (DESERT) $('mDesc').textContent = 'Race across an alien desert under a ringed planet. Weave between the stone pinnacles, fly through every gate and don\'t hit the rocks.';
   for (const b of $('snd').children) b.classList.toggle('on', (b.dataset.s === '1') === AU.on);
   for (const b of $('botsSeg').children) b.classList.toggle('on', +b.dataset.b === store.get('bots', 0));
@@ -1842,14 +2010,15 @@ function showDone() {
 setInterval(() => { if (RACE.on && !$('done').classList.contains('hide')) renderResults(); }, 700);
 
 // ================================================================ things to collect and throw
-// Forest: pine cones and nuts. Alien desert: tumbleweeds and crystals. Kind 0 (cone, tumbleweed) is thrown at the
+// Forest: pine cones and nuts. Alien desert: tumbleweeds and crystals. Mushrooms: orange and blue spores. Kind 0 (cone, tumbleweed) is thrown at the
 // vehicle ahead and halves its speed; kind 1 (nut, crystal) is thrown too and doubles the speed of the vehicle it hits, which
 // can send it into a tree. With nobody in front, a nut or crystal lands on the thrower's own bike.
 // Everyone in a race gets the same layout from the race number. Whoever flies a bike decides whether it was hit
 // (each player for their own bike, the host for the computer players) and tells the others.
 const ITEM_MAX = 10, FX_TIME = 3, ITEM_GAP = 26;
-const ITEM_NAMES = DESERT ? ['tumbleweed', 'crystal'] : ['pine cone', 'nut'];
-const ITEM_COLORS = ['#ff8a3a', '#5fe6ff'];
+const ITEM_NAMES = SHROOM ? ['orange spore', 'blue spore'] : DESERT ? ['tumbleweed', 'crystal'] : ['pine cone', 'nut'];
+const ITEM_COLORS = SHROOM ? ['#ffb02e', '#4a9dff'] : ['#ff8a3a', '#5fe6ff'];
+const aItem = k => (/^[aeiou]/.test(ITEM_NAMES[k]) ? 'an ' : 'a ') + ITEM_NAMES[k];
 const ITEMS = { list: [], shots: [], bits: [], have: [0, 0], cool: 0, seed: 0, nextShot: 1 };
 function mergeParts(parts) { // [geometry, colour]: one mesh with its colours baked in
   const p = [], n = [], c = [];
@@ -1865,6 +2034,15 @@ function mergeParts(parts) { // [geometry, colour]: one mesh with its colours ba
 const ITEM_GEO = (() => {
   const rg = mulberry(515), r = (a, b) => a + (b - a) * rg(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   const put = (g, x, y, z, rx, ry, rz) => g.applyMatrix4(M.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)));
+  if (SHROOM) return ['#ffa31f', '#2f86ff'].map((col, kind) => { // orange: a ball with knobs; blue: a ball with long thin rays
+    const parts = [[new THREE.IcosahedronGeometry(.4, 2), col]], n = kind ? 34 : 26, up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
+    for (let k = 0; k < n; k++) {
+      const y = 1 - 2 * (k + .5) / n, a = k * 2.39996, q = Math.sqrt(1 - y * y); d.set(Math.cos(a) * q, y, Math.sin(a) * q); Q.setFromUnitVectors(up, d);
+      const g = kind ? new THREE.ConeGeometry(.05, .5, 4).translate(0, .6, 0) : new THREE.IcosahedronGeometry(.12, 0).translate(0, .45, 0);
+      parts.push([g.applyQuaternion(Q), kind ? '#a8d8ff' : k % 2 ? '#ffe07a' : '#ff7a1f']);
+    }
+    return mergeParts(parts);
+  });
   if (!DESERT) {
     const cone = [[new THREE.SphereGeometry(.4, 10, 8).scale(1, 1.55, 1), '#4a2c17']];
     for (let k = 0; k < 74; k++) { // scales in a spiral
@@ -1888,7 +2066,7 @@ const ITEM_GEO = (() => {
   }
   return [mergeParts(weed), mergeParts(cry)];
 })();
-const itemMat = k => new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, shininess: DESERT && k ? 90 : 12, specular: DESERT && k ? '#ffffff' : '#332211', emissive: DESERT && k ? '#2a6f9a' : '#2a1808' });
+const itemMat = k => SHROOM ? new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 40, emissive: k ? '#1a5ad8' : '#b85a08' }) : new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, shininess: DESERT && k ? 90 : 12, specular: DESERT && k ? '#ffffff' : '#332211', emissive: DESERT && k ? '#2a6f9a' : '#2a1808' });
 const ITEM_MAT = [itemMat(0), itemMat(1)];
 const itemGlowTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
@@ -1948,7 +2126,7 @@ function hitRacer(r, kind, by, tell) {
   if (near && !own) sfx.thud();
   if (r.me && kind === 1) sfx.boost();
   if (r.me && own) showMsg('Double speed!', '', 1);
-  else if (r.me) { showMsg('Hit by a ' + name + '!', kind ? 'Double speed! Watch the ' + (DESERT ? 'rocks' : 'trees') : 'Half speed for 3 seconds', 1.4); navigator.vibrate?.(120); }
+  else if (r.me) { showMsg('Hit by ' + aItem(kind) + '!', kind ? 'Double speed! Watch the ' + (SHROOM ? 'mushrooms' : DESERT ? 'rocks' : 'trees') : 'Half speed for 3 seconds', 1.4); navigator.vibrate?.(120); }
   else if (!own && RACE.list.some(x => x.me && x.id === by)) showMsg('You hit ' + r.name + '!', kind ? 'Double speed for ' + r.name : 'Half speed for ' + r.name, 1.2);
   if (tell && NET.role) netSend({ t: 'hit', id: NET.id, raceId: RACE.id, v: r.id, k: kind, by });
 }
@@ -2068,7 +2246,8 @@ function itemsDraw(dt, now) {
   const fx = S.slowT > 0 ? S.slowT : S.boostT > 0 ? S.boostT : 0, bar = $('fxBar');
   bar.classList.toggle('on', fx > 0 && S.state === 'fly'); if (fx) { bar.style.color = ITEM_COLORS[S.slowT > 0 ? 0 : 1]; bar.firstElementChild.textContent = S.slowT > 0 ? 'Half speed' : 'Double speed'; bar.lastElementChild.style.width = fx / FX_TIME * 100 + '%'; }
 }
-const ITEM_SVG = DESERT ? [
+const sporeSvg = (c, l, rays) => { let t = ''; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, x = Math.cos(a), y = Math.sin(a); t += rays ? `<path d="M${20 + x * 9} ${20 + y * 9}L${20 + x * 18} ${20 + y * 18}" stroke="${l}" stroke-width="2" stroke-linecap="round"/>` : `<circle cx="${20 + x * 13}" cy="${20 + y * 13}" r="3.6" fill="${l}"/>`; } return `<svg viewBox="0 0 40 40">${t}<circle cx="20" cy="20" r="${rays ? 10 : 12}" fill="${c}"/><circle cx="16" cy="16" r="3" fill="#fff" opacity=".6"/></svg>`; };
+const ITEM_SVG = SHROOM ? [sporeSvg('#ffa31f', '#ffe07a', false), sporeSvg('#2f86ff', '#a8d8ff', true)] : DESERT ? [
   '<svg viewBox="0 0 40 40" fill="none" stroke="#e3b873" stroke-width="2"><circle cx="20" cy="20" r="14"/><ellipse cx="20" cy="20" rx="14" ry="6" transform="rotate(35 20 20)"/><ellipse cx="20" cy="20" rx="14" ry="6" transform="rotate(95 20 20)"/><ellipse cx="20" cy="20" rx="14" ry="7" transform="rotate(150 20 20)"/><circle cx="19" cy="21" r="8"/></svg>',
   '<svg viewBox="0 0 40 40"><path d="M20 3l7 9v17l-7 8-7-8V12z" fill="#7fe9ff"/><path d="M20 3l7 9-7 4zM20 16l7-4v17l-7 8z" fill="#4fb8e8"/><path d="M11 18l-5 5 2 9 5 3zM29 18l5 5-2 9-5 3z" fill="#b79bff"/></svg>'
 ] : [
@@ -2076,7 +2255,8 @@ const ITEM_SVG = DESERT ? [
   '<svg viewBox="0 0 40 40"><path d="M20 4c9 6 13 12 12 19-1 7-6 12-12 12S9 30 8 23C7 16 11 10 20 4z" fill="#b8702c"/><path d="M8 22c4-3 20-3 24 0-1 8-6 14-12 14S9 30 8 22z" fill="#e2c08a"/><path d="M15 12c2-2 3-3 5-4" stroke="#e9b67a" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'
 ];
 $('bCone').firstElementChild.innerHTML = ITEM_SVG[0]; $('bNut').firstElementChild.innerHTML = ITEM_SVG[1];
-$('bCone').setAttribute('aria-label', 'Throw a ' + ITEM_NAMES[0]); $('bNut').setAttribute('aria-label', 'Throw a ' + ITEM_NAMES[1]);
+if (SHROOM) { $('bCone').style.borderColor = ITEM_COLORS[0]; $('bNut').style.borderColor = ITEM_COLORS[1]; }
+$('bCone').setAttribute('aria-label', 'Throw ' + aItem(0)); $('bNut').setAttribute('aria-label', 'Throw ' + aItem(1));
 function showItems(pop) {
   const [a, b] = ITEMS.have, n = a + b;
   $('bCone').children[1].textContent = a; $('bNut').children[1].textContent = b;
@@ -2096,7 +2276,7 @@ addEventListener('keydown', e => {
   for (const [id, a, b] of [['howTilt', 'the right button', 'the left button'], ['howKeys', 'the left mouse button or Space', 'the right mouse button or E']]) {
     const li = document.createElement('li'), l2 = document.createElement('li');
     li.innerHTML = `Collect <b>${s(slow)}</b> and <b>${s(fast)}</b> on the road, up to ${ITEM_MAX} together.`;
-    l2.innerHTML = `They fly at the vehicle with the white ring. Press ${a} to throw a ${slow}: it is slowed to half speed for 3 seconds. Press ${b} to throw a ${fast}: it shoots off at double speed for 3 seconds and may crash. With nobody in front, the ${fast} speeds up your own bike.`;
+    l2.innerHTML = `They fly at the vehicle with the white ring. Press ${a} to throw ${aItem(0)}: it is slowed to half speed for 3 seconds. Press ${b} to throw ${aItem(1)}: it shoots off at double speed for 3 seconds and may crash. With nobody in front, the ${fast} speeds up your own bike.`;
     $(id).append(li, l2);
   }
 }
@@ -2341,7 +2521,7 @@ function showRoomEntry() {
   ['menu', 'lobby', 'done', 'hud', 'pause'].forEach(id => $(id).classList.add('hide'));
   $('roomEntry').classList.remove('hide');
   if (!$('rName').value) $('rName').value = savedName();
-  $('rTrack').textContent = 'A new room races on the ' + (DESERT ? 'Alien desert' : 'Forest') + ' track (pick the track in the menu first). When you join, you get the room\'s track.';
+  $('rTrack').textContent = 'A new room races on the ' + TRACK_NAMES[TRACK] + ' track (pick the track in the menu first). When you join, you get the room\'s track.';
   $('rNetRow').classList.toggle('hide', !IN_APP);
   for (const b of $('rNet').children) b.classList.toggle('on', b.dataset.n === store.get('net', 'hotspot'));
 }
@@ -2352,7 +2532,7 @@ function showLobby() {
 function renderLobby() {
   const host = NET.role === 'host', info = NET.info;
   $('lTitle').textContent = NET.room || 'Room';
-  $('lInfo').textContent = (DESERT ? 'Alien desert' : 'Forest') + ' track · ' + (host ? 'you are the host' : 'the host starts the race') + (NET.local ? ' · over the hotspot' : '');
+  $('lInfo').textContent = TRACK_NAMES[TRACK] + ' track · ' + (host ? 'you are the host' : 'the host starts the race') + (NET.local ? ' · over the hotspot' : '');
   const inv = $('lInvite'); inv.innerHTML = '';
   if (NET.role) {
     const link = inviteLink();
