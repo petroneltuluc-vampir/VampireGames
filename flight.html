@@ -31,7 +31,10 @@
   #msg.on { opacity:1; }
   #msg .s { display:block; font-size:1rem; font-weight:600; margin-top:4px; }
   #arrow { position:absolute; left:50%; top:max(14px,env(safe-area-inset-top)); width:44px; height:44px; margin-left:-22px; opacity:.9; }
-  #radar { position:absolute; left:50%; top:max(8px,env(safe-area-inset-top)); width:min(116px,28vh); height:min(116px,28vh); transform:translateX(-50%); }
+  #radar { position:absolute; left:calc(max(10px,env(safe-area-inset-left)) + 136px); top:max(8px,env(safe-area-inset-top)); width:min(104px,28vh); height:min(104px,28vh); }
+  @media (orientation:portrait) { #radar { left:max(10px,env(safe-area-inset-left)); top:calc(max(10px,env(safe-area-inset-top)) + 86px); } }
+  .hud.open #arrow { width:76px; height:76px; margin-left:-38px; top:max(6px,env(safe-area-inset-top)); opacity:1; filter:drop-shadow(0 2px 6px rgba(0,0,0,.7)); }
+  #aim { position:absolute; left:0; right:0; top:calc(max(6px,env(safe-area-inset-top)) + 78px); text-align:center; font-weight:800; font-size:.95rem; line-height:1.15; text-shadow:0 1px 6px #000,0 0 3px #000; }
   #prog { position:absolute; left:20%; right:20%; bottom:max(14px,env(safe-area-inset-bottom)); height:6px; border-radius:3px; background:rgba(0,0,0,.35); }
   #prog i { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:3px; background:var(--gold); }
   .btns { position:absolute; bottom:max(26px,calc(env(safe-area-inset-bottom) + 16px)); display:flex; gap:8px; pointer-events:auto; }
@@ -90,6 +93,7 @@
   <div class="tl"><div class="big" id="tTime">0:00.00</div><div class="small" id="tBest"></div><div class="small" id="tItems"></div></div>
   <div class="tr"><div class="big"><span id="tSpeed">0</span> <span class="small">km/h</span></div><div class="small" id="tLap" style="font-weight:700;opacity:1"></div><div class="small" id="tGates"></div><div class="small" id="tPlace"></div></div>
   <svg id="arrow" viewBox="0 0 44 44"><path d="M22 4 L36 30 L22 24 L8 30 Z" fill="#ffb35c" stroke="#2a1600" stroke-width="2" stroke-linejoin="round"/></svg>
+  <div id="aim"></div>
   <canvas id="radar" class="hide" width="200" height="200"></canvas>
   <div id="msg"></div>
   <div id="prog"><i></i></div>
@@ -205,7 +209,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '15';
+const APP_VERSION = '16';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -1119,6 +1123,15 @@ function desertTypes() {
 R = mulberry(4242);
 const COLL = new Map(); // collision grid, 8 m cells
 function collAdd(x, z, r) { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = COLL.get(k); if (!a) COLL.set(k, a = []); a.push([x, z, r]); }
+const SMALL = new Map(); // little mushrooms: bikes fly over them. [x, z, radius, height], 8 m cells
+function smallAdd(x, z, r, h) { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = SMALL.get(k); if (!a) SMALL.set(k, a = []); a.push([x, z, r, h]); }
+function liftAt(x, z) { // how much higher than usual a bike has to be here
+  let up = 0; const cx = Math.floor(x / 8), cz = Math.floor(z / 8); if (!SMALL.size) return 0;
+  for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) { const L = SMALL.get(a + ',' + b); if (L) for (const [sx, sz, r, h] of L) {
+    const t = 1 - clamp((Math.hypot(sx - x, sz - z) - r) / 5.5, 0, 1); if (t > 0) up = Math.max(up, (h - 1.1) * t * t * (3 - 2 * t)); } }
+  return up;
+}
+const liftFor = (x, z, yaw) => Math.max(liftAt(x, z), liftAt(x + Math.sin(yaw) * 5, z + Math.cos(yaw) * 5), liftAt(x + Math.sin(yaw) * 10, z + Math.cos(yaw) * 10)); // in time, before it is there
 const TILE = 40;
 function makeStore() { return { M: [], C1: [], C2: [], P: [], tiles: new Map() }; }
 function storeAdd(st, m4, c1, c2, x, y, z, rad) {
@@ -1165,7 +1178,7 @@ if (SHROOM) {
   const putSmall = (x, y, z, h, col) => {
     const T = TYPES.small, tint = new THREE.Color(col).multiplyScalar(rnd(.75, 1.05));
     m4.compose(V3(x, y, z), q, V3(h, h, h)); storeAdd(T.store, m4, tint, tint, x, y + h * .5, z, h * 1.1);
-    collAdd(x, z, h * T.rad); TREE_COUNT++; halos.push([x, y + h * .6, z, h * 1.7, tint, .22]); lightGround(x, z, h * 2.2, tint, .3);
+    smallAdd(x, z, h * T.rad, h); TREE_COUNT++; halos.push([x, y + h * .6, z, h * 1.7, tint, .22]); lightGround(x, z, h * 2.2, tint, .3);
   };
   const putBig = (x, y, z, type, h, w) => {
     const T = TYPES[type];
@@ -1819,6 +1832,16 @@ function openFinish() {
   $('dInfo').textContent = bits.join(' · ') + '.';
   setTimeout(() => { if (S.state === 'done') showDone(); }, 900);
 }
+// the big arrow: straight to the next giant, and once there, the way around it
+function drawAim() {
+  const g = GIANTS[S.gate % 2], d = Math.hypot(S.x - g.x, S.z - g.z), a = Math.atan2(S.x - g.x, S.z - g.z), near = d < 55; let tx = g.x, tz = g.z;
+  if (near) { // the way already begun, or else the way the bike is pointing past it
+    const way = Math.abs(S.turn) > 1.8 ? Math.sign(S.turn) : Math.sin(S.yaw - a) >= 0 ? 1 : -1, on = a + way * (d > 30 ? Math.acos(Math.min(1, 21 / d)) : .9); tx = g.x + Math.sin(on) * 21; tz = g.z + Math.cos(on) * 21;
+  }
+  $('arrow').style.transform = 'rotate(' + (-(Math.atan2(tx - S.x, tz - S.z) - S.yaw) * 180 / Math.PI).toFixed(1) + 'deg)';
+  $('arrow').firstElementChild.setAttribute('fill', g.col); const t = near ? 'Fly around the ' + g.name : 'To the ' + g.name + ' · ' + Math.round(d / 10) * 10 + ' m';
+  if ($('aim').textContent !== t) { $('aim').textContent = t; $('aim').style.color = g.col; }
+}
 // radar: the giants, the ponds and everybody else, with the flying direction at the top
 const radarC = $('radar').getContext('2d'); let radarT = 0;
 function drawRadar(now) {
@@ -1915,7 +1938,7 @@ function hitTrees(dt) {
 }
 function hover(dt, v) {
   const gh = groundH(S.x, S.z), ahead = groundH(S.x + Math.sin(S.yaw) * 6, S.z + Math.cos(S.yaw) * 6);
-  const want = Math.max(gh, ahead - .6) + 2.0 + Math.sin(performance.now() / 380) * .06;
+  const want = Math.max(gh, ahead - .6) + 2.0 + liftFor(S.x, S.z, S.yaw) + Math.sin(performance.now() / 380) * .06;
   S.y += (want - S.y) * (1 - Math.exp(-dt * 8));
   const targetBank = IN.steer * (0.35 + 0.35 * clamp(v / MAXV, 0, 1)) * (S.state === 'fly' ? 1 : 0);
   S.bank += (targetBank - S.bank) * (1 - Math.exp(-dt * 7));
@@ -2040,7 +2063,8 @@ function visuals(dt, now) {
     $('tPlace').textContent = RACE.on && RACE.list.length > 1 ? placeText(myPlace(), RACE.list.length) : '';
     if (OPEN) {
       $('tBest').textContent = ptText(pointsOf({ me: true })); $('tLap').textContent = ENDLESS ? 'Lap ' + (lapsOf(S) + 1) : 'Lap ' + Math.min(LAPS, lapsOf(S) + 1) + ' of ' + LAPS;
-      $('tGates').textContent = 'Next: ' + GIANTS[S.gate % 2].name; drawRadar(now);
+      $('tGates').textContent = ''; drawRadar(now);
+      drawAim();
       GIANTS.forEach((g, k) => { const on = k === S.gate % 2; g.beam.uniforms.a.value = on ? 1.1 : .3; g.ring.opacity = on ? .55 + .3 * Math.sin(now / 220) : .12; });
       return;
     }
@@ -2116,7 +2140,7 @@ const myLaps = () => { const n = store.get(LAPKEY, 3) | 0; return OPEN && n === 
 if (OPEN) {
   for (const b of document.querySelectorAll('[data-l="99"]')) b.classList.remove('hide');
   for (const e of document.querySelectorAll('.rule')) e.innerHTML = '<b>Hit somebody with a spore: 1 point. A lap around both giants: 3 points.</b> The most points win.';
-  $('radar').classList.remove('hide'); for (const k of ['arrow', 'prog']) $(k).classList.add('hide');
+  $('radar').classList.remove('hide'); $('prog').classList.add('hide'); $('hud').classList.add('open');
 }
 function refreshMenu() {
   setLaps(myLaps()); for (const b of $('lapSeg').children) b.classList.toggle('on', +b.dataset.l === myLaps());
@@ -2298,7 +2322,7 @@ function botStep(b, dt) {
   const yawRate = 1.85 * (1.15 - 0.3 * clamp(b.v / MAXV, 0, 1)) * (b.fx > 1 ? 1 + (b.fx - 1) * .45 : 1);
   b.yaw -= b.steer * yawRate * dt;
   b.x += Math.sin(b.yaw) * b.v * dt; b.z += Math.cos(b.yaw) * b.v * dt;
-  b.y += (groundH(b.x, b.z) + 2 - b.y) * (1 - Math.exp(-dt * 8));
+  b.y += (groundH(b.x, b.z) + 2 + liftFor(b.x, b.z, b.yaw) - b.y) * (1 - Math.exp(-dt * 8));
   b.bank += (b.steer * .55 - b.bank) * (1 - Math.exp(-dt * 7));
   if (OPEN) {
     edgeStep(b, dt);
@@ -2512,12 +2536,12 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
   if (OPEN) for (let a = 0; a < 12; a++) { // spread evenly over the valley; the last ones lie in the mushroom circles
     const c = it.k - OPEN_ITEMS, ang = c < 0 ? it.k * 2.39996 : rg() * 6.283, d = c < 0 ? Math.sqrt((it.k + .5) / OPEN_ITEMS) * (WORLD_R - 15) : rg() * 9, o = c < 0 ? [0, 0] : RINGS[Math.floor(c / 5)];
     it.x = o[0] + Math.cos(ang) * d + (c < 0 ? (rg() - .5) * 26 : 0); it.z = o[1] + Math.sin(ang) * d + (c < 0 ? (rg() - .5) * 26 : 0); it.idx = 0; it.lat = 0;
-    if (collide(it.x, it.z, 2.2) > 0) break;
+    if (collide(it.x, it.z, 2.2) > 0 && liftAt(it.x, it.z) < .3) break;
   } else
   for (let a = 0; a < 8; a++) {
     it.idx = Math.floor(66 + (it.k + rg() * .8) * ITEM_GAP); it.lat = (rg() - .5) * 10.5;
     it.x = PATH_X[it.idx] - PATH_TZ[it.idx] * it.lat; it.z = PATH_Z[it.idx] + PATH_TX[it.idx] * it.lat;
-    if (collide(it.x, it.z, 1.9) > 0) break;
+    if (collide(it.x, it.z, 1.9) > 0 && liftAt(it.x, it.z) < .3) break;
   }
   it.y = groundH(it.x, it.z) + 1.5;
   if (it.mesh) scene.remove(it.mesh);
@@ -3041,7 +3065,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { aimRing, ITEMS, fire, useItem, hitRacer, targetFor, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, GIANTS, pointsOf, lapsOf, groundH, WORLD_R, COLL, trees: TREE_COUNT };
+window.__FLIGHT = { aimRing, ITEMS, fire, useItem, hitRacer, targetFor, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, pointsOf, lapsOf, groundH, WORLD_R, COLL, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
