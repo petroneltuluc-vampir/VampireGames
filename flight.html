@@ -197,7 +197,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '11';
+const APP_VERSION = '12';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -229,6 +229,14 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- renderer
+// Shader pieces for the mushroom world: one clock for everything that shimmers, and some noise.
+const GT = { value: 0 }, GQ = { value: 0 }; // GQ: 1 = plain patterns, for slow computers
+const GLSL_NOISE = `
+float sh1(vec2 p){ p = fract(p*vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y)*p.x*37.); }
+float sn2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(sh1(i), sh1(i + vec2(1.,0.)), f.x), mix(sh1(i + vec2(0.,1.)), sh1(i + vec2(1.,1.)), f.x), f.y); }
+float vein(vec2 p){ float a = 1. - abs(sn2(p)*2. - 1.), b = 1. - abs(sn2(p*2.1 + 7.)*2. - 1.); return pow(a, 9.) + .5*pow(b, 9.); }
+// round dots of different sizes: x = how much dot, y = a random number for that dot
+vec2 dots(vec2 p, float big){ vec2 i = floor(p), best = vec2(0.); i = floor(p - .5); for (int a = 0; a <= 1; a++) for (int b = 0; b <= 1; b++) { vec2 c = i + vec2(float(a), float(b)); float h = sh1(c), k = sh1(c + 19.7); if (k > .62) continue; vec2 o = c + .5 + .3*(vec2(sh1(c + 3.1), sh1(c + 8.3)) - .5) - p; float w = big*(.35 + .65*h), d = smoothstep(w, w*.62, length(o)); if (d > best.x) best = vec2(d, h); } return best; }`;
 // Graphics level: 0 = everything, 4 = the bare minimum. "Automatic" measures the frame rate (already
 // behind the menu) and moves the level until the game runs smoothly; the level is kept for next time.
 const LEVELS = [
@@ -266,7 +274,7 @@ renderer.shadowMap.enabled = true; // switched per level through sun.castShadow
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const FOG = new THREE.Color(SHROOM ? '#11708c' : DESERT ? '#7d8fa8' : '#a9bfae');
+const FOG = new THREE.Color(SHROOM ? '#0f5c80' : DESERT ? '#7d8fa8' : '#a9bfae');
 const FOG_DENSITY = SHROOM ? 0.0088 : DESERT ? 0.0058 : 0.0105;
 scene.fog = new THREE.FogExp2(FOG, FOG_DENSITY);
 const skyScene = new THREE.Scene(); // sky dome, planet and moons: drawn first, then the world on top
@@ -310,20 +318,45 @@ scene.add(sun, sun.target);
       gl_FragColor = vec4(c, 1.);
     }`;
   // the mushroom world: teal mist, a few stars and slanting beams in the colours of a rainbow
-  const glowFrag = nightFrag.slice(0, nightFrag.indexOf('void main')) + `void main(){
+  const glowFrag = 'uniform float uT; uniform float uQ;\n' + nightFrag.slice(0, nightFrag.indexOf('void main')) + `
+    // a giant mushroom far away in the mist, drawn as a flat shape: az = where, w = width, t = top
+    vec4 far(vec2 p, float az, float w, float t, vec3 col, vec3 mist){ float x = p.x - az; x -= 6.2832*floor(x/6.2832 + .5); float y = p.y; if (abs(x) > w || y > t) return vec4(0.); float rim = t - w*.42;
+      float cap = step(rim, y)*step(length(vec2(x/w, (y - rim)/(w*.42))), 1.), gill = step(y, rim)*step(rim - w*.13, y)*step(abs(x), w*(1. - (rim - y)/(w*.13)*.8));
+      float stem = step(y, rim)*step(abs(x + .15*w*sin(y*9.)), w*(.09 + .1*smoothstep(rim, 0., y)));
+      vec3 c = mix(mist*.62, mist*.36, smoothstep(0., t, y)); c = mix(c, mist*.4 + col*.12, cap); c += col*gill*(.2 + .16*(1. - min(1., abs(x)/w))); c += col*stem*.07*smoothstep(rim*.4, rim, y); 
+      return vec4(mix(mist, c, smoothstep(-.02, .22, y)), max(cap, max(gill, stem))); }
+    void main(){
       vec3 d = normalize(vP); float h = clamp(d.y, 0., 1.);
       vec3 c = mix(mid, top, pow(h, .5));
-      c += vec3(.05, .28, .34) * smoothstep(.35, .8, n3(d*vec3(4., 7., 4.) + 2.)) * smoothstep(.02, .2, h) * (1. - h);
-      float a = dot(d, normalize(vec3(.62, -.5, .6))) + .12, w = smoothstep(.03, .3, h) * smoothstep(.95, .45, h) * smoothstep(-.2, .5, dot(d, normalize(vec3(.5, .3, -.8))));
-      vec3 rb = .5 + .5*cos(6.2831*(a*2.4 + vec3(0., .33, .67)));
-      c += rb * w * smoothstep(.25, .75, sin(a*34.)*.5 + .5) * smoothstep(.32, .0, abs(a - .1)) * .32;
-      vec3 q = d*260.; vec3 qi = floor(q); float st = step(.988, h1(qi)) * smoothstep(.5, .05, length(fract(q) - .5));
-      c += vec3(.7, 1., .95) * st * smoothstep(.1, .4, h);
+      float cl = uQ > .5 ? n3(d*vec3(3., 5., 3.) + 2.) : n3(d*vec3(3., 5., 3.) + 2.)*.6 + n3(d*vec3(8., 12., 8.))*.3 + n3(d*21.)*.1;
+      c += mix(vec3(.02,.3,.38), vec3(.42,.1,.5), smoothstep(.35, .65, n3(d*2.2 + 5.))) * smoothstep(.38, .75, cl) * smoothstep(.02, .25, h) * .22;
+      // curtains of northern lights
+      float az = atan(d.x, d.z);
+      if (uQ < .5) for (int i = 0; i < 3; i++) { float k = float(i), y0 = .3 + .13*k + .07*sin(az*(2. + k) + uT*.06 + k*2.) + .03*sin(az*7. - uT*.1 + k); float y = h - y0;
+        float cu = smoothstep(0., .015, y)*exp(-y*(7. + k*2.))*(.45 + .55*n3(vec3(az*22. + k*9., uT*.12, k)));
+        c += mix(vec3(.1,1.,.62), k < 1. ? vec3(.2,.6,1.) : vec3(.95,.25,.85), clamp(y*5.5, 0., 1.))*cu*(.26 - .05*k)*smoothstep(-.5, .4, sin(az*1. + k*2.1)); }
+      // rainbow beams
+      float a = dot(d, normalize(vec3(.62, -.5, .6))) + .12, w = smoothstep(.03, .3, h)*smoothstep(.95, .45, h)*smoothstep(-.2, .5, dot(d, normalize(vec3(.5, .3, -.8))));
+      c += (.5 + .5*cos(6.2831*(a*2.4 + vec3(0., .33, .67))))*w*smoothstep(.25, .75, sin(a*34.)*.5 + .5)*smoothstep(.32, 0., abs(a - .1))*.13;
+      // stars
+      vec3 q = d*260.; vec3 qi = floor(q); float rr = h1(qi), st = step(.984, rr)*smoothstep(.5, .05, length(fract(q) - .5));
+      c += mix(vec3(.6,1.,.95), vec3(1.,.75,.95), h1(qi + 5.))*st*(.6 + .4*sin(uT*2. + rr*900.))*smoothstep(.08, .35, h);
+      // two moons
+      vec3 m1 = normalize(vec3(-.55, .46, .7)), m2 = normalize(vec3(.8, .34, -.35)); float e1 = dot(d, m1), e2 = dot(d, m2);
+      float in1 = smoothstep(.9885, .989, e1), in2 = smoothstep(.9972, .9975, e2);
+      vec3 s1 = in1 < .01 ? vec3(0.) : mix(vec3(.85,.42,.58), vec3(.3,.12,.42), n3(d*26.)*.8 + n3(d*70.)*.3)*(.35 + .75*smoothstep(-.13, .13, dot(d - m1*e1, vec3(.55,.75,-.2))));
+      c = mix(c, s1, in1*.9); c = mix(c, vec3(.35,.8,.7)*(.45 + .5*n3(d*60.)), in2*.9);
+      c += vec3(1.,.5,.8)*pow(max(e1, 0.), 60.)*.12*(1. - in1) + vec3(.3,1.,.9)*pow(max(e2, 0.), 260.)*.14*(1. - in2);
+      // giants on the horizon
+      vec2 p = vec2(az, d.y); vec3 mist = mid*1.12; vec4 g; if (d.y < .46) {
+      ${[[-2.75, .17, .38, '1.,.25,.4'], [-2.3, .1, .25, '.3,.5,1.'], [-1.7, .13, .3, '.15,.9,.7'], [-1.1, .19, .44, '.45,.25,1.'], [-.4, .12, .29, '1.,.4,.12'], [.15, .16, .4, '.12,.9,.7'], [.75, .1, .26, '1.,.25,.6'], [1.3, .18, .41, '1.,.35,.15'], [1.9, .12, .3, '.3,.45,1.'], [2.5, .15, .35, '.15,.9,.7']].map(([z, w, t, col]) => `g = far(p, ${z.toFixed(2)}, ${w.toFixed(2)}, ${t.toFixed(2)}, vec3(${col}), mist); c = mix(c, g.rgb, g.a*.75);`).join('\n      ')} }
       gl_FragColor = vec4(c, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
     }`;
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(SHROOM ? '#0a0b33' : DESERT ? '#050a1d' : '#5d8fc9') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR } },
+    uniforms: { top: { value: new THREE.Color(SHROOM ? '#0b0a38' : DESERT ? '#050a1d' : '#5d8fc9') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR }, uT: GT, uQ: GQ },
     vertexShader: vert, fragmentShader: SHROOM ? glowFrag : DESERT ? nightFrag : dayFrag
   });
   const sky = new THREE.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = -1;
@@ -621,7 +654,7 @@ const GROUND_TILES = [];
   if (DESERT) cTrail.set('#a97d52');
   texGround.repeat.set(size / 5, size / 5);
   if (SHROOM) { cMoss.set('#2a8a78'); cNeedle.set('#2b3f86'); cTrail.set('#7a5fb0'); cDark.set('#1b2358'); }
-  const m = new THREE.MeshLambertMaterial({ map: DESERT ? texSand : texGround, vertexColors: true }); if (SHROOM) glowing(m);
+  const m = new THREE.MeshLambertMaterial({ map: DESERT ? texSand : texGround, vertexColors: true }); if (SHROOM) glowing(m, 'ground');
   GROUND_TILES.grid = { S, T, size, segs };
   if (DESERT) texSand.repeat.set(size / 6, size / 6);
   for (let ti = 0; ti < T; ti++) for (let tj = 0; tj < T; tj++) {
@@ -652,6 +685,8 @@ const GROUND_TILES = [];
         gl.set([.04 * moss, .85 * edge + .75 * moss, .8 * edge + .62 * moss], i * 3);
       }
       geo.setAttribute('aGlow', new THREE.BufferAttribute(gl, 3));
+      const rd = new Float32Array(pos.count); for (let i = 0; i < pos.count; i++) rd[i] = Math.min(60, trailDist(pos.getX(i), pos.getZ(i)));
+      geo.setAttribute('aRoad', new THREE.BufferAttribute(rd, 1));
     }
     geo.computeVertexNormals(); geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true;
@@ -788,23 +823,77 @@ const spruceBranchMat = foliageMat(texBranch, '#0c1a0d'), spruceSilMat = foliage
 const pineMat = foliageMat(texPineTuft, '#0d190d'), birchLeafMat = foliageMat(texLeaves, '#121c08');
 // ---------------------------------------------------------------- giant luminous mushrooms (unit height 1)
 // A material that also shines by itself: each corner of a shape carries its own light colour (aGlow).
-function glowing(mat) {
+const cv = c => new THREE.Color(c);
+// kind 'plant': caps, gills and stems with patterns; kind 'ground': moss, sparkling dots and a flowing road
+function glowing(mat, kind, look = {}) {
+  const ground = kind === 'ground';
   mat.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aGlow; varying vec3 vGlow;')
-      .replace('#include <color_vertex>', '#include <color_vertex>\nvGlow = aGlow;\n#ifdef USE_INSTANCING_COLOR\nvGlow *= instanceColor;\n#endif');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow' + (mat.map ? ' * (diffuseColor.rgb / max(vColor.rgb, vec3(.02)))' : '') + ';');
+    Object.assign(sh.uniforms, { uT: GT, uQ: GQ, uSpot: { value: cv(look.spotCol || '#ffffff') }, uRim: { value: cv(look.rimCol || '#ffffff') }, uVein: { value: cv(look.veinCol || '#ffffff') }, uOwn: { value: look.own ? 1 : 0 } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+attribute vec3 aGlow; varying vec3 vGlow; varying vec3 vSurf; varying vec3 vObj; varying vec3 vTint; varying float vSeed; uniform float uT;
+${ground ? 'attribute float aRoad;' : 'attribute vec3 aSurf;'}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vObj = position; vTint = vec3(1.); vSeed = 0.; vSurf = ${ground ? 'vec3(aRoad, 0., 0.)' : 'aSurf'};
+#ifdef USE_INSTANCING
+vSeed = fract(dot(instanceMatrix[3].xz, vec2(.1371, .3113)))*40.;
+${ground || !look.sway ? '' : 'transformed.xz += position.y*position.y*.06*vec2(sin(uT*1.1 + vSeed), cos(uT*.9 + vSeed*1.7));'}
+#endif`)
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvGlow = aGlow;\n#ifdef USE_INSTANCING_COLOR\nvGlow *= instanceColor; vTint = instanceColor;\n#endif');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vGlow; varying vec3 vSurf; varying vec3 vObj; varying vec3 vTint; varying float vSeed; uniform float uT; uniform vec3 uSpot; uniform vec3 uRim; uniform vec3 uVein; uniform float uOwn; uniform float uQ;
+${GLSL_NOISE}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nvec3 gl = vGlow;\n' + (ground ? `
+float dn = sn2(vObj.xz*.9), fine = sn2(vObj.xz*4.);
+float road = smoothstep(8.2, 6.2, vSurf.x);
+// beside the road: patchy moss with tiny sparkling dots
+vec2 sp = uQ < .5 && road < .99 ? dots(vObj.xz*1.7, .2) : vec2(0.); float tw = .55 + .45*sin(uT*1.6 + sp.y*40.);
+vec3 dotc = sp.y < .4 ? vec3(.2,1.,.85) : sp.y < .7 ? vec3(1.,.45,.85) : vec3(1.,.72,.25);
+gl *= mix(.55 + .9*dn*fine + .35*fine, 1., road*.5);
+gl += dotc*sp.x*tw*.75*(1. - road)*smoothstep(.3, .6, sn2(vObj.xz*.13 + 4.));
+diffuseColor.rgb *= .65 + .7*fine;
+// the road: dark wet ground with slow threads of light in it
+vec2 q = vObj.xz*.16; if (road > .01 && uQ < .5) { q += .35*vec2(sn2(vObj.xz*.22 + uT*.05), sn2(vObj.xz*.22 + 9. - uT*.04));
+float ve = vein(q), ve2 = vein(q*1.7 + 13.);
+vec3 rc = mix(vec3(.12,.75,1.), vec3(.85,.25,1.), smoothstep(.3, .7, sn2(vObj.xz*.045 + 3.)));
+gl += road*(rc*ve*.42 + vec3(.2,1.,.8)*ve2*.12)*(.7 + .3*sin(uT*.8 + vObj.x*.12 + vObj.z*.09));
+vec2 pb = dots(vObj.xz*2.3 + 5., .13); gl += road*rc*pb.x*.3*(.4 + .6*sin(uT*1.4 + pb.y*50.)); } else gl += road*vec3(.25,.4,1.)*vein(q)*.35;
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.75,.62,1.05), road);
+` : `
+vec3 spot = mix(uSpot, vTint*1.2, uOwn), rimc = mix(uRim, vTint, uOwn), vc = mix(uVein, vTint, uOwn);
+float part = vSurf.z, pulse = .86 + .14*sin(uT*1.1 + vSeed*3.);
+if (uQ > .5) { // plain version
+  if (part < .5) diffuseColor.rgb *= .8 + .35*sin(vSurf.x*75.); else if (part < 1.5) { vec2 cp = vec2(cos(vSurf.x*6.2832), sin(vSurf.x*6.2832))*vSurf.y; vec2 d1 = dots(cp*5.2 + vSeed, .36); gl += spot*d1.x*.8*(1. - uOwn*.5); diffuseColor.rgb *= .8 + .3*sin(vSurf.y*15. + vSeed); } else if (part < 2.5) gl *= .85 + .3*sin(vSurf.x*400.);
+} else if (part < .5) { // stem: fibres, and threads of light that climb up
+  float f = sn2(vec2(vSurf.x*34., vSurf.y*5. + vSeed)), v2 = vein(vec2(vSurf.x*7. + vSeed, vSurf.y*5. + .6*f));
+  diffuseColor.rgb *= .5 + .95*f; gl *= .6 + .7*f;
+  gl += vc*v2*(.16 + .5*pow(.5 + .5*sin(vSurf.y*9. - uT*1.3 + vSeed), 3.))*(.35 + .65*vSurf.y);
+} else if (part < 1.5) { // cap from above: rings, streaks and dots
+  vec2 cp = vec2(cos(vSurf.x*6.2832), sin(vSurf.x*6.2832))*vSurf.y; float n = sn2(cp*7. + vSeed), st = sn2(vec2(vSurf.x*60., vSurf.y*2.5 + vSeed));
+  float ring = .5 + .5*sin(vSurf.y*15. + n*3.5 + vSeed);
+  diffuseColor.rgb *= .55 + .6*n + .35*st*vSurf.y; gl *= .45 + 1.1*ring*n + .4*st*vSurf.y;
+  vec2 d1 = dots(cp*5.2 + vSeed, .36), d2 = dots(cp*12. + vSeed*2., .3);
+  float keep = 1. - uOwn*.5;
+  gl += spot*(d1.x*(.55 + .75*d1.y) + d2.x*.4)*keep*pulse;
+  gl += rimc*smoothstep(.86, 1., vSurf.y)*.45;
+} else if (part < 2.5) { // gills: fine ribs with waves of light running outwards
+  float rib = .5 + .5*sin(vSurf.x*6.2832*64.);
+  gl *= (.62 + .55*rib)*(.8 + .32*sin(vSurf.y*7. - uT*1.8 + vSeed));
+} else gl *= pulse; // threads, drops, bulbs, petals
+vec3 vd = normalize(vViewPosition); float fr = pow(1. - abs(dot(normalize(normal), vd)), 3.);
+gl += rimc*fr*(part < .5 ? .16 : .3);
+`) + '\ntotalEmissiveRadiance += gl' + (mat.map ? ' * (diffuseColor.rgb / max(vColor.rgb, vec3(.03)))' : '') + ';')
+      .replace('varying vec3 vGlow;', 'varying vec3 vGlow;');
   };
-  mat.customProgramCacheKey = () => 'glow' + (mat.map ? 1 : 0);
+  mat.customProgramCacheKey = () => 'glow' + kind + (mat.map ? 1 : 0) + (look.sway ? 's' : '');
   return mat;
 }
-function SurfaceBuilder() { this.p = []; this.n = []; this.c = []; this.g = []; this.i = []; }
+function SurfaceBuilder() { this.p = []; this.n = []; this.c = []; this.g = []; this.i = []; this.s = []; this.part = 3; }
 // a sheet of nu x nv squares: pos(u, v) gives [x, y, z], look(u, v, column) gives [colour, light colour, light strength]
 SurfaceBuilder.prototype.sheet = function (nu, nv, pos, look, closed = true) {
   const g = new THREE.BufferGeometry(), P = [], I = [], w = nu + 1, base = this.p.length / 3, A = new THREE.Color(), B = new THREE.Color();
   for (let b = 0; b <= nv; b++) for (let a = 0; a <= nu; a++) {
     P.push(...pos(closed && a === nu ? 0 : a / nu, b / nv));
-    const [col, gl, s] = look(a / nu, b / nv, a); A.set(col); B.set(gl); this.c.push(A.r, A.g, A.b); this.g.push(B.r * s, B.g * s, B.b * s);
+    const [col, gl, s] = look(a / nu, b / nv, a); A.set(col); B.set(gl); this.c.push(A.r, A.g, A.b); this.g.push(B.r * s, B.g * s, B.b * s); this.s.push(a / nu, b / nv, this.part);
   }
   for (let b = 0; b < nv; b++) for (let a = 0; a < nu; a++) { const k = b * w + a; I.push(k, k + 1, k + w, k + 1, k + w + 1, k + w); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
@@ -815,7 +904,7 @@ SurfaceBuilder.prototype.sheet = function (nu, nv, pos, look, closed = true) {
 };
 SurfaceBuilder.prototype.build = function () {
   const g = new THREE.BufferGeometry();
-  for (const [k, a] of [['position', this.p], ['normal', this.n], ['color', this.c], ['aGlow', this.g]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
+  for (const [k, a] of [['position', this.p], ['normal', this.n], ['color', this.c], ['aGlow', this.g], ['aSurf', this.s]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
   g.setIndex(this.i); return g;
 };
 const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), clamp(t, 0, 1)).getHexString();
@@ -827,17 +916,28 @@ function addMushroom(B, o, fine, ox = 0, oz = 0, size = 1, yaw = 0) {
   const tilt = o.lean * .9, cx = bend(1), wav = a => 1 + o.ruffle * Math.sin(a * 5 + ph) + o.ruffle * .6 * Math.sin(a * 9 + ph * 2);
   const cap = (r, y, a) => { const x = Math.cos(a) * r, z = Math.sin(a) * r; return place(cx + x, y - x * tilt, z); };
   // stem: a wide foot, slim in the middle, lit from above by the gills
-  B.sheet(fine ? 16 : 5, fine ? 9 : 3, (u, v) => { const a = u * TAU, r = o.stem * (1 + .8 * Math.pow(1 - v, 5) + .7 * Math.pow(v, 9)) * (fine ? 1 + .1 * Math.sin(a * 3 + v * 9) + (Math.round(u * 16) % 2 ? .1 : 0) : 1); return place(bend(v) + Math.cos(a) * r, v * (o.rim + o.hollow), Math.sin(a) * r); },
+  B.part = 0;
+  B.sheet(o.mini && fine ? 8 : fine ? 16 : 5, fine ? (o.mini ? 4 : 9) : 3, (u, v) => { const a = u * TAU, r = o.stem * (1 + .8 * Math.pow(1 - v, 5) + .7 * Math.pow(v, 9)) * (fine ? 1 + .1 * Math.sin(a * 3 + v * 9) + (Math.round(u * 16) % 2 ? .1 : 0) : 1); return place(bend(v) + Math.cos(a) * r, v * (o.rim + o.hollow), Math.sin(a) * r); },
     (u, v, k) => [mix(o.stemCol, o.stemTop, v), mix(o.stemTop, o.gill[1], v), (fine && k % 2 ? .35 : 1) * (o.stemGlow + .6 * Math.pow(v, 5) + (fine ? .1 * vnoise(u * 9 + o.seed, v * 14) : .03))]);
   // cap from above
-  const nu = fine ? 26 : 11;
-  B.sheet(nu, fine ? 6 : 3, (u, v) => { const a = u * TAU, t = Math.sin(v * Math.PI / 2); return cap(o.R * t * (1 + (wav(a) - 1) * t), o.rim + o.H * Math.pow(Math.cos(v * Math.PI / 2), .85) + .012 * t, a); },
+  const nu = fine ? (o.mini ? 13 : 26) : 11; B.part = 1;
+  B.sheet(nu, fine ? (o.mini ? 4 : 6) : 3, (u, v) => { const a = u * TAU, t = Math.sin(v * Math.PI / 2); return cap(o.R * t * (1 + (wav(a) - 1) * t), o.rim + o.H * Math.pow(Math.cos(v * Math.PI / 2), .85) + .012 * t, a); },
     (u, v) => [mix(o.capCol, o.capRim, v * v), o.capGlow, o.capShine * (.5 + .5 * v) + (v > .95 ? .35 : 0)]);
   // gills underneath: every second ridge is darker
-  const G = fine ? o.gills * 2 : 14;
-  B.sheet(G, fine ? 3 : 2, (u, v) => { const a = u * TAU, r = lerp(o.stem * 1.2, o.R * .985, v) * (1 + (wav(a) - 1) * v); return cap(r, o.rim + o.hollow * (1 - Math.pow(v, 1.6)) + (fine && Math.round(u * G) % 2 ? .012 * Math.sin(v * Math.PI) : 0), a); },
+  const G = fine ? o.gills * 2 : 14; B.part = 2;
+  B.sheet(G, fine && !o.mini ? 3 : 2, (u, v) => { const a = u * TAU, r = lerp(o.stem * 1.2, o.R * .985, v) * (1 + (wav(a) - 1) * v); return cap(r, o.rim + o.hollow * (1 - Math.pow(v, 1.6)) + (fine && Math.round(u * G) % 2 ? .012 * Math.sin(v * Math.PI) : 0), a); },
     (u, v, k) => { const c = v < .5 ? mix(o.gill[0], o.gill[1], v * 2) : mix(o.gill[1], o.gill[2], v * 2 - 1); return [mix(c, '#000000', .5), c, (fine && k % 2 ? .3 : 1) * o.gillShine * (fine ? 1 : .7) * (1.15 - .3 * v)]; });
   if (!fine) return;
+  if (o.skirt) { // a frilled ring around the stem
+    const y0 = o.rim * o.skirt, x0 = bend(y0 / (o.rim + o.hollow)); B.part = 2;
+    B.sheet(24, 2, (u, v) => { const a = u * TAU, r = o.stem * (.9 + 2.3 * v * (1 + .16 * Math.sin(a * 8 + ph) * v)); return place(x0 + Math.cos(a) * r, y0 - .055 * v * v + .008 * Math.sin(a * 8 + ph) * v, Math.sin(a) * r); }, (u, v) => [o.capCol, mix(o.gill[1], o.gill[2], v), .25 + .75 * v]);
+  }
+  for (let k = 0; k < (o.shelves || 0); k++) { // small half-round mushrooms growing out of the stem
+    const a = k * 2.1 + ph, y = .1 + k * .075 + rg() * .03, x0 = bend(y / (o.rim + o.hollow)), s = .05 + rg() * .035, col = o.shelfCols[k % o.shelfCols.length];
+    const sheet = (dy, part, g) => { B.part = part; B.sheet(8, 2, (u, v) => { const b = a + (u - .5) * 2.7, q = o.stem * .8 + v * s; return place(x0 + Math.cos(b) * q, y + dy * (1 - v) - .008 * v, Math.sin(b) * q); }, (u, v) => [mix(col, '#000000', .4), col, g * (.5 + v * .7)], false); };
+    sheet(.022, 1, .5); sheet(-.012, 2, 1.1);
+  }
+  B.part = 3;
   for (let k = 0; k < o.spots; k++) { // glowing dots on the cap
     const a = rg() * TAU, v = .15 + .75 * Math.sqrt(rg()), t = Math.sin(v * Math.PI / 2), r = o.R * t, y = o.rim + o.H * Math.pow(Math.cos(v * Math.PI / 2), .85) + .014, s = .008 + rg() * .014;
     B.sheet(6, 2, (u, w) => { const b = u * TAU, q = Math.sin(w * Math.PI / 2) * s, h = Math.cos(w * Math.PI / 2) * s * .6; const X = Math.cos(a) * r + Math.cos(b) * q, Z = Math.sin(a) * r + Math.sin(b) * q; return place(cx + X, y + h - X * tilt - (Math.hypot(X, Z) - r) * v * .9, Z); }, () => [o.spotCol, o.spotCol, 1.3]);
@@ -848,22 +948,49 @@ function addMushroom(B, o, fine, ox = 0, oz = 0, size = 1, yaw = 0) {
   }
 }
 const SHROOM_LOOKS = {
-  fire: { seed: 11, R: .36, rim: .79, H: .17, hollow: .07, stem: .036, lean: .13, ruffle: .02, gills: 24, spots: 22, drips: 0, capCol: '#1c5a58', capRim: '#123c4a', capGlow: '#1b8a86', capShine: .16,
+  fire: { seed: 11, R: .36, rim: .79, H: .17, hollow: .07, stem: .036, lean: .13, ruffle: .02, gills: 24, spots: 14, drips: 0, skirt: .74, shelves: 5, shelfCols: ['#ffb13d', '#ff5fb0', '#5fe8ff'], rimCol: '#ff4fc8', veinCol: '#ff9a3d', capCol: '#1c5a58', capRim: '#123c4a', capGlow: '#1b8a86', capShine: .16,
     gill: ['#ffc247', '#ff5f3d', '#ff35c4'], gillShine: 1.3, stemCol: '#3c2450', stemTop: '#a8503c', stemGlow: .06, spotCol: '#ffb13d', halo: '#ff7a4a', pool: '#ff5a5a' },
-  violet: { seed: 23, R: .3, rim: .82, H: .15, hollow: .06, stem: .033, lean: -.08, ruffle: .015, gills: 22, spots: 16, drips: 0, capCol: '#33247a', capRim: '#5a2f9e', capGlow: '#5a3fe0', capShine: .3,
+  violet: { seed: 23, R: .3, rim: .82, H: .15, hollow: .06, stem: .033, lean: -.08, ruffle: .015, gills: 22, spots: 10, drips: 0, skirt: .8, shelves: 4, shelfCols: ['#6ff0ff', '#d86bff'], rimCol: '#c86bff', veinCol: '#6fd8ff', capCol: '#33247a', capRim: '#5a2f9e', capGlow: '#5a3fe0', capShine: .3,
     gill: ['#8ff2ff', '#6f7bff', '#d14dff'], gillShine: 1.05, stemCol: '#241f55', stemTop: '#5a63c8', stemGlow: .1, spotCol: '#7ff0ff', halo: '#8a5cff', pool: '#7a4dff' },
-  aqua: { seed: 37, R: .34, rim: .8, H: .13, hollow: .09, stem: .034, lean: .07, ruffle: .055, gills: 20, spots: 6, drips: 17, capCol: '#1fae9a', capRim: '#4ff0cf', capGlow: '#22d9b8', capShine: .34,
-    gill: ['#b8fff0', '#35f0cc', '#19b8a8'], gillShine: .8, stemCol: '#0c4650', stemTop: '#27b8a4', stemGlow: .13, spotCol: '#d8fff6', halo: '#2ff0d0', pool: '#1fd8c0' }
+  aqua: { seed: 37, R: .34, rim: .8, H: .13, hollow: .09, stem: .034, lean: .07, ruffle: .055, gills: 20, spots: 5, drips: 17, shelves: 4, shelfCols: ['#9dffe8', '#58c8ff'], rimCol: '#9dfff0', veinCol: '#7dffe0', capCol: '#1a9a94', capRim: '#4ff0cf', capGlow: '#22d9b8', capShine: .34,
+    gill: ['#b8fff0', '#35f0cc', '#19b8a8'], gillShine: .8, stemCol: '#0c4650', stemTop: '#27b8a4', stemGlow: .13, spotCol: '#d8fff6', halo: '#2ff0d0', pool: '#1fd8c0' },
+  // tall bells in rose and gold with beads hanging from the rim
+  bell: { seed: 53, R: .22, rim: .62, H: .36, hollow: .2, stem: .026, lean: -.1, ruffle: .06, gills: 18, spots: 8, drips: 13, skirt: .6, shelves: 3, shelfCols: ['#ffd27a', '#ff7ab8'], rimCol: '#ffd9a0', veinCol: '#ff8fc0', capCol: '#a8326e', capRim: '#ff9a5a', capGlow: '#ff4f94', capShine: .34,
+    gill: ['#fff0b0', '#ffb04a', '#ff5f8f'], gillShine: 1.1, stemCol: '#4a1f4a', stemTop: '#d8748a', stemGlow: .12, spotCol: '#fff0c0', halo: '#ff8a8a', pool: '#ff6f9a' }
 };
+// small plants of the mushroom world, all shining in the colour given to each one
+function shroomFlora() {
+  const make = (n, seed, fn) => { const B = new SurfaceBuilder(), rg = mulberry(seed); for (let k = 0; k < n; k++) fn(B, k, (a, b) => a + (b - a) * rg()); return B.build(); }, TAU = Math.PI * 2;
+  // a tube along a curve
+  const tube = (B, at, rad, look, nu = 3, nv = 5) => B.sheet(nu, nv, (u, v) => { const [x, y, z] = at(v), q = rad(v), a = u * TAU; return [x + Math.cos(a) * q, y, z + Math.sin(a) * q]; }, look);
+  const ball = (B, x, y, z, q, sy, look) => B.sheet(6, 4, (u, v) => { const a = u * TAU, t = v * Math.PI; return [x + Math.cos(a) * Math.sin(t) * q, y + Math.cos(t) * q * sy, z + Math.sin(a) * Math.sin(t) * q]; }, look);
+  const lantern = make(4, 71, (B, k, r) => { // arching stalks with a shining bulb at the tip
+    const a = k * 1.7 + r(0, .6), h = r(.7, 1.15), out = r(.3, .6), ca = Math.cos(a), sa = Math.sin(a), at = v => { const d = out * v * v; return [ca * d, h * Math.sin(v * 2.1) / .98, sa * d]; };
+    B.part = 3; tube(B, at, v => .022 * (1 - v * .6), (u, v) => ['#1d5a5a', '#ffffff', .05 + .3 * v * v]);
+    const [x, y, z] = at(1); ball(B, x, y - .1, z, .085, 1.35, (u, v) => ['#888888', '#ffffff', .75 + .6 * v]);
+  });
+  const flower = make(5, 72, (B, k, r) => { // low flowers with five pointed petals
+    const a = k * 1.3 + r(0, .5), d = k ? r(.3, .6) : 0, cx = Math.cos(a) * d, cz = Math.sin(a) * d, h = r(.18, .42), R = r(.14, .22), turn = r(0, 6); B.part = 3;
+    tube(B, v => [cx, h * v, cz], () => .012, () => ['#1d5a4a', '#1fbf9a', .12], 3, 1);
+    B.sheet(10, 1, (u, v) => { const b = u * TAU + turn, q = v * R * (.45 + .55 * Math.pow(.5 + .5 * Math.cos(b * 5), .8)); return [cx + Math.cos(b) * q, h + .1 * v * v + .02, cz + Math.sin(b) * q]; }, (u, v) => ['#777777', '#ffffff', 1.1 - .55 * v]);
+    ball(B, cx, h + .04, cz, .035, 1, () => ['#ffe9a0', '#ffe08a', 1.3]);
+  });
+  const curl = make(4, 73, (B, k, r) => { // fern shoots, rolled up at the top
+    const a = k * 1.6 + r(0, .5), h = r(.7, 1.2), ca = Math.cos(a), sa = Math.sin(a), q = .16; B.part = 3;
+    const at = v => { if (v < .5) { const t = v * 2; return [ca * .22 * t * t, h * t, sa * .22 * t * t]; } const t = (v - .5) * 2, w = t * 8.2, k2 = q * (1 - t * .82), X = .22 + q - Math.cos(w) * k2; return [ca * X, h + Math.sin(w) * k2, sa * X]; };
+    tube(B, at, v => .03 * (1 - v * .7), (u, v) => ['#256a62', '#ffffff', .1 + .85 * Math.pow(v, 1.6)], 3, 15);
+  });
+  return [lantern, flower, curl];
+}
 function shroomTypes() {
-  const mat = glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), T = {};
+  const T = {}, make = look => glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', look);
   for (const k in SHROOM_LOOKS) {
-    const L = SHROOM_LOOKS[k], a = new SurfaceBuilder(), b = new SurfaceBuilder(); addMushroom(a, L, true); addMushroom(b, L, false);
+    const L = SHROOM_LOOKS[k], a = new SurfaceBuilder(), b = new SurfaceBuilder(); addMushroom(a, L, true); addMushroom(b, L, false); const mat = make(L);
     T[k] = { rad: L.stem * 1.25, look: L, near: [[a.build(), mat, 1, true]], far: [[b.build(), mat, 1, false]] };
   }
   // little ones, growing in groups; the colour of the light comes from the group's tint
-  const white = { ...SHROOM_LOOKS.aqua, R: .4, H: .3, rim: .68, stem: .07, gills: 8, spots: 0, drips: 0, ruffle: .01, capCol: '#c8c8c8', capRim: '#ffffff', capGlow: '#ffffff', capShine: .4, gill: ['#ffffff', '#e0e0e0', '#b0b0b0'], stemCol: '#8a8a8a', stemTop: '#e8e8e8', stemGlow: .25 };
-  const a = new SurfaceBuilder(), b = new SurfaceBuilder();
+  const white = { ...SHROOM_LOOKS.aqua, mini: true, shelves: 0, R: .4, H: .3, rim: .68, stem: .07, gills: 8, spots: 0, drips: 0, ruffle: .01, capCol: '#c8c8c8', capRim: '#ffffff', capGlow: '#ffffff', capShine: .4, gill: ['#ffffff', '#e0e0e0', '#b0b0b0'], stemCol: '#8a8a8a', stemTop: '#e8e8e8', stemGlow: .25 };
+  const a = new SurfaceBuilder(), b = new SurfaceBuilder(), mat = make({ own: true });
   [[0, 0, 1, 0], [.62, .2, .62, 2], [-.45, .5, .72, 4], [.1, -.62, .5, 1], [-.6, -.28, .42, 3]].forEach(([x, z, s, y], i) => { const o = { ...white, seed: 60 + i, lean: .06 + i * .03 }; addMushroom(a, o, true, x, z, s, y); if (i < 3) addMushroom(b, o, false, x, z, s, y); });
   T.small = { rad: .75, small: true, near: [[a.build(), mat, 1, true]], far: [[b.build(), mat, 1, false]] };
   return T;
@@ -1002,7 +1129,7 @@ if (SHROOM) {
       m4.compose(V3(x, y, z), q, V3(h, h, h)); storeAdd(T.store, m4, tint, tint, x, y + h * .5, z, h * 1.1);
       collAdd(x, z, h * T.rad); TREE_COUNT++; halos.push([x, y + h * .6, z, h * 1.7, tint, .22]); lightGround(x, z, h * 2.2, tint, .3); continue;
     }
-    const type = region < .33 ? (R() < .8 ? 'aqua' : 'violet') : region > .41 ? (R() < .8 ? 'fire' : 'violet') : pick(['fire', 'violet', 'aqua', 'fire']);
+    const type = region < .33 ? (R() < .7 ? 'aqua' : pick(['violet', 'bell'])) : region > .41 ? (R() < .62 ? 'fire' : pick(['violet', 'bell'])) : pick(['fire', 'violet', 'aqua', 'bell']);
     const T = TYPES[type], h = d < HALF_W + 4 ? rnd(13, 22) : R() < .12 ? rnd(26, 36) : rnd(9.5, 23), w = rnd(.85, 1.25);
     m4.compose(V3(x, y, z), q, V3(h * w, h, h * w));
     const tint = new THREE.Color().setHSL(R(), .25, rnd(.78, .92));
@@ -1017,10 +1144,24 @@ if (SHROOM) {
   const at = new Float32Array(halos.length * 4), co = new Float32Array(halos.length * 4);
   halos.forEach(([x, y, z, r, c, a], i) => { at.set([x, y, z, r], i * 4); co.set([c.r, c.g, c.b, a], i * 4); });
   geo.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4)); geo.setAttribute('aCol', new THREE.InstancedBufferAttribute(co, 4)); geo.instanceCount = halos.length;
-  scene.userData.halos = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { dens: { value: .01 } },
-    vertexShader: 'attribute vec4 aAt; attribute vec4 aCol; varying vec2 vQ; varying vec4 vC; uniform float dens; void main(){ vQ = position.xy; vec4 p = viewMatrix*vec4(aAt.xyz,1.); float d = -p.z; float f = exp(-pow(dens*.8*d, 2.))*smoothstep(3., 22., d); vC = vec4(aCol.rgb, aCol.a*f); p.xy += position.xy*aAt.w; gl_Position = f < .02 ? vec4(2.,2.,2.,1.) : projectionMatrix*p; }',
+  scene.userData.halos = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { dens: { value: .01 }, k: { value: 1 } },
+    vertexShader: 'attribute vec4 aAt; attribute vec4 aCol; varying vec2 vQ; varying vec4 vC; uniform float dens; uniform float k; void main(){ vQ = position.xy; vec4 p = viewMatrix*vec4(aAt.xyz,1.); float d = -p.z; float f = exp(-pow(dens*.8*d, 2.))*smoothstep(3., 22., d); vC = vec4(aCol.rgb, aCol.a*f*k); p.xy += position.xy*aAt.w; gl_Position = f < .02 ? vec4(2.,2.,2.,1.) : projectionMatrix*p; }',
     fragmentShader: 'varying vec2 vQ; varying vec4 vC; void main(){ float r = 1. - min(1., length(vQ)); gl_FragColor = vec4(vC.rgb*vC.a*r*r, 1.); }' }));
   scene.userData.halos.frustumCulled = false; scene.userData.halos.renderOrder = 5; scene.add(scene.userData.halos);
+  // floating lanterns: see-through bells with threads that drift between the caps
+  const B = new SurfaceBuilder(), TAU = Math.PI * 2;
+  B.sheet(14, 5, (u, v) => { const a = u * TAU, t = v * 1.75, q = Math.sin(t) * (1 + .07 * Math.sin(a * 7) * v); return [Math.cos(a) * q, Math.cos(t) * .8, Math.sin(a) * q]; }, (u, v) => ['#ffffff', '#ffffff', .2 + .75 * v * v]);
+  B.sheet(8, 4, (u, v) => { const a = u * TAU, t = v * Math.PI, q = Math.sin(t) * .3; return [Math.cos(a) * q, .2 + Math.cos(t) * .3, Math.sin(a) * q]; }, () => ['#ffffff', '#ffffff', 1.2]);
+  for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; B.sheet(3, 6, (u, v) => { const w = .022 * (1 - v), b = u * TAU, q = .8 + .12 * Math.sin(v * 7 + k); return [Math.cos(a) * q + Math.cos(b) * w, -.15 - v * (1.5 + (k % 3) * .5), Math.sin(a) * q + Math.sin(b) * w]; }, (u, v) => ['#ffffff', '#ffffff', .8 * (1 - v * .7)]); }
+  const N = 130, jm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: GT, dens: scene.userData.halos.material.uniforms.dens, k: scene.userData.halos.material.uniforms.k },
+    vertexShader: 'attribute vec3 aGlow; varying vec3 vC; uniform float uT; uniform float dens; uniform float k; void main(){ float s = instanceMatrix[3].x*.37 + instanceMatrix[3].z*.21; float beat = sin(uT*1.9 + s); vec3 p = position; p.xz *= 1. + .13*beat*step(p.y, .55); p.x += sin(uT*1.3 + p.y*2.2 + s)*.13*max(0., -p.y); vec4 w = modelMatrix*instanceMatrix*vec4(p, 1.); w.y += sin(uT*.45 + s)*1.4 + beat*.12; w.x += sin(uT*.21 + s*2.)*2.2; vec4 v = viewMatrix*w; float f = exp(-pow(dens*.8*v.z, 2.)); vC = aGlow*instanceColor*f*(.35 + .3*k); gl_Position = projectionMatrix*v; }',
+    fragmentShader: 'varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.); }' });
+  const jelly = new THREE.InstancedMesh(B.build(), jm, N), one = new THREE.Quaternion();
+  for (let k = 0; k < N; k++) {
+    const i = Math.floor((k + R()) / N * LOOP), off = rnd(-26, 26), x = PATH_X[i] - PATH_TZ[i] * off, z = PATH_Z[i] + PATH_TX[i] * off, z1 = rnd(.55, 1.5);
+    m4.compose(V3(x, groundH(x, z) + rnd(7, 15), z), one, V3(z1, z1, z1)); jelly.setMatrixAt(k, m4); jelly.setColorAt(k, new THREE.Color(pick(['#5fe0ff', '#ff7ad0', '#b48bff', '#7dffc8', '#ffc06a'])));
+  }
+  jelly.frustumCulled = false; jelly.renderOrder = 4; scene.add(jelly); scene.userData.jelly = jelly;
 } else if (DESERT) {
   // pinnacles: thick on both sides of the trail, a few on it, in groups
   for (const t in TYPES) TYPES[t].store = makeStore();
@@ -1081,7 +1222,7 @@ if (SHROOM) {
     T.nearPool = makePool(T.near, 900); T.farPool = makePool(T.far, 4000);
   }
 }
-const fernStore = makeStore(), rockStore = makeStore();
+const fernStore = makeStore(), rockStore = makeStore(), FLORA = SHROOM ? shroomFlora().map((geo, k) => ({ geo, k, store: makeStore() })) : [];
 {
   R = mulberry(999);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), one = new THREE.Color(1, 1, 1);
@@ -1105,6 +1246,16 @@ const fernStore = makeStore(), rockStore = makeStore();
     }
   }
   finishStore(fernStore); finishStore(rockStore);
+  const FCOL = ['#35f0cc', '#4fc8ff', '#ff5fc8', '#ffb347', '#a77bff', '#ff7a5a', '#8dff9a'];
+  if (SHROOM) for (let k = 0; k < tries * .42; k++) { // plants grow in patches of one kind and one colour
+    const i = Math.floor(R() * LOOP), side = R() < .5 ? -1 : 1, off = HALF_W + .6 + Math.pow(R(), 1.7) * 40;
+    const x = PATH_X[i] - PATH_TZ[i] * off * side + (R() - .5) * 2, z = PATH_Z[i] + PATH_TX[i] * off * side + (R() - .5) * 2;
+    if (trailDist(x, z) < HALF_W + .3) continue;
+    const pa = fbm(x / 9 + 40, z / 9, 2), F = FLORA[pa < .38 ? 0 : pa < .54 ? 1 : 2], c = new THREE.Color(FCOL[Math.floor(clamp(vnoise(x / 11 + 70, z / 11) * 1.5 - .25, 0, .999) * FCOL.length)]).multiplyScalar(rnd(.7, 1.05));
+    const s = F.k === 1 ? rnd(.9, 1.8) : rnd(.8, 2.1), y = groundH(x, z);
+    q.setFromAxisAngle(Y, R() * 6); m4.compose(V3(x, y - .04, z), q, V3(s, s * rnd(.85, 1.2), s)); storeAdd(F.store, m4, c, one, x, y + s * .5, z, s * 1.2);
+  }
+  for (const F of FLORA) finishStore(F.store);
 }
 const texFernPale = SHROOM && canvasTex(256, 256, (g, w, h) => { // the same fern without its green, so each plant can have its own colour
   g.drawImage(texFern.image, 0, 0); const d = g.getImageData(0, 0, w, h), a = d.data;
@@ -1114,13 +1265,15 @@ const texFernPale = SHROOM && canvasTex(256, 256, (g, w, h) => { // the same fer
 function fernGlow() { const m = foliageMat(texFernPale, '#000000'); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * .9;'); }; return m; }
 const fernPool = makePool([[fern, SHROOM ? fernGlow() : DESERT ? foliageMat(texShrub, '#140e08') : foliageMat(texFern, '#0a1406'), 1, false]], 3000);
 const rockPool = makePool([[rockGeo, new THREE.MeshLambertMaterial({ vertexColors: !DESERT, color: DESERT ? '#e0c49a' : '#ffffff', emissive: SHROOM ? '#0a2230' : '#000000', map: DESERT ? texRock : texGround }), 1, true]], 900);
+for (const F of FLORA) F.pool = makePool([[F.geo, glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', { own: true, sway: F.k !== 1 }), 1, false]], 1500);
 const LOD_FULL = SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DESERT ? { near: 90, far: 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
 function setLevel(n) {
   level = clamp(n, 0, LEVELS.length - 1);
   const L = LEVELS[level];
   LOD.near = LOD_FULL.near * L.near; LOD.far = LOD_FULL.far * L.far; LOD.fern = LOD_FULL.fern * L.small; LOD.rock = LOD_FULL.rock * L.small;
   scene.fog.density = FOG_DENSITY * L.fog;
-  if (scene.userData.halos) { scene.userData.halos.visible = level < 4; scene.userData.halos.material.uniforms.dens.value = scene.fog.density; }
+  if (scene.userData.halos) { scene.userData.halos.visible = level < 4; scene.userData.jelly.visible = level < 4; scene.userData.halos.material.uniforms.dens.value = scene.fog.density; }
+  GQ.value = level > 2 ? 1 : 0;
   sun.castShadow = L.shadow > 0;
   renderer.shadowMap.autoUpdate = L.shadow === 1; renderer.shadowMap.needsUpdate = true;
   setResolution();
@@ -1155,6 +1308,7 @@ function scatterUpdate() {
     poolDone(np); poolDone(fp);
   }
   fernPool.k = 0; walk(fernStore, LOD.fern, (i, d2, x, y, z, r) => { if (inView(x, y, z, r)) poolPut(fernPool, fernStore, i); }); poolDone(fernPool);
+  for (const F of FLORA) { F.pool.k = 0; walk(F.store, LOD.fern * .7, (i, d2, x, y, z, r) => { if (inView(x, y, z, r)) poolPut(F.pool, F.store, i); }); poolDone(F.pool); }
   rockPool.k = 0; walk(rockStore, LOD.rock, (i, d2, x, y, z, r) => { if (inView(x, y, z, r + 6)) poolPut(rockPool, rockStore, i); }); poolDone(rockPool);
 }
 // sun rays between the trees
@@ -1269,7 +1423,8 @@ const DUST_N = 500, dustGeo = new THREE.BufferGeometry(), dustPos = new Float32A
 R = mulberry(5);
 for (let i = 0; i < DUST_N * 3; i++) dustPos[i] = (R() - .5) * 60;
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .17 : .07, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: SHROOM ? '#7dffe6' : DESERT ? '#ffd9a8' : '#fff3d0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
+if (SHROOM) { const c = new Float32Array(DUST_N * 3), k = new THREE.Color(); for (let i = 0; i < DUST_N; i++) { k.set(['#7dffe6', '#7dffe6', '#ffb35c', '#ff7ad8', '#8fb8ff'][i % 5]); c.set([k.r, k.g, k.b], i * 3); } dustGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .19 : .07, vertexColors: SHROOM, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: SHROOM ? '#ffffff' : DESERT ? '#ffd9a8' : '#fff3d0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
 dust.frustumCulled = false; scene.add(dust);
 
 // ---------------------------------------------------------------- sound
@@ -1622,9 +1777,37 @@ function finish() {
 // ---------------------------------------------------------------- camera & visuals
 renderer.autoClear = false;
 let frameNo = 0;
+// Light that bleeds around everything bright (mushroom world, higher graphics levels only): the picture is drawn
+// off-screen, its bright parts are shrunk and blurred in two sizes, and added back on top.
+const BLOOM = (() => {
+  if (!SHROOM || !(renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'))) return null;
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
+  const V = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', mat = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: V, fragmentShader: 'varying vec2 vU;\n' + f, depthTest: false, depthWrite: false });
+  const bright = mat({ t: { value: null }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) c += min(texture2D(t, vU + px*(vec2(float(a), float(b))*2. - 1.)).rgb, vec3(4.)); c *= .25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c*smoothstep(.28, 1.1, l), 1.); }');
+  const blur = mat({ t: { value: null }, d: { value: new THREE.Vector2() } }, 'uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t, vU).rgb*.227; c += (texture2D(t, vU + d*1.385).rgb + texture2D(t, vU - d*1.385).rgb)*.3162; c += (texture2D(t, vU + d*3.231).rgb + texture2D(t, vU - d*3.231).rgb)*.0703; gl_FragColor = vec4(c, 1.); }');
+  const last = mat({ t: { value: null }, a: { value: null }, b: { value: null } }, 'uniform sampler2D t; uniform sampler2D a; uniform sampler2D b; void main(){ vec3 c = texture2D(t, vU).rgb + texture2D(a, vU).rgb*.42 + texture2D(b, vU).rgb*.5; float l = dot(c, vec3(.3,.59,.11)); c = max(mix(vec3(l), c, 1.1), 0.); vec2 q = vU - .5; c *= 1. - dot(q, q)*.55; gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}');
+  const o = { w: 0, h: 0, lv: -1 }, size = new THREE.Vector2(), rt = (w, h, x = {}) => new THREE.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...x });
+  const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(sc, cam); };
+  o.draw = world => {
+    renderer.getDrawingBufferSize(size);
+    if (size.x !== o.w || size.y !== o.h || o.lv !== level) {
+      for (const k of ['full', 'a1', 'a2', 'b1', 'b2']) o[k]?.dispose(); o.w = size.x; o.h = size.y; o.lv = level;
+      o.full = rt(o.w, o.h, { depthBuffer: true, samples: level === 0 ? 4 : 2 }); o.a1 = rt(o.w / 4, o.h / 4); o.a2 = rt(o.w / 4, o.h / 4); o.b1 = rt(o.w / 14, o.h / 14); o.b2 = rt(o.w / 14, o.h / 14);
+    }
+    renderer.setRenderTarget(o.full); world();
+    bright.uniforms.t.value = o.full.texture; bright.uniforms.px.value.set(1 / o.w, 1 / o.h); pass(bright, o.a1);
+    const two = (A, B, n) => { for (let i = 0; i < n; i++) { blur.uniforms.t.value = A.texture; blur.uniforms.d.value.set(1 / A.width, 0); pass(blur, B); blur.uniforms.t.value = B.texture; blur.uniforms.d.value.set(0, 1 / A.height); pass(blur, A); } };
+    two(o.a1, o.a2, 1); blur.uniforms.t.value = o.a1.texture; blur.uniforms.d.value.set(1 / o.b1.width / 3, 0); pass(blur, o.b1); two(o.b1, o.b2, 2);
+    last.uniforms.t.value = o.full.texture; last.uniforms.a.value = o.a1.texture; last.uniforms.b.value = o.b1.texture; pass(last, null);
+  };
+  return o;
+})();
 function renderAll() {
+  GT.value = performance.now() / 1000 % 3600;
   if (LEVELS[level].shadow === 2 && (++frameNo & 1)) renderer.shadowMap.needsUpdate = true; // shadows every second frame
-  renderer.clear(); renderer.render(skyScene, camera); renderer.clearDepth(); renderer.render(scene, camera);
+  const world = () => { renderer.clear(); renderer.render(skyScene, camera); renderer.clearDepth(); renderer.render(scene, camera); };
+  const soft = BLOOM && level < 2; if (scene.userData.halos) scene.userData.halos.material.uniforms.k.value = soft ? .22 : 1; // light adds up differently off-screen
+  if (soft) BLOOM.draw(world); else world();
 }
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function camTarget(out, look) {
