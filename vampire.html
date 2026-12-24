@@ -95,7 +95,7 @@
 <div class="screen hide" id="err"><div class="card"><h1>Can't start</h1><p>This phone or browser can't show 3D graphics (WebGL).</p><a class="back" href="index.html">‹ Vampire Games</a></div></div>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '1';
+const APP_VERSION = '2';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };
@@ -356,7 +356,7 @@ function houses(B, C, I, J, kind) {
         else if (!f) n = kind === 'tower' ? (R() < .3 ? 'door' : 'glass') : street ? ((a + b) % 5 === 1 ? 'door' : g.shop) : R() < .25 ? 'door' : 'w' + g.st + 'wall';
         else { const k = R(); n = 'w' + g.st + (k < g.lit ? 'lit' : k < .24 ? 'broken' : k < .36 ? 'board' : k < (street ? .42 : .6) ? 'wall' : 'dark'); }
         if (n.endsWith('lit')) e = .9;
-        if (n === 'shoplit') { if (R() < .55) n = 'shopC', e = 0; else light((A[0] + A[2]) / 2 + p * 2, (A[1] + A[3]) / 2 + q * 2, 7, '#ffb060', .5); }
+        if (n === 'shoplit') { if (R() < .55) n = ['shop', 'shopB', 'shopC', 'shopD'][g.id % 4], e = 0; else light((A[0] + A[2]) / 2 + p * 2, (A[1] + A[3]) / 2 + q * 2, 7, '#ffb060', .5); }
         const dark = same ? .55 : 1; B.quad(P(0, y0), P(1, y0), P(1, y1), P(0, y1), n, { col: g.tint, e, s0: (f ? (f === 1 ? .84 : 1) : .55) * dark, s1: (f ? 1 : .84) * dark });
       }
       if (same || tw) return;
@@ -503,28 +503,6 @@ class Body {
     for (const n of ['iP', 'iA', 'iB', 'iT']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); } g.instanceCount = 0; return g;
   }
 }
-function person(o) {
-  const b = new Body(), S = o.skin, sk = { part: 1 }, T = o.top, w = o.w || 1, tt = o.tintTop ?? 1;
-  b.loft([[.84, .13 * w, .1], [.9, .165 * w, .12], [1.02, .15 * w, .11], [1.18, .175 * w, .125], [1.33, .208 * w, .13], [1.41, .205 * w, .115], [1.47, .1, .08], [1.5, .058, .06, 0, 0, S], [1.6, .052, .055, 0, .01, S]], 10, T, { tint: tt });
-  if (o.shirt) b.loft([[1.02, .004, .01, 0, .1], [1.14, .024, .022, 0, .112], [1.3, .05, .026, 0, .114], [1.42, .064, .03, 0, .09], [1.47, .045, .02, 0, .065]], 6, o.shirt);
-  if (o.belt) b.loft([[.9, .172 * w, .127], [.95, .166 * w, .123]], 10, o.belt);
-  for (const s of [-1, 1]) {
-    const arm = { part: s < 0 ? 2 : 3, bend: y => clamp((1.19 - y) / .11, 0, 1), tint: tt }, leg = { part: s < 0 ? 4 : 5, bend: y => clamp((.55 - y) / .12, 0, 1), tint: o.tintLeg || 0 }, x = s * .218 * w, l = s * .092;
-    b.loft([[1.46, .03, .04, x - s * .03], [1.42, .068, .072, x - s * .01], [1.32, .062, .066, x], [1.18, .05, .054, x], [1.1, .048, .052, x], [.96, .042, .044, x], ...(o.torn && s < 0 ? [[1.08, .036, .038, x, 0, S]] : [])].sort((a, c) => c[0] - a[0]), 7, T, arm);
-    b.loft([[.97, .032, .03, x, 0], [.9, .036, .026, x, .004], [.83, .034, .022, x, .012], [.76, .016, .014, x, .02]], 6, S, arm);
-    if (o.claw) for (const q of [-1, 0, 1]) b.loft([[.79, .008, .008, x + q * .018, .02], [.69, .001, .001, x + q * .022, .045]], 3, '#e8dccb', arm);
-    b.loft([[.93, .06, .07, l], [.86, .088, .095, l], [.7, .078, .084, l], [.55, .058, .064, l], [.47, .056, .062, l], [.34, .054, .062, l, -.008], [.14, .042, .046, l]], 8, o.legs, leg);
-    b.loft([[.2, .05, .055, l, 0], [.12, .053, .075, l, .02], [.07, .056, .125, l, .055], [0, .058, .13, l, .058], [-.001, .001, .001, l, .05]], 8, o.shoes, leg);
-  }
-  b.loft([[1.555, .03, .035, 0, .035], [1.58, .06, .066, 0, .028], [1.625, .078, .09, 0, .012], [1.68, .084, .1, 0, 0], [1.74, .083, .1, 0, -.004], [1.79, .062, .078, 0, -.008], [1.815, .001, .001, 0, -.008]], 11, S, sk);
-  b.ball(0, 1.664, .1, .014, .024, .018, S, sk, 5); for (const s of [-1, 1]) { b.ball(s * .034, 1.69, .087, .015, .009, .011, o.eyes, { part: 1, glow: o.glow || 0 }, 6); b.ball(s * .035, 1.712, .092, .022, .006, .008, o.hair, sk, 5); b.loft([[1.645, .008, .014, s * .083, -.004], [1.68, .012, .022, s * .087, -.006], [o.ears ? 1.755 : 1.71, .002, .004, s * .094, -.02]], 5, S, sk); }
-  b.ball(0, 1.62, .09, .026, .006, .008, o.lips || '#7a3a38', sk, 6); if (o.ears) for (const s of [-1, 1]) b.loft([[1.618, .006, .005, s * .017, .1], [1.598, .001, .001, s * .017, .1]], 4, '#fffaf0', sk);
-  const H = o.hair, hs = o.long; if (H) { b.loft([[1.72, .091, .098, 0, -.022], [1.765, .092, .108, 0, -.012], [1.81, .068, .086, 0, -.01], [1.838, .001, .001, 0, -.012]], 11, H, { part: 1, tint: o.tintHair || 0 }); b.loft([[hs ? 1.32 : 1.58, hs ? .06 : .05, .016, 0, hs ? -.115 : -.06], [1.5, .085, .04, 0, -.085], [1.64, .092, .055, 0, -.055], [1.75, .092, .08, 0, -.03]], 9, H, { part: 1, tint: o.tintHair || 0 }); if (o.peak) b.loft([[1.722, .001, .001, 0, .099], [1.765, .045, .02, 0, .085], [1.8, .06, .03, 0, .05]], 6, H, sk); }
-  if (o.pack) { b.loft([[.98, .1, .05, 0, -.17], [1.02, .14, .075, 0, -.18], [1.32, .13, .07, 0, -.175], [1.4, .07, .04, 0, -.15]], 8, o.pack); for (const s of [-1, 1]) b.loft([[1.05, .02, .012, s * .13, .118], [1.3, .022, .012, s * .12, .13], [1.44, .024, .05, s * .1, .05]], 4, o.pack); }
-  if (o.cape) { const L = o.cape.len; b.sheet(12, 9, (u, v) => { const a = (u - .5) * (o.cape.arc || 3.5), r = lerp(.17, o.cape.r || .44, Math.pow(v, .8)) + Math.cos(u * 34) * .016 * v; return [Math.sin(a) * r * 1.18, lerp(1.45, L, v) + (Math.abs(((u * 6) % 1) - .5) - .25) * .13 * (v > .99 ? 1 : 0), -Math.cos(a) * r * .8 - .02]; }, o.cape.col, { part: 6, bendV: 1, tint: o.cape.tint || 0, flip: true });
-    b.sheet(10, 2, (u, v) => { const a = (u - .5) * 3.9, r = .115 + v * .075; return [Math.sin(a) * r * 1.1, 1.44 + v * (.15 + .06 * Math.abs(Math.sin(a))), -Math.cos(a) * r - .01]; }, o.cape.col, { part: 6, tint: o.cape.tint || 0, flip: false }); b.ball(0, 1.43, .115, .022, .022, .012, '#ff3048', { glow: .5 }, 6); }
-  return b;
-}
 function batBody() {
   const b = new Body(), F = '#5e4656', W = '#6e3044'; b.loft([[-.1, .001, .001, 0, -.2], [-.07, .05, .05, 0, -.17], [0, .085, .16, 0, 0], [.07, .06, .09, 0, .03], [.1, .001, .001, 0, .03]], 8, F); b.ball(0, .06, .2, .07, .065, .075, F, {}, 8); b.ball(0, .035, .275, .028, .022, .03, '#6a4a50', {}, 6);
   for (const s of [-1, 1]) { b.loft([[.09, .028, .012, s * .045, .19], [.16, .032, .01, s * .06, .185], [.24, .001, .001, s * .075, .175]], 5, F); b.ball(s * .03, .08, .262, .013, .013, .01, '#ff3a3a', { glow: 1 }, 5);
@@ -565,16 +543,78 @@ const matBodyDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepth
 matBodyDepth.onBeforeCompile = sh => { sh.uniforms.uT = U.t; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_POSE).replace('#include <begin_vertex>', 'vec3 transformed = position, pN = vec3(0.,1.,0.); pose(transformed, pN);'); };
 const KINDS = {};
 function kind(name, body, max) { const g = body.build(max), m = new THREE.Mesh(g, matBody); m.customDepthMaterial = matBodyDepth; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); KINDS[name] = { g, max, n: 0, a: ['iP', 'iA', 'iB', 'iT'].map(k => g.attributes[k]) }; }
-kind('me', person({ skin: '#e9d3c8', top: '#231a28', tintTop: 0, shirt: '#c9c0c0', belt: '#6b1420', legs: '#1b1620', shoes: '#0e0b10', eyes: '#ff5040', glow: 1, hair: '#17121a', peak: 1, ears: 1, claw: 1, lips: '#a02634', cape: { len: .22, r: .5, col: '#2a1628' } }), 1);
-kind('vamp', person({ skin: '#dccfd4', top: '#8a8a92', shirt: '#2a2228', belt: '#1a1418', legs: '#2a2530', shoes: '#120e14', eyes: '#ff3030', glow: 1, hair: '#e6e0e6', tintHair: 0, long: 1, peak: 1, ears: 1, claw: 1, lips: '#6a1c2c', cape: { len: .42, arc: 3, r: .36, col: '#7c7c86', tint: 1 } }), 14);
-kind('human0', person({ skin: '#c99a7c', top: '#f0f0f0', shirt: '#e8e0d0', legs: '#4a5a7c', shoes: '#d8d2c8', eyes: '#20140f', hair: '#4a2e1e', pack: '#5a4a38' }), 14);
-kind('human1', person({ skin: '#8a5a40', top: '#f0f0f0', legs: '#3c3a42', shoes: '#c04a3a', eyes: '#140c08', hair: '#1c1412', long: 1, w: .92, belt: '#6a4a2a', pack: '#8a6a3a' }), 14);
-kind('zomb0', person({ skin: '#8ba078', top: '#a8a296', torn: 1, shirt: '#5a4a42', legs: '#4a4640', shoes: '#2a2420', eyes: '#f4f09a', glow: .8, hair: '#3a332a', lips: '#3a1a18' }), 26);
-kind('zomb1', person({ skin: '#7d9284', top: '#b0a8a0', torn: 1, w: 1.08, belt: '#2a2220', legs: '#3a4048', shoes: '#241e1c', eyes: '#f4f09a', glow: .8, lips: '#3a1a18' }), 26);
 kind('bat', batBody(), 40);
 const drawReset = () => { for (const k in KINDS) KINDS[k].n = 0; };
 function draw(name, x, y, z, yaw, ph, run, zo, act, fall, flash, seed, scale, tint, pitch = 0) { const K = KINDS[name], i = K.n; if (i >= K.max) return; K.n++; const [P, A, B, T] = K.a, j = i * 4; P.array[j] = x; P.array[j + 1] = y; P.array[j + 2] = z; P.array[j + 3] = yaw; A.array[j] = ph; A.array[j + 1] = run; A.array[j + 2] = zo; A.array[j + 3] = act; B.array[j] = fall; B.array[j + 1] = flash; B.array[j + 2] = seed; B.array[j + 3] = scale; T.array[j] = tint[0]; T.array[j + 1] = tint[1]; T.array[j + 2] = tint[2]; T.array[j + 3] = pitch; }
 const drawDone = () => { for (const k in KINDS) { const K = KINDS[k]; K.g.instanceCount = K.n; if (K.n) for (const a of K.a) a.needsUpdate = true; } };
+
+
+/* ---------- people: real body scans with recorded movement ----------
+   vampire-people.bin holds the meshes, the movements and the pictures (Microsoft Rocketbox, MIT License,
+   changed for this game). Every movement is worked out once for every body and kept in a texture; the
+   graphics chip then bends all copies of a person in one go. */
+const PEOPLE = {}, CLIP = { m: {}, f: {} }, PMAX2 = 26, CAPES = { me: { col: '#33203a', len: .2, r: .5, arc: 3.6 }, vampM: { col: '#ffffff', len: .3, r: .42, arc: 3.3, tint: 1 }, vampF: { col: '#ffffff', len: .42, r: .4, arc: 3.2, tint: 1 } };
+const GL_SKIN = `attribute vec3 aB, aW; attribute float aC; attribute vec4 iP, iF, iG, iT; uniform highp sampler2D uB; uniform float uT; varying float vFl, vCp; varying vec3 vT;
+void bone(int b, int f, float w, inout vec4 a, inout vec4 c, inout vec4 d){ a += w*texelFetch(uB, ivec2(b*3, f), 0); c += w*texelFetch(uB, ivec2(b*3 + 1, f), 0); d += w*texelFetch(uB, ivec2(b*3 + 2, f), 0); }
+void pose(inout vec3 p, inout vec3 n){
+  vec4 a = vec4(0.), c = vec4(0.), d = vec4(0.); int f0 = int(iF.x), f1 = int(iF.y), f2 = int(iF.w);
+  for (int k = 0; k < 3; k++) { float w = k == 0 ? aW.x : k == 1 ? aW.y : aW.z; if (w < .02) continue; int b = int((k == 0 ? aB.x : k == 1 ? aB.y : aB.z) + .5);
+    float u = b > 2 && b < 15 ? iG.x : b == 2 ? iG.x*.5 : 0.; float r = w*(1. - u); if (r > .01) { if (iF.z < .99) bone(b, f0, r*(1. - iF.z), a, c, d); if (iF.z > .01) bone(b, f1, r*iF.z, a, c, d); } if (u > .01) bone(b, f2, w*u, a, c, d); }
+  vec4 q = vec4(p, 1.); p = vec3(dot(a, q), dot(c, q), dot(d, q)); n = normalize(vec3(dot(a.xyz, n), dot(c.xyz, n), dot(d.xyz, n)));
+  vFl = iG.y; vCp = aC; vT = iT.rgb;
+  if (aC > .001) { float t = aC, run = iG.w, s = iT.w*20., q2 = t*t; p.z -= q2*(run*.62 + .03); p.y += q2*run*.3; p.z += sin(uT*(3. + run*7.) + q.x*7. + q.y*5. + s)*.07*q2*(.3 + run); p.x += sin(uT*(2.2 + run*6.) + q.y*6. + s)*.05*q2*(.3 + run); n = normalize(n + vec3(cos(uT*(3. + run*7.) + q.x*7. + q.y*5. + s)*.35*t*(.3 + run), 0., 0.)); p.y = max(p.y, .04); }
+  p *= iG.z; float cy = cos(iP.w), sy = sin(iP.w); p.xz = vec2(p.x*cy + p.z*sy, p.z*cy - p.x*sy); n.xz = vec2(n.x*cy + n.z*sy, n.z*cy - n.x*sy); p += iP.xyz;
+}`;
+function bodyMat(tex, bones, eye, capeCol, capeTint) {
+  const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: .42 }), u = { uB: { value: bones }, uEye: { value: new THREE.Color(eye) }, uCape: { value: new THREE.Color(capeCol || '#000') }, uCt: { value: capeTint || 0 } };
+  m.onBeforeCompile = sh => { cityShader(sh, false); Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_SKIN).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, pP = position; pose(pP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = pP; vWP = pP; vWN = objectNormal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFl, vCp; varying vec3 vT; uniform vec3 uEye, uCape; uniform float uCt;')
+      .replace('#include <map_fragment>', `float glowE = 0.; bool cape = vCp > .0005;
+      if (cape) { diffuseColor = vec4(gl_FrontFacing ? mix(uCape, vT*.2 + .012, uCt) : vec3(.36,.012,.03), 1.); }
+      else { vec4 tx = texture2D(map, vMapUv); diffuseColor *= tx; vec2 e = vec2((vMapUv.x - .631)*2., (vMapUv.y - .6407)*1.4545); if (vMapUv.x > .5) glowE = smoothstep(.0235, .0195, length(e)); else diffuseColor.rgb *= .8 + .4*fract(vT.r*7.31); }`)
+      .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); vec3 L = lampAt(vWP.xz)*(1.1*exp(-max(vWP.y - 4., 0.)*.2)) + vec3(.34,.32,.42); float nv = abs(dot(normal, V)); outgoingLight += diffuseColor.rgb*L*(.5 + .3*normal.y + .35*nv);
+        float rim = pow(1. - nv, 3.2); outgoingLight += (vec3(.42,.18,.18) + L*.4)*rim*(cape ? .3 : .42)*(.35 + .65*smoothstep(0., .25, dot(diffuseColor.rgb, vec3(.5))));
+        vec3 md = normalize((viewMatrix*vec4(${MOON_DIR.x.toFixed(3)},${MOON_DIR.y.toFixed(3)},${MOON_DIR.z.toFixed(3)},0.)).xyz); outgoingLight += vec3(1.,.6,.5)*pow(max(dot(normal, normalize(md + V)), 0.), 24.)*.13; outgoingLight += uEye*glowE*1.9; outgoingLight = mix(outgoingLight, vec3(1.2,.2,.2), vFl*.7); }
+      #include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => 'people'; const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.uniforms.uT = U.t; sh.uniforms.uB = u.uB; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_SKIN).replace('#include <begin_vertex>', 'vec3 transformed = position, pN = vec3(0.,1.,0.); pose(transformed, pN);'); }; d.customProgramCacheKey = () => 'peopleD'; m.userData.d = d; return m;
+}
+async function loadPeople(say) {
+  const res = await fetch('vampire-people.bin'); if (!res.ok) throw new Error('people ' + res.status); const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n, get = (T, [o, l]) => new T(buf, base + o, l), NB3 = J.bones.length;
+  const v = v3(0, 0, 0), one = v3(1, 1, 1), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), rows = {};
+  for (const s of 'mf') { let o = 0; for (const k in J.clips[s]) { const c = J.clips[s][k], up = 2, loop = !/claw|grab|die/.test(k); CLIP[s][k] = { o, n: c.n * up, stride: c.stride, loop }; o += c.n * up; } rows[s] = o; }
+  let i = 0; for (const id in J.people) {
+    const P = J.people[id], s = P.sex, W = NB3 * 3, F = new Float32Array(W * rows[s] * 4), wm = J.bones.map(() => new THREE.Matrix4()), inv = [], L = new THREE.Matrix4();
+    J.bones.forEach((_, b) => { L.compose(v.fromArray(P.bp[b]), q0.fromArray(P.bq[b]), one); if (J.parent[b] < 0) wm[b].copy(L); else wm[b].multiplyMatrices(wm[J.parent[b]], L); inv.push(wm[b].clone().invert()); });
+    for (const k in J.clips[s]) { const c = J.clips[s][k], C = CLIP[s][k], Q = get(Int16Array, c.q), T = get(Int16Array, c.p);
+      for (let f = 0; f < C.n; f++) { const a = f >> 1, b2 = C.loop ? (a + 1) % c.n : Math.min(a + 1, c.n - 1), t = (f & 1) * .5;
+        for (let b = 0; b < NB3; b++) { const u = (a * NB3 + b) * 4, w = (b2 * NB3 + b) * 4; q0.set(Q[u], Q[u + 1], Q[u + 2], Q[u + 3]).normalize(); if (t) { q1.set(Q[w], Q[w + 1], Q[w + 2], Q[w + 3]).normalize(); q0.slerp(q1, t); } if (!b) { v.set(lerp(T[a * 3], T[b2 * 3], t) / 1e4, lerp(T[a * 3 + 1], T[b2 * 3 + 1], t) / 1e4, lerp(T[a * 3 + 2], T[b2 * 3 + 2], t) / 1e4); } else v.fromArray(P.bp[b]); L.compose(v, q0, one); if (J.parent[b] < 0) wm[b].copy(L); else wm[b].multiplyMatrices(wm[J.parent[b]], L);
+          const e = new THREE.Matrix4().multiplyMatrices(wm[b], inv[b]).elements, r = ((C.o + f) * W + b * 3) * 4; for (let j = 0; j < 3; j++) { F[r + j * 4] = e[j]; F[r + j * 4 + 1] = e[4 + j]; F[r + j * 4 + 2] = e[8 + j]; F[r + j * 4 + 3] = e[12 + j]; } } } }
+    const bt = new THREE.DataTexture(F, W, rows[s], THREE.RGBAFormat, THREE.FloatType); bt.needsUpdate = true;
+    const small = level >= 3, pic = new Blob([get(Uint8Array, P.tex)], { type: 'image/webp' }), bm = await createImageBitmap(pic, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(small ? { resizeWidth: 768, resizeHeight: 512, resizeQuality: 'medium' } : {}) }).catch(() => createImageBitmap(pic)); const tx = new THREE.Texture(bm); tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.generateMipmaps = true; tx.needsUpdate = true;
+    // the body, and a cape for the vampires
+    const N = P.n, cp = CAPES[id], cape = cp ? makeCape(cp, P.sex) : null, M = N + (cape ? cape.p.length / 3 : 0), pos = new Float32Array(M * 3), nor = new Float32Array(M * 3), uv = new Float32Array(M * 2), bo = new Uint8Array(M * 3), we = new Uint8Array(M * 3), ca = new Float32Array(M); get(Int16Array, P.pos).forEach((x, j) => pos[j] = x / 15000); get(Int8Array, P.nor).forEach((x, j) => nor[j] = x / 127); get(Uint16Array, P.uv).forEach((x, j) => uv[j] = x / 65535); bo.set(get(Uint8Array, P.bone)); we.set(get(Uint8Array, P.wei));
+    if (cape) { pos.set(cape.p, N * 3); nor.set(cape.n, N * 3); bo.set(cape.b, N * 3); we.set(cape.w, N * 3); ca.set(cape.c, N); }
+    const mat = bodyMat(tx, bt, id[0] === 'z' ? '#4a4630' : id[0] === 'h' ? '#000000' : '#ff1a10', cp && cp.col, cp && cp.tint), at = { position: [pos, 3], normal: [nor, 3], uv: [uv, 2], aB: [bo, 3], aW: [we, 3, true], aC: [ca, 1] }, attrs = {}; for (const k in at) attrs[k] = new THREE.BufferAttribute(at[k][0], at[k][1], !!at[k][2]);
+    const max = id === 'me' ? 1 : id[0] === 'v' ? 8 : 14; PEOPLE[id] = { sex: s, lod: [P.i0, P.i1].map(ix => { const I = Array.from(get(Uint16Array, ix)); if (cape) for (const x of cape.i) I.push(x + N); const g = new THREE.InstancedBufferGeometry(); for (const k in attrs) g.setAttribute(k, attrs[k]); g.setIndex(I); const a = ['iP', 'iF', 'iG', 'iT'].map(k => { const q = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, q); return q; }); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.customDepthMaterial = mat.userData.d; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.visible = false; scene.add(m); return { g, m, a, max, n: 0 }; }) };
+    say(++i / 11); await new Promise(r => setTimeout(r));
+  }
+}
+function makeCape(o, sex) { // hangs from the shoulders; the folds get deeper towards the hem
+  const f = sex === 'f' ? .92 : 1, nu = 34, nv = 12, p = [], b = [], w = [], c = [], ix = [], sheet = (nu, nv, F, flip) => { const s = p.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = F(i / nu, j / nv); p.push(q[0], q[1], q[2]); c.push(q[3]); const k = Math.round(255 * clamp(1.05 - q[3] * .9, .15, 1)); b.push(4, 1, 0); w.push(k, 255 - k, 0); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = s + j * (nu + 1) + i, d = a + nu + 1; flip ? ix.push(a, a + 1, d, a + 1, d + 1, d) : ix.push(a, d, a + 1, a + 1, d, d + 1); } };
+  sheet(nu, nv, (u, t) => { const a = (u - .5) * o.arc, k = Math.pow(t, .7), fold = Math.cos(u * TAU * 5.5) * .034 * k + Math.cos(u * TAU * 11 + 1) * .01 * k, rx = lerp(.19 * f, o.r, k) + fold, rz = lerp(.135, o.r * .74, k) + fold, drop = Math.pow(Math.abs(u - .5) * 2, 2.4) * .06 * (1 - t); return [Math.sin(a) * rx, lerp(1.5 * f - drop, o.len, t), -Math.cos(a) * rz - .035, .001 + t]; }, true);
+  sheet(22, 3, (u, t) => { const a = (u - .5) * 4.3, r = .098 + t * .062, h = .17 * (.45 + .55 * Math.pow(Math.abs(Math.sin(a * .72)), 1.5)); return [Math.sin(a) * r * 1.12 * f, (1.485 + t * h) * f, -Math.cos(a) * r - .025, .001]; }, false);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return { p, n: g.attributes.normal.array, b, w, c, i: ix };
+}
+const fr = (s, k, t) => { const C = CLIP[s][k]; return C.o + (C.loop ? Math.floor((t - Math.floor(t)) * C.n) : Math.min(C.n - 1, Math.floor(clamp(t, 0, 1) * C.n))); };
+function drawPerson(id, e, dt, o = {}) { // chooses the movement that fits what the person does
+  const P = PEOPLE[id]; if (!P) return; const d = o.near ? 0 : Math.hypot(e.p.x - camera.position.x, e.p.z - camera.position.z), K = P.lod[d < (level > 2 ? 9 : 17) ? 0 : 1]; if (K.n >= K.max) return; const s = P.sex, z = e.k === 'z', v = Math.min(e.run * 6, 9), T = U.t.value + e.seed * 20, i = K.n++ * 4, [A, F, Gx, Tt] = K.a; let a, b, m;
+  const wk = CLIP[s][z ? 'zwalk' : 'walk'], rn = CLIP[s][z ? 'zrun' : 'run'], q = z ? clamp((v - 1.8) / 2.4, 0, 1) : clamp((v - 1.9) / 2.6, 0, 1); e.cyc = (e.cyc ?? e.seed) + v * dt / lerp(wk.stride * (z ? .9 : 1), rn.stride * (z ? 1.75 : 1.12), q);
+  if (e.fall > 0) { a = b = fr(s, 'die', (e.dieT ?? 1) / 1.05); m = 0; } else if (e.held) { a = b = fr(s, 'held', T); m = 0; } else if (v < 1.5 && !z || v < .8) { a = fr(s, 'idle', T / 2.7); b = fr(s, z ? 'zwalk' : 'walk', e.cyc); m = z ? clamp(.35 + v, 0, 1) : v / 1.5; } else { a = fr(s, z ? 'zwalk' : 'walk', e.cyc); b = fr(s, z ? 'zrun' : 'run', e.cyc); m = q; }
+  let ac = 0, w = 0; if (!(e.fall > 0) && !e.held) { if (o.bite) { ac = fr(s, 'bite', T * 1.4); w = 1; } else if (o.lunge) { ac = fr(s, 'grab', .4); w = 1; } else if (e.wind > 0) { ac = fr(s, z ? 'grab' : 'claw', (.3 - e.wind) * 1.3); w = 1; } else if (e.act > 0) { ac = fr(s, z ? 'grab' : 'claw', (z ? .4 : .12) + (1 - e.act) * (z ? .6 : .88)); w = clamp(e.act * 3.5, 0, 1); } else if (e.lastA) { ac = e.lastA; } } if (w) e.lastA = ac; e.aw = (e.aw || 0) + (w - (e.aw || 0)) * (1 - Math.exp(-dt * 20)); if (!ac) e.aw = 0;
+  A.array[i] = e.p.x; A.array[i + 1] = e.p.y; A.array[i + 2] = e.p.z; A.array[i + 3] = e.yaw; F.array[i] = a; F.array[i + 1] = b; F.array[i + 2] = m; F.array[i + 3] = ac || a; Gx.array[i] = e.aw < .02 ? 0 : e.aw; Gx.array[i + 1] = e.flash; Gx.array[i + 2] = e.sc; Gx.array[i + 3] = e.fall > 0 ? 0 : clamp(e.run + (o.air || 0), 0, 1.5); const c = e.tint || WHITE; Tt.array[i] = c[0]; Tt.array[i + 1] = c[1]; Tt.array[i + 2] = c[2]; Tt.array[i + 3] = e.seed;
+}
+const peopleReset = () => { for (const k in PEOPLE) for (const l of PEOPLE[k].lod) l.n = 0; }, peopleDone = () => { for (const k in PEOPLE) for (const l of PEOPLE[k].lod) { l.g.instanceCount = l.n; l.m.visible = l.n > 0; if (l.n) for (const a of l.a) a.needsUpdate = true; } };
 
 /* ---------- soft shadows under the feet, dust, smoke, sparks ---------- */
 const quadGeo = n => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const k of ['iA', 'iB']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } g.instanceCount = 0; return g; };
@@ -714,12 +754,12 @@ const slash = new THREE.Group(), slashM = new THREE.MeshBasicMaterial({ color: '
 { const p = [], ix = [], N = 16; for (let k = 0; k <= N; k++) { const a = (k / N - .5) * 1.9, w = .055 * Math.sin(k / N * Math.PI), x = Math.sin(a) * 1.75, z = Math.cos(a) * 1.75; p.push(x, -w, z, x, w, z); if (k < N) ix.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 2, k * 2 + 1, k * 2 + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(g, slashM); m.position.y = (i - 1.5) * .16; m.frustumCulled = false; slash.add(m); } slash.visible = false; scene.add(slash); }
 const flock = Array.from({ length: 16 }, () => ({ a: R() * TAU, r: rnd(9, 26), y: rnd(22, 40), s: rnd(.5, 1.1) * (R() < .5 ? 1 : -1), k: R() }));
 function show(dt) {
-  drawReset(); blobN = 0; const m = G.me;
-  if (m && G.mode !== 'load') { if (m.bat) draw('bat', m.p.x, m.p.y, m.p.z, m.yaw, m.wph || 0, 1, m.vy < -1 ? .6 : 0, clamp(wrapA(m.yaw - (m.oy ?? m.yaw)) * -3, -.6, .6), 0, m.flash, 0, 1.4, WHITE, clamp(-.38 - m.vy * .05, -.8, .2)); else draw('me', m.p.x, m.p.y, m.p.z, m.yaw, m.ph, m.run + (m.air ? .5 : 0), 0, m.act, G.mode === 'over' ? Math.min(1, G.overT * 2) : 0, m.flash, .3, 1.06, WHITE); m.oy = lerp(m.oy ?? m.yaw, m.yaw, .15); const f = floorAt(m.p.x, m.p.z, m.p.y + .1); blob(m.p.x, f, m.p.z, m.bat ? 1.8 : 1.35, clamp(.75 - (m.p.y - f) * .035, .25, .75)); }
-  for (const e of [...G.z, ...G.h, ...G.v, ...G.dead]) { if ((e.d || 0) > 120) continue; const n = e.k === 'z' ? 'zomb' + e.type : e.k === 'h' ? 'human' + e.type : 'vamp'; draw(n, e.p.x, e.p.y, e.p.z, e.yaw, e.ph, e.run, e.k === 'z' ? (e.mem > 0 || e.fall ? 1 : .45) : 0, e.act, e.fall, e.flash, e.seed, e.sc, e.tint); blob(e.p.x, e.p.y, e.p.z, 1.25, e.fall ? .4 : .62); }
+  drawReset(); peopleReset(); blobN = 0; const m = G.me;
+  if (m && G.mode !== 'load') { if (m.bat) draw('bat', m.p.x, m.p.y, m.p.z, m.yaw, m.wph || 0, 1, m.vy < -1 ? .6 : 0, clamp(wrapA(m.yaw - (m.oy ?? m.yaw)) * -3, -.6, .6), 0, m.flash, 0, 1.4, WHITE, clamp(-.38 - m.vy * .05, -.8, .2)); else { m.sc = 1.03; if (G.mode === 'over') { m.fall = 1; m.dieT = G.overT; } drawPerson('me', m, dt, { near: 1, bite: m.bite, lunge: m.lunge, air: m.air ? .5 : 0 }); } m.oy = lerp(m.oy ?? m.yaw, m.yaw, .15); const f = floorAt(m.p.x, m.p.z, m.p.y + .1); blob(m.p.x, f, m.p.z, m.bat ? 1.8 : 1.35, clamp(.75 - (m.p.y - f) * .035, .25, .75)); }
+  for (const e of [...G.z, ...G.h, ...G.v, ...G.dead]) { if ((e.d || 0) > 120) continue; drawPerson(e.k === 'z' ? 'zom' + Math.floor(e.seed * 3.999) : e.k === 'h' ? 'hum' + Math.floor(e.seed * 3.999) : e.type ? 'vampF' : 'vampM', e, dt); blob(e.p.x, e.p.y, e.p.z, 1.25, e.fall ? .4 : .62); }
   for (const b of flock) { b.a += dt * b.s * 7 / b.r; draw('bat', Math.cos(b.a) * b.r, b.y + Math.sin(U.t.value * 1.3 + b.k * 20) * 2, 14 + Math.sin(b.a) * b.r, b.s > 0 ? -b.a : Math.PI - b.a, U.t.value * 15 + b.k * 30, 1, 0, .3 * Math.sign(-b.s), 0, 0, 0, .75, WHITE); }
   if (slash.visible = !!m && G.mode === 'play' && slashT > 0) { slashT -= dt * 4.6; const q = 1 - Math.max(0, slashT); slash.position.set(m.p.x, m.p.y + 1.15, m.p.z); slash.rotation.set(0, m.yaw, 0); slash.children.forEach((c, i) => { c.rotation.z = slashS * (1.1 - q * 2.2); c.scale.setScalar(.8 + q * .35 + i * .12); }); slashM.opacity = Math.sin(Math.min(1, q * 1.15) * Math.PI) * .95; }
-  drawDone(); blobs.instanceCount = blobN; blobs.attributes.iA.needsUpdate = blobs.attributes.iB.needsUpdate = true;
+  drawDone(); peopleDone(); blobs.instanceCount = blobN; blobs.attributes.iA.needsUpdate = blobs.attributes.iB.needsUpdate = true;
   const E = Math.floor(G.energy); for (const e of G.v) { const t = e.tag; if (!t) continue; const d = camera.position.distanceTo(e.p); t.s.visible = d < 75 && !e.held && (e.see || d < 30); if (!t.s.visible) continue; drawTag(t, e.e, e.e < E); const s = clamp(d * .085, .75, 4.2) * (innerWidth < innerHeight ? 1.25 : 1); t.s.position.set(e.p.x, e.p.y + 2.12 + s * .22, e.p.z); t.s.scale.set(s * 1.2, s * .5, 1); }
 }
 /* ---------- camera ---------- */
@@ -728,7 +768,7 @@ function cameraStep(dt) {
   const c = G.cam, m = G.me;
   if (G.mode === 'menu' || G.mode === 'load') { const t = U.t.value * .045; camera.position.set(Math.sin(t + 2.6) * 62, 17 + Math.sin(t * 2) * 5, 12 + Math.cos(t + 2.6) * 62); const h = hAt(camera.position.x, camera.position.z); camera.position.y = c.my = lerp(c.my || 20, Math.max(camera.position.y, h + 5), 1 - Math.exp(-dt * 1.5)); camera.lookAt(0, 14, 10); return; }
   c.idle += dt; if (isTouch || !locked) { if (c.idle > .9 && m.v > 1.5 && G.mode === 'play') { const d = wrapA(m.yaw - c.yaw); if (Math.abs(d) < 2.5) c.yaw += d * (1 - Math.exp(-dt * 1.5 * Math.min(1, m.v / 6))); c.pitch += ((m.bat ? .42 : .2) - c.pitch) * (1 - Math.exp(-dt * 1.2)); } }
-  const tall = innerWidth < innerHeight, want = (m.bat ? 7.6 : 5.1) * (tall ? 1.25 : 1), H = m.bat ? .5 : 1.62; cl.set(m.p.x, 0, m.p.z); c.y = lerp(c.y ?? m.p.y, m.p.y, 1 - Math.exp(-dt * (m.bat ? 6 : 13))); cl.y = c.y + H; const cp = Math.cos(c.pitch), sx = -Math.sin(c.yaw) * cp, sz = -Math.cos(c.yaw) * cp, syy = Math.sin(c.pitch);
+  const tall = innerWidth < innerHeight, want = (m.bat ? 7.6 : m.bite ? 3.5 : 4.6) * (tall ? 1.25 : 1), H = m.bat ? .5 : 1.62; cl.set(m.p.x, 0, m.p.z); c.y = lerp(c.y ?? m.p.y, m.p.y, 1 - Math.exp(-dt * (m.bat ? 6 : 13))); cl.y = c.y + H; const cp = Math.cos(c.pitch), sx = -Math.sin(c.yaw) * cp, sz = -Math.cos(c.yaw) * cp, syy = Math.sin(c.pitch);
   let d = want; for (let q = .5; q <= want + .4; q += .25) { const x = cl.x + sx * q, z = cl.z + sz * q, y = cl.y + syy * q; if (hAt(x, z) > y - .25 || Math.abs(x) > EDGE - .3 || Math.abs(z) > EDGE - .3) { d = Math.max(.9, q - .55); break; } } c.d = d < c.d ? lerp(c.d, d, 1 - Math.exp(-dt * 22)) : lerp(c.d, d, 1 - Math.exp(-dt * 3));
   camera.position.set(cl.x + sx * c.d, Math.max(.35, cl.y + syy * c.d), cl.z + sz * c.d); const s = -.42 * Math.min(1, c.d / 4); cl.x += Math.cos(c.yaw) * s; cl.z -= Math.sin(c.yaw) * s; if (G.shake > 0) { G.shake -= dt; camera.position.x += rand(-.09, .09) * G.shake * 4; camera.position.y += rand(-.09, .09) * G.shake * 4; } camera.lookAt(cl.x, cl.y + .15, cl.z);
   const fov = (tall ? 76 : 62) + (m.bat ? 9 : 0) + (m.lunge ? 6 : 0); if (Math.abs(camera.fov - fov) > .05) { camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-dt * 6)); camera.updateProjectionMatrix(); }
@@ -793,13 +833,13 @@ function render() {
 }
 function frame(now) { requestAnimationFrame(frame); const real = (now - last) / 1000; last = now; let dt = Math.min(real, .1); if (G.mode === 'pause') { return; } if (window.__VAMP?.hold) return; const n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) update(dt / n); show(dt); particles(dt); cameraStep(dt); render(); watch(real); }
 (async () => {
-  applyLevel(); resize(); const tick = () => new Promise(r => setTimeout(r)); buildEdge(); let n = 0; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { buildBlock(i, j); if (++n % 3 === 0) { $('load').textContent = 'Building the city… ' + Math.round(n / (NB * NB) * 90) + '%'; await tick(); } }
+  applyLevel(); resize(); const people = loadPeople(k => { $('load').textContent = 'Waking up the dead… ' + Math.round(k * 100) + '%'; }); people.catch(() => {}); const tick = () => new Promise(r => setTimeout(r)); buildEdge(); let n = 0; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { buildBlock(i, j); if (++n % 3 === 0) { $('load').textContent = 'Building the city… ' + Math.round(n / (NB * NB) * 90) + '%'; await tick(); } }
   buildLightMap(); await tick(); buildGlows(); for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) FREE[j * NW + i] = blocked(nx(i), nx(j)) ? 0 : 1;
   { // only places that can be reached from the streets count
     const seen = new Uint8Array(NW * NW), q = []; let s = nc(-HALF + 4 * PITCH); for (let k = 0; k < 40 && !q.length; k++) if (free(s, s + k)) { q.push((s + k) * NW + s); seen[(s + k) * NW + s] = 1; } while (q.length) { const k = q.pop(), i = k % NW, j = (k / NW) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (free(i + a, j + b)) { const u = (j + b) * NW + i + a; if (!seen[u]) { seen[u] = 1; q.push(u); } } } FREE.set(seen); }
-  buildMap(); await document.fonts?.ready; G.mode = 'menu'; $('load').textContent = 'Start the hunt'; $('bStart').disabled = false; last = performance.now(); requestAnimationFrame(frame);
+  buildMap(); await document.fonts?.ready; try { await people; } catch (e) { console.error(e); $('load').textContent = 'Loading failed. Check the internet and reload.'; return; } G.mode = 'menu'; $('load').textContent = 'Start the hunt'; $('bStart').disabled = false; last = performance.now(); requestAnimationFrame(frame);
 })();
-if (location.hash === '#test') window.__VAMP = { G, edge: EDGE, IN, U, start, update, show, particles, cameraStep, render, spawn, being, renderer, scene, camera, LIGHTS, FIRES, GLOWS, FREE, NW, hAt, groundAt, takeOff, THREE, setLevel: l => { level = l; applyLevel(); }, hold: 0, free, nc, nearest, dist };
+if (location.hash === '#test') window.__VAMP = { G, edge: EDGE, IN, U, start, update, show, particles, cameraStep, render, spawn, being, renderer, scene, camera, LIGHTS, FIRES, GLOWS, FREE, NW, hAt, groundAt, takeOff, THREE, setLevel: l => { level = l; applyLevel(); }, hold: 0, free, nc, nearest, dist, drawPerson, PEOPLE, CLIP };
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

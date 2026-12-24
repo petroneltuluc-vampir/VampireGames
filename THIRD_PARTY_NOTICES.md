@@ -10,8 +10,13 @@ MIT License — https://github.com/mqttjs/MQTT.js/blob/main/LICENSE.md
 Copyright (c) 2009 Kazuhiko Arase. MIT License.
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
-## three.js (`three.module.min.js`, used by Alien Worlds)
+## three.js (`three.module.min.js`, used by Alien Worlds and Hungry Vampire)
 Copyright 2010-2023 three.js authors. MIT License — https://github.com/mrdoob/three.js/blob/dev/LICENSE
+
+## Microsoft Rocketbox Avatar Library (`vampire-people.bin`, used by Hungry Vampire)
+Copyright (c) 2020 Microsoft. MIT License — https://github.com/microsoft/Microsoft-Rocketbox
+The people and most of their movements come from this library. They were simplified, recoloured
+(vampires, zombies) and given capes and extra movements for this game.
 
 ## Fonts (`font-bricolage.woff2`, `font-figtree.woff2`)
 Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage).
