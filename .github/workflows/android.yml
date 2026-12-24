@@ -16,6 +16,7 @@ on:
       - 'font-*.woff2'
       - 'chess.html'
       - 'flight.html'
+      - 'vampire.html'
       - 'three.module.min.js'
       - 'manifest-*.webmanifest'
       - 'scores.html'
@@ -54,7 +55,7 @@ jobs:
       - name: Copy the game into the app
         run: |
           mkdir -p android/app/src/main/assets/www
-          cp index.html theme.css theme.js font-bricolage.woff2 font-figtree.woff2 oracle.html escoba.html septica.html schafkopf.html chess.html flight.html three.module.min.js scores.html scores.js chat.js mqtt.min.js qrcode.js manifest.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-septica.webmanifest manifest-schafkopf.webmanifest manifest-chess.webmanifest manifest-flight.webmanifest icon-192.png icon-512.png icon-oracle-192.png icon-oracle-512.png icon-escoba-192.png icon-escoba-512.png icon-septica-192.png icon-septica-512.png icon-schafkopf-192.png icon-schafkopf-512.png icon-chess-192.png icon-chess-512.png icon-flight-192.png icon-flight-512.png apple-touch-icon.png android/app/src/main/assets/www/
+          cp index.html theme.css theme.js font-bricolage.woff2 font-figtree.woff2 oracle.html escoba.html septica.html schafkopf.html chess.html flight.html vampire.html three.module.min.js scores.html scores.js chat.js mqtt.min.js qrcode.js manifest.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-septica.webmanifest manifest-schafkopf.webmanifest manifest-chess.webmanifest manifest-flight.webmanifest manifest-vampire.webmanifest icon-192.png icon-512.png icon-oracle-192.png icon-oracle-512.png icon-escoba-192.png icon-escoba-512.png icon-septica-192.png icon-septica-512.png icon-schafkopf-192.png icon-schafkopf-512.png icon-chess-192.png icon-chess-512.png icon-flight-192.png icon-flight-512.png icon-vampire-192.png icon-vampire-512.png apple-touch-icon.png android/app/src/main/assets/www/
 
       - name: Build the APK
         run: |
@@ -69,7 +70,7 @@ jobs:
           gh release delete android --yes --cleanup-tag || true
           gh release create android VampireGames.apk --target "$GITHUB_SHA" \
             --title "Vampire Games for Android 1.${GITHUB_RUN_NUMBER}" \
-            --notes "Vampire Games (Robot Oracle, Escoba, Șeptică, Schafkopf, Chess, Alien Worlds). Install this on the host's phone to play without internet, over the phone's hotspot. Built from ${GITHUB_SHA::7}."
+            --notes "Vampire Games (Robot Oracle, Escoba, Șeptică, Schafkopf, Chess, Alien Worlds, Hungry Vampire). Install this on the host's phone to play without internet, over the phone's hotspot. Built from ${GITHUB_SHA::7}."
 
       - name: Save the build result
         if: always()

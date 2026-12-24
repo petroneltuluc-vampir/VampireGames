@@ -1,7 +1,7 @@
 {
   "name": "Vampire Games",
   "short_name": "Vampire Games",
-  "description": "Card games to play with friends: Robot Oracle, Escoba, Șeptică, Schafkopf, Chess and Alien Worlds.",
+  "description": "Card games to play with friends: Robot Oracle, Escoba, Șeptică, Schafkopf, Chess, Alien Worlds and Hungry Vampire.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

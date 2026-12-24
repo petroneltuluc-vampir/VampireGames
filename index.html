@@ -34,6 +34,8 @@ header h1{font-size:clamp(1.4rem,7vw,2rem);white-space:nowrap}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 a.tile img{width:100%;aspect-ratio:1.12;object-fit:cover;display:block}
 @media (min-width:760px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}a.tile img{aspect-ratio:1.6}}
+.tiles a.tile:last-child{grid-column:1/-1}.tiles a.tile:last-child img{aspect-ratio:2.1;object-position:50% 18%}
+@media (min-width:760px){.tiles a.tile:last-child img{aspect-ratio:3.4;object-position:50% 13%}}
 a.tile{display:flex;flex-direction:column;border-radius:24px;overflow:hidden;text-decoration:none;color:#fff;background:var(--c);box-shadow:var(--shadow);transition:transform .15s}
 a.tile:active{transform:scale(.975)}
 @media (hover:hover){a.tile:hover{transform:translateY(-3px)}}
@@ -91,6 +93,10 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     <a class="tile" href="flight.html" style="--c:#2c5560">
       <img src="icon-flight-512.png" alt="">
       <span class="t"><span class="name">Alien Worlds</span><span class="sub">Race hover bikes: tilt the phone, or use the mouse on a PC.</span><span class="who">Alone or with friends</span></span>
+    </a>
+    <a class="tile" href="vampire.html" style="--c:#7d1626">
+      <img src="icon-vampire-512.png" alt="">
+      <span class="t"><span class="name">Hungry Vampire</span><span class="sub">Hunt in a dead city full of zombies. Fly when it gets hot.</span><span class="who">1 player</span></span>
     </a>
   </section>
 

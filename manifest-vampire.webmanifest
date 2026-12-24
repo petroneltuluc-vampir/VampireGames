@@ -1,0 +1,32 @@
+{
+  "name": "Hungry Vampire",
+  "short_name": "Hungry Vampire",
+  "description": "A vampire alone in a dead city full of zombies. Hunt, fly, survive.",
+  "start_url": "./vampire.html",
+  "scope": "./",
+  "id": "./vampire.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#120a12",
+  "theme_color": "#120a12",
+  "icons": [
+    {
+      "src": "icon-vampire-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-vampire-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-vampire-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
