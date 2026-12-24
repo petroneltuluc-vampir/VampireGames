@@ -27,6 +27,17 @@ Changed for this game: brand marks removed, pictures recoloured and combined, si
 Public domain (CC0 1.0) — https://ambientcg.com, taken from https://github.com/tordanik/OSM2World-default-style
 The walls, windows, doors and shops were modelled and rendered for this game with these materials.
 
+## Sounds (`vampire-sounds.bin`, used by Hungry Vampire)
+Public domain (CC0 1.0). Recordings from OpenGameArt.org, taken from the collections at https://github.com/zuujis-cc0:
+zombies sound pack, female scream 1, female high pitched scream sfx, female hurt grunts groans, please help somebody,
+15 vocal male strain/hurt/pain/jump sounds, unleeched sound effects pack, sound effects pack (Owlish Media), gorilla sounds,
+fleshy bone break/snap sfx, 7 eating crunches, liquid bottle drink set, large wings flap, various sound effects, windy ambient noise.
+Footsteps: Kenney Impact Sounds (https://kenney.nl, CC0). Cut, mixed and levelled for this game; the vampires' hissing was made for it.
+
+## Moon photograph (`vampire-moon.webp`, `vampire-hero.webp`, `icon-vampire-*.png`)
+NASA, "Moon", from NASA 3D Resources (https://github.com/nasa/NASA-3D-Resources), free and without copyright.
+Recoloured for this game. NASA does not endorse this game.
+
 ## Fonts (`font-bricolage.woff2`, `font-figtree.woff2`)
 Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage).
 Figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree).
