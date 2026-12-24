@@ -31,8 +31,11 @@ The walls, windows, doors and shops were modelled and rendered for this game wit
 Public domain (CC0 1.0). Recordings from OpenGameArt.org, taken from the collections at https://github.com/zuujis-cc0:
 zombies sound pack, female scream 1, female high pitched scream sfx, female hurt grunts groans, please help somebody,
 15 vocal male strain/hurt/pain/jump sounds, unleeched sound effects pack, sound effects pack (Owlish Media), gorilla sounds,
-fleshy bone break/snap sfx, 7 eating crunches, liquid bottle drink set, large wings flap, various sound effects, windy ambient noise.
-Footsteps: Kenney Impact Sounds (https://kenney.nl, CC0). Cut, mixed and levelled for this game; the vampires' hissing was made for it.
+fleshy bone break/snap sfx, 7 eating crunches, liquid bottle drink set, large wings flap, various sound effects, windy ambient noise,
+dog snarl/grunt/grumble, dog sounds, 80 CC0 creature sfx, metal footsteps on concrete, impact (qubodup), robotic transformations,
+fantasy sound effects (Tinysized SFX).
+Footsteps: Kenney Impact Sounds (https://kenney.nl, CC0). Cut, mixed and levelled for this game; the vampires' hissing, the motors, propellers and signals
+of the robots were made for it.
 
 ## Moon photograph (`vampire-moon.webp`, `vampire-hero.webp`, `icon-vampire-*.png`)
 NASA, "Moon", from NASA 3D Resources (https://github.com/nasa/NASA-3D-Resources), free and without copyright.
