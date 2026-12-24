@@ -266,7 +266,7 @@ button.sq:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '8';
+const APP_VERSION = '9';
 const MAX_SEATS = 2, MIN_SEATS = 2;
 const ID_PREFIX = 'chess-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1347,7 +1347,7 @@ function renderHome() {
       h('p', { class: 'sub', text: 'Tables you host are saved on this device. You can have several at once. Continue one and your friends can rejoin with the same table name or link.' }), ul));
   }
   const ip = installPanel(); if (ip) $main.append(ip);
-  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'games' }, h('a', { href: 'index.html', text: 'All games' }), h('a', { href: 'scores.html', text: 'Score Boards' }), h('a', { href: 'oracle.html', text: 'Robot Oracle' }), h('a', { href: 'escoba.html', text: 'Escoba' }), h('a', { href: 'flight.html', text: 'Alien Worlds' }))));
+  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'games' }, h('a', { href: 'index.html', text: 'All games' }), h('a', { href: 'scores.html', text: 'Score Boards' }), h('a', { href: 'oracle.html', text: 'Robot Oracle' }), h('a', { href: 'escoba.html', text: 'Escoba' }), h('a', { href: 'septica.html', text: 'Șeptică' }), h('a', { href: 'flight.html', text: 'Alien Worlds' }))));
   if (linkTable) setTimeout(() => (myName ? joinBtn : nameIn).focus(), 0);
 }
 

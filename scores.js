@@ -8,7 +8,7 @@
   const KEY = 'vg-scores';
   const TRACK = ['petro', 'hannah', 'kathi', 'reini'];
   const NAMES = { petro: 'Petro', hannah: 'Hannah', kathi: 'Kathi', reini: 'Reini' };
-  const GAMES = ['wizard', 'escoba', 'chess'];
+  const GAMES = ['wizard', 'escoba', 'septica', 'chess'];
   const TOPIC = 'vampiregames/scoreboards/v1/r7k2';
   // "Petro", "petro" and "Petro T." all count as Petro: the first word of the name decides.
   const norm = n => String(n || '').trim().toLowerCase().split(/\s+/)[0] || '';
@@ -34,7 +34,7 @@
     return n;
   }
   // players: [{ name, place, team }] for the people at the table (not computer players).
-  // place 1 is the winner; equal places are a tie. team is 0 or 1 for partners in Escoba.
+  // place 1 is the winner; equal places are a tie. team is 0 or 1 for partners in Escoba and Șeptică.
   function record(game, players) {
     const p = [], seen = new Set();
     for (const x of players) { p.push([String(x.name).slice(0, 30), x.place, x.team === 0 || x.team === 1 ? x.team : null]); }
@@ -59,7 +59,7 @@
     const recent = [];
     for (const r of list) {
       const m = who(r);
-      if (m.petro && m.hannah && !(m.petro.team !== null && m.petro.team === m.hannah.team)) { // partners in Escoba don't count against each other
+      if (m.petro && m.hannah && !(m.petro.team !== null && m.petro.team === m.hannah.team)) { // partners don't count against each other
         for (const d of [duel[r.g], duel.total]) {
           d.n++;
           if (m.petro.place < m.hannah.place) d.petro++; else if (m.hannah.place < m.petro.place) d.hannah++; else d.draws++;

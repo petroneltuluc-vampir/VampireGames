@@ -209,7 +209,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '16';
+const APP_VERSION = '17';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -2970,7 +2970,7 @@ function qrBox(text) {
 }
 function savedName() {
   let n = store.get('name', '');
-  if (!n) for (const k of ['chess-name', 'wizard-name', 'escoba-name']) { try { const v = JSON.parse(localStorage.getItem(k)); if (v) { n = v; break; } } catch (e) {} }
+  if (!n) for (const k of ['chess-name', 'wizard-name', 'escoba-name', 'septica-name']) { try { const v = JSON.parse(localStorage.getItem(k)); if (v) { n = v; break; } } catch (e) {} }
   return n || '';
 }
 function showRoomEntry() {

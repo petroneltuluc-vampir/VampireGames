@@ -53,14 +53,14 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
 <div class="wrap">
   <header>
     <a href="index.html" aria-label="Back to all games" style="line-height:0;border-radius:14px"><img src="icon-192.png" alt=""></a>
-    <div><h1>Score Boards</h1><p class="sub">Every finished game of Robot Oracle, Escoba and Chess counts.</p></div>
+    <div><h1>Score Boards</h1><p class="sub">Every finished game of Robot Oracle, Escoba, Șeptică and Chess counts.</p></div>
   </header>
   <main id="main" class="wrap" style="width:100%"></main>
   <section class="panel">
     <h2>How it works</h2>
     <p>A game counts when it is played to the end, and the names are typed as Petro, Hannah, Kathi and Reini (upper or lower case doesn't matter, and anything after the first word is ignored, so "Petro T" counts as Petro). Computer players don't count.</p>
-    <p>Petro against Hannah: every game both played. Whoever finished ahead of the other wins it; the same place is a draw. In Escoba with four players, partners on the same team don't count against each other.</p>
-    <p>Petro, Hannah, Kathi and Reini: every game all four played. Each counts the games they won (in Escoba with teams, both partners win).</p>
+    <p>Petro against Hannah: every game both played. Whoever finished ahead of the other wins it; the same place is a draw. In Escoba and Șeptică with four players, partners on the same team don't count against each other.</p>
+    <p>Petro, Hannah, Kathi and Reini: every game all four played. Each counts the games they won (with teams, both partners win).</p>
     <p>Each phone keeps the results. Phones swap results whenever they play together, also offline over the hotspot, and online a copy is kept on the game server, so this page can show games played on other phones.</p>
     <div class="row"><a class="btn" href="index.html">All games</a></div>
   </section>
@@ -71,8 +71,8 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
 <script>
 (() => {
   const S = window.VGScores, $main = document.getElementById('main');
-  const GN = { wizard: 'Robot Oracle', escoba: 'Escoba', chess: 'Chess' };
-  const offline = location.protocol === 'http:' && location.port === '8080' && !(localStorage.getItem('escoba-mode') === '"online"' || localStorage.getItem('wizard-mode') === '"online"');
+  const GN = { wizard: 'Robot Oracle', escoba: 'Escoba', septica: 'Șeptică', chess: 'Chess' };
+  const offline = location.protocol === 'http:' && location.port === '8080' && !(localStorage.getItem('escoba-mode') === '"online"' || localStorage.getItem('septica-mode') === '"online"' || localStorage.getItem('wizard-mode') === '"online"');
   let status = '';
   function h(tag, props, ...kids) {
     const el = document.createElement(tag);

@@ -32,12 +32,13 @@ header h1{font-size:clamp(1.4rem,7vw,2rem);white-space:nowrap}
 :root[data-theme=dark] #mode .moon,:root:not([data-theme=dark]) #mode .sun{display:none}
 .tag{color:var(--muted);margin:4px 0 0}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media (min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+a.tile img{width:100%;aspect-ratio:1.12;object-fit:cover;display:block}
+@media (max-width:759px){.tiles a.tile:last-child{grid-column:1/-1}.tiles a.tile:last-child img{aspect-ratio:2.1;object-position:50% 78%}}
+@media (min-width:760px){.tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
 a.tile{display:flex;flex-direction:column;border-radius:24px;overflow:hidden;text-decoration:none;color:#fff;background:var(--c);box-shadow:var(--shadow);transition:transform .15s}
 a.tile:active{transform:scale(.975)}
 @media (hover:hover){a.tile:hover{transform:translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){a.tile{transition:none}a.tile:hover,a.tile:active{transform:none}}
-a.tile img{width:100%;aspect-ratio:1.12;object-fit:cover;display:block}
 a.tile .t{display:flex;flex-direction:column;gap:3px;padding:12px 14px 16px;flex:1}
 a.tile .name{font-family:var(--display);font-weight:800;font-size:1.28rem;letter-spacing:-.02em;line-height:1.1}
 a.tile .sub{font-size:.9rem;line-height:1.35;color:rgba(255,255,255,.88)}
@@ -75,6 +76,10 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     <a class="tile" href="escoba.html" style="--c:#0d6b47">
       <img src="icon-escoba-512.png" alt="">
       <span class="t"><span class="name">Escoba</span><span class="sub">Make 15 and sweep the table clean.</span><span class="who">2 to 4 players</span></span>
+    </a>
+    <a class="tile" href="septica.html" style="--c:#1d3f8a">
+      <img src="icon-septica-512.png" alt="">
+      <span class="t"><span class="name">Șeptică</span><span class="sub">Cut with a seven and catch the tens and aces.</span><span class="who">2 to 4 players</span></span>
     </a>
     <a class="tile" href="chess.html" style="--c:#8a4a1c">
       <img src="icon-chess-512.png" alt="">
@@ -143,7 +148,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   show();
   // the last table this phone joined, in each game
   const rj = document.getElementById('rejoin'), row = document.getElementById('rejoinRow');
-  for (const [key, page, game] of [['wizard-lastjoined', 'oracle.html', 'Robot Oracle'], ['escoba-lastjoined', 'escoba.html', 'Escoba'], ['chess-lastjoined', 'chess.html', 'Chess']]) {
+  for (const [key, page, game] of [['wizard-lastjoined', 'oracle.html', 'Robot Oracle'], ['escoba-lastjoined', 'escoba.html', 'Escoba'], ['septica-lastjoined', 'septica.html', 'Șeptică'], ['chess-lastjoined', 'chess.html', 'Chess']]) {
     let last = null; try { last = JSON.parse(localStorage.getItem(key)); } catch {}
     if (!last || !last.name || Date.now() - (last.at || 0) > 24 * 3600 * 1000) continue;
     const a = document.createElement('a'); a.className = 'btn'; a.href = page + '?table=' + encodeURIComponent(last.name);
