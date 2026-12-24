@@ -53,9 +53,11 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                // Alien Worlds is played with the phone sideways; everything else stays upright.
+                // Alien Worlds is played with the phone sideways; Hungry Vampire turns with the phone; everything else stays upright.
                 setRequestedOrientation(url != null && url.contains("flight.html")
                         ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        : url != null && url.contains("vampire.html")
+                        ? ActivityInfo.SCREEN_ORIENTATION_FULL_USER // both ways, as the phone's own rotation setting says
                         : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             }
 
