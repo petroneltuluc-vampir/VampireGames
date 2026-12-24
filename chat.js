@@ -10,6 +10,7 @@ document.getElementById('toast').insertAdjacentHTML('beforebegin', `<button id="
 <section id="chat" hidden aria-label="Chat">
   <div class="chathead"><h2>Chat</h2><span id="chatTurn" hidden>It's your turn</span><button id="chatClose" class="sndbtn" type="button">Close</button></div>
   <div id="chatList" role="log" aria-live="polite"></div>
+  <div id="chatQuick" role="group" aria-label="Send an emoji"></div>
   <form id="chatForm"><input type="text" id="chatText" maxlength="200" placeholder="Write a message" autocomplete="off" enterkeyhint="send" aria-label="Your message"><button class="primary" type="submit">Send</button></form>
 </section>`);
 const CHAT_KEEP = 60, CHAT_LEN = 200;
@@ -81,14 +82,20 @@ if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.
 chatUI.chatBtn.onclick = chatUI.chatPeek.onclick = () => chatOpen(true);
 chatUI.chatClose.onclick = () => chatOpen(false);
 chatUI.chat.addEventListener('keydown', e => { if (e.key === 'Escape') { chatOpen(false); chatUI.chatBtn.focus(); } });
-chatUI.chatForm.addEventListener('submit', e => {
-  e.preventDefault(); const x = chatClean(chatUI.chatText.value); if (!x) return;
+function chatSend(x) { // true when it is on its way
   if (T.role === 'host') chatHost(T.token, x);
-  else if (!T.connected) { T.toast('Not connected to the host right now.'); return; }
-  else if (!chatReady) { T.toast('The host needs the newest version of the game to chat.'); return; }
+  else if (!T.connected) { T.toast('Not connected to the host right now.'); return false; }
+  else if (!chatReady) { T.toast('The host needs the newest version of the game to chat.'); return false; }
   else T.send({ t: 'chat', x });
-  chatUI.chatText.value = ''; chatUI.chatText.focus();
+  return true;
+}
+chatUI.chatForm.addEventListener('submit', e => {
+  e.preventDefault(); const x = chatClean(chatUI.chatText.value);
+  if (x && chatSend(x)) { chatUI.chatText.value = ''; chatUI.chatText.focus(); }
 });
+// One tap sends the emoji. What you are typing stays, and the phone's keyboard stays as it is.
+for (const [x, name] of [['👍', 'Thumbs up'], ['😂', 'Laughing'], ['😮', 'Surprised'], ['😢', 'Sad'], ['😡', 'Angry'], ['🎉', 'Party'], ['❤️', 'Heart']])
+  document.getElementById('chatQuick').append(h('button', { type: 'button', 'aria-label': name, title: name, onpointerdown: e => e.preventDefault(), onmousedown: e => e.preventDefault(), onclick: () => chatSend(x), text: x }));
 { // light / dark button
   const b = document.getElementById('mode'), label = () => { const t = VGTheme.dark() ? 'Switch to light mode' : 'Switch to dark mode'; b.setAttribute('aria-label', t); b.title = t; };
   b.addEventListener('click', () => VGTheme.toggle()); window.addEventListener('vg-theme', label); label();
