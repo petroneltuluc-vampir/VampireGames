@@ -117,7 +117,7 @@
     <li><b>Humans</b> run away, but they are easy prey: <b>+10 energy</b> each.</li>
     <li><b>Zombies</b> are fast and hunt you. You can kill them, but they give you nothing.</li>
     <li><b>Vampires</b> show their energy above their heads. <span class="g">Green</span>: weaker than you. Catch them and take all of it. <span class="r">Red</span>: stronger. Run!</li>
-    <li><b>Fly</b> turns you into a bat. It saves your life, but it burns energy fast. Fly at a house to rise over it, and land on the roof to be safe.</li>
+    <li><b>Fly</b> turns you into a bat. It saves your life, but it burns energy. Fly at a house to rise over it, and land on the roof to be safe.</li>
     <li><b>Humans on roofs</b> are white rings on the map. Zombies cannot reach them. You can.</li>
     <li><b>Robot dogs</b> (orange squares): go close and press <b>Hack</b>. They run behind you and hold back zombies and stronger vampires. Up to 4.</li>
     <li><b>Drones</b> (orange triangles): go close and press <b>Hack</b>. They fly between the nearest ambulance and you, and bring <b>+20 energy</b> each time. Up to 2.</li>
@@ -140,7 +140,7 @@
 <div class="screen hide" id="err"><div class="card"><h1>Can't start</h1><p>This phone or browser can't show 3D graphics (WebGL).</p><a class="back" href="index.html">‹ Vampire Games</a></div></div>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '9';
+const APP_VERSION = '10';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };
@@ -1199,7 +1199,7 @@ NIGHTS.push(
 
 /* ================= the hunt ================= */
 const TOUCHKEY = 0, D = { easy: { z: 9, zs: 6.1, hp: 1, dmg: 8 }, normal: { z: 13, zs: 7.9, hp: 2, dmg: 11 }, hard: { z: 19, zs: 8.7, hp: 2, dmg: 15 } };
-const SPEED = 7.4, FLY_START = 5, FLY_COST = 6, RANKS = [[0, 'Thirsty stray'], [80, 'Night hunter'], [150, 'Shadow of the city'], [300, 'Count of the ruins'], [600, 'Lord of the night'], [1000, 'Ruler of the dead city']];
+const SPEED = 7.4, FLY_START = 2.5, FLY_COST = 3, RANKS = [[0, 'Thirsty stray'], [80, 'Night hunter'], [150, 'Shadow of the city'], [300, 'Count of the ruins'], [600, 'Lord of the night'], [1000, 'Ruler of the dead city']];
 const G = { mode: 'load', diff: store.get('diff', 'normal'), t: 0, z: [], h: [], v: [], r: [], f: [], dead: [], me: null, energy: 50, life: 100, stats: {}, cam: { yaw: 0, pitch: .2, d: 5.4, idle: 9 }, shake: 0 };
 const IN = { x: 0, y: 0, hit: 0, fly: 0, keys: {}, hold: 0 };
 /* ---------- finding the way: a map of steps to the player ---------- */
@@ -1253,7 +1253,7 @@ function strike() {
   for (const e of [...G.z, ...G.v]) { const d = dist(e.p, m.p); if (d > 2.9 || Math.abs(e.p.y - m.p.y) > 1.8) continue; const dx = (e.p.x - m.p.x) / (d || 1), dz = (e.p.z - m.p.z) / (d || 1); if (d > 1.3 && dx * f[0] + dz * f[1] < .1) continue; any = 1; e.kx = dx * 9; e.kz = dz * 9; e.flash = 1; e.stun = .55; e.cd = Math.max(e.cd, .7); if (e.boss) bossPain(e, 5); if (e.k === 'z') { e.mem = 6; if (--e.hp <= 0) { sfx.zdie(e); zdown(e); } else sfx.zhurt(e); } }
   if (S.big && G.story && bigHit()) any = 1; if (any) { G.shake = .16; sfx.claw(); } for (let i = 0; i < 5; i++) puff(m.p.x + f[0] * 1.3 + rand(-.5, .5), m.p.y + 1.2 + rand(-.3, .3), m.p.z + f[1] * 1.3 + rand(-.5, .5), { s0: .5, s1: .2, a: .6, add: 1, life: .18, c: [1, .4, .4] });
 }
-function takeOff() { const m = G.me; if (m.bat || m.bite) return; if (G.energy < FLY_START + 5) { say('Too hungry to fly', 'You need 10 energy.', 1.6); return; } G.energy -= FLY_START; m.bat = 1; m.lunge = null; m.vy = 7; m.safe = .5; G.stats.fly++; poof(m.p.x, m.p.y, m.p.z, 18); sfx.fly(); if (!G.told.fly) { G.told.fly = 1; say('You are a bat', 'Flying burns ' + +flyCost().toFixed(1) + ' energy every second. Fly at a house and you rise over it.', 3.4); } }
+function takeOff() { const m = G.me; if (m.bat || m.bite) return; if (G.energy < 5) { say('Too hungry to fly', 'You need 5 energy.', 1.6); return; } G.energy -= FLY_START; m.bat = 1; m.lunge = null; m.vy = 7; m.safe = .5; G.stats.fly++; poof(m.p.x, m.p.y, m.p.z, 18); sfx.fly(); if (!G.told.fly) { G.told.fly = 1; say('You are a bat', 'Flying burns ' + +flyCost().toFixed(1) + ' energy every second. Fly at a house and you rise over it.', 3.4); } }
 const topAt = (x, z) => { let h = hAt(x, z) || 0; for (const o of near(x, z)) if (o.h > 6 && o.h > h && (o.r ? (x - o.x) ** 2 + (z - o.z) ** 2 < (o.r + .8) ** 2 : x > o.x0 - .8 && x < o.x1 + .8 && z > o.z0 - .8 && z < o.z1 + .8)) h = o.h; return h; }; /* houses, and also the church */ function land(fast) { const m = G.me; if (!m.bat) return; m.bat = 0; m.vy = fast ? -14 : -3; m.safe = .25; poof(m.p.x, m.p.y, m.p.z, 14); sfx.land(); }
 function player(dt) {
   const m = G.me, k = IN.keys; let x = IN.x + ((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0)), y = IN.y + ((k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0)); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
@@ -1334,7 +1334,7 @@ let hudT = 0, lastE = -1, lastB = '';
 function hud(dt) {
   if ((msgT -= dt) <= 0) $('msg').classList.remove('on'); G.hurtA = Math.max(0, (G.hurtA || 0) - dt * 1.8); $('hurt').style.opacity = Math.max(G.hurtA * .9, G.life < 35 ? .28 + .14 * Math.sin(U.t.value * 6) : 0).toFixed(2); if ((hudT -= dt) > 0) return; hudT = .08;
   const E = Math.floor(G.energy), m = G.me; if (E !== lastE) { $('eNum').textContent = E; lastE = E; } let r = 0; RANKS.forEach((q, i) => { if (G.top >= q[0]) r = i; }); if (r !== G.rank) { if (r > G.rank && !G.story) { say(RANKS[r][1], 'You reached ' + RANKS[r][0] + ' energy.', 2.6); sfx.rank(); } G.rank = r; if (!G.story) $('rank').textContent = RANKS[r][1]; } $('life').firstElementChild.style.width = Math.max(0, G.life) + '%'; $('life').classList.toggle('low', G.life < 35);
-  const b = prey() ? 'Bite' : 'Claw', k = b + (m.bat ? 1 : 0) + (E >= FLY_START + 5 || m.bat ? 1 : 0); if (k !== lastB) { lastB = k; $('hitTxt').textContent = b; $('bHit').classList.toggle('bite', b === 'Bite'); $('hitIcon').setAttribute('d', b === 'Bite' ? 'M6 10Q20 20 34 10M12 13L15 27L18 15M22 15L25 27L28 13' : 'M10 7Q9 20 15 33M20 5Q18 20 22 35M30 7Q27 20 30 32'); $('bFly').classList.toggle('on', !!m.bat); $('bFly').classList.toggle('no', !m.bat && E < FLY_START + 5); $('bFly').lastElementChild.textContent = m.bat ? 'Land' : 'Fly'; } drawMap(); hudRobots();
+  const b = prey() ? 'Bite' : 'Claw', k = b + (m.bat ? 1 : 0) + (E >= 5 || m.bat ? 1 : 0); if (k !== lastB) { lastB = k; $('hitTxt').textContent = b; $('bHit').classList.toggle('bite', b === 'Bite'); $('hitIcon').setAttribute('d', b === 'Bite' ? 'M6 10Q20 20 34 10M12 13L15 27L18 15M22 15L25 27L28 13' : 'M10 7Q9 20 15 33M20 5Q18 20 22 35M30 7Q27 20 30 32'); $('bFly').classList.toggle('on', !!m.bat); $('bFly').classList.toggle('no', !m.bat && E < 5); $('bFly').lastElementChild.textContent = m.bat ? 'Land' : 'Fly'; } drawMap(); hudRobots();
 }
 /* ---------- sound ---------- */
 /* recorded sounds: vampire-sounds.bin (see THIRD_PARTY_NOTICES.md) */
