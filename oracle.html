@@ -129,6 +129,9 @@ button.card:disabled{opacity:1;cursor:default}
 .seatcard{display:flex;gap:4px;margin-top:4px}
 .bids{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .bids button{min-width:44px;font-variant-numeric:tabular-nums;font-weight:700}
+.bids button.on{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.bidbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.accept{min-width:160px;min-height:46px}
 .suitpick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .scroll{overflow-x:auto}
 table.sheet{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:.9rem}
@@ -180,7 +183,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '36';
+const APP_VERSION = '37';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1221,6 +1224,7 @@ function renderHome() {
 }
 
 function renderLobby() {
+  bidPick = null;
   const isHost = role === 'host';
   const p = h('section', { class: 'panel' });
   if (isHost) {
@@ -1409,16 +1413,21 @@ function statusLine(showLast) {
   }
   return h('div', { class: 'msg' + (mine ? ' mine' : ''), text: txt });
 }
+let bidPick = null; // the bid chosen on this screen; nobody else sees it until Accept
 function actionArea() {
   const me = V.me, off = pending || lostHost;
+  if (V.phase !== 'bid' || V.turn !== me) bidPick = null;
   if (me < 0) return null;
   if (V.phase === 'trump' && V.dealer === me)
     return h('div', { class: 'suitpick' }, SUITS.map(s => h('button', { class: 'suitbtn s-' + s, disabled: off, onclick: () => act({ t: 'trump', s }) }, emblem(s), SUITNAME[s])));
   if (V.phase === 'bid' && V.turn === me) {
     const row = h('div', { class: 'bids' });
     const no = forbiddenBid(V.bids, V.round);
-    for (let b = 0; b <= V.round; b++) row.append(h('button', { disabled: off || b === no, title: b === no ? 'Not allowed: the bids would add up to the number of tricks' : null, onclick: () => act({ t: 'bid', b }), text: b }));
-    const bidRow = row;
+    if (bidPick === no || bidPick > V.round) bidPick = null;
+    for (let b = 0; b <= V.round; b++) row.append(h('button', { class: b === bidPick ? 'on' : '', 'aria-pressed': String(b === bidPick), disabled: off || b === no, title: b === no ? 'Not allowed: the bids would add up to the number of tricks' : null, onclick: () => { bidPick = b; render(); }, text: b }));
+    const bidRow = h('div', { class: 'bidbox' }, row,
+      h('button', { class: 'primary accept', disabled: off || bidPick === null, onclick: () => act({ t: 'bid', b: bidPick }), text: 'Accept' }),
+      h('p', { class: 'sub', text: bidPick === null ? 'Choose your bid, then click Accept.' : `Your bid: ${bidPick}. You can change it until you click Accept.` }));
     if (no === null) return bidRow;
     return h('div', { class: 'wrap', style: 'gap:8px' }, bidRow, h('p', { class: 'sub', text: V.round === 1 ? 'You bid last and everyone else bid 0, so you have to bid 1.' : `You bid last, so you can't bid ${no}: the bids would add up to ${V.round}, and someone has to miss.` }));
   }
