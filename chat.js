@@ -94,7 +94,7 @@ chatUI.chatForm.addEventListener('submit', e => {
   if (x && chatSend(x)) { chatUI.chatText.value = ''; chatUI.chatText.focus(); }
 });
 // One tap sends the emoji. What you are typing stays, and the phone's keyboard stays as it is.
-for (const [x, name] of [['👍', 'Thumbs up'], ['😂', 'Laughing'], ['😮', 'Surprised'], ['😢', 'Sad'], ['😡', 'Angry'], ['🎉', 'Party'], ['❤️', 'Heart']])
+for (const [x, name] of [['👍', 'Thumbs up'], ['😂', 'Laughing'], ['😮', 'Surprised'], ['😢', 'Sad'], ['😡', 'Angry'], ['😈', 'Laughing devil'], ['🎉', 'Party'], ['❤️', 'Heart']])
   document.getElementById('chatQuick').append(h('button', { type: 'button', 'aria-label': name, title: name, onpointerdown: e => e.preventDefault(), onmousedown: e => e.preventDefault(), onclick: () => chatSend(x), text: x }));
 { // light / dark button
   const b = document.getElementById('mode'), label = () => { const t = VGTheme.dark() ? 'Switch to light mode' : 'Switch to dark mode'; b.setAttribute('aria-label', t); b.title = t; };
