@@ -1,6 +1,6 @@
 // Keeps the game's files on the phone so the app opens quickly.
 // The page itself is always fetched fresh when online, so updates arrive straight away.
-const CACHE = 'vampire-games-v69';
+const CACHE = 'vampire-games-v70';
 const SHELL = ['./', './index.html', './theme.css', './theme.js', './font-bricolage.woff2', './font-figtree.woff2', './oracle.html', './escoba.html', './septica.html', './schafkopf.html', './chess.html', './flight.html', './vampire.html', './vampire-people.bin', './vampire-city.bin', './vampire-sounds.bin', './vampire-hero.webp', './vampire-moon.webp', './three.module.min.js', './scores.html', './scores.js', './chat.js', './mqtt.min.js', './manifest.webmanifest', './manifest-oracle.webmanifest', './manifest-escoba.webmanifest', './manifest-septica.webmanifest', './manifest-schafkopf.webmanifest', './manifest-chess.webmanifest', './manifest-flight.webmanifest', './manifest-vampire.webmanifest', './icon-192.png', './icon-512.png', './icon-oracle-192.png', './icon-oracle-512.png', './icon-escoba-192.png', './icon-escoba-512.png', './icon-septica-192.png', './icon-septica-512.png', './icon-schafkopf-192.png', './icon-schafkopf-512.png', './icon-chess-192.png', './icon-chess-512.png', './icon-flight-192.png', './icon-flight-512.png', './icon-vampire-192.png', './icon-vampire-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
