@@ -261,11 +261,12 @@ button.sq:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 
 <script src="mqtt.min.js"></script>
 <script src="scores.js"></script>
+<script src="chat.js"></script>
 <script>if (location.protocol === 'http:' && location.port === '8080') document.write('<script src="local.js"><\/script>');</script>
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '5';
+const APP_VERSION = '6';
 const MAX_SEATS = 2, MIN_SEATS = 2;
 const ID_PREFIX = 'chess-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -592,6 +593,12 @@ function toast(msg) {
   t.textContent = msg; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 3000);
 }
+const chat = VGChat({
+  h, toast, myTurn: v => isMyTurn(v), save: () => saveGame(), send: m => sendToHost(m),
+  get role() { return role; }, get V() { return V; }, get G() { return G; }, get conns() { return conns; }, get token() { return myToken; },
+  get connected() { return !!(hostConn && hostConn.open && !lostHost); },
+  sound() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); },
+});
 function setConn(s) { connState = s; $conn.textContent = s; }
 function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Player'; }
 let localAddrs = (LOCALINFO && LOCALINFO.addresses) || [];
@@ -659,6 +666,7 @@ function continueGame(saved) {
   G.seats.forEach(s => s.online = s.token === myToken || !!s.bot);
   G.tick = Date.now(); // the clocks were stopped while the table was closed
   myName = (G.seats.find(s => s.token === myToken) || {}).name || myName;
+  chat.reset(); chat.got(G.chat || [], true);
   hostStart(true);
 }
 /* ---------- score boards ----------
@@ -832,6 +840,9 @@ function hostOnData(c, msg) {
       if (SB.merge(msg.sb)) for (const [, o] of conns) { try { if (o.open && o !== c) o.send({ t: 'sb', recs: SB.all() }); } catch {} }
       c.send({ t: 'sb', recs: SB.all() });
     }
+    c.send({ t: 'chat', m: G.chat || [], all: true });
+  } else if (msg.t === 'chat' && c._token) {
+    chat.host(c._token, msg.x);
   } else if (msg.t === 'act' && c._token) {
     applyAction(c._token, msg.a || {});
   }
@@ -940,7 +951,7 @@ function applyAction(token, a) {
       break;
     case 'end':
       if (!isHost) break;
-      G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats, level: g.level, minutes: g.minutes, pieces: g.pieces };
+      G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats, level: g.level, minutes: g.minutes, pieces: g.pieces, chat: g.chat };
       changed = true; break;
   }
   if (changed) broadcast();
@@ -989,6 +1000,7 @@ async function clientJoin(c) {
   if (saved && !inUse && saved !== (savedGames()[key] || {}).hostToken) { myToken = saved; ssSet('token', myToken); }
   else if (!saved) { seatIds[key] = myToken; const keys = Object.keys(seatIds); if (keys.length > 20) delete seatIds[keys[0]]; lsSet('seats', seatIds); }
   lsSet('live-' + myToken, Date.now());
+  chat.reset();
   setConn('Connecting…'); joinState = 'connecting'; joinSince = Date.now(); render();
   cRaw = crypto.getRandomValues(new Uint8Array(32));
   cKey = await aesKey(cRaw);
@@ -1050,6 +1062,7 @@ async function clientOnRelay(topic, str) {
     lastHostMsg = Date.now();
     if (lostHost) { lostHost = false; setConn('Connected'); }
     if (msg.t === 'view') { setConn('Connected'); receiveView(msg.v); }
+    else if (msg.t === 'chat') chat.got(msg.m, !!msg.all);
     else if (msg.t === 'rehello') sendHello();
     else if (msg.t === 'sb') { if (window.VGScores) window.VGScores.merge(msg.recs); }
     else if (msg.t === 'reject') { joinError = String(msg.msg || 'The host turned you away.'); leaveTable(true); }
@@ -1079,6 +1092,7 @@ function leaveTable(keepError, nameTaken) {
   }
   const m = mq; mq = null;
   if (m) setTimeout(() => { try { m.end(); } catch {} }, 300);
+  chat.reset();
   role = null; V = null; G = null; hostConn = null; lostHost = false; conns.clear(); clientConns.clear();
   if (!keepError) joinError = '';
   setConn('');
@@ -1203,6 +1217,7 @@ const wins = name => name === 'You' ? 'win' : 'wins';
 let drag = null, renderPending = false, suppressClick = 0;
 
 function render() {
+  chat.show();
   if (drag) { renderPending = true; return; } // don't redraw while a finger or the mouse is on a card
   $main.replaceChildren();
   if (!role) renderHome();

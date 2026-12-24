@@ -18,6 +18,7 @@ on:
       - 'manifest-*.webmanifest'
       - 'scores.html'
       - 'scores.js'
+      - 'chat.js'
       - 'oracle.html'
       - 'mqtt.min.js'
       - 'qrcode.js'
@@ -51,7 +52,7 @@ jobs:
       - name: Copy the game into the app
         run: |
           mkdir -p android/app/src/main/assets/www
-          cp index.html theme.css theme.js font-bricolage.woff2 font-figtree.woff2 oracle.html escoba.html chess.html flight.html three.module.min.js scores.html scores.js mqtt.min.js qrcode.js manifest.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-chess.webmanifest manifest-flight.webmanifest icon-192.png icon-512.png icon-oracle-192.png icon-oracle-512.png icon-escoba-192.png icon-escoba-512.png icon-chess-192.png icon-chess-512.png icon-flight-192.png icon-flight-512.png apple-touch-icon.png android/app/src/main/assets/www/
+          cp index.html theme.css theme.js font-bricolage.woff2 font-figtree.woff2 oracle.html escoba.html chess.html flight.html three.module.min.js scores.html scores.js chat.js mqtt.min.js qrcode.js manifest.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-chess.webmanifest manifest-flight.webmanifest icon-192.png icon-512.png icon-oracle-192.png icon-oracle-512.png icon-escoba-192.png icon-escoba-512.png icon-chess-192.png icon-chess-512.png icon-flight-192.png icon-flight-512.png apple-touch-icon.png android/app/src/main/assets/www/
 
       - name: Build the APK
         run: |

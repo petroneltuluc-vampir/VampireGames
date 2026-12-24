@@ -130,27 +130,6 @@ button.card:disabled{opacity:1;cursor:default}
 .bids{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .bids button{min-width:44px;font-variant-numeric:tabular-nums;font-weight:700}
 .bids button.on{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
-:root[data-theme=dark] #mode .moon,:root:not([data-theme=dark]) #mode .sun{display:none}
-#mode{width:44px;padding:0;display:grid;place-items:center}
-#mode svg{width:21px;height:21px}
-header.top #mode{grid-column:3;grid-row:1}
-#chatBtn,#chatPeek,#chat{position:fixed;z-index:15;right:calc(14px + env(safe-area-inset-right,0px))}
-#chatBtn{bottom:calc(14px + env(safe-area-inset-bottom,0px));width:56px;height:56px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--gold-ink);box-shadow:0 6px 20px rgba(0,0,0,.3)}
-#chatBtn svg{width:26px;height:26px}
-#chatNew{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--hi);color:var(--hi-ink);font-size:.8rem;line-height:24px}
-#chatPeek{bottom:calc(80px + env(safe-area-inset-bottom,0px));max-width:min(300px,calc(100vw - 28px));text-align:left;font-weight:400;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.3);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;padding:10px 14px}
-#chat{bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 28px));height:min(460px,62vh);display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:var(--felt);box-shadow:0 10px 40px rgba(0,0,0,.4);outline:1px solid var(--line)}
-#chatBtn[hidden],#chatPeek[hidden],#chat[hidden],#chatNew[hidden],#chatTurn[hidden]{display:none}
-.chathead{display:flex;align-items:center;gap:10px}.chathead button{margin-left:auto}
-#chatTurn{background:var(--hi);color:var(--hi-ink);border-radius:8px;padding:2px 9px;font-size:.85rem;font-weight:700}
-#chatList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px}
-.cm{align-self:flex-start;max-width:84%}.cm.me{align-self:flex-end}
-.cn{font-size:.82rem;font-weight:700;color:var(--muted);margin:4px 0 2px 4px}
-.cx{background:var(--felt-2);border-radius:14px;padding:8px 12px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
-.cm.me .cx{background:var(--fill);color:var(--gold-ink)}
-.ct{font-size:.72rem;color:var(--muted);margin:1px 6px 0}.cm.me .ct{text-align:right}
-#chatForm{display:flex;gap:8px}#chatForm input{flex:1 1 0;max-width:none;font-size:16px}
-body.haschat{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .bidbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .accept{min-width:160px;min-height:46px}
 .suitpick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -192,26 +171,20 @@ details summary{cursor:pointer;color:var(--muted)}
 <div class="wrap">
   <header class="top">
     <a class="brand" href="index.html" aria-label="Robot Oracle, back to all games"><img src="icon-oracle-192.png" alt=""><h1>Robot Oracle</h1></a>
-    <div class="row" style="gap:10px"><span class="sub" id="conn"></span><button id="snd" class="sndbtn" type="button"></button><button id="mode" class="sndbtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button></div>
+    <div class="row" style="gap:10px"><span class="sub" id="conn"></span><button id="snd" class="sndbtn" type="button"></button></div>
   </header>
   <main id="main" class="wrap" style="max-width:none;width:100%"></main>
 </div>
-<button id="chatBtn" type="button" hidden aria-label="Open the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg><b id="chatNew" hidden></b></button>
-<button id="chatPeek" type="button" hidden></button>
-<section id="chat" hidden aria-label="Chat">
-  <div class="chathead"><h2>Chat</h2><span id="chatTurn" hidden>It's your turn</span><button id="chatClose" class="sndbtn" type="button">Close</button></div>
-  <div id="chatList" role="log" aria-live="polite"></div>
-  <form id="chatForm"><input type="text" id="chatText" maxlength="200" placeholder="Write a message" autocomplete="off" enterkeyhint="send" aria-label="Your message"><button class="primary" type="submit">Send</button></form>
-</section>
 <div class="toast" id="toast" hidden></div>
 
 <script src="mqtt.min.js"></script>
 <script src="scores.js"></script>
+<script src="chat.js"></script>
 <script>if (location.protocol === 'http:' && location.port === '8080') document.write('<script src="local.js"><\/script>');</script>
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '38';
+const APP_VERSION = '39';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -481,81 +454,12 @@ function toast(msg) {
   t.textContent = msg; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 3000);
 }
-/* ================= chat =================
-   Everyone sends to the host, who keeps the last messages with the table and passes them on.
-   It lives outside the main area, so a redraw of the table never disturbs what you are typing. */
-const CHAT_KEEP = 60, CHAT_LEN = 200;
-const chatUI = Object.fromEntries(['chat', 'chatBtn', 'chatNew', 'chatPeek', 'chatTurn', 'chatList', 'chatForm', 'chatText', 'chatClose'].map(id => [id, document.getElementById(id)]));
-let chatMsgs = [], chatUnread = 0, chatReady = false, peekTimer = null;
-const chatClean = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_LEN);
-const myTableName = () => V && V.me >= 0 ? V.seats[V.me].name : null;
-function chatHost(token, text) { // host only: check it, keep it, pass it on
-  const s = G && G.seats.find(x => x.token === token), x = chatClean(text);
-  if (!s || s.bot || !x) return;
-  const old = G.chat || (G.chat = []), now = Date.now();
-  if (old.filter(m => m.n === s.name && now - m.at < 10000).length >= 8) return; // no flooding
-  const m = { id: newToken().slice(0, 10), n: s.name, x, at: now };
-  old.push(m); if (old.length > CHAT_KEEP) old.splice(0, old.length - CHAT_KEEP);
-  for (const [, c] of conns) { try { if (c.open) c.send({ t: 'chat', m: [m] }); } catch {} }
-  saveGame(); chatGot([m], false);
-}
-function chatGot(list, all) { // all: the messages from before you arrived
-  chatReady = true;
-  if (!Array.isArray(list)) return;
-  const have = new Set(chatMsgs.map(m => m.id));
-  const add = list.filter(m => m && typeof m.x === 'string' && !have.has(m.id)).map(m => ({ id: String(m.id), n: cleanName(m.n), x: chatClean(m.x), at: Number(m.at) || Date.now() }));
-  if (add.length) {
-    chatMsgs = chatMsgs.concat(add).sort((a, b) => a.at - b.at).slice(-CHAT_KEEP);
-    const others = add.filter(m => m.n !== myTableName());
-    if (others.length && !all) {
-      soundChat();
-      if (chatUI.chat.hidden) { chatUnread += others.length; const m = others[others.length - 1]; chatUI.chatPeek.replaceChildren(h('b', { text: m.n + ': ' }), m.x); chatUI.chatPeek.hidden = false; clearTimeout(peekTimer); peekTimer = setTimeout(() => chatUI.chatPeek.hidden = true, 6000); }
-    }
-    chatDraw();
-  }
-  chatShow();
-}
-function chatDraw() {
-  const L = chatUI.chatList, me = myTableName();
-  L.replaceChildren(...(chatMsgs.length ? chatMsgs.map((m, i) => h('div', { class: 'cm' + (m.n === me ? ' me' : '') },
-    m.n !== me && (!i || chatMsgs[i - 1].n !== m.n) ? h('div', { class: 'cn', text: m.n }) : null, h('div', { class: 'cx', text: m.x }),
-    h('div', { class: 'ct', text: new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })))
-    : [h('p', { class: 'sub', text: 'No messages yet. Everyone at the table can read what you write here.' })]));
-  L.scrollTop = L.scrollHeight;
-}
-function chatShow() { // which parts are visible right now
-  const at = !!(role && V && V.me >= 0 && (chatMsgs.length || V.seats.some((s, i) => i !== V.me && !s.bot))), open = !chatUI.chat.hidden;
-  if (!at && open) chatUI.chat.hidden = true;
-  if (!at) chatUI.chatPeek.hidden = true;
-  chatUI.chatBtn.hidden = !at || !chatUI.chat.hidden;
-  chatUI.chatNew.hidden = !chatUnread; chatUI.chatNew.textContent = chatUnread > 9 ? '9+' : chatUnread;
-  chatUI.chatBtn.setAttribute('aria-label', chatUnread ? `Open the chat, ${chatUnread} new` : 'Open the chat');
-  chatUI.chatTurn.hidden = !isMyTurn(V);
-  document.body.classList.toggle('haschat', at);
-}
-function chatOpen(on) {
-  chatUI.chat.hidden = !on; chatUI.chatPeek.hidden = true; if (on) chatUnread = 0;
-  chatShow(); if (on) { chatDraw(); chatPlace(); chatUI.chatText.focus(); } else chatUI.chatText.blur();
-}
-function chatReset() { chatMsgs = []; chatUnread = 0; chatReady = false; chatUI.chat.hidden = true; chatUI.chatText.value = ''; }
-// keep the chat above the phone's keyboard
-function chatPlace() { const v = window.visualViewport; if (!v || chatUI.chat.hidden) return; const gap = Math.max(0, innerHeight - v.height - v.offsetTop); chatUI.chat.style.bottom = gap > 40 ? gap + 'px' : ''; chatUI.chat.style.maxHeight = gap > 40 ? v.height - 12 + 'px' : ''; }
-if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, chatPlace);
-chatUI.chatBtn.onclick = chatUI.chatPeek.onclick = () => chatOpen(true);
-chatUI.chatClose.onclick = () => chatOpen(false);
-chatUI.chat.addEventListener('keydown', e => { if (e.key === 'Escape') { chatOpen(false); chatUI.chatBtn.focus(); } });
-chatUI.chatForm.addEventListener('submit', e => {
-  e.preventDefault(); const x = chatClean(chatUI.chatText.value); if (!x) return;
-  if (role === 'host') chatHost(myToken, x);
-  else if (!hostConn || !hostConn.open || lostHost) { toast('Not connected to the host right now.'); return; }
-  else if (!chatReady) { toast('The host needs the newest version of the game to chat.'); return; }
-  else sendToHost({ t: 'chat', x });
-  chatUI.chatText.value = ''; chatUI.chatText.focus();
+const chat = VGChat({
+  h, toast, myTurn: v => isMyTurn(v), save: () => saveGame(), send: m => sendToHost(m),
+  get role() { return role; }, get V() { return V; }, get G() { return G; }, get conns() { return conns; }, get token() { return myToken; },
+  get connected() { return !!(hostConn && hostConn.open && !lostHost); },
+  sound() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); },
 });
-{ // light / dark button
-  const b = document.getElementById('mode'), label = () => { const t = VGTheme.dark() ? 'Switch to light mode' : 'Switch to dark mode'; b.setAttribute('aria-label', t); b.title = t; };
-  b.addEventListener('click', () => VGTheme.toggle()); window.addEventListener('vg-theme', label); label();
-}
 function setConn(s) { connState = s; $conn.textContent = s; }
 function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Player'; }
 let localAddrs = (LOCALINFO && LOCALINFO.addresses) || [];
@@ -631,7 +535,7 @@ function continueGame(saved) {
   if (G.hostToken) { myToken = G.hostToken; ssSet('token', myToken); }
   G.seats.forEach(s => s.online = s.token === myToken || !!s.bot);
   myName = (G.seats.find(s => s.token === myToken) || {}).name || myName;
-  chatReset(); chatGot(G.chat || [], true);
+  chat.reset(); chat.got(G.chat || [], true);
   hostStart(true);
 }
 /* ---------- score boards ----------
@@ -795,7 +699,7 @@ function hostOnData(c, msg) {
     }
     c.send({ t: 'chat', m: G.chat || [], all: true });
   } else if (msg.t === 'chat' && c._token) {
-    chatHost(c._token, msg.x);
+    chat.host(c._token, msg.x);
   } else if (msg.t === 'act' && c._token) {
     applyAction(c._token, msg.a || {});
   }
@@ -919,7 +823,7 @@ async function clientJoin(c) {
   if (saved && !inUse && saved !== (savedGames()[key] || {}).hostToken) { myToken = saved; ssSet('token', myToken); }
   else if (!saved) { seatIds[key] = myToken; const keys = Object.keys(seatIds); if (keys.length > 20) delete seatIds[keys[0]]; lsSet('seats', seatIds); }
   lsSet('live-' + myToken, Date.now());
-  chatReset();
+  chat.reset();
   setConn('Connecting…'); joinState = 'connecting'; joinSince = Date.now(); render();
   cRaw = crypto.getRandomValues(new Uint8Array(32));
   cKey = await aesKey(cRaw);
@@ -981,7 +885,7 @@ async function clientOnRelay(topic, str) {
     lastHostMsg = Date.now();
     if (lostHost) { lostHost = false; setConn('Connected'); }
     if (msg.t === 'view') { setConn('Connected'); receiveView(msg.v); }
-    else if (msg.t === 'chat') chatGot(msg.m, !!msg.all);
+    else if (msg.t === 'chat') chat.got(msg.m, !!msg.all);
     else if (msg.t === 'rehello') sendHello();
     else if (msg.t === 'sb') { if (window.VGScores) window.VGScores.merge(msg.recs); }
     else if (msg.t === 'reject') { joinError = String(msg.msg || 'The host turned you away.'); leaveTable(true); }
@@ -1011,7 +915,7 @@ function leaveTable(keepError, nameTaken) {
   }
   const m = mq; mq = null;
   if (m) setTimeout(() => { try { m.end(); } catch {} }, 300);
-  chatReset();
+  chat.reset();
   role = null; V = null; G = null; hostConn = null; lostHost = false; conns.clear(); clientConns.clear();
   if (!keepError) joinError = '';
   setConn('');
@@ -1074,7 +978,6 @@ function soundTurn() {
   const t = a.currentTime;
   tone(a, 660, t, 0.35, 'triangle', 0.2); tone(a, 990, t + 0.14, 0.5, 'triangle', 0.18); tone(a, 1320, t + 0.14, 0.45, 'sine', 0.05);
 }
-function soundChat() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); }
 const $snd = document.getElementById('snd');
 function showSound() { $snd.textContent = soundOn ? 'Sound on' : 'Sound off'; $snd.setAttribute('aria-pressed', String(soundOn)); }
 $snd.addEventListener('click', () => { soundOn = !soundOn; lsSet('sound', soundOn); showSound(); if (soundOn) soundTurn(); });
@@ -1201,7 +1104,7 @@ function cardEl(c, opts = {}) {
 }
 
 function render() {
-  chatShow();
+  chat.show();
   if (drag) { renderPending = true; return; } // don't redraw while a finger or the mouse is on a card
   $main.replaceChildren();
   if (!role) renderHome();

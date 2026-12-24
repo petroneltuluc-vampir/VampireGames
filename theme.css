@@ -124,3 +124,32 @@ button.sq{min-height:0;background-clip:border-box}
 .clock.run.low{background:#c42b1c;color:#fff}
 .promo{border:0;border-radius:18px}
 .promo .pbtn{border:0;background:#f0dfc0}
+
+/* chat and the light/dark button on the game pages (chat.js) */
+:root[data-theme=dark] header.top #mode .moon,:root:not([data-theme=dark]) header.top #mode .sun{display:none}
+header.top #mode{width:44px;padding:0;display:grid;place-items:center}
+header.top #mode svg{width:21px;height:21px}
+header.top #mode{grid-column:3;grid-row:1}
+#chatBtn,#chatPeek,#chat{position:fixed;z-index:30;right:calc(14px + env(safe-area-inset-right,0px))}
+#chatBtn{bottom:calc(14px + env(safe-area-inset-bottom,0px));width:56px;height:56px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--gold-ink);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#chatBtn svg{width:26px;height:26px}
+#chatNew{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--hi);color:var(--hi-ink);font-size:.8rem;line-height:24px}
+#chatPeek{bottom:calc(80px + env(safe-area-inset-bottom,0px));max-width:min(300px,calc(100vw - 28px));text-align:left;font-weight:400;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.3);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;padding:10px 14px}
+#chat{bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 28px));height:min(460px,62vh);display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:var(--felt);box-shadow:0 10px 40px rgba(0,0,0,.4);outline:1px solid var(--line)}
+#chatBtn[hidden],#chatPeek[hidden],#chat[hidden],#chatNew[hidden],#chatTurn[hidden]{display:none}
+.chathead{display:flex;align-items:center;gap:10px}.chathead button{margin-left:auto}
+#chatTurn{background:var(--hi);color:var(--hi-ink);border-radius:8px;padding:2px 9px;font-size:.85rem;font-weight:700}
+#chatList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px}
+.cm{align-self:flex-start;max-width:84%}.cm.me{align-self:flex-end}
+.cn{font-size:.82rem;font-weight:700;color:var(--muted);margin:4px 0 2px 4px}
+.cx{background:var(--felt-2);border-radius:14px;padding:8px 12px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.cm.me .cx{background:var(--fill);color:var(--gold-ink)}
+.ct{font-size:.72rem;color:var(--muted);margin:1px 6px 0}.cm.me .ct{text-align:right}
+#chatForm{display:flex;gap:8px}#chatForm input{flex:1 1 0;max-width:none;font-size:16px}
+body.haschat:not(:has(.handbar)){padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+#chatBtn.inbar{bottom:calc(var(--barbottom) - 54px);right:calc(24px + env(safe-area-inset-right,0px));width:46px;height:46px;min-height:0;box-shadow:none}
+#chatBtn.inbar~#chatPeek{bottom:calc(var(--barbottom) + 8px)}
+body.haschat .handbar>:first-child{padding-inline:50px;min-height:40px;display:flex;align-items:center;justify-content:center}
+@media (max-width:350px){header.top h1{font-size:1.25rem}.brand{gap:8px}.brand img{width:38px;height:38px}header.top .sndbtn{padding-inline:10px}header.top{gap:6px 8px}}
+/* on a computer the game moves aside for the open chat */
+@media (min-width:900px){body.chatopen{padding-right:410px}body.haschat #chat{height:min(620px,80vh)}}
