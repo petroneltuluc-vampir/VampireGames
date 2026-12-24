@@ -18,6 +18,15 @@ Copyright (c) 2020 Microsoft. MIT License — https://github.com/microsoft/Micro
 The people and most of their movements come from this library. They were simplified, recoloured
 (vampires, zombies) and given capes and extra movements for this game.
 
+## Cars from gazebo_models (`vampire-city.bin`, used by Hungry Vampire)
+Copyright 2012 Nathan Koenig. Creative Commons Attribution 3.0 Unported — https://creativecommons.org/licenses/by/3.0/
+Source: https://github.com/osrf/gazebo_models (hatchback, pickup, ambulance, bus; wheels also from suv).
+Changed for this game: brand marks removed, pictures recoloured and combined, simpler versions added for the distance.
+
+## Building materials from ambientCG (`vampire-city.bin`, used by Hungry Vampire)
+Public domain (CC0 1.0) — https://ambientcg.com, taken from https://github.com/tordanik/OSM2World-default-style
+The walls, windows, doors and shops were modelled and rendered for this game with these materials.
+
 ## Fonts (`font-bricolage.woff2`, `font-figtree.woff2`)
 Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage).
 Figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree).
