@@ -53,7 +53,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
 <div class="wrap">
   <header>
     <a href="index.html" aria-label="Back to all games" style="line-height:0;border-radius:14px"><img src="icon-192.png" alt=""></a>
-    <div><h1>Score Boards</h1><p class="sub">Every finished game of Robot Oracle, Escoba, Șeptică and Chess counts.</p></div>
+    <div><h1>Score Boards</h1><p class="sub">Every finished game of Robot Oracle, Escoba, Șeptică, Schafkopf and Chess counts.</p></div>
   </header>
   <main id="main" class="wrap" style="width:100%"></main>
   <section class="panel">
@@ -71,8 +71,8 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
 <script>
 (() => {
   const S = window.VGScores, $main = document.getElementById('main');
-  const GN = { wizard: 'Robot Oracle', escoba: 'Escoba', septica: 'Șeptică', chess: 'Chess' };
-  const offline = location.protocol === 'http:' && location.port === '8080' && !(localStorage.getItem('escoba-mode') === '"online"' || localStorage.getItem('septica-mode') === '"online"' || localStorage.getItem('wizard-mode') === '"online"');
+  const GN = { wizard: 'Robot Oracle', escoba: 'Escoba', septica: 'Șeptică', schafkopf: 'Schafkopf', chess: 'Chess' };
+  const offline = location.protocol === 'http:' && location.port === '8080' && !(localStorage.getItem('escoba-mode') === '"online"' || localStorage.getItem('septica-mode') === '"online"' || localStorage.getItem('schafkopf-mode') === '"online"' || localStorage.getItem('wizard-mode') === '"online"');
   let status = '';
   function h(tag, props, ...kids) {
     const el = document.createElement(tag);
@@ -128,7 +128,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
         const when = new Date(r.at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         const ps = r.p.slice().sort((a, b) => a[1] - b[1]);
         const winners = ps.filter(x => x[1] === 1).map(x => x[0]);
-        const res = r.g === 'chess' && winners.length === 2 ? 'Draw' : `Won by ${winners.join(' & ')}`;
+        const res = r.g === 'chess' && winners.length === 2 ? 'Draw' : !winners.length ? 'Won by a computer player' : `Won by ${winners.join(' & ')}`;
         ul.append(h('li', null, h('div', null, h('span', { class: 'g', text: GN[r.g] }), h('span', { class: 'sub', text: ' · ' + when })),
           h('div', null, h('span', { class: 'w', text: res }), h('span', { class: 'sub', text: ' · ' + ps.map(x => `${x[1]}. ${x[0]}`).join(', ') }))));
       }

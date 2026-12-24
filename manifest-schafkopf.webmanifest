@@ -1,0 +1,17 @@
+{
+  "name": "Schafkopf",
+  "short_name": "Schafkopf",
+  "description": "Play the Schafkopf card game with friends.",
+  "start_url": "./schafkopf.html",
+  "scope": "./",
+  "id": "./schafkopf.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0f1f3",
+  "theme_color": "#f0f1f3",
+  "icons": [
+    { "src": "icon-schafkopf-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-schafkopf-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-schafkopf-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

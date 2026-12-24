@@ -8,7 +8,7 @@
   const KEY = 'vg-scores';
   const TRACK = ['petro', 'hannah', 'kathi', 'reini'];
   const NAMES = { petro: 'Petro', hannah: 'Hannah', kathi: 'Kathi', reini: 'Reini' };
-  const GAMES = ['wizard', 'escoba', 'septica', 'chess'];
+  const GAMES = ['wizard', 'escoba', 'septica', 'schafkopf', 'chess'];
   const TOPIC = 'vampiregames/scoreboards/v1/r7k2';
   // "Petro", "petro" and "Petro T." all count as Petro: the first word of the name decides.
   const norm = n => String(n || '').trim().toLowerCase().split(/\s+/)[0] || '';
