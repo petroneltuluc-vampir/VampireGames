@@ -218,7 +218,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '25';
+const APP_VERSION = '26';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -403,6 +403,7 @@ scene.add(sun, sun.target);
   for (const k of ['lights_lambert_pars_fragment', 'lights_phong_pars_fragment']) C[k] = 'float celStep(float d){ float w = max(fwidth(d), .004); return smoothstep(.14 - w, .14 + w, d)*.74 + smoothstep(.66 - w, .66 + w, d)*.26; }\n' + C[k].replace(NL, 'float dotNL = celStep(dot(geometryNormal, directLight.direction));');
 }
 // An outline: the same shape once more, a little thicker, dark, and only its far side is drawn. w: how thick (share of the distance)
+const INKS = [], inkOn = () => level < 2; // outlines are drawn on the two best graphics levels only: they cost a second drawing of every shape
 function inkMat(w = .0042, color = '#2a1a22') {
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
   m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -411,7 +412,7 @@ function inkMat(w = .0042, color = '#2a1a22') {
 nI = mat3(instanceMatrix)*nI;
 #endif
 gl_Position = projectionMatrix*(mvPosition + vec4(normalize(normalMatrix*nI + 1e-5)*clamp(-mvPosition.z, 1., 110.)*${w.toFixed(5)}, 0.)); }`); };
-  m.customProgramCacheKey = () => 'ink' + w; return m;
+  m.customProgramCacheKey = () => 'ink' + w; m.visible = inkOn(); INKS.push(m); return m;
 }
 const INK = SHROOM ? inkMat(.0036, '#150c40') : DESERT ? inkMat(.0036, '#3a1a30') : inkMat();
 const inked = m => { const o = new THREE.Mesh(m.geometry, INK); o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); return o; };
@@ -1610,7 +1611,7 @@ function setLevel(n) {
   scene.fog.density = FOG_DENSITY * L.fog;
   if (scene.userData.halos) { scene.userData.halos.visible = level < 4; scene.userData.jelly.visible = level < 4; scene.userData.halos.material.uniforms.dens.value = scene.fog.density; }
   SEED_DENS.value = scene.fog.density; if (SEEDS) SEEDS.show([420, 340, 260, 170, 90][level]);
-  GQ.value = level > 2 ? 1 : 0;
+  GQ.value = level > 2 ? 1 : 0; for (const m of INKS) m.visible = inkOn();
   sun.castShadow = L.shadow > 0;
   renderer.shadowMap.autoUpdate = L.shadow === 1; renderer.shadowMap.needsUpdate = true;
   setResolution();
