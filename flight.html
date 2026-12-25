@@ -242,7 +242,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '35';
+const APP_VERSION = '36';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -1566,13 +1566,14 @@ function addDeck(line, s0, s1, prof, o = {}) {
     P.push({ x, z, tx, tz, y, g: 0, hw, u, lo, s: i * STEP_D });
   }
   const D = { P, hw, style, len: n * STEP_D, o };
-  P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)]; p.g = (b.y - a.y) / (b.s - a.s); p.d = D; p.i = i; segAdd(p, hw); });
+  if (o.wall) for (const p of P) { p.ow = o.wall(p.s, n * STEP_D); p.roof = o.roof ? o.roof(p.s, n * STEP_D) : 1e8; } // walls on both sides, and perhaps a roof
+  P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)]; p.g = (b.y - a.y) / (b.s - a.s); p.d = D; p.i = i; segAdd(p, p.ow || hw); });
   DECKS.push(D); return D;
 }
 function addDisc(x, z, y, r, up) { const q = { x, z, y, r, up, hw: r, u: y - 1.1, disc: true, g: 0, tx: 1, tz: 0 }; segAdd(q, r); return q; }
 function clearway(line, a, b, hw = 6) { for (let s = a; s <= b; s += 4) { const [x, z] = line(s); CLEARWAY.push([x, z, hw]); } }
 const SKIRT = DECK_STYLE === 'rock' ? 4 : DUST ? 3.6 : 2; // how much wider a deck is further down
-const skirt = (q, y) => clamp((q.y - y) * .7, .2, SKIRT);
+const skirt = (q, y) => clamp((q.y - y) * .7, .2, q.d?.o.skirt || SKIRT);
 const segsAt = (x, z) => DECK_CELL.get(Math.floor(x / 8) + ',' + Math.floor(z / 8));
 const LOC = [0, 0]; // along, across
 const loc = (q, x, z) => { const dx = x - q.x, dz = z - q.z; LOC[0] = dx * q.tx + dz * q.tz; LOC[1] = -dx * q.tz + dz * q.tx; return LOC; };
@@ -1586,14 +1587,19 @@ function deckFloor(x, z, y) {
 }
 function floorY(x, z, y) { const g = groundH(x, z); return deckFloor(x, z, y) ? Math.max(g, DK.y) : g; }
 const topY = (x, z) => floorY(x, z, 1e9);
-function deckAbove(x, z, y) { let c = 1e9; for (const q of segsAt(x, z) || []) if (q.u > y && q.u < c && over(q, x, z, .5)) c = q.u; return c; } // the underside overhead
-function deckWall(x, z, y) { for (const q of segsAt(x, z) || []) if (!q.disc && q.y > y + .3 && q.u < y + 1.1 && over(q, x, z, skirt(q, y))) return q; return null; } // inside a wall
-const deckIn = (x, z, y, wide = 0) => (segsAt(x, z) || []).some(q => !q.disc && y < q.y - .25 && y > q.u && over(q, x, z, Math.min(wide, Math.max(0, q.y - y) * .5))); // for lasers and the camera
+function deckAbove(x, z, y) { let c = 1e9; for (const q of segsAt(x, z) || []) { if (q.u > y && q.u < c && over(q, x, z, .5)) c = q.u; if (q.ow && y > q.y - .5 && y < q.y + q.roof && q.y + q.roof < c && over(q, x, z, .5)) c = q.y + q.roof; } return c; } // the underside overhead
+function deckWall(x, z, y) { for (const q of segsAt(x, z) || []) if (!q.disc && !q.ow && q.y > y + .3 && q.u < y + 1.1 && over(q, x, z, skirt(q, y))) return q; return null; } // inside a wall
+// is there wood, metal or rock of a deck with walls, W from its middle at the height y?
+function solid(q, W, y) {
+  const d = y - q.y; if (W < q.hw - .1) return d < -.25 && y > q.u || d > q.roof && d < q.roof + 1.2;
+  if (!q.d.o.peak) return d > -5 && d < q.roof + .8; const P = q.d.o.peak(q.s, q.d.len, 0), t = (W - q.hw) / 4.6; return y < (t < 1 ? q.y + P * t : lerp(q.y + P, q.lo, (t - 1) * 4.6 / Math.max(1, q.ow - q.hw - 4.6)));
+}
+const deckIn = (x, z, y, wide = 0) => (segsAt(x, z) || []).some(q => q.ow ? over(q, x, z, q.ow - q.hw) && solid(q, Math.abs(loc(q, x, z)[1]), y) : !q.disc && y < q.y - .25 && y > q.u && over(q, x, z, Math.min(wide, Math.max(0, q.y - y) * .5))); // for lasers and the camera
 function deckBlock(x, z) { // for things on the ground: how far it is to the next wall of a deck
-  let n = 1e9; for (const q of segsAt(x, z) || []) { if (q.disc || (q.u > -1e8 && q.u - q.lo > 4.4)) continue; const [a, w] = loc(q, x, z), d = Math.max(Math.abs(a) - STEP_D / 2, Math.abs(w) - q.hw - SKIRT); if (d < n) n = d; } return n;
+  let n = 1e9; for (const q of segsAt(x, z) || []) { if (q.disc || (q.u > -1e8 && q.u - q.lo > 4.4)) continue; const [a, w] = loc(q, x, z), d = Math.max(Math.abs(a) - STEP_D / 2, Math.abs(w) - (q.ow ? q.ow + 1 : q.hw + SKIRT)); if (d < n) n = d; } return n;
 }
 function deckGap(x, z) { // how far a place is from all decks and from the ways where bikes fly through the air
-  let n = 1e9; for (const D of DECKS) for (let i = 0; i < D.P.length; i += 2) { const p = D.P[i], d = Math.hypot(p.x - x, p.z - z) - D.hw; if (d < n) n = d; } for (const [a, b, h] of CLEARWAY) { const d = Math.hypot(a - x, b - z) - h; if (d < n) n = d; } return n;
+  let n = 1e9; for (const D of DECKS) for (let i = 0; i < D.P.length; i += 2) { const p = D.P[i], d = Math.hypot(p.x - x, p.z - z) - (p.ow || D.hw); if (d < n) n = d; } for (const [a, b, h] of CLEARWAY) { const d = Math.hypot(a - x, b - z) - h; if (d < n) n = d; } return n;
 }
 const G_AIR = 12.5;
 function landed(o, y) { o.air = false; o.vy = 0; o.deck = null; o.fy = null; if (y != null) o.y = y; }
@@ -1612,7 +1618,24 @@ function fly(o, dt, swing = 0) {
   o.fy = F; o.deck = q; return '';
 }
 // the walls of a deck lead a bike along them; on top, its edge holds back whoever only drifts towards it. Returns how hard it was hit
+const slide = (o, nx, nz, k, dt) => { const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); o.x += nx * k; o.z += nz * k; if (into <= 0) return 0; const s = fx * -nz + fz * nx >= 0 ? 1 : -1, want = Math.atan2(-nz * s + nx * .15, nx * s + nz * .15); o.yaw += clamp(wrapA0(want - o.yaw), -7 * dt, 7 * dt); o.v = Math.max(9, o.v * Math.exp(-dt * 3 * into)); return into; };
+// a hollow ship or trunk, or the pass through a mountain: whoever comes in at an end stays between the walls, everybody else stays outside. o.tube: the one a bike is in
+function tubeStep(o, dt) {
+  let q = null, best = 9; for (const p of segsAt(o.x, o.z) || []) { if (!p.ow || o.y < p.u - 1) continue; const [a, w] = loc(p, o.x, o.z); if (Math.abs(a) < Math.min(best, 2.2) && Math.abs(w) < p.ow + 1.2) { best = Math.abs(a); q = p; } }
+  if (!q) { o.tube = null; return -1; }
+  const D = q.d, n = D.P.length - 1, [a, w] = loc(q, o.x, o.z), W = Math.abs(w), e = w < 0 ? -1 : 1, mouth = q.i < 5 || q.i > n - 5;
+  if (o.tube !== D) o.tube = o.y > q.y - .6 && (mouth ? W < q.hw + 1.5 : W < q.hw && (o.invuln > 0 || o.deck?.d === D)) ? D : null;
+  if (o.tube) { const k = W - q.hw + 1.6; return k > 0 ? slide(o, q.tz * e, -q.tx * e, k, dt) : 0; }
+  const side = q.ow + 1.2 - W, end = Math.min(q.i * STEP_D + a, (n - q.i) * STEP_D - a) + 1.2;
+  if (end < side && end < 6) { const g = q.i < n / 2 ? -1 : 1; return slide(o, q.tx * g, q.tz * g, Math.max(0, end), dt); } return slide(o, -q.tz * e, q.tx * e, side, dt);
+}
+function tubeCam(c, last) { // the camera stays between the walls with the bike
+  if (S.tube) S.tubeL = S.tube; if (!S.tubeL) return; let any = false;
+  for (const q of segsAt(c.x, c.z) || []) if (q.d === S.tubeL && over(q, c.x, c.z, q.ow - q.hw + 3)) { any = true; const w = loc(q, c.x, c.z)[1], k = clamp(w, 1.1 - q.hw, q.hw - 1.1) - w; c.x += -q.tz * k; c.z += q.tx * k; if (c.y > q.y - 1) c.y = Math.min(c.y, q.y + q.roof - .9); }
+  if (last && !any && !S.tube) S.tubeL = null;
+}
 function deckStep(o, dt) {
+  const t = tubeStep(o, dt); if (t >= 0) return t;
   const q = deckWall(o.x, o.z, o.y), fx = Math.sin(o.yaw), fz = Math.cos(o.yaw);
   if (q) {
     const [a, w] = loc(q, o.x, o.z), n = q.d.P.length - 1, lim = q.hw + skirt(q, o.y) + .05, side = lim - Math.abs(w), end = Math.min(q.i * STEP_D + a, (n - q.i) * STEP_D - a) + 1.1; let nx, nz, k;
@@ -1622,16 +1645,26 @@ function deckStep(o, dt) {
   const d = o.deck; if (d && !d.disc && !o.air && d.i > 1 && d.i < d.d.P.length - 2) { const w = loc(d, o.x, o.z)[1], e = w < 0 ? -1 : 1, out = (fx * -d.tz + fz * d.tx) * e, over = Math.abs(w) - (d.hw - 1.2); if (over > 0 && over < 1.2 && out > 0 && out < .5) { o.x -= -d.tz * e * over; o.z -= d.tx * e * over; const s = fx * d.tx + fz * d.tz < 0 ? -1 : 1; o.yaw += clamp(wrapA(Math.atan2(d.tx * s, d.tz * s) - o.yaw), -2.6 * dt, 2.6 * dt); } }
   return 0;
 }
+const rise = t => smooth(clamp(t, 0, 1));
+const LOG = { style: 'log', hw: 6.5, thick: 6.2, wall: s => 9.7 + 2.6 * Math.exp(-s / 4), roof: () => 10.1 }, TOPLOG = { style: 'log', top: true, hw: 5.5, thick: 14.5, skirt: 4.2 }, HORN = { ...LOG, stem: true, wall: () => 9.7 };
+const HULK = paint => ({ style: 'ship', hulk: paint, hw: 7.2, thick: 6.3, wall: s => 9.2 + (s < 7 ? 5.6 : 0), roof: (s, L) => 9 - 2.3 * rise((s - L + 13) / 13) });
+// a small mountain with a road up between its two peaks, and a cliff behind them. peak: how high the rock stands above the road
+const MOUNT = (H, F) => ({ style: 'rock', hw: 6.5, wall: (s, L) => 8.5 + F * rise(s / L * 1.5), peak: (s, L, side) => rise(s / 12) * (1.6 + H * rise((s / L - .22) / .52) * (1 - .3 * rise((s / L - .84) / .16)) * (side ? .72 + .5 * vnoise(s * .1 + side * 7.3, L) : .9)) });
 if (CTF) {
   const flip = f => { const g = s => { const [x, z] = f(s); return [-x, -z]; }; g.len = f.len; return g; };
   // two high roads, one on each side of the middle path, with a valley to jump over in the middle
-  const pts = []; for (let x = -168; x <= 168; x += 2) pts.push([x, 86 - 38 * (x / 168) ** 2 + (FOREST ? 7 * Math.sin(x / 27) : DUST ? 0 : 4 * Math.sin(x / 33))]);
+  const pts = []; for (let x = -168; x <= 168; x += 2) pts.push([x, 86 - 38 * (x / 168) ** 2 + (FOREST ? 7 * Math.sin(x / 27) * rise((x - 12) / 40) : DUST ? 0 : 4 * Math.sin(x / 33))]);
   const base = lineOf(pts), M = base.len / 2, E = base.len;
   for (const f of [base, flip(base)]) {
     clearway(f, -14, E + 14, 7);
     if (DUST) { // drive up the back of a tilted ship, fly over the valley, and land on the other wreck
-      const a = M - 106, b = M - 22; addDeck(f, a, b, [[0, 0], [14, 3], [84, 27]], { hw: 7.5, engines: true }); addDeck(f, M + 24, M + 104, [[0, 11.5], [18, 11], [80, 0]], { hw: 7.5, nose: true });
+      const a = M - 106, b = M - 22; addDeck(f, a, b, [[0, 0], [14, 3], [84, 27]], HULK(ORANGE_P)); addDeck(f, M + 24, M + 104, [[0, 11.5], [18, 11], [80, 0]], { hw: 7.5, nose: true });
       HIGH.push([f, M + 2, 32], [f, a + 52, 0]); ROUTES.push({ f, a, b: M + 104, jump: b });
+    } else if (!SHROOM) { // through the trunk, or up the mountain, and across the valley to the road down
+      const a = M - 104, b = M - 14, L = E - 14 - b - 28;
+      if (FOREST) addDeck(f, a, b, [[0, 0], [14, 2.6], [60, 14], [90, 18]], LOG); else addDeck(f, a, b, [[0, 0], [16, 3], [62, 16], [76, 16.5], [90, 19.5]], MOUNT(13, 15));
+      addDeck(f, b + 28, b + 28 + L, [[0, 12.5], [14, 11.5], [40, 11.5], [L - 78, 8.5], [L - 44, 11], [L, 0]]);
+      HIGH.push([f, M, 21.5], [f, a + 52, 0], [f, E - 92, 0]); ROUTES.push({ f, a, b: E - 14, jump: b });
     } else {
       const a = 14, L = M - 13 - a, prof = [[0, 0], [44, 11], [78, 8.5], [L - 40, 11.5], [L - 14, 11.5], [L, 14]];
       addDeck(f, a, a + L, prof); addDeck(f, M + 13, M + 13 + L, prof.map(([s, h]) => [L - s, h]).reverse());
@@ -1652,11 +1685,13 @@ if (CTF) {
   // a race: the course itself climbs up and jumps, on the straightest pieces between two gates
   const bend = (a, n) => { let m = 0; for (let i = a; i < a + n; i += 4) { const c = wrapA0(Math.atan2(PATH_TX[i + 24], PATH_TZ[i + 24]) - Math.atan2(PATH_TX[i], PATH_TZ[i])); m = Math.max(m, Math.abs(c)); } return m; }, f = s => { const i = clamp(Math.floor(s), 0, NP - 2), t = s - i; return [lerp(PATH_X[i], PATH_X[i + 1], t), lerp(PATH_Z[i], PATH_Z[i + 1], t)]; }; f.len = NP;
   if (DUST) {
-    const G = GATES.map(g => g.i).sort((a, b) => a - b); G.forEach((g, k) => { const e = G[k + 1]; if (!e || e > LOOP - 60 || e - g < 105 || inShip(PATH_X[(g + e) / 2 | 0], PATH_Z[(g + e) / 2 | 0], 6)) return; const n = e - g, L = Math.round(clamp(n * .3, 34, 54) / 2) * 2, a = Math.round(g + clamp(n * .2, 14, 40)); addDeck(f, a, a + L, [[0, 0], [10, 1.6], [L, L * .27]], { hw: 6.6, engines: true }); clearway(f, a + L, Math.min(e, a + L + 80)); HIGH.push([f, a + L + 16, L * .27 + 4]); });
+    const G = GATES.map(g => g.i).sort((a, b) => a - b); G.forEach((g, k) => { const e = G[k + 1]; if (!e || e > LOOP - 60 || e - g < 105 || inShip(PATH_X[(g + e) / 2 | 0], PATH_Z[(g + e) / 2 | 0], 6)) return; const n = e - g, L = Math.round(clamp(n * .3, 34, 54) / 2) * 2, a = Math.round(g + clamp(n * .2, 14, 40)); clearway(f, a - 26, a, 4); addDeck(f, a, a + L, [[0, 0], [10, 1.6], [L, L * .27]], k % 3 === 1 && L < 50 ? { hw: 6.6, engines: true } : HULK([ORANGE_P, RED_P, TEAL_P][k % 3])); clearway(f, a + L, Math.min(e, a + L + 80)); HIGH.push([f, a + L + 16, L * .27 + 4]); });
   } else {
     const L = GATES.map(g => [bend(g.i + 10, 120), g.i]).filter(q => q[1] < LOOP - 190).sort((a, b) => a[0] - b[0]), took = []; for (const [, g] of L) if (took.length < 5 && took.every(t => Math.abs(t - g) > 160)) took.push(g);
-    took.sort((a, b) => a - b).forEach((g, k) => { const a = g + 14, kind = ['gap', 'far', 'pass'][k % 3];
-      if (kind === 'gap') { addDeck(f, a, a + 48, [[0, 0], [34, 10], [48, 12.4]]); addDeck(f, a + 72, a + 120, DECK_STYLE === 'rock' ? [[0, 0], [8, 8.2], [16, 9], [48, 0]] : [[0, 8.6], [14, 8.8], [48, 0]]); HIGH.push([f, a + 60, 15]); if (SHROOM) CAPS.push({ f, s: a + 60, top: 5.5, r: 5, up: 13 }); }
+    took.sort((a, b) => a - b).forEach((g, k) => { const a = g + 14, kind = (FOREST ? ['log', 'pass', 'top', 'gap'] : SHROOM ? ['horn', 'pass', 'gap', 'far'] : ['mount', 'pass', 'gap', 'mount'])[k % 4];
+      if (kind === 'log' || kind === 'horn' || kind === 'mount') { const L = 60; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, kind === 'mount' ? [[0, 0], [10, 2], [44, 13], [60, 16.5]] : [[0, 0], [10, 1.8], [L, 15]], kind === 'log' ? LOG : kind === 'horn' ? HORN : MOUNT(10, 12)); HIGH.push([f, a + L + 18, 19], [f, a + 30, 0]); clearway(f, a + L, a + 145); }
+      else if (kind === 'top') { addDeck(f, a, a + 50, [[0, 0], [36, 11], [50, 13.4]], TOPLOG); addDeck(f, a + 74, a + 122, [[0, 9], [14, 9], [48, 0]]); HIGH.push([f, a + 62, 16]); }
+      else if (kind === 'gap') { addDeck(f, a, a + 48, [[0, 0], [34, 10], [48, 12.4]]); addDeck(f, a + 72, a + 120, DECK_STYLE === 'rock' ? [[0, 0], [8, 8.2], [16, 9], [48, 0]] : [[0, 8.6], [14, 8.8], [48, 0]]); HIGH.push([f, a + 60, 15]); if (SHROOM) CAPS.push({ f, s: a + 60, top: 5.5, r: 5, up: 13 }); }
       else if (kind === 'far') { addDeck(f, a, a + 50, [[0, 0], [12, 2], [50, 13]]); HIGH.push([f, a + 68, 17]); clearway(f, a + 50, a + 130); if (SHROOM) CAPS.push({ f, s: a + 116, top: 1.65, r: 4.2, up: 11 }); }
       else { addDeck(f, a, a + 120, [[0, 0], [38, 11.5], [60, 9], [84, 11.5], [120, 0]], { open: [40, 80, 7.5] }); HIGH.push([f, a + 60, 0]); }
     });
@@ -1670,6 +1705,9 @@ function buildDecks() {
   const show = (g, m, ink = true) => { g.computeBoundingSphere(); const q = new THREE.Mesh(g, m); q.castShadow = q.receiveShadow = true; scene.add(q); if (ink) scene.add(inked(q)); M.push(q); return q; };
   for (const D of DECKS) {
     const { P, hw } = D, n = P.length - 1, at = (j, w, dy) => { const p = P[j]; return [p.x - p.tz * w, p.y + dy, p.z + p.tx * w]; }, foot = (j, w) => { const p = P[j], x = p.x - p.tz * w, z = p.z + p.tx * w; return [x, groundH(x, z) - 1.2, z]; }, J = v => Math.round(v * n), seed = D.P[0].x * .13;
+    if (D.o.hulk) { hulkDeck(D, at, show, steel, road, lamp); continue; }
+    if (D.style === 'log') { trunkDeck(D, at, show, flat || glow); continue; }
+    if (FOREST && D.o.ramp) { leafDeck(D, at, show, flat); continue; }
     if (D.style === 'ship') { shipDeck(D, at, foot, show, steel, road, lamp); continue; }
     const B = new SurfaceBuilder(), T = new SurfaceBuilder(), k = D.style; B.part = T.part = 3;
     const way = x => { const t = clamp(x / 230, -1, 1); return t < 0 ? mix('#ff7fa0', '#ff9b45', -t) : mix('#ff7fa0', '#4aaeff', t); };
@@ -1678,6 +1716,7 @@ function buildDecks() {
     for (const [a, b] of [[-1, -.72], [-.72, -.1], [-.1, .1], [.1, .72], [.72, 1]]) T.sheet(1, n, (u, v) => at(J(v), lerp(a, b, u) * hw, (k === 'rock' ? .12 * Math.sin(J(v) * 1.7) * Math.abs(lerp(a, b, u)) ** 8 : 0) + .02), (u, v) => col((a + b) / 2, J(v)), false);
     // the sides, and the underside where one can fly through
     const rows = k === 'rock' ? 8 : 3, BAND = ['#e7a068', '#c8693f', '#dc8a55', '#a9523a', '#d17d4c', '#b75d3c', '#c97548', '#93463a', '#8a4038'];
+    if (D.o.peak) { mountain(D, at, B, BAND); show(bare(B), flat); show(bare(T), flat, false); continue; }
     for (const s of [-1, 1]) B.sheet(rows, n, (u, v) => { const j = J(v), p = P[j], a = at(j, s * hw, 0), solid = p.u < -1e8, f = k === 'rock' ? foot(j, s * (hw + 2.2)) : foot(j, s * (hw + .3)); if (!solid) { f[0] = a[0]; f[2] = a[2]; f[1] = p.u; } const t = s > 0 ? u : 1 - u, r = k === 'rock' && t > 0 && solid ? (vnoise(j * .42 + s * 9 + seed, t * 5) - .75) * 1.7 * Math.min(1, (a[1] - f[1]) / 4) : 0; return [lerp(a[0], f[0], t ** 1.6) - p.tz * s * r, lerp(a[1], f[1], t), lerp(a[2], f[2], t ** 1.6) + p.tx * s * r]; },
       (u, v) => { const t = s > 0 ? u : 1 - u; return k === 'rock' ? [BAND[Math.round(t * rows)], '#000', 0] : k === 'glow' ? [mix('#2a4a9a', '#1a1c52', t), '#46f0d8', .3 * (1 - t) ** 3] : [mix('#e9d2f0', LILAC, t), '#000', 0]; }, false);
     B.sheet(2, n, (u, v) => { const j = J(v), p = P[j]; return p.u < -1e8 ? [p.x, p.lo - 1, p.z] : [p.x + p.tz * (u * 2 - 1) * hw, p.u - (k === 'rock' ? 0 : .7 * (1 - (u * 2 - 1) ** 2)), p.z - p.tx * (u * 2 - 1) * hw]; }, () => k === 'rock' ? ['#a14e38', '#000', 0] : k === 'glow' ? ['#2b2470', '#b48bff', .35] : [LILAC, '#000', 0], false);
@@ -1707,6 +1746,74 @@ function shipDeck(D, at, foot, show, steel, road, lamp) { // a crashed hull, til
   if (o.engines) for (const w of [-hw * .62, hw * .62]) { place(H, n, w, -3.6).turn(14, [[-3, 1.9], [.4, 2.1], [2.8, 2.9]], [DARK, BLACK_P], 0, 0, 0, false).turn(14, [[2.8, 2.9], [.6, 1.5]], '#7a4630', 0, 0, 0, false); H.at(); place(L, n, w, -3.6).turn(12, [[.7, .1], [.75, 1.55]], '#ff9a4a', 0, 0, 0, false); L.at(); }
   if (!o.ramp) for (const s of [-1, 1]) { const W = (a, b, c, d, col) => s > 0 ? H.quad(d, c, b, a, col) : H.quad(a, b, c, d, col), j = Math.round(n * (o.nose ? .3 : .78)), k = n > 30 ? 1 : .55; place(H, j, s * (hw + 1.2), -2.6); W([0, 0, 7 * k], [0, 0, -7 * k], [-s * 13 * k, 4 * k, -10 * k], [-s * 13 * k, 4 * k, -5 * k], ORANGE_P); W([0, .5, -7 * k], [0, .5, 7 * k], [-s * 13 * k, 4.4 * k, -5 * k], [-s * 13 * k, 4.4 * k, -10 * k], ORANGE_P); W([0, .5, 7 * k], [0, 0, 7 * k], [-s * 13 * k, 4 * k, -5 * k], [-s * 13 * k, 4.4 * k, -5 * k], DARK); H.at(); }
   const g = H.geo(), q = new THREE.Mesh(g, steel); q.castShadow = q.receiveShadow = true; scene.add(q, new THREE.Mesh(H.geo(true), INK)); show(F.geo(), road, false); if (L.p.length) scene.add(new THREE.Mesh(L.geo(), lamp));
+}
+function mountain(D, at, B, BAND) { // a road between two peaks
+  const { P, hw, o } = D, n = P.length - 1, seed = P[0].x * .13 + P[0].z * .07, N = 13, low = Math.min(...P.map(p => p.lo));
+  const pt = (j, s, r) => { // r: from the road up to the crest (0-3), and down the outside to the ground
+    const p = P[j], K = o.peak(p.s, D.len, s) * (.86 + .3 * vnoise(j * .55 + seed, s * 5)); if (r < 4) { const [w, h] = [[0, 0], [1, .42], [2.6, .8], [4.4, 1]][r], c = at(j, s * (hw + w + (r ? .9 * vnoise(j * .6 + seed, r * 3 + s) : 0)), 0); c[1] += K * h - (r ? 0 : .1); return c; }
+    const t = (r - 3) / (N - 3), step = t * 4, q = lerp(t, (Math.floor(step) + smooth(clamp((step % 1 - .25) / .75, 0, 1))) / 4, .55), w = lerp(hw + 4.4, p.ow, t ** .9) + (t < 1 ? 2.4 : 1.2) * (vnoise(j * .33 + seed + s * 4, r * .8) - .5), c = at(j, s * w, 0), g = groundH(c[0], c[2]) - 1; c[1] = lerp(p.y + K, g, q); return c;
+  };
+  const look = y => { const h = (y - low) / 2.6 + .8 * vnoise(y * .1, seed); return [y - low > 27 ? '#ffd9a4' : BAND[Math.abs(Math.floor(h) * 3) % BAND.length], '#000', 0]; };
+  for (const s of [-1, 1]) B.sheet(N, n, (u, v) => pt(Math.round(v * n), s, Math.round((s > 0 ? u : 1 - u) * N)), (u, v) => look(pt(Math.round(v * n), s, Math.round((s > 0 ? u : 1 - u) * N))[1]), false);
+  const L = []; for (let r = N; r >= 0; r--) L.push(pt(n, -1, r)); for (const w of [-.5, 0, .5]) L.push(at(n, w * hw, .02)); for (let r = 0; r <= N; r++) L.push(pt(n, 1, r)); // the cliff
+  const p = P[n], face = (i, v) => { const c = L[i], g = Math.min(c[1], groundH(c[0], c[2]) - 1), b = Math.sin(v * Math.PI) * 2.4 * vnoise(i * .7 + seed, v * 5) + v * 1.5; return [c[0] + p.tx * b, lerp(c[1], g, v), c[2] + p.tz * b]; };
+  B.sheet(L.length - 1, 9, (u, v) => face(Math.round(u * (L.length - 1)), v), (u, v) => look(face(Math.round(u * (L.length - 1)), v)[1]), false);
+}
+function trunkDeck(D, at, show, mat) { // a giant trunk, or the stem of a giant mushroom: hollow, or to ride on
+  const { P, hw, o } = D, n = P.length - 1, B = new SurfaceBuilder(), T = new SurfaceBuilder(), stem = o.stem, top = o.top, seed = P[0].x * .17, cy = top ? -6.6 : 3.4, ro = top ? 8.6 : 9.2, ri = 7.35, TAU = Math.PI * 2, e = P[n], J = v => Math.round(v * n); B.part = T.part = 3;
+  const open = j => top ? .66 : stem ? .06 : .05 + .42 * clamp(vnoise(j * .13 + seed, 3) * 1.7 - .35, 0, 1) * Math.min(1, j / 5, (n - j) / 5), ang = (u, j) => { const a = open(j); return a + u * (TAU - 2 * a); };
+  const jag = a => stem ? 0 : 1.4 + 2.6 * vnoise(a * 3.1 + seed, 2) + (Math.round(a * 5) % 2 ? 1.3 : 0), go = (c, k) => [c[0] + e.tx * k, c[1] + e.g * k, c[2] + e.tz * k];
+  const out = (j, a) => { const s = P[j].s, r = ro + (stem ? .25 * Math.sin(a * 9) : .5 * Math.sin(a * 10 + 2.2 * vnoise(j * .16, a * 2 + seed)) + 1.2 * (vnoise(j * .12 + seed, a) - .5)) * (top && a < .75 ? 0 : 1) + (top ? 1.2 : stem ? 1.2 : 3.4) * Math.exp(-s / 5) * (.7 + .5 * Math.sin(a * 6 + 1)), c = at(j, Math.sin(a) * r, cy + Math.cos(a) * r); c[1] = Math.max(c[1], P[j].lo - 1.4); return j === n ? go(c, jag(a) * (top && Math.cos(a) > .5 ? .25 : 1)) : c; };
+  const bark = ['#c9546b', '#e8745c', '#f58e5a', '#d9606a'], NU = 40;
+  B.sheet(NU, n, (u, v) => out(J(v), ang(u, J(v))), (u, v, k) => { const j = J(v), a = ang(u, j), m = vnoise(j * .22 + seed, a * 1.6); if (stem) return m > .66 ? ['#ffb0e0', '#ff7ad0', .5] : [mix('#b9a8f0', '#7f6fd6', .5 - .5 * Math.cos(a)), '#b48bff', .16 + .1 * (k % 4 === 0)]; return Math.cos(a) > .25 && m > .56 ? [m > .68 ? '#6fd6b8' : '#3fae9f', '#000', 0] : [bark[(k * 7 + (j >> 3) * 3) % 4 === 0 ? 3 : k % 4 > 1 ? 2 : k % 4], '#000', 0]; }, false);
+  const aF = Math.acos(-cy / ri), way = x => { const t = clamp(x / 230, -1, 1); return t < 0 ? mix('#ff7fa0', '#ff9b45', -t) : mix('#ff7fa0', '#4aaeff', t); };
+  if (!top) for (const s of [-1, 1]) T.sheet(12, n, (u, v) => { const j = J(v), a = lerp(open(j), aF, s > 0 ? 1 - u : u), r = ri + .18 * Math.sin(a * 14 + j * .1); return at(j, s * Math.sin(a) * r, cy + Math.cos(a) * r); }, (u, v, k) => { const j = J(v); return stem ? j % 6 === 0 ? ['#7ff5e0', '#46f0d8', 1] : [k % 2 ? '#5a3f9e' : '#4a3590', '#b48bff', .22] : [(k + (j >> 4)) % 3 ? '#e8b27c' : '#cf8557', '#000', 0]; }, false);
+  // the way up, with arrows before the jump
+  for (const [a, b] of [[-1, -.12], [-.12, .12], [.12, 1]]) T.sheet(1, n, (u, v) => at(J(v), lerp(a, b, u) * hw, .03), (u, v) => { const j = J(v), mid = a > -.5 && b < .5; return stem ? mid ? ['#46cfc8', '#46f0d8', .7] : ['#3b2f86', '#46f0d8', .06] : [mid ? way(P[j].x) : (j >> 2) % 2 ? '#fff0d2' : '#ffe0b4', '#000', 0]; }, false);
+  for (let q = 0; q < 3; q++) for (const s of [-1, 1]) { const j = n - 2 - q * 2, p = P[j], z = (a, w) => { const c = at(j, w * s, .12); return [c[0] + p.tx * a, c[1] + p.g * a, c[2] + p.tz * a]; }; T.sheet(1, 1, (u, v) => { if (s < 0) u = 1 - u; return z(v * 1.1 + (1 - u) * 1.5, u * hw * .6); }, () => stem ? ['#ffb347', '#ffb347', 1] : ['#ff5f8e', '#000', 0], false); }
+  // the ends: broken wood with its rings
+  for (const [j, s] of [[0, -1], [n, 1]]) T.sheet(NU, 5, (u, v) => { const a = ang(u, j), c = Math.cos(a), r = top ? 0 : c < -cy / ri ? Math.min(ri, cy / -c) : ri, A = top ? at(j, 0, cy) : at(j, Math.sin(a) * r, cy + c * r), Q = out(j, a); A[1] = Math.max(A[1], P[j].lo - 1.4); return [0, 1, 2].map(i => lerp(A[i], Q[i], v)); }, (u, v) => stem ? ['#d8ccff', '#b48bff', .3] : [Math.round(v * 5) % 2 ? '#ffe6bd' : '#f0a868', '#000', 0], false);
+  if (stem) { // the cap: gills towards the stem, and a hole to fly out of
+    const cap = (a, r, k) => { const low = Math.cos(a) < 0 ? 1 - .42 * Math.cos(a) ** 2 : 1, q = lerp(ri + .2, r, low), c = at(n, Math.sin(a) * q, cy + Math.cos(a) * q); c[1] = Math.max(c[1], e.lo + .3); return go(c, k); }, R1 = 19;
+    B.sheet(48, 8, (u, v) => { const b = v * 1.45; return cap(u * TAU, ri + .2 + (R1 - ri) * Math.sin(b) / Math.sin(1.45), 6.5 * Math.cos(b) - 1.6); }, (u, v, k) => { const spot = vnoise(u * 17 + seed, v * 4.5) > .66; return spot ? ['#fff0c8', '#ffd98a', .8] : [mix('#ff5f9e', '#c02a78', v), '#ff4a9a', .28]; });
+    T.sheet(48, 3, (u, v) => cap(u * TAU, lerp(R1, ro, v), lerp(-1, .5, v) - 1.5 * Math.sin(v * 3)), (u, v, k) => [k % 2 ? '#ffd2f0' : '#b05ac0', '#ff9ae0', k % 2 ? .75 : .15]);
+    T.sheet(32, 1, (u, v) => cap(u * TAU, ri + .2, lerp(0, 5, v)), () => ['#ffe0f4', '#ff9ae0', .5]);
+  }
+  // what holds the high end up
+  { const p = P[Math.round(n * .84)], x = p.x, z = p.z, y0 = groundH(x, z) - 1, y1 = p.y - (top ? 13.5 : 4.6); if (y1 - y0 > 4) { B.sheet(16, 6, (u, v) => { const a = -u * TAU, r = 4.4 + 3.4 * (1 - v) ** 3 * (.7 + .4 * Math.sin(a * 5)) + 1.6 * v ** 4; return [x + Math.cos(a) * r, lerp(y0, y1, v), z + Math.sin(a) * r]; }, (u, v, k) => stem ? [k % 4 ? '#8f7fe0' : '#c8bcff', '#b48bff', .2] : [bark[k % 4], '#000', 0]); collAdd(x, z, 4.8, y1 - y0); } }
+  // broken branches with tufts of leaves; on the stem little mushrooms
+  const rg = mulberry(900 + Math.round(Math.abs(P[0].x * 7))); for (let k = 0; k < (top ? 3 : 5); k++) { const j = Math.round(n * (.26 + k * (top ? .2 : .145))), s = k % 2 ? 1 : -1, a = s * (top ? 1.9 : .75 + .5 * rg()), len = 5 + 4 * rg(), c = at(j, Math.sin(a) * ro * .94, cy + Math.cos(a) * ro * .94), p = P[j], d = [-p.tz * Math.sin(a), Math.max(.35, Math.cos(a)), p.tx * Math.sin(a)], q = t => [c[0] + d[0] * len * t + p.tx * 2 * t * t, c[1] + d[1] * len * t + 2 * t * t, c[2] + d[2] * len * t + p.tz * 2 * t * t], E = q(1);
+    if (stem) { tubeTo(B, 7, 4, q, t => .7 - .3 * t, '#b9a8f0', '#e0d8ff'); ballTo(B, 12, E[0], E[1], E[2], 2.4, '#46d8d0', '#b8fff0', .55); } else { tubeTo(B, 8, 4, q, t => 1.5 - .8 * t, '#d9606a', '#f58e5a'); const col = [['#3aa9e8', '#8fdcff'], ['#38b59c', '#a5f0cf'], ['#ff8a4a', '#ffd08a']][k % 3]; ballTo(B, 12, E[0], E[1] + 1, E[2], 2.9, ...col); ballTo(B, 10, E[0] + 2.2, E[1] - .4, E[2] + 1, 1.8, ...col); } }
+  const build = Q => stem ? Q.build() : bare(Q); show(build(B), mat); show(build(T), mat, false);
+}
+function leafDeck(D, at, show, mat) { // a giant leaf to jump from
+  const { P, hw } = D, n = P.length - 1, T = new SurfaceBuilder(), wide = t => hw * (.55 + .62 * Math.sin(Math.min(1, t * 1.25 + .08) * 2.3)) * (t > .9 ? 1 - (t - .9) * 2.6 : 1);
+  T.sheet(12, n, (u, v) => { const w = u * 2 - 1; return at(Math.round(v * n), w * wide(v), .04 + .9 * Math.abs(w) ** 4 - .25 * (Math.round(u * 12) % 2)); }, (u, v, k) => [Math.abs(k - 6) < 1 ? '#fff0c0' : (Math.round(v * n * 2 + Math.abs(k - 6)) % 4 === 0) ? '#8ff0c0' : k % 2 ? '#2fae98' : '#43c7a2', '#000', 0], false);
+  const p = P[n - 2], y = groundH(p.x, p.z) - .5; tubeTo(T, 8, 6, t => [p.x - p.tx * 5 * (1 - t) ** 2, lerp(y, p.y - .3, t), p.z - p.tz * 5 * (1 - t) ** 2], t => .75 - .35 * t, '#1f8a84', '#43c7a2'); show(bare(T), mat);
+}
+const GLASS = DUST && new THREE.MeshBasicMaterial({ color: '#9fe6f5', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false });
+function hulkDeck(D, at, show, steel, road, lamp) { // a crashed ship, nose up: in between the engines, through the hold, and out of the broken cockpit
+  const { P, hw, o } = D, n = P.length - 1, H = new Metal(), F = new Metal(), L = new Metal(), W = new Metal(), G = new Metal(), Z = n - 6, col = o.hulk, seed = P[0].x * .11 + 3, e = P[n];
+  const ring = (j, inside, c = 0) => { const p = P[j], r = p.roof, w = inside ? hw + .02 : 9.2 - 1.1 * rise((j - Z) / 6), k = inside ? [[.62 * hw, -.3], [w, -.2], [w, 2.4], [w - .3, 5.4], [.56 * hw, r]] : [[.62 * hw, -6.1], [w, -3.2], [w + .3, 2.4], [w - .5, 6], [.6 * hw, r + 1.1]]; return [...k.map(q => [-q[0], q[1]]), ...k.reverse()].map(([a, b]) => { const c = at(j, a, b); c[1] = Math.max(c[1], p.lo - 1.4 + (inside ? .3 : 0)); return c; }); };
+  const RO = P.map((p, j) => ring(j, false)), RI = P.map((p, j) => ring(j, true));
+  const keep = (a, b) => b >= Z ? a < 2 || a > 6 || (b < Z + 1 && a !== 4) : !(a > 1 && a < 7 && b > 2 && vnoise(b * .62 + seed, a * 3.3) > .7);
+  H.skin(10, n, (a, b, i) => (i ? RI : RO)[b][a % 10], keep, (a, b) => a === 2 || a === 6 ? (b >> 1) % 7 === 3 ? WHITE_P : col : a === 4 ? (b >> 2) % 3 ? STEEL : WHITE_P : a > 7 || a < 1 ? DARK : (b >> 2) % 4 === 1 ? WHITE_P : STEEL, (a, b) => (b >> 1) % 2 ? INSIDE : '#56626d', true);
+  const beam = (M, A, B, r, c) => { const d = B.map((v, i) => v - A[i]), l = Math.hypot(...d); if (l < .1) return; M.at((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2, -Math.asin(clamp(d[1] / l, -1, 1)), Math.atan2(d[0], d[2])).box(r, r, l + r * .6, c).at(); };
+  for (let j = 3; j < Z; j += 4) for (let a = 2; a < 7; a++) beam(F, RI[j][a], RI[j][a + 1], .42, '#76838e'); // ribs in the hold
+  for (let j = Z + 1; j <= n; j++) if ((j - Z) % 2 || j === n) for (let a = 2; a < 7; a++) beam(H, RO[j][a], RO[j][a + 1], j === n ? .62 : .42, j === n ? col : DARK); for (let j = Z + 1; j < n; j++) for (const a of [3, 4, 5, 6]) beam(H, RO[j][a], RO[j + 1][a], .38, DARK); // the frame of the cockpit
+  for (let j = Z + 1; j < n; j++) for (const a of [2, 3, 4, 5, 6]) if (vnoise(j * 1.7 + seed, a * 2.1) > .5) G.quad(RO[j][a], RO[j][a + 1], RO[j + 1][a + 1], RO[j + 1][a], WHITE_P);
+  for (let a = 2; a < 7; a++) for (let k = 0; k < 4; k++) { const A = RO[n][a], B = RO[n][a + 1], c = at(n, 0, 3.4), p = t => A.map((v, i) => lerp(v, B[i], t)), t0 = k / 4, m = p(t0 + .125), h = .12 + .2 * vnoise(k * 3 + a * 7, seed), T = m.map((v, i) => lerp(v, c[i], h)); G.quad(p(t0), p(t0 + .25), T, T, WHITE_P); } // splinters of glass
+  const tip = (() => { const c = at(n, 0, -4.4); return [c[0] + e.tx * 8, c[1] + e.g * 8, c[2] + e.tz * 8]; })(), low = [7, 8, 9, 0, 1, 2]; for (let i = 0; i < 5; i++) { const A = RO[n][low[i]], B = RO[n][low[i + 1]], q = t => A.map((v, k) => lerp(v, tip[k], t)), r = t => B.map((v, k) => lerp(v, tip[k], t)); H.quad(q(0), r(0), r(.55), q(.55), i === 2 ? DARK : col); H.quad(q(.55), r(.55), tip, tip, WHITE_P); } { const A = RO[n][7], B = RO[n][2]; H.quad(B, A, tip, tip, DARK); }
+  for (let j = 0; j < n; j++) { for (const [a, b, c] of [[-1, -.72, DARK], [-.72, .72, (j >> 1) % 4 ? '#7b8792' : '#8b97a1'], [.72, 1, DARK]]) F.quad(at(j, a * hw, 0), at(j, b * hw, 0), at(j + 1, b * hw, 0), at(j + 1, a * hw, 0), c, a * hw, j * 2); if (j % 3 !== 2) for (const s of [-1, 1]) L.quad(at(j, s * (hw - .06), 3), at(j, s * (hw - .06), 3.35), at(j + 1, s * (hw - .06), 3.35), at(j + 1, s * (hw - .06), 3), j >= Z ? '#7fe8ff' : '#ffb347'); if (j % 6 === 4 && j < Z) L.quad(at(j, -1.3, P[j].roof - .1), at(j, 1.3, P[j].roof - .1), at(j + 1, 1.3, P[j + 1].roof - .1), at(j + 1, -1.3, P[j + 1].roof - .1), '#dff6ff'); if (j > 3 && j < Z && j % 5 === 0) for (const s of [-1, 1]) L.quad(at(j, 0, .07), at(j, s * hw * .45, .07), at(j, s * hw * .45, .07), at(j + 1, 0, .07), '#ffd257'); }
+  const put = (Q, j, w, dy, k = 0) => { const p = P[j], c = at(j, w, dy); return Q.at(c[0], c[1], c[2], -Math.atan(p.g), Math.atan2(p.tx, p.tz) + k, 0); };
+  for (const s of [-1, 1]) {
+    put(H, 1, s * (hw + 5), 2.9).turn(14, [[-6.5, 3.5], [-3, 2.7], [-1, 3.1], [9, 2.9], [15, 1.2]], [BLACK_P, DARK, WHITE_P, col], 0, 0, 0, false).turn(14, [[-6.5, 3.5], [-2.5, 1.5]], '#7a4630', 0, 0, 0, false).at(); put(L, 1, s * (hw + 5), 2.9).turn(12, [[-2.6, .1], [-2.55, 1.7]], '#ff9a4a', 0, 0, 0, false).at(); // engines
+    put(F, n - 4, s * (hw - .75), .7).box(1.3, 1.5, 4.4, DARK, 0, 0, 0, .7).at(); put(L, n - 4, s * (hw - .75), .7); for (const z of [-1.3, 0, 1.3]) L.quad([-.4, .78, z - .45], [.4, .78, z - .45], [.4, .78, z + .45], [-.4, .78, z + .45], z ? '#59f0d0' : '#ff7a5a'); L.at(); put(F, n - 6, s * (hw - .8), 1).box(1.3, .5, 1.5, RED_P).box(1.3, 2.4, .4, RED_P, 0, 1.2, -.8).at(); // desks and seats
+    const j = Math.round(n * .5), k = n > 34 ? 1 : .68, cut = s > 0 ? 1 : .55, X = -s * 17 * k * cut, q = (a, b, c, d, C) => s > 0 ? H.quad(d, c, b, a, C) : H.quad(a, b, c, d, C), z1 = lerp(9, -9, cut), z2 = lerp(-9, -14, cut); put(H, j, s * 8.8, -1); // one wing whole, the other torn off
+    q([0, 0, 9 * k], [0, 0, -9 * k], [X, 3 * cut, z2 * k], [X, 3 * cut, z1 * k], DARK); q([0, .9, -9 * k], [0, .9, 9 * k], [X, 3.4 * cut, z1 * k], [X, 3.4 * cut, z2 * k], col); q([0, .9, 9 * k], [0, 0, 9 * k], [X, 3 * cut, z1 * k], [X, 3.4 * cut, z1 * k], WHITE_P); q([0, 0, -9 * k], [0, .9, -9 * k], [X, 3.4 * cut, z2 * k], [X, 3 * cut, z2 * k], DARK); H.at();
+  }
+  put(H, 4, 0, P[4].roof + .8); { const f = (x, d) => [[x, 0, 7], [x, 0, -5], [x, 9, -9], [x, 9, -5]]; H.quad(...f(.35), col); H.quad(...f(-.35).reverse(), col); H.quad([-.35, 0, 7], [.35, 0, 7], [.35, 9, -5], [-.35, 9, -5], WHITE_P); H.quad([-.35, 9, -5], [.35, 9, -5], [.35, 9, -9], [-.35, 9, -9], WHITE_P); } H.at(); // the fin
+  const q = new THREE.Mesh(H.geo(), steel); q.castShadow = q.receiveShadow = true; scene.add(q, new THREE.Mesh(H.geo(true), INK), new THREE.Mesh(L.geo(), lamp)); show(F.geo(), road, false); const g = new THREE.Mesh(G.geo(), GLASS); g.renderOrder = 3; scene.add(g);
 }
 buildDecks();
 
@@ -1760,7 +1867,7 @@ if (FOREST) {
   };
   // the caps that carry the high roads, and the ones that throw a bike up
   for (const c of CAPS) { const type = c.top < 3 ? 'bell' : 'fire', L = TYPES[type].look, h = (c.top + .3) / (L.rim + L.H), w = c.r / .88 / (L.R * h); q.setFromAxisAngle(Y, 1); m4.compose(V3(c.x, c.y - c.top - .25, c.z), q, V3(h * w, h, h * w)); const t = new THREE.Color(1, 1, 1); storeAdd(TYPES[type].store, m4, t, t, c.x, c.y, c.z, c.r * 1.3); halos.push([c.x, c.y, c.z, c.r * 3, new THREE.Color('#ffd257'), .2]); lightGround(c.x, c.z, c.r * 2, new THREE.Color('#ffb347'), .7); if (c.top > 3) collAdd(c.x, c.z, 1.2, c.top - 2); }
-  for (const D of DECKS) if (!D.o.ramp) for (let j = 10; j < D.P.length - 8; j += 7) { const p = D.P[j]; if (p.u < -1e8 || (CTF && trailDist(p.x, p.z) < LANE_W + 2)) continue; const type = pick(['fire', 'violet', 'aqua']), L = TYPES[type].look, g0 = groundH(p.x, p.z), h = (p.y - 1.7 - g0) / (L.rim + L.H); q.setFromAxisAngle(Y, R() * 6); const n = TREE_COUNT; for (const s of CTF ? [0] : [-1, 1]) putBig(p.x - p.tz * s * 5.6, g0 - .25, p.z + p.tx * s * 5.6, type, h, CTF ? 9.2 / (L.R * h) : 6.5 / (L.R * h)); }
+  for (const D of DECKS) if (!D.o.ramp && D.style === 'glow') for (let j = 10; j < D.P.length - 8; j += 7) { const p = D.P[j]; if (p.u < -1e8 || (CTF && trailDist(p.x, p.z) < LANE_W + 2)) continue; const type = pick(['fire', 'violet', 'aqua']), L = TYPES[type].look, g0 = groundH(p.x, p.z), h = (p.y - 1.7 - g0) / (L.rim + L.H); q.setFromAxisAngle(Y, R() * 6); const n = TREE_COUNT; for (const s of CTF ? [0] : [-1, 1]) putBig(p.x - p.tz * s * 5.6, g0 - .25, p.z + p.tx * s * 5.6, type, h, CTF ? 9.2 / (L.R * h) : 6.5 / (L.R * h)); }
   if (VALLEY) { // far apart, so there is room to fly fast; a thick belt of them on the slopes around the valley
     const free = (x, z, m) => deckGap(x, z) > 9 + m && trailDist(x, z) > HALF_W + 5 && !nearBase(x, z, 40) && GIANTS.every(g => Math.hypot(x - g.x, z - g.z) > 40 + m) && PONDS.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + 3 + m) && RINGS.every(p => Math.hypot(x - p[0], z - p[1]) > 24 + m) && CRYSTALS.every(p => Math.hypot(x - p[0], z - p[1]) > 13 + m);
     const STEP = 27;
@@ -2617,7 +2724,7 @@ function drawRadar(now) {
   const g = radarC, W = 200, C = W / 2, RAD = 88, RANGE = 260, sn = Math.sin(S.yaw), cs = Math.cos(S.yaw); g.clearRect(0, 0, W, W);
   const at = (x, z) => { const dx = x - S.x, dz = z - S.z; return [(dz * sn - dx * cs) / RANGE * RAD, -(dx * sn + dz * cs) / RANGE * RAD]; }; // right, down
   g.save(); g.beginPath(); g.arc(C, C, RAD, 0, 7); g.fillStyle = 'rgba(6,14,34,.62)'; g.fill(); g.clip(); g.translate(C, C);
-  g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineCap = 'butt'; for (const D of DECKS) { g.lineWidth = D.hw * 2 / RANGE * RAD; g.beginPath(); for (let i = 0; i < D.P.length; i += 6) { const [a, b] = at(D.P[i].x, D.P[i].z); g.lineTo(a, b); } g.stroke(); }
+  g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineCap = 'butt'; for (const D of DECKS) { g.lineWidth = (D.P[D.P.length >> 1].ow || D.hw) * 2 / RANGE * RAD; g.beginPath(); for (let i = 0; i < D.P.length; i += 6) { const [a, b] = at(D.P[i].x, D.P[i].z); g.lineTo(a, b); } g.stroke(); }
   g.fillStyle = 'rgba(70,190,230,.28)'; for (const [x, z, q] of PONDS) { const [a, b] = at(x, z); g.beginPath(); g.arc(a, b, q / RANGE * RAD, 0, 7); g.fill(); }
   for (const w of SHIPS) { const [a, b] = at(w.x - w.tx * w.h, w.z - w.tz * w.h), [c, d] = at(w.x + w.tx * w.h, w.z + w.tz * w.h); g.strokeStyle = 'rgba(170,190,210,.4)'; g.lineWidth = w.hw * 2 / RANGE * RAD; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
   { g.strokeStyle = 'rgba(255,214,190,.5)'; g.lineWidth = 6; g.lineJoin = 'round'; for (const A of LANES) { g.beginPath(); for (let x = -265; x <= 265; x += 26.5) { const [a, b] = at(x, laneZ(A, x)); g.lineTo(a, b); } g.stroke(); } }
@@ -2797,7 +2904,7 @@ function camTarget(out, look) {
   const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0; // high: far behind and high up
   const back = lerp(7.2, 14.5, far), up = lerp(2.6, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back);
   const gh = floorY(out.x, out.z, S.y + 1) + 1.2; if (out.y < gh) out.y = gh; const roof = Math.min(deckAbove(S.x, S.z, S.y), deckAbove(out.x, out.z, S.y)) - .9; if (out.y > roof) out.y = Math.max(roof, S.y + .8);
-  look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1, 4.2, far), S.z + fz * lerp(8, 16, far));
+  tubeCam(out); look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1, 4.2, far), S.z + fz * lerp(8, 16, far));
 }
 function aimCam() { camera.lookAt(camLook.x, camLook.y - (1 - camK) * 9, camLook.z); } // close to the bike it looks further down
 function snapCamera() { camTarget(camPos, camLook); }
@@ -2824,7 +2931,7 @@ function visuals(dt, now) {
   camTarget(tmpV, tmpL);
   const k = 1 - Math.exp(-dt * 7.5);
   camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
-  camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position);
+  camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position); tubeCam(camera.position, true);
   if (S.shake > 0) { S.shake -= dt * 1.5; camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
   camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
   aimCam();
@@ -3187,7 +3294,7 @@ function highWay(b, [gx, gz], dt) {
   }
   if ((b.highT = (b.highT ?? 2) - dt) > 0 || b.air) return null; b.highT = .4;
   const d = Math.hypot(gx - b.x, gz - b.z); if (d < 150) return null;
-  for (const r of ROUTES) { const f = r.f, [x, z] = f(r.a - 30), e = f(r.b), q = Math.hypot(x - b.x, z - b.z); if (q > 62 || q < 12 || Math.abs(wrapA(Math.atan2(x - b.x, z - b.z) - b.yaw)) > .9 || Math.hypot(e[0] - gx, e[1] - gz) + r.b - r.a > d + 25) continue; const [tx, tz] = dirOf(f, r.a); if (Math.abs(wrapA(Math.atan2(tx, tz) - Math.atan2(x - b.x, z - b.z))) > .8) continue; if (Math.random() < .3) { b.highT = 7; return null; } b.route = { r, f, s: r.a - 32 }; return [x, z]; }
+  for (const r of ROUTES) { const f = r.f, [x, z] = f(r.a - 30), e = f(r.b), q = Math.hypot(x - b.x, z - b.z); if (q > 62 || q < 12 || Math.abs(wrapA(Math.atan2(x - b.x, z - b.z) - b.yaw)) > .9 || Math.hypot(e[0] - gx, e[1] - gz) + r.b - r.a > d + 25) continue; const [tx, tz] = dirOf(f, r.a); if (Math.abs(wrapA(Math.atan2(tx, tz) - Math.atan2(x - b.x, z - b.z))) > .8) continue; if (Math.random() < .15) { b.highT = 7; return null; } b.route = { r, f, s: r.a - 32 }; return [x, z]; }
   return null;
 }
 function wayTo(b, [x, z], dt) { if ((b.navT = (b.navT || 0) - dt) <= 0 || Math.hypot(x - b.gx, z - b.gz) > 30) { b.navT = .28 + Math.random() * .1; b.gx = x; b.gz = z; b.wp = NAV.to(b.x, b.z, x, z, 48); } return b.wp; }
@@ -3573,7 +3680,7 @@ addEventListener('keydown', e => {
     add(`Your bike has <b>pulse lasers</b>. Hold ${id === 'howTilt' ? 'a red button (left or right)' : 'the mouse button or Space'} to fire. They aim by themselves at the bike with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
-    add(`Fly up the ${FOREST ? 'bridges' : SHROOM ? 'glowing bridges' : DUST ? 'tilted ships' : 'rock ridges'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
+    add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
     if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, your bike slides past it. You crash when you hit it head-on.`);
   }
 }
@@ -3910,7 +4017,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
+window.__FLIGHT = { deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
