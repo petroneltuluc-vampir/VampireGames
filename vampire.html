@@ -111,6 +111,7 @@
   <div class="twin"><button class="go" id="bStory" disabled><span id="load">Building the city…</span></button><button class="go alt" id="bStart" disabled>Free hunt</button></div>
   <div class="row"><span>Zombies</span><div class="seg" id="segD"><button data-v="easy">Slow</button><button data-v="normal">Fast</button><button data-v="hard">Very fast</button></div></div>
   <div class="row"><span>Graphics</span><div class="seg" id="segG"><button data-v="auto">Automatic</button><button data-v="high">Beautiful</button><button data-v="low">Fast</button></div></div>
+  <div class="row"><span>Style</span><div class="seg" id="segY"><button data-v="real">Realistic</button><button data-v="comic">Comic</button></div></div>
   <div class="row"><span>Sound</span><div class="seg" id="segS"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <details><summary>How to play</summary>
   <p>You survived the zombie apocalypse. The city did not.</p>
@@ -142,7 +143,7 @@
 <div class="screen hide" id="err"><div class="card"><h1>Can't start</h1><p>This phone or browser can't show 3D graphics (WebGL).</p><a class="back" href="index.html">‹ Vampire Games</a></div></div>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '15';
+const APP_VERSION = '16';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };
@@ -155,7 +156,7 @@ let dice = mulberry(66613); const R = () => dice(), seeded = (n, f) => { const o
 const LEVELS = [ // 0 = everything, 4 = the bare minimum; "Automatic" moves between them by the measured speed
   { scale: 1, px: 2.4e6, shadow: 1, far: 210, wet: 1, npc: 1 }, { scale: .9, px: 1.6e6, shadow: 2, far: 190, wet: 1, npc: 1 },
   { scale: .8, px: 1.05e6, shadow: 0, far: 165, wet: 1, npc: 1 }, { scale: .65, px: 6.2e5, shadow: 0, far: 135, wet: 0, npc: .85 }, { scale: .5, px: 2.6e5, shadow: 0, far: 110, wet: 0, npc: .7 }];
-const gfx = store.get('gfx', 'auto');
+const gfx = store.get('gfx', 'auto'), COMIC = store.get('style', 'real') === 'comic'; // comic: flat light, few colours and ink lines, see INKPASS
 const NO_GPU = (() => { try { const g = document.createElement('canvas').getContext('webgl'), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n); } catch { return false; } })();
 let level = clamp((gfx === 'high' ? 0 : gfx === 'low' ? Math.max(2, store.get('gfxLevel', 3)) : store.get('gfxLevel', NO_GPU ? 4 : isTouch ? 1 : 0)) | 0, 0, 4);
 let renderer;
@@ -163,6 +164,14 @@ try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: level < 2,
 function setResolution() { const L = LEVELS[level], w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(Math.min(devicePixelRatio || 1, isTouch ? 1.6 : 2) * L.scale, Math.sqrt(L.px / Math.max(1, w * h)))); renderer.setSize(w, h, false); }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.34;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.autoClear = false;
+if (COMIC) { // light in flat steps, and pictures without their small details
+  const C = THREE.ShaderChunk, NL = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
+  C.lights_lambert_pars_fragment = 'float celStep(float d){ float w = max(fwidth(d), .01); return smoothstep(.1 - w, .1 + w, d)*.7 + smoothstep(.6 - w, .6 + w, d)*.3; }\n' + C.lights_lambert_pars_fragment.replace(NL, 'float dotNL = celStep(dot(geometryNormal, directLight.direction));');
+  C.map_fragment = C.map_fragment.replace('texture2D( map, vMapUv )', 'flatMap(map, vMapUv)'); C.map_pars_fragment += `
+#ifdef USE_MAP
+vec4 flatMap(sampler2D m, vec2 u){ ${level > 2 ? 'return texture2D(m, u, 1.6);' : ''} vec4 a = texture2D(m, u, .8), b = texture2D(m, u, 3.4); float k = abs(dot(a.rgb - b.rgb, vec3(.33))); return vec4(mix(b.rgb, a.rgb, smoothstep(.03, .085, k)), a.a); }
+#endif
+`; }
 const FOG = new THREE.Color('#2a1a2e'), scene = new THREE.Scene(), skyScene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(FOG, .0118);
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, .25, 420);
@@ -241,7 +250,7 @@ function cityMat(cut) {
     sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = position; vWN = normal; vE = aE;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       vec3 ax = texture2D(uAx, vMapUv).rgb, nW = normalize(vWN); bool wallN = abs(nW.y) < .7; float gloss = smoothstep(.3, .46, ax.b)*(1. - smoothstep(.58, .72, ax.b)), shine = smoothstep(.6, .9, ax.b);
-      if (uWet > .5) { vec3 T = wallN ? normalize(cross(vec3(0.,1.,0.), nW)) : vec3(1.,0.,0.); vec3 Bt = cross(nW, T); vec2 q = (ax.rg - .502)*2.; nW = normalize(T*q.x*1.15 + Bt*q.y*1.15 + nW*sqrt(max(1. - dot(q, q), .1)));
+      if (${COMIC ? 'false' : 'uWet > .5'}) { vec3 T = wallN ? normalize(cross(vec3(0.,1.,0.), nW)) : vec3(1.,0.,0.); vec3 Bt = cross(nW, T); vec2 q = (ax.rg - .502)*2.; nW = normalize(T*q.x*1.15 + Bt*q.y*1.15 + nW*sqrt(max(1. - dot(q, q), .1)));
         if (wallN) { float w = vn(vec2(vWP.x + vWP.z, vWP.y*.7)*.31); diffuseColor.rgb *= mix(.66, 1.16, w); } }`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (uWet > .5 && gl_FrontFacing) normal = normalize((viewMatrix*vec4(nW, 0.)).xyz);').replace('#include <opaque_fragment>', `
       { vec3 L = lampAt(vWP.xz + vWN.xz*.9); if (wallN) L *= 1. + nW.y*(vWP.y < 5.2 ? .75 : -.75); float up = mix(.55, 1., clamp(1. - abs(vWP.y - 2.5)/9., 0., 1.))*exp(-max(vWP.y - 4., 0.)*.16);
         outgoingLight += diffuseColor.rgb*L*up;
@@ -339,7 +348,7 @@ function buildCars(J, get) {
   dep.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VS).replace('#include <begin_vertex>', 'vec3 transformed = position, pN = vec3(0.,1.,0.); place(transformed, pN);'); }; dep.customProgramCacheKey = () => 'carsD';
   mat.onBeforeCompile = sh => { cityShader(sh, false);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VS).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, pP = position; place(pP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = pP; vWP = pP; vWN = objectNormal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vT; varying vec3 vO;').replace('#include <map_fragment>', `vec4 tx = texture2D(map, vMapUv); float paint = smoothstep(.8, .95, tx.a), glass = smoothstep(.5, .6, tx.a)*(1. - paint), burnt = vT.a > 9. ? 1. : 0., sd = fract(vT.a)*43.;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vT; varying vec3 vO;').replace('#include <map_fragment>', `vec4 tx = texture2D(map, vMapUv${COMIC ? ', 1.6' : ''}); float paint = smoothstep(.8, .95, tx.a), glass = smoothstep(.5, .6, tx.a)*(1. - paint), burnt = vT.a > 9. ? 1. : 0., sd = fract(vT.a)*43.;
       float d1 = vn(vO.zy*vec2(1.3,1.7) + vO.x*.8 + sd), d2 = vn(vO.zy*7. + vO.x*5. + sd), low = 1. - smoothstep(.25, 1.1, vO.y), grime = clamp(low*.55 + (d1*.65 + d2*.35)*.62 - .1, 0., .85), d3 = vn(vO.zy*19. + vO.x*13. + sd), rust = smoothstep(.66, .8, d1*.42 + d2*.3 + d3*.28 + low*.16)*paint;
       vec3 c = tx.rgb*mix(vec3(1.), vT.rgb, paint); c = mix(c, vec3(.16,.13,.105)*(.5 + tx.g), grime*(.75 - glass*.25)); c = mix(c, mix(vec3(.17,.075,.035), vec3(.08,.04,.025), d3), rust*.85);
       c = mix(c, mix(vec3(.04,.034,.032), vec3(.12,.065,.042), smoothstep(.3, .85, d1*.4 + d2*.3 + d3*.3))*(.45 + tx.g*.8)*(1. - glass*.9), burnt); diffuseColor.rgb = c; float shinyC = (1. - burnt)*max(glass, paint*(1. - rust))*(1. - grime*.8);`)
@@ -633,21 +642,21 @@ void pose(inout vec3 p, inout vec3 n){
   if (iT.w > 5.) { float q3 = iT.w > 25. ? iT.w - 30. : iT.w - 10., cq = cos(q3), sq = sin(q3); p.y -= .95; if (iT.w > 25.) { p.yz = vec2(p.y*cq - p.z*sq, p.z*cq + p.y*sq); n.yz = vec2(n.y*cq - n.z*sq, n.z*cq + n.y*sq); } else { p.xy = vec2(p.x*cq - p.y*sq, p.y*cq + p.x*sq); n.xy = vec2(n.x*cq - n.y*sq, n.y*cq + n.x*sq); } p.y += .95; }
   p *= iG.z; float cy = cos(iP.w), sy = sin(iP.w); p.xz = vec2(p.x*cy + p.z*sy, p.z*cy - p.x*sy); n.xz = vec2(n.x*cy + n.z*sy, n.z*cy - n.x*sy); p += iP.xyz;
 }`;
-function bodyMat(tex, bones, eye, capeCol, capeTint) {
+function bodyMat(tex, bones, eye, capeCol, capeTint, dead) {
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: .42 }), u = { uB: { value: bones }, uEye: { value: new THREE.Color(eye) }, uCape: { value: new THREE.Color(capeCol || '#000') }, uCt: { value: capeTint || 0 } };
   m.onBeforeCompile = sh => { cityShader(sh, false); Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_SKIN).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, pP = position; pose(pP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = pP; vWP = pP; vWN = objectNormal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFl, vCp; varying vec3 vT, vB; uniform vec3 uEye, uCape; uniform float uCt;')
       .replace('#include <map_fragment>', `float glowE = 0.; bool cape = vCp > .0005 && vCp < 1.5;
       if (vCp > 3.5) diffuseColor = vec4(vec3(vCp - 4.)*vec3(1.,.96,.98), 1.); else if (cape) { diffuseColor = vec4(gl_FrontFacing ? mix(uCape, vT*.2 + .012, uCt) : vec3(.36,.012,.03), 1.); }
-      else { vec4 tx = texture2D(map, vMapUv); if (vCp < -.01) { float bz = vB.z, bx = abs(vB.x); vec2 hc = vec2((vB.x + sign(vB.x)*vB.z)*1500., vB.y*170. + bx*60.); float ha = fract(sin(floor(hc.x)*127.1 + floor(hc.y + fract(sin(floor(hc.x)*91.7)*437.5)*3.)*311.7)*43758.5);
+      else { vec4 tx = texture2D(map, vMapUv${COMIC ? ', 1.6' : ''}); if (vCp < -.01) { float bz = vB.z, bx = abs(vB.x); vec2 hc = vec2((vB.x + sign(vB.x)*vB.z)*1500., vB.y*170. + bx*60.); float ha = fract(sin(floor(hc.x)*127.1 + floor(hc.y + fract(sin(floor(hc.x)*91.7)*437.5)*3.)*311.7)*43758.5);
         float bt = bz < .034 ? mix(1.69, 1.656, clamp((bz - .012)/.022, 0., 1.)) : bz < .068 ? mix(1.656, 1.6235, (bz - .034)/.034) : bz < .088 ? mix(1.6235, 1.619, (bz - .068)/.02) : mix(1.619, 1.6405, clamp((bz - .088)/.03, 0., 1.)), bb = bz < .06 ? mix(1.594, 1.571, clamp((bz - .03)/.03, 0., 1.)) : mix(1.571, 1.548, clamp((bz - .06)/.04, 0., 1.));
-        vec2 lp = vec2(bx/.0265, (vB.y - 1.6155)/.0078); float ed = min(min(bt - vB.y, vB.y - bb)*330., (dot(lp, lp) - 1.)*2.2); if (ed < ha*1.1 - .3 - vCp*.5 || vCp < -.2 && ha < -vCp*.5 - .06) discard; tx = vec4(vec3(.019,.016,.019)*(.5 - vCp*.9)*(.55 + ha*.9), 1.); } diffuseColor *= tx; vec2 e = vec2((vMapUv.x - .631)*2., (vMapUv.y - .6407)*1.4545); if (vMapUv.x > .5) glowE = smoothstep(.0235, .0195, length(e)); else diffuseColor.rgb *= .8 + .4*fract(vT.r*7.31); }`)
+        vec2 lp = vec2(bx/.0265, (vB.y - 1.6155)/.0078); float ed = min(min(bt - vB.y, vB.y - bb)*330., (dot(lp, lp) - 1.)*2.2); if (ed < ha*1.1 - .3 - vCp*.5 || vCp < -.2 && ha < -vCp*.5 - .06) discard; tx = vec4(vec3(.019,.016,.019)*(.5 - vCp*.9)*(.55 + ha*.9), 1.); } diffuseColor *= tx; vec2 e = vec2((vMapUv.x - .631)*2., (vMapUv.y - .6407)*1.4545); if (vMapUv.x > .5) glowE = smoothstep(.0235, .0195, length(e)); else diffuseColor.rgb *= .8 + .4*fract(vT.r*7.31);${COMIC && dead ? ` float bl = smoothstep(1.7, 2.6, tx.r/max(tx.g, .004))*smoothstep(1.5, 2.4, tx.r/max(tx.b, .004)); if (vMapUv.x > .5) diffuseColor.rgb = dot(diffuseColor.rgb, vec3(.34))*vec3(.82,1.3,.72); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.006,.012), bl);` : ''} }`)
       .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); vec3 L = lampAt(vWP.xz)*(1.1*exp(-max(vWP.y - 4., 0.)*.2)) + vec3(.34,.32,.42); float nv = abs(dot(normal, V)); outgoingLight += diffuseColor.rgb*L*(.5 + .3*normal.y + .35*nv);
         float rim = pow(1. - nv, 3.2); outgoingLight += (vec3(.42,.18,.18) + L*.4)*rim*(cape ? .3 : .42)*(.35 + .65*smoothstep(0., .25, dot(diffuseColor.rgb, vec3(.5))));
-        vec3 md = normalize((viewMatrix*vec4(${MOON_DIR.x.toFixed(3)},${MOON_DIR.y.toFixed(3)},${MOON_DIR.z.toFixed(3)},0.)).xyz); outgoingLight += vec3(1.,.6,.5)*pow(max(dot(normal, normalize(md + V)), 0.), 24.)*.13; outgoingLight += uEye*glowE*1.9; outgoingLight = mix(outgoingLight, vec3(1.2,.2,.2), vFl*.7); }
+        vec3 md = normalize((viewMatrix*vec4(${MOON_DIR.x.toFixed(3)},${MOON_DIR.y.toFixed(3)},${MOON_DIR.z.toFixed(3)},0.)).xyz); outgoingLight += vec3(1.,.6,.5)*pow(max(dot(normal, normalize(md + V)), 0.), 24.)*.13; ${COMIC ? 'if (!cape) outgoingLight *= 1.9;' : ''} outgoingLight += uEye*glowE*${COMIC && dead ? '5.' : '1.9'}; outgoingLight = mix(outgoingLight, vec3(1.2,.2,.2), vFl*.7); }
       #include <opaque_fragment>`); };
-  m.customProgramCacheKey = () => 'people'; const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.uniforms.uT = U.t; sh.uniforms.uB = u.uB; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_SKIN).replace('#include <begin_vertex>', 'vec3 transformed = position, pN = vec3(0.,1.,0.); pose(transformed, pN);'); }; d.customProgramCacheKey = () => 'peopleD'; m.userData.d = d; return m;
+  m.customProgramCacheKey = () => 'people' + (dead ? 1 : 0); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.uniforms.uT = U.t; sh.uniforms.uB = u.uB; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_SKIN).replace('#include <begin_vertex>', 'vec3 transformed = position, pN = vec3(0.,1.,0.); pose(transformed, pN);'); }; d.customProgramCacheKey = () => 'peopleD'; m.userData.d = d; return m;
 }
 async function loadPeople(say) {
   const res = await fetch('vampire-people.bin'); if (!res.ok) throw new Error('people ' + res.status); const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n, get = (T, [o, l]) => new T(buf, base + o, l), NB3 = J.bones.length;
@@ -666,7 +675,7 @@ async function loadPeople(say) {
     // the body, and a cape for the vampires
     if (P.beard) heroBeard(P, heroFace(Float32Array.from(get(Int16Array, P.pos), x => x / 15000), P.n), get(Uint16Array, P.i0)); const pre = P.beard ? heroHead(P, heroFace(Float32Array.from(get(Int16Array, P.pos), x => x / 15000), P.n), Float32Array.from(get(Int8Array, P.nor), x => x / 127), get(Uint16Array, P.i0)) : null, HH = pre ? pre.p.length / 3 : 0, N = P.n, cp = CAPES[id], cape = cp ? makeCape(cp, P.sex) : null, M = N + (cape ? cape.p.length / 3 : 0) + (P.beard ? P.beard.v.length * SHELLS : 0) + HH, pos = new Float32Array(M * 3), nor = new Float32Array(M * 3), uv = new Float32Array(M * 2), bo = new Uint8Array(M * 3), we = new Uint8Array(M * 3), ca = new Float32Array(M); get(Int16Array, P.pos).forEach((x, j) => pos[j] = x / 15000); if (pre) heroFace(pos, N); get(Int8Array, P.nor).forEach((x, j) => nor[j] = x / 127); get(Uint16Array, P.uv).forEach((x, j) => uv[j] = x / 65535); bo.set(get(Uint8Array, P.bone)); we.set(get(Uint8Array, P.wei));
     if (cape) { pos.set(cape.p, N * 3); nor.set(cape.n, N * 3); bo.set(cape.b, N * 3); we.set(cape.w, N * 3); ca.set(cape.c, N); } if (P.beard) { const at = M - HH; growBeard(P.beard, N + (cape ? cape.p.length / 3 : 0), pos, nor, uv, bo, we, ca); pos.set(pre.p, at * 3); nor.set(pre.n, at * 3); ca.set(pre.c, at); for (let k = 0; k < HH; k++) { bo[(at + k) * 3] = J.bones.indexOf('Bip01_Head'); we[(at + k) * 3] = 255; } }
-    const mat = bodyMat(tx, bt, id[0] === 'z' ? '#4a4630' : id[0] === 'h' ? '#000000' : '#ff1a10', cp && cp.col, cp && cp.tint), at = { position: [pos, 3], normal: [nor, 3], uv: [uv, 2], aB: [bo, 3], aW: [we, 3, true], aC: [ca, 1] }, attrs = {}; for (const k in at) attrs[k] = new THREE.BufferAttribute(at[k][0], at[k][1], !!at[k][2]);
+    const mat = bodyMat(tx, bt, id[0] === 'z' ? COMIC ? '#e8c832' : '#4a4630' : id[0] === 'h' ? '#000000' : '#ff1a10', cp && cp.col, cp && cp.tint, id[0] === 'z'), at = { position: [pos, 3], normal: [nor, 3], uv: [uv, 2], aB: [bo, 3], aW: [we, 3, true], aC: [ca, 1] }, attrs = {}; for (const k in at) attrs[k] = new THREE.BufferAttribute(at[k][0], at[k][1], !!at[k][2]);
     const max = id === 'me' ? 1 : id[0] === 'v' ? 18 : 14; PEOPLE[id] = { sex: s, lod: [P.i0, P.i1].map(ix => { let I = Array.from(get(Uint16Array, ix)); if (pre) { for (const t of pre.i) I.push(M - HH + t); } if (P.beard && ix === P.i0) for (let k = 0; k < SHELLS; k++) for (const t of P.beard.t) I.push(M - HH - (SHELLS - k) * P.beard.v.length + t); if (cape) for (const x of cape.i) I.push(x + N); const g = new THREE.InstancedBufferGeometry(); for (const k in attrs) g.setAttribute(k, attrs[k]); g.setIndex(I); const a = ['iP', 'iF', 'iG', 'iT'].map(k => { const q = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, q); return q; }); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.customDepthMaterial = mat.userData.d; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.visible = false; scene.add(m); return { g, m, a, max, n: 0 }; }) };
     say(++i / 11); await new Promise(r => setTimeout(r));
   }
@@ -717,7 +726,7 @@ const MOON_T = new THREE.TextureLoader().load('vampire-moon.webp'); MOON_T.aniso
   float h(vec2 p){ p = fract(p*vec2(.1031,.1130)); p += dot(p, p.yx + 33.33); return fract((p.x+p.y)*p.x*37.); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } float fb(vec2 p){ return n(p)*.5 + n(p*2.1+7.)*.27 + n(p*4.3+3.)*.15 + n(p*9.)*.08; }
   void main(){ vec3 v = normalize(d); float y = max(v.y, 0.); vec3 c = mix(F, vec3(.022,.018,.06), smoothstep(0., .55, y)); c = mix(c, vec3(.30,.09,.12), exp(-y*7.)*.45);
     vec2 g = v.xz/(v.y + .35)*70., id = floor(g); float s = h(id); c += vec3(.9,.92,1.)*smoothstep(.2, 0., length(fract(g) - .5 - (vec2(h(id + 3.), h(id + 9.)) - .5)*.5))*step(.968, s)*(.5 + .5*sin(t*2. + s*400.))*smoothstep(.05, .35, y);
-    float m = dot(v, M); vec3 a = normalize(cross(M, vec3(0.,1.,0.))), b = cross(a, M); vec2 q = vec2(dot(v, a), dot(v, b))/.135; float r = length(q), disc = smoothstep(1.01, .98, r)*step(0., m); vec4 mp = texture2D(mT, q*.4883 + .5); vec3 mc = mp.rgb*mp.rgb*vec3(1.45,.95,.85) + vec3(.04,.004,.004); c = mix(c, mc, disc); c += vec3(.75,.16,.12)*(pow(max(m, 0.), 60.)*.45 + pow(max(m, 0.), 9.)*.16)*(1. - disc*.86);
+    float m = dot(v, M); vec3 a = normalize(cross(M, vec3(0.,1.,0.))), b = cross(a, M); vec2 q = vec2(dot(v, a), dot(v, b))/.135; float r = length(q), disc = smoothstep(1.01, .98, r)*step(0., m); vec4 mp = texture2D(mT, q*.4883 + .5); vec3 mc = mp.rgb*mp.rgb*vec3(1.45,.95,.85) + vec3(.04,.004,.004); ${COMIC ? 'mc = mc*3. + vec3(.12,.02,.02);' : ''} c = mix(c, mc, disc); c += ${COMIC ? 'vec3(.17,.035,.03)' : 'vec3(.75,.16,.12)'}*(pow(max(m, 0.), 60.)*.45 + pow(max(m, 0.), 9.)*.16)*(1. - disc*.86);
     vec2 w = v.xz/(v.y + .16)*1.5 + t*.006; float k = smoothstep(.42, .78, fb(w))*smoothstep(.0, .2, v.y); c = mix(c, mix(vec3(.06,.035,.075), vec3(.6,.2,.17), pow(max(m, 0.), 14.)), k*.8*(1. - disc*.62));
     c = mix(c, F*1.45, smoothstep(.012, -.05, v.y)); if (dn > 0.) { float e = max(-dot(normalize(v.xz + 1e-4), normalize(M.xz)), 0.); vec3 k2 = mix(vec3(.95,.5,.26), vec3(.22,.38,.66), smoothstep(-.02, .55, v.y)); k2 += vec3(1.,.55,.22)*pow(e, 5.)*exp(-y*5.)*1.1; vec3 sd = normalize(vec3(-M.x, .13, -M.z)); float sm = dot(v, sd); k2 += vec3(1.,.8,.5)*(smoothstep(.9985, .9992, sm)*6. + pow(max(sm, 0.), 220.)*1.4); k2 = mix(k2, vec3(1.05,.72,.55), k*.55); c = mix(c, k2, dn); } else c = mix(c, c*vec3(2.2,.5,.55) + vec3(.09,.0,.012), -dn); gl_FragColor = vec4(c, 1.);
     #include <tonemapping_fragment>
@@ -1656,7 +1665,7 @@ function best() { const b = store.get('best', 0); $('best').innerHTML = b ? `You
 $('bStart').onclick = () => start(); $('bAgain').onclick = () => G.story ? storyGo() : start(); $('bPause').onclick = pause; $('bGoOn').onclick = resume; $('bQuit').onclick = () => { G.mode = 'play'; AC?.resume?.(); over('end'); }; $('bMenu').onclick = () => { if (G.story) return hideout(); G.mode = 'menu'; clearAll(); showOnly('menu'); storyMenu(); };
 $('how').innerHTML = isTouch ? 'Left thumb: run. Right thumb: look around. Buttons: <b>Bite</b> and <b>Fly</b>. <b>Hack</b> appears when a robot is near.' : '<b>W A S D</b> or arrows: run. <b>Mouse</b>: look. <b>Click</b>: bite or claw. <b>Space</b>: fly and land. <b>E</b>: hack a robot, take a blood bag. <b>T</b>: task list in the story. <b>Esc</b>: pause.';
 const seg = (id, val, f) => { const b = [...$(id).children], on = v => b.forEach(x => { x.classList.toggle('on', x.dataset.v === String(v)); x.setAttribute('aria-pressed', x.dataset.v === String(v)); }); on(val); b.forEach(x => x.onclick = () => { on(x.dataset.v); f(x.dataset.v); }); };
-seg('segD', G.diff, v => { G.diff = v; store.set('diff', v); }); seg('segG', gfx, v => { store.set('gfx', v); if (v !== 'high') store.set('gfxLevel', v === 'low' ? 3 : isTouch ? 1 : 0); location.reload(); }); seg('segS', soundOn ? 1 : 0, v => { soundOn = v === '1'; store.set('sound', +v); if (soundOn) { audioInit(); AC?.resume?.(); } else AC?.suspend?.(); });
+seg('segD', G.diff, v => { G.diff = v; store.set('diff', v); }); seg('segG', gfx, v => { store.set('gfx', v); if (v !== 'high') store.set('gfxLevel', v === 'low' ? 3 : isTouch ? 1 : 0); location.reload(); }); seg('segY', COMIC ? 'comic' : 'real', v => { store.set('style', v); location.reload(); }); seg('segS', soundOn ? 1 : 0, v => { soundOn = v === '1'; store.set('sound', +v); if (soundOn) { audioInit(); AC?.resume?.(); } else AC?.suspend?.(); });
 /* ---------- fingers, mouse, keys ---------- */
 let locked = false; const lock = () => { if (!isTouch) try { $('c').requestPointerLock?.()?.catch?.(() => {}); } catch {} }; document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === $('c'); if (was && !locked && G.mode === 'play') pause(); });
 const look = (dx, dy, k) => { const c = G.cam; c.yaw -= dx * k; c.pitch = clamp(c.pitch + dy * k * .7, -.35, 1.1); c.idle = 0; }; let st = null, lk = null; const stick = $('stick'), knob = stick.firstElementChild;
@@ -1671,13 +1680,49 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 function applyLevel() { const L = LEVELS[level]; U.wet.value = L.wet; moon.castShadow = L.shadow > 0; renderer.shadowMap.autoUpdate = false; setResolution(); }
 let wT = 0, wN = 0, calm = 0, lift = 0, warm = 0; function watch(real) { if (gfx === 'high' || G.mode !== 'play' || real > .5) return; warm += real; if (warm < 2.5) return; wT += real; wN++; if (wT < 1.6) return; const f = wN / wT; wT = wN = 0; if (f < 44 && !(f > 28.5 && f < 31 && level >= 3) && level < 4) { level += f < 24 && level < 3 ? 2 : 1; calm = -8 - lift * 14; applyLevel(); store.set('gfxLevel', level); warm = 1; } else if (f > 57 && gfx !== 'low' && level > (isTouch ? 1 : 0) && ++calm > 9) { calm = 0; lift++; level--; applyLevel(); store.set('gfxLevel', level); warm = 1; } }
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setResolution(); ashU.value = renderer.domElement.height; } addEventListener('resize', resize);
+/* ---------- comic style: the finished picture is drawn once more, in few flat tones and with ink lines ---------- */
+const INKPASS = COMIC && (() => {
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), size = new THREE.Vector2(), fine = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'); let rt = null;
+  const make = quick => new THREE.ShaderMaterial({ defines: quick ? { QUICK: 1 } : {}, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, z: { value: null }, px: { value: new THREE.Vector2() }, w: { value: 1 }, ex: { value: 1.34 }, nf: { value: new THREE.Vector2(.25, 420) } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `varying vec2 u; uniform sampler2D t; uniform highp sampler2D z; uniform vec2 px, nf; uniform float w, ex;
+  float D(vec2 o){ return texture2D(z, u + o*px*w).x; }
+  float stp(float e, float v, float s){ return smoothstep(e - s, e + s, v); }
+  void main(){
+    vec3 c = texture2D(t, u).rgb;
+    #ifndef QUICK
+    c = c*2. + texture2D(t, u + px*vec2(1.5,.5)).rgb + texture2D(t, u + px*vec2(-1.5,-.5)).rgb + texture2D(t, u + px*vec2(-.5,1.5)).rgb + texture2D(t, u + px*vec2(.5,-1.5)).rgb; c /= 6.;
+    #endif
+    c = min(c, 6.)*ex;
+    // brightness in five flat steps; the colour itself stays
+    float l = dot(c, vec3(.3,.5,.2)), v = pow(l/(l + .55), .8), s = clamp(fwidth(v)*.7, .004, .03);
+    float q = .003 + .017*stp(BA, v, s) + .05*stp(BB, v, s) + .15*stp(BC, v, s) + .42*stp(BD, v, s);
+    float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = (mx - mn)/max(mx, .001); vec3 hue = c/max(l, .001);
+    // black blue and violet; warm light stays yellow, blood and eyes stay red
+    vec3 cold = mix(vec3(.62,.5,2.3), vec3(.92,.96,1.35), smoothstep(.05, .5, q)); float warm = smoothstep(.16, .42, (c.r - c.b)/max(mx, .001))*smoothstep(.004, .02, mx), red = warm*smoothstep(2.1, 3.6, c.r/max(c.g, .001))*smoothstep(.28, .6, c.b/max(c.g, .001)), green = smoothstep(1.04, 1.22, c.g/max(max(c.r, c.b), .001));
+    vec3 col = mix(cold, mix(mix(vec3(2.,.62,.5), vec3(1.65,.95,.28), smoothstep(.05, .5, q)), vec3(3.1,.1,.2), red), warm); float neon = smoothstep(.45, .75, sat)*smoothstep(.12, .4, l)*(1. - warm); col = mix(col, hue*.9, neon); col = mix(col, vec3(.62,1.22,.55), green*(1. - neon));
+    vec3 o = col*q*1.15;
+    // ink: on a flat surface the depth changes evenly, so every bend and every outline shows up
+    float d = D(vec2(0.)), k = 1. - d, e = max(abs(D(vec2(1,0)) + D(vec2(-1,0)) - 2.*d), abs(D(vec2(0,1)) + D(vec2(0,-1)) - 2.*d)); 
+    #ifndef QUICK
+    e = max(e, .7*max(abs(D(vec2(.7,.7)) + D(vec2(-.7,-.7)) - 2.*d), abs(D(vec2(.7,-.7)) + D(vec2(-.7,.7)) - 2.*d)));
+    #endif
+    float dist = nf.x*nf.y/(nf.y - d*(nf.y - nf.x)), ink = smoothstep(.016, .045, e/max(k, 1e-5))*(1. - smoothstep(45., 110., dist))*step(d, .99999);
+    o = mix(o, vec3(.006,.004,.016), ink);
+    gl_FragColor = vec4(o, 1.);
+    #include <colorspace_fragment>
+  }`.replace('BA', '.075').replace('BB', '.19').replace('BC', '.36').replace('BD', '.57'), toneMapped: false }), mats = [make(false), make(true)];
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mats[0]); quad.frustumCulled = false; sc.add(quad);
+  return { draw(world) {
+    const n = level < 2 ? 4 : 0, m = quad.material = mats[level < 3 ? 0 : 1]; renderer.getDrawingBufferSize(size); if (!rt || rt.width !== size.x || rt.height !== size.y || rt.samples !== n) { if (rt) { rt.depthTexture.dispose(); rt.dispose(); } rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: fine ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: n, depthTexture: new THREE.DepthTexture(size.x, size.y) }); }
+    renderer.setRenderTarget(rt); world(); renderer.setRenderTarget(null); m.uniforms.t.value = rt.texture; m.uniforms.z.value = rt.depthTexture; m.uniforms.px.value.set(1 / size.x, 1 / size.y); m.uniforms.w.value = Math.max(1, size.y / 430); m.uniforms.ex.value = renderer.toneMappingExposure; renderer.render(sc, cam);
+  } };
+})();
 /* ---------- each picture ---------- */
 let last = performance.now(), fN = 0;
 function update(dt) { U.t.value += dt; if (G.mode === 'play') { G.t += dt; player(dt); if (G.mode === 'play') world(dt); ambience(dt); hud(dt); } else if (G.mode === 'film') filmStep(dt); else if (G.mode === 'over') { G.overT += dt; world0(dt); hud(dt); } }
 function world0(dt) { for (const e of G.z) { e.act = Math.max(0, e.act - dt * 2); wander(e, .8, dt); } for (const e of G.v) wander(e, 1, dt); for (const e of G.h) e.roof ? roofHuman(e, dt, G.me) : wander(e, 1, dt); }
 function render() {
   const L = LEVELS[level], c = camera.position; U.fire.value = .9 + .12 * Math.sin(U.t.value * 11) + .08 * Math.sin(U.t.value * 23.7); showCars(L.far); for (const g of CHUNKS) g.visible = Math.hypot(g.userData.x - c.x, g.userData.z - c.z) < L.far + 40; const o = FM ? FM.o : G.me && G.mode !== 'menu' ? G.me.p : { x: 0, y: 0, z: 10 }; const q = 92 / 2048 * 8, mx = Math.round(o.x / q) * q, mz = Math.round(o.z / q) * q; moon.target.position.set(mx, 0, mz); moon.position.set(mx, 0, mz).addScaledVector(MOON_DIR, 95); if (L.shadow && fN % L.shadow === 0) renderer.shadowMap.needsUpdate = true;
-  renderer.clear(); renderer.render(skyScene, camera); renderer.render(scene, camera); fN++;
+  const all = () => { renderer.clear(); renderer.render(skyScene, camera); renderer.render(scene, camera); }; if (COMIC) INKPASS.draw(all); else all(); fN++;
 }
 function frame(now) { requestAnimationFrame(frame); const real = (now - last) / 1000; last = now; let dt = Math.min(real, .1); if (G.mode === 'pause') { return; } if (window.__VAMP?.hold || G.mode === 'menu' && fN > 4) return; const n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) update(dt / n); show(dt); particles(dt); cameraStep(dt); render(); watch(real); }
 (async () => {
