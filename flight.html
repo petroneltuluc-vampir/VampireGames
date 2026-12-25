@@ -242,7 +242,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '34';
+const APP_VERSION = '35';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -651,7 +651,7 @@ if (DESERT && !DUST) {
 const WORLD_R = 370, GIANTS = VALLEY ? [{ x: -322, z: 0, col: '#ffc23d' }, { x: 322, z: 0, col: '#4fb4ff' }] : [];
 const PONDS = VALLEY ? [[-45, 235, 34], [70, -78, 25], [-215, -215, 27], [235, 215, 30], [-70, 80, 22], [40, -270, 26]] : []; // x, z, radius
 const RINGS = !CTF ? [] : VALLEY ? [[0, 0], [-150, -45], [150, 45], [-140, 270], [150, -270], [215, -190], [-215, 190]] : [[0, 0]]; // here several things to collect lie together; circles of small mushrooms in the mushroom valley
-const CRYSTALS = VALLEY ? [[-20, -95], [185, 85], [-185, -85], [-110, -300], [100, 295], [290, 110], [-290, -110], [-20, 85], [120, -215], [-120, 215]] : [];
+const CRYSTALS = VALLEY ? [[52, -128], [205, 92], [-205, -92], [-110, -300], [100, 295], [290, 110], [-290, -110], [-52, 128], [120, -215], [-120, 215]] : [];
 
 // two bases with a flag each, and three wide paths from one to the other. LANES: how far each path swings out
 const TEAMS = [{ name: 'Orange', col: '#ff8a2a', x: -265, z: 0 }, { name: 'Blue', col: '#36a2ff', x: 265, z: 0 }], LANES = [0, 165, -165], LANE_W = 9;
@@ -1488,8 +1488,9 @@ function desertTypes() {
 // into a few instanced meshes: full detail close by, simple shapes further away.
 R = mulberry(4242);
 const COLL = new Map(); // collision grid, 8 m cells
-function collAdd(x, z, r, h = 0) { // h: how tall, for the camera
-  if (r > 6) { for (let a = Math.floor((x - r) / 8) - 1; a <= Math.floor((x + r) / 8) + 1; a++) for (let b = Math.floor((z - r) / 8) - 1; b <= Math.floor((z + r) / 8) + 1; b++) { const k = a + ',' + b; let L = COLL.get(k); if (!L) COLL.set(k, L = []); L.push([x, z, r, h]); } return; } const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = COLL.get(k); if (!a) COLL.set(k, a = []); a.push([x, z, r, h]); }
+function collAdd(x, z, r, h = 0) { // h: how tall, for the camera and for whoever flies over it
+  const top = h ? groundH(x, z) + h : 1e9;
+  if (r > 6) { for (let a = Math.floor((x - r) / 8) - 1; a <= Math.floor((x + r) / 8) + 1; a++) for (let b = Math.floor((z - r) / 8) - 1; b <= Math.floor((z + r) / 8) + 1; b++) { const k = a + ',' + b; let L = COLL.get(k); if (!L) COLL.set(k, L = []); L.push([x, z, r, h, top]); } return; } const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = COLL.get(k); if (!a) COLL.set(k, a = []); a.push([x, z, r, h, top]); }
 const SMALL = new Map(); // little mushrooms: bikes fly over them. [x, z, radius, height], 8 m cells
 function smallAdd(x, z, r, h) { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = SMALL.get(k); if (!a) SMALL.set(k, a = []); a.push([x, z, r, h]); }
 function liftAt(x, z) { // how much higher than usual a bike has to be here
@@ -1537,6 +1538,178 @@ const GATE_HALF = 6.2;
 const nearBase = (x, z, m) => CTF && TEAMS.some(T => Math.hypot(x - T.x, z - T.z) < m);
 function nearGate(idx) { if (CTF) return false; for (const g of GATES) if (Math.abs(idx - g.i) < 16) return true; return Math.abs(idx - LINE_I) < 18 || idx < 100 || idx > LOOP - 20; }
 
+const wrapA0 = a => Math.atan2(Math.sin(a), Math.cos(a));
+// ================================================================ the upper level: ridges, bridges, tilted ships, ramps
+// A deck is a strip that climbs from the ground and leads along a line in the air. It is stored in pieces of 2 m:
+// x, z: the middle, tx, tz: its direction, y: the surface, g: how steep, hw: half width, u: the underside (-1e9: solid down to the ground).
+// A disc is a round mushroom cap that throws a bike up into the air.
+R = mulberry(7373);
+const DECKS = [], DECK_CELL = new Map(), CLEARWAY = [], HIGH = [], CAPS = [], ROUTES = [], STEP_D = 2;
+const DECK_STYLE = FOREST ? 'ribbon' : SHROOM ? 'glow' : DUST ? 'ship' : 'rock';
+function lineOf(P) { // a line through these points, as a function of the way along it in metres
+  const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const f = s => { let i = 1; while (i < P.length - 1 && L[i] < s) i++; const t = (s - L[i - 1]) / (L[i] - L[i - 1]); return [lerp(P[i - 1][0], P[i][0], t), lerp(P[i - 1][1], P[i][1], t)]; }; f.len = L[L.length - 1]; return f;
+}
+const dirOf = (f, s) => { const a = f(s - 1.5), b = f(s + 1.5), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+function segAdd(q, r) { const m = r + 9; for (let a = Math.floor((q.x - m) / 8); a <= Math.floor((q.x + m) / 8); a++) for (let b = Math.floor((q.z - m) / 8); b <= Math.floor((q.z + m) / 8); b++) { const k = a + ',' + b; let L = DECK_CELL.get(k); if (!L) DECK_CELL.set(k, L = []); L.push(q); } }
+// line: where; s0, s1: from and to; prof: [metres from s0, height above the ground]; o: hw half width, thick, open: [from, to, height] an arch cut through a solid deck
+function addDeck(line, s0, s1, prof, o = {}) {
+  const hw = o.hw || 6.5, n = Math.round((s1 - s0) / STEP_D), P = [], style = o.style || DECK_STYLE, thick = o.thick || (style === 'ship' ? 6.4 : 1.3);
+  const raw = [], high = s => { let i = 1; while (i < prof.length - 1 && prof[i][0] < s) i++; return lerp(prof[i - 1][1], prof[i][1], clamp((s - prof[i - 1][0]) / (prof[i][0] - prof[i - 1][0]), 0, 1)); };
+  const top = s => { const [x, z] = line(s), [tx, tz] = dirOf(line, s); return Math.max(groundH(x, z), groundH(x - tz * hw, z + tx * hw), groundH(x + tz * hw, z - tx * hw)); };
+  for (let i = 0; i <= n; i++) { const s = s0 + i * STEP_D; let b = 0; for (let k = -6; k <= 6; k++) b += top(s + k * 2) / 13; const h = high(i * STEP_D); raw.push(lerp(top(s) + .06, b, clamp(h / 4, 0, 1)) + h); }
+  for (let i = 0; i <= n; i++) {
+    const w = Math.min(3, i, n - i), [x, z] = line(s0 + i * STEP_D), [tx, tz] = dirOf(line, s0 + i * STEP_D); let y = 0; for (let k = -w; k <= w; k++) y += raw[i + k] / (2 * w + 1);
+    const lo = Math.min(groundH(x, z), groundH(x - tz * hw, z + tx * hw), groundH(x + tz * hw, z - tx * hw)), hi = Math.max(groundH(x, z), groundH(x - tz * hw, z + tx * hw), groundH(x + tz * hw, z - tx * hw));
+    let u = -1e9; if (style !== 'rock') { if (y - thick - hi > 4.8) u = y - thick; }
+    else if (o.open) { const s = i * STEP_D, m = (o.open[0] + o.open[1]) / 2, q = (s - m) / ((o.open[1] - o.open[0]) / 2); if (Math.abs(q) < .97) { const a = hi + o.open[2] * Math.sqrt(1 - q * q); if (a - hi > 3.4) u = Math.min(a, y - 1.6); } }
+    P.push({ x, z, tx, tz, y, g: 0, hw, u, lo, s: i * STEP_D });
+  }
+  const D = { P, hw, style, len: n * STEP_D, o };
+  P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)]; p.g = (b.y - a.y) / (b.s - a.s); p.d = D; p.i = i; segAdd(p, hw); });
+  DECKS.push(D); return D;
+}
+function addDisc(x, z, y, r, up) { const q = { x, z, y, r, up, hw: r, u: y - 1.1, disc: true, g: 0, tx: 1, tz: 0 }; segAdd(q, r); return q; }
+function clearway(line, a, b, hw = 6) { for (let s = a; s <= b; s += 4) { const [x, z] = line(s); CLEARWAY.push([x, z, hw]); } }
+const SKIRT = DECK_STYLE === 'rock' ? 4 : DUST ? 3.6 : 2; // how much wider a deck is further down
+const skirt = (q, y) => clamp((q.y - y) * .7, .2, SKIRT);
+const segsAt = (x, z) => DECK_CELL.get(Math.floor(x / 8) + ',' + Math.floor(z / 8));
+const LOC = [0, 0]; // along, across
+const loc = (q, x, z) => { const dx = x - q.x, dz = z - q.z; LOC[0] = dx * q.tx + dz * q.tz; LOC[1] = -dx * q.tz + dz * q.tx; return LOC; };
+const over = (q, x, z, m = 0) => { if (q.disc) return Math.hypot(x - q.x, z - q.z) < q.r + m; const [a, w] = loc(q, x, z); return Math.abs(a) <= STEP_D / 2 + .15 && Math.abs(w) <= q.hw + m; };
+// the deck a bike at height y flies over (not one above it), and its surface at this place in DK.y
+const DK = { y: 0 };
+function deckFloor(x, z, y) {
+  const L = segsAt(x, z); if (!L) return null; let best = null, by = -1e9;
+  for (const q of L) { if (!over(q, x, z)) continue; const t = q.y + (q.disc ? 0 : q.g * loc(q, x, z)[0]); if (t <= y + .3 && t > by) { by = t; best = q; } }
+  DK.y = by; return best;
+}
+function floorY(x, z, y) { const g = groundH(x, z); return deckFloor(x, z, y) ? Math.max(g, DK.y) : g; }
+const topY = (x, z) => floorY(x, z, 1e9);
+function deckAbove(x, z, y) { let c = 1e9; for (const q of segsAt(x, z) || []) if (q.u > y && q.u < c && over(q, x, z, .5)) c = q.u; return c; } // the underside overhead
+function deckWall(x, z, y) { for (const q of segsAt(x, z) || []) if (!q.disc && q.y > y + .3 && q.u < y + 1.1 && over(q, x, z, skirt(q, y))) return q; return null; } // inside a wall
+const deckIn = (x, z, y, wide = 0) => (segsAt(x, z) || []).some(q => !q.disc && y < q.y - .25 && y > q.u && over(q, x, z, Math.min(wide, Math.max(0, q.y - y) * .5))); // for lasers and the camera
+function deckBlock(x, z) { // for things on the ground: how far it is to the next wall of a deck
+  let n = 1e9; for (const q of segsAt(x, z) || []) { if (q.disc || (q.u > -1e8 && q.u - q.lo > 4.4)) continue; const [a, w] = loc(q, x, z), d = Math.max(Math.abs(a) - STEP_D / 2, Math.abs(w) - q.hw - SKIRT); if (d < n) n = d; } return n;
+}
+function deckGap(x, z) { // how far a place is from all decks and from the ways where bikes fly through the air
+  let n = 1e9; for (const D of DECKS) for (let i = 0; i < D.P.length; i += 2) { const p = D.P[i], d = Math.hypot(p.x - x, p.z - z) - D.hw; if (d < n) n = d; } for (const [a, b, h] of CLEARWAY) { const d = Math.hypot(a - x, b - z) - h; if (d < n) n = d; } return n;
+}
+const G_AIR = 12.5;
+function landed(o, y) { o.air = false; o.vy = 0; o.deck = null; o.fy = null; if (y != null) o.y = y; }
+// up and down: over the ground, up a ramp, off its end through the air, and down again. Returns 'jump', 'bounce', 'land' or ''
+function fly(o, dt, swing = 0) {
+  const sx = Math.sin(o.yaw), sz = Math.cos(o.yaw), g = groundH(o.x, o.z); let q = deckFloor(o.x, o.z, o.y), F = g; if (q && DK.y >= g) F = DK.y; else q = null;
+  if (o.air) {
+    o.vy = Math.max(-13, o.vy - G_AIR * dt); o.y += o.vy * dt; o.airT += dt; if (o.y > F + 2) return '';
+    o.y = F + 2; o.fy = F; const soft = o.airT < .5; if (q?.disc) { o.vy = q.up; o.airT = 0; o.deck = null; return 'bounce'; }
+    o.air = false; o.vy = 0; o.deck = q; return soft ? '' : 'land';
+  }
+  if (q?.disc) { o.air = true; o.vy = q.up; o.airT = 0; o.jx = o.x; o.jz = o.z; o.deck = null; return 'bounce'; }
+  if (o.deck && o.fy != null && F < o.fy - 1) { const d = o.deck; o.air = true; o.airT = 0; o.jx = o.x; o.jz = o.z; o.vy = clamp(d.g * (sx * d.tx + sz * d.tz) * o.v, -3, 12.5); o.deck = null; return 'jump'; }
+  if (q && o.deck) { o.y += F - o.fy; o.y += (F + 2 + swing - o.y) * (1 - Math.exp(-dt * 8)); }
+  else { const ax = o.x + sx * 6, az = o.z + sz * 6, a = Math.min(F + 5, floorY(ax, az, o.y + 2)); o.y += (Math.max(F, a - .6) + 2 + swing + (q ? 0 : liftFor(o.x, o.z, o.yaw)) - o.y) * (1 - Math.exp(-dt * 8)); }
+  o.fy = F; o.deck = q; return '';
+}
+// the walls of a deck lead a bike along them; on top, its edge holds back whoever only drifts towards it. Returns how hard it was hit
+function deckStep(o, dt) {
+  const q = deckWall(o.x, o.z, o.y), fx = Math.sin(o.yaw), fz = Math.cos(o.yaw);
+  if (q) {
+    const [a, w] = loc(q, o.x, o.z), n = q.d.P.length - 1, lim = q.hw + skirt(q, o.y) + .05, side = lim - Math.abs(w), end = Math.min(q.i * STEP_D + a, (n - q.i) * STEP_D - a) + 1.1; let nx, nz, k;
+    if (end < side + 1.2 && end < 5) { const e = q.i < n / 2 ? -1 : 1; nx = q.tx * e; nz = q.tz * e; k = end; } else { const e = w < 0 ? -1 : 1; nx = -q.tz * e; nz = q.tx * e; k = side; }
+    o.x += nx * k; o.z += nz * k; const into = -(fx * nx + fz * nz); if (into <= 0) return 0; const s = fx * -nz + fz * nx >= 0 ? 1 : -1, want = Math.atan2(-nz * s + nx * .15, nx * s + nz * .15); o.yaw += clamp(wrapA(want - o.yaw), -7 * dt, 7 * dt); o.v = Math.max(9, o.v * Math.exp(-dt * 3 * into)); return into;
+  }
+  const d = o.deck; if (d && !d.disc && !o.air && d.i > 1 && d.i < d.d.P.length - 2) { const w = loc(d, o.x, o.z)[1], e = w < 0 ? -1 : 1, out = (fx * -d.tz + fz * d.tx) * e, over = Math.abs(w) - (d.hw - 1.2); if (over > 0 && over < 1.2 && out > 0 && out < .5) { o.x -= -d.tz * e * over; o.z -= d.tx * e * over; const s = fx * d.tx + fz * d.tz < 0 ? -1 : 1; o.yaw += clamp(wrapA(Math.atan2(d.tx * s, d.tz * s) - o.yaw), -2.6 * dt, 2.6 * dt); } }
+  return 0;
+}
+if (CTF) {
+  const flip = f => { const g = s => { const [x, z] = f(s); return [-x, -z]; }; g.len = f.len; return g; };
+  // two high roads, one on each side of the middle path, with a valley to jump over in the middle
+  const pts = []; for (let x = -168; x <= 168; x += 2) pts.push([x, 86 - 38 * (x / 168) ** 2 + (FOREST ? 7 * Math.sin(x / 27) : DUST ? 0 : 4 * Math.sin(x / 33))]);
+  const base = lineOf(pts), M = base.len / 2, E = base.len;
+  for (const f of [base, flip(base)]) {
+    clearway(f, -14, E + 14, 7);
+    if (DUST) { // drive up the back of a tilted ship, fly over the valley, and land on the other wreck
+      const a = M - 106, b = M - 22; addDeck(f, a, b, [[0, 0], [14, 3], [84, 27]], { hw: 7.5, engines: true }); addDeck(f, M + 24, M + 104, [[0, 11.5], [18, 11], [80, 0]], { hw: 7.5, nose: true });
+      HIGH.push([f, M + 2, 32], [f, a + 52, 0]); ROUTES.push({ f, a, b: M + 104, jump: b });
+    } else {
+      const a = 14, L = M - 13 - a, prof = [[0, 0], [44, 11], [78, 8.5], [L - 40, 11.5], [L - 14, 11.5], [L, 14]];
+      addDeck(f, a, a + L, prof); addDeck(f, M + 13, M + 13 + L, prof.map(([s, h]) => [L - s, h]).reverse());
+      if (SHROOM) CAPS.push({ f, s: M, top: 6.5, r: 5.6, up: 13 });
+      HIGH.push([f, M, 16.5], [f, a + 78, 0], [f, E - a - 78, 0]); ROUTES.push({ f, a, b: E - a, jump: a + L }); const back = s => f(E - s); back.len = E; ROUTES.push({ f: back, a, b: E - a, jump: a + L });
+    }
+  }
+  if (!DUST) { // a bridge over the middle path
+    const t = FOREST ? Math.PI / 3 : Math.PI / 2, f = lineOf([[-Math.cos(t) * 58, -Math.sin(t) * 58], [Math.cos(t) * 58, Math.sin(t) * 58]]);
+    addDeck(f, 0, 116, [[0, 0], [40, 12.5], [76, 12.5], [116, 0]], { hw: 5.5, open: [39, 77, 9.5] }); HIGH.push([f, 58, 0]);
+  }
+  // ramps to jump from, out in the wide places; in the mushroom valley there are caps that throw you up as well
+  for (const [x, z, yaw] of [[-96, 247, Math.PI / 2], [58, 226, -Math.PI / 2]]) for (const k of [1, -1]) {
+    const dx = Math.sin(yaw) * k, dz = Math.cos(yaw) * k, f = lineOf([[x * k, z * k], [x * k + dx * 200, z * k + dz * 200]]); addDeck(f, 0, 20, [[0, 0], [20, 5.6]], { hw: 4.6, ramp: true }); clearway(f, -16, 92, 6); HIGH.push([f, 42, 9]);
+  }
+  if (SHROOM) for (const [x, z] of [[-205, 22], [-128, 26], [-60, -42], [110, 20]]) for (const k of [1, -1]) CAPS.push({ x: x * k, z: z * k, top: 1.65, r: 4.4, up: 14.5 });
+} else {
+  // a race: the course itself climbs up and jumps, on the straightest pieces between two gates
+  const bend = (a, n) => { let m = 0; for (let i = a; i < a + n; i += 4) { const c = wrapA0(Math.atan2(PATH_TX[i + 24], PATH_TZ[i + 24]) - Math.atan2(PATH_TX[i], PATH_TZ[i])); m = Math.max(m, Math.abs(c)); } return m; }, f = s => { const i = clamp(Math.floor(s), 0, NP - 2), t = s - i; return [lerp(PATH_X[i], PATH_X[i + 1], t), lerp(PATH_Z[i], PATH_Z[i + 1], t)]; }; f.len = NP;
+  if (DUST) {
+    const G = GATES.map(g => g.i).sort((a, b) => a - b); G.forEach((g, k) => { const e = G[k + 1]; if (!e || e > LOOP - 60 || e - g < 105 || inShip(PATH_X[(g + e) / 2 | 0], PATH_Z[(g + e) / 2 | 0], 6)) return; const n = e - g, L = Math.round(clamp(n * .3, 34, 54) / 2) * 2, a = Math.round(g + clamp(n * .2, 14, 40)); addDeck(f, a, a + L, [[0, 0], [10, 1.6], [L, L * .27]], { hw: 6.6, engines: true }); clearway(f, a + L, Math.min(e, a + L + 80)); HIGH.push([f, a + L + 16, L * .27 + 4]); });
+  } else {
+    const L = GATES.map(g => [bend(g.i + 10, 120), g.i]).filter(q => q[1] < LOOP - 190).sort((a, b) => a[0] - b[0]), took = []; for (const [, g] of L) if (took.length < 5 && took.every(t => Math.abs(t - g) > 160)) took.push(g);
+    took.sort((a, b) => a - b).forEach((g, k) => { const a = g + 14, kind = ['gap', 'far', 'pass'][k % 3];
+      if (kind === 'gap') { addDeck(f, a, a + 48, [[0, 0], [34, 10], [48, 12.4]]); addDeck(f, a + 72, a + 120, DECK_STYLE === 'rock' ? [[0, 0], [8, 8.2], [16, 9], [48, 0]] : [[0, 8.6], [14, 8.8], [48, 0]]); HIGH.push([f, a + 60, 15]); if (SHROOM) CAPS.push({ f, s: a + 60, top: 5.5, r: 5, up: 13 }); }
+      else if (kind === 'far') { addDeck(f, a, a + 50, [[0, 0], [12, 2], [50, 13]]); HIGH.push([f, a + 68, 17]); clearway(f, a + 50, a + 130); if (SHROOM) CAPS.push({ f, s: a + 116, top: 1.65, r: 4.2, up: 11 }); }
+      else { addDeck(f, a, a + 120, [[0, 0], [38, 11.5], [60, 9], [84, 11.5], [120, 0]], { open: [40, 80, 7.5] }); HIGH.push([f, a + 60, 0]); }
+    });
+  }
+}
+for (const c of CAPS) { if (c.f) [c.x, c.z] = c.f(c.s); c.y = groundH(c.x, c.z) + c.top; CLEARWAY.push([c.x, c.z, c.r + 2]); addDisc(c.x, c.z, c.y, c.r, c.up); }
+for (const h of HIGH) { const [f, s, up] = h, [x, z] = f(s); h.at = [x, up ? groundH(x, z) + up : topY(x, z) + 1.6, z]; h.idx = CTF ? 0 : Math.round(s); }
+// ---------------- how the decks look
+function buildDecks() {
+  const M = [], glow = SHROOM && glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', SHROOM_LOOKS.violet), flat = !SHROOM && !DUST && paint(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), FOREST ? .2 : .14), steel = DUST && metalMat(), road = DUST && metalMat(false, true), lamp = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
+  const show = (g, m, ink = true) => { g.computeBoundingSphere(); const q = new THREE.Mesh(g, m); q.castShadow = q.receiveShadow = true; scene.add(q); if (ink) scene.add(inked(q)); M.push(q); return q; };
+  for (const D of DECKS) {
+    const { P, hw } = D, n = P.length - 1, at = (j, w, dy) => { const p = P[j]; return [p.x - p.tz * w, p.y + dy, p.z + p.tx * w]; }, foot = (j, w) => { const p = P[j], x = p.x - p.tz * w, z = p.z + p.tx * w; return [x, groundH(x, z) - 1.2, z]; }, J = v => Math.round(v * n), seed = D.P[0].x * .13;
+    if (D.style === 'ship') { shipDeck(D, at, foot, show, steel, road, lamp); continue; }
+    const B = new SurfaceBuilder(), T = new SurfaceBuilder(), k = D.style; B.part = T.part = 3;
+    const way = x => { const t = clamp(x / 230, -1, 1); return t < 0 ? mix('#ff7fa0', '#ff9b45', -t) : mix('#ff7fa0', '#4aaeff', t); };
+    // the surface: a border, a track in the middle
+    const col = k === 'ribbon' ? (w, j) => [Math.abs(w) > .72 ? way(P[j].x) : Math.abs(w) > .1 ? (j >> 2) % 2 ? '#fff3dc' : '#ffe6c8' : way(P[j].x), '#000', 0] : k === 'glow' ? (w, j) => [Math.abs(w) > .72 ? '#1f7f96' : '#34358a', '#46f0d8', Math.abs(w) > .72 ? .5 : (j >> 1) % 6 === 0 && Math.abs(w) < .5 ? .55 : .05] : (w, j) => [Math.abs(w) > .72 ? '#e9a066' : vnoise(j * .35, w * 2 + seed) > .5 ? '#c96f45' : '#bd6340', '#000', 0];
+    for (const [a, b] of [[-1, -.72], [-.72, -.1], [-.1, .1], [.1, .72], [.72, 1]]) T.sheet(1, n, (u, v) => at(J(v), lerp(a, b, u) * hw, (k === 'rock' ? .12 * Math.sin(J(v) * 1.7) * Math.abs(lerp(a, b, u)) ** 8 : 0) + .02), (u, v) => col((a + b) / 2, J(v)), false);
+    // the sides, and the underside where one can fly through
+    const rows = k === 'rock' ? 8 : 3, BAND = ['#e7a068', '#c8693f', '#dc8a55', '#a9523a', '#d17d4c', '#b75d3c', '#c97548', '#93463a', '#8a4038'];
+    for (const s of [-1, 1]) B.sheet(rows, n, (u, v) => { const j = J(v), p = P[j], a = at(j, s * hw, 0), solid = p.u < -1e8, f = k === 'rock' ? foot(j, s * (hw + 2.2)) : foot(j, s * (hw + .3)); if (!solid) { f[0] = a[0]; f[2] = a[2]; f[1] = p.u; } const t = s > 0 ? u : 1 - u, r = k === 'rock' && t > 0 && solid ? (vnoise(j * .42 + s * 9 + seed, t * 5) - .75) * 1.7 * Math.min(1, (a[1] - f[1]) / 4) : 0; return [lerp(a[0], f[0], t ** 1.6) - p.tz * s * r, lerp(a[1], f[1], t), lerp(a[2], f[2], t ** 1.6) + p.tx * s * r]; },
+      (u, v) => { const t = s > 0 ? u : 1 - u; return k === 'rock' ? [BAND[Math.round(t * rows)], '#000', 0] : k === 'glow' ? [mix('#2a4a9a', '#1a1c52', t), '#46f0d8', .3 * (1 - t) ** 3] : [mix('#e9d2f0', LILAC, t), '#000', 0]; }, false);
+    B.sheet(2, n, (u, v) => { const j = J(v), p = P[j]; return p.u < -1e8 ? [p.x, p.lo - 1, p.z] : [p.x + p.tz * (u * 2 - 1) * hw, p.u - (k === 'rock' ? 0 : .7 * (1 - (u * 2 - 1) ** 2)), p.z - p.tx * (u * 2 - 1) * hw]; }, () => k === 'rock' ? ['#a14e38', '#000', 0] : k === 'glow' ? ['#2b2470', '#b48bff', .35] : [LILAC, '#000', 0], false);
+    for (const [j, s] of [[0, -1], [n, 1]]) if (P[j].y - P[j].lo > 1.6) B.sheet(4, 5, (u, v) => { const w = (u * 2 - 1) * hw * s, a = at(j, w, 0), f = P[j].u < -1e8 ? foot(j, w)[1] : P[j].u, b = k === 'rock' ? Math.sin(v * Math.PI) * 1.1 * vnoise(u * 3 + seed, v * 4) : 0; return [a[0] + P[j].tx * s * b, lerp(f, a[1], v), a[2] + P[j].tz * s * b]; }, (u, v) => k === 'rock' ? [BAND[Math.round((1 - v) * 5)], '#000', 0] : k === 'glow' ? ['#24307c', '#46f0d8', .25 + .5 * v] : [way(P[j].x), '#000', 0], false);
+    if (k !== 'rock') for (const s of [-1, 1]) T.sheet(6, n, (u, v) => { const j = J(v), a = u * 6.2832; return at(j, s * hw + Math.cos(a) * .42, .1 - Math.sin(a) * .42); }, (u, v) => k === 'glow' ? ['#1f9f9a', '#46ffe0', .9] : ['#ffffff', '#000', 0]); // a round edge
+    // chevrons before a jump
+    for (const e of [0, 1]) { const j0 = e ? n : 0, sg = e ? 1 : -1; if (P[j0].y - P[j0].lo < 3) continue; for (let q = 0; q < 3; q++) for (const s of [-1, 1]) { const j = j0 - sg * (1 + q * 2), z = (a, w) => { const p = P[clamp(j, 0, n)]; const c = at(clamp(j, 0, n), w * s, .1); return [c[0] + p.tx * a * sg, c[1] + p.g * a * sg, c[2] + p.tz * a * sg]; }; T.sheet(1, 1, (u, v) => { if (s * sg < 0) u = 1 - u; return z(lerp(0, 1.1, v) + (1 - u) * 1.5, u * hw * .6); }, () => k === 'glow' ? ['#ffb347', '#ffb347', 1] : k === 'rock' ? ['#ffe2a8', '#fff', 0] : ['#ff5f8e', '#000', 0], false); } }
+    // what holds a bridge up: ivory pillars with a ball on top
+    if (k === 'ribbon') for (let j = 4; j < n - 1; j += 8) { const p = P[j]; if (p.u < -1e8) continue; for (const s of [-1, 1]) { const w = s * (hw - .9), x = p.x - p.tz * w, z = p.z + p.tx * w, y0 = groundH(x, z) - .5; if (Math.abs(trailDist(x, z)) < (CTF ? LANE_W : -1)) continue; B.sheet(9, 6, (u, v) => { const a = -u * 6.2832, r = .62 + .8 * (1 - v) ** 6 + .5 * v ** 8; return [x + Math.cos(a) * r, lerp(y0, p.u + .3, v), z + Math.sin(a) * r]; }, (u, v) => [mix(LILAC, IVORY, v), '#000', 0]); ballTo(T, 10, p.x - p.tz * s * (hw + .1), p.y + .9, p.z + p.tx * s * (hw + .1), .85, way(p.x), '#ffffff'); collAdd(x, z, .75, p.u - y0); } }
+    const build = Q => k === 'glow' ? Q.build() : bare(Q); show(build(B), glow || flat); show(build(T), glow || flat, k !== 'rock');
+  }
+  return M;
+}
+function shipDeck(D, at, foot, show, steel, road, lamp) { // a crashed hull, tilted: its back is the way up, the engines are high in the air
+  const { P, hw, o } = D, n = P.length - 1, H = new Metal(), F = new Metal(), L = new Metal(), COLS = [WHITE_P, STEEL, STEEL, ORANGE_P, STEEL, TEAL_P];
+  const cut = j => { const p = P[j], low = p.u < -1e8, k = o.nose ? 1 : clamp(.45 + p.s / 40, 0, 1), y = d => low ? Math.max(p.lo - 1.5, p.y - d) - p.y : -d; return [[hw, 0], [hw + 1.9 * k, -1.7], [hw + 1.3 * k, y(4.6)], [hw * .55, y(6.4)]].flatMap(([w, d], i) => i ? [[w, d]] : [[w, d]]); };
+  for (let j = 0; j < n; j++) {
+    const A = cut(j), B = cut(j + 1), c = COLS[(j / 4 | 0) % 6];
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const q = [at(j, A[i][0] * s, A[i][1]), at(j + 1, B[i][0] * s, B[i][1]), at(j + 1, B[i + 1][0] * s, B[i + 1][1]), at(j, A[i + 1][0] * s, A[i + 1][1])]; if (s > 0) q.reverse(); if (i === 1 && vnoise(j * .5 + P[0].x, s * 3) > .76 && P[j].y - P[j].lo > 7) { H.quad(...q.map((v, x) => v), '#2a3038', j * 2, i); } else H.quad(...q, i === 0 ? DARK : c, j * 2, i * 3); }
+    H.quad(at(j, -A[3][0], A[3][1]), at(j, A[3][0], A[3][1]), at(j + 1, B[3][0], B[3][1]), at(j + 1, -B[3][0], B[3][1]), DARK, j * 2, 0);
+    for (const [a, b, col] of [[-1, -.72, DARK], [-.72, .72, (j >> 1) % 4 ? '#7b8792' : '#8b97a1'], [.72, 1, DARK]]) F.quad(at(j, a * hw, 0), at(j, b * hw, 0), at(j + 1, b * hw, 0), at(j + 1, a * hw, 0), col, a * hw, j * 2);
+    if (j % 4 === 1 && j < n - 1) for (const s of [-1, 1]) L.quad(at(j, s * hw * .72 - .2, .06), at(j, s * hw * .72 + .2, .06), at(j + 1, s * hw * .72 + .2, .06), at(j + 1, s * hw * .72 - .2, .06), '#ffb347');
+    if (o.ramp ? j % 3 === 1 : j > n - 9 && j % 3 === 0 && !o.nose) for (const s of [-1, 1]) L.quad(at(j, 0, .07), at(j, s * hw * .5, .07), at(j, s * hw * .5, .07).map((v, i) => v), at(j + 1, 0, .07), '#ffd257');
+  }
+  for (const [j, s] of [[0, -1], [n, 1]]) if (P[j].y - P[j].lo > 2) { const A = cut(j), R0 = A.map(([w, d]) => at(j, w, d)), L0 = A.map(([w, d]) => at(j, -w, d)); for (let i = 0; i < 3; i++) s > 0 ? H.quad(L0[i + 1], R0[i + 1], R0[i], L0[i], BLACK_P) : H.quad(R0[i + 1], L0[i + 1], L0[i], R0[i], BLACK_P); }
+  const place = (Q, j, w, dy) => { const p = P[j], c = at(j, w, dy); return Q.at(c[0], c[1], c[2], -Math.atan(p.g), Math.atan2(p.tx, p.tz), 0); };
+  if (o.engines) for (const w of [-hw * .62, hw * .62]) { place(H, n, w, -3.6).turn(14, [[-3, 1.9], [.4, 2.1], [2.8, 2.9]], [DARK, BLACK_P], 0, 0, 0, false).turn(14, [[2.8, 2.9], [.6, 1.5]], '#7a4630', 0, 0, 0, false); H.at(); place(L, n, w, -3.6).turn(12, [[.7, .1], [.75, 1.55]], '#ff9a4a', 0, 0, 0, false); L.at(); }
+  if (!o.ramp) for (const s of [-1, 1]) { const W = (a, b, c, d, col) => s > 0 ? H.quad(d, c, b, a, col) : H.quad(a, b, c, d, col), j = Math.round(n * (o.nose ? .3 : .78)), k = n > 30 ? 1 : .55; place(H, j, s * (hw + 1.2), -2.6); W([0, 0, 7 * k], [0, 0, -7 * k], [-s * 13 * k, 4 * k, -10 * k], [-s * 13 * k, 4 * k, -5 * k], ORANGE_P); W([0, .5, -7 * k], [0, .5, 7 * k], [-s * 13 * k, 4.4 * k, -5 * k], [-s * 13 * k, 4.4 * k, -10 * k], ORANGE_P); W([0, .5, 7 * k], [0, 0, 7 * k], [-s * 13 * k, 4 * k, -5 * k], [-s * 13 * k, 4.4 * k, -5 * k], DARK); H.at(); }
+  const g = H.geo(), q = new THREE.Mesh(g, steel); q.castShadow = q.receiveShadow = true; scene.add(q, new THREE.Mesh(H.geo(true), INK)); show(F.geo(), road, false); if (L.p.length) scene.add(new THREE.Mesh(L.geo(), lamp));
+}
+buildDecks();
+
 let TREE_COUNT = 0;
 const inWorld = () => { const a = R() * Math.PI * 2, d = Math.sqrt(R()) * (WORLD_R + 20); return [Math.cos(a) * d, Math.sin(a) * d]; }; // any place in the open world
 if (FOREST) {
@@ -1554,7 +1727,7 @@ if (FOREST) {
   const TREES = [], kinds = ['balls', 'bowls', 'beads', 'spiral', 'balloon'];
   for (let k = 0; k < (CTF ? 9000 : 26000) && TREES.length < (CTF ? 420 : 760); k++) {
     const a = R() * 6.2832, d = Math.sqrt(R()) * (WORLD_R + 130), x = Math.cos(a) * d, z = Math.sin(a) * d, out = d > WORLD_R + 12, road = trailDist(x, z), beside = !CTF && road < 46, on = !CTF && road < HALF_W, gap = beside ? 13 : out ? 27 : 30 + 26 * vnoise(x / 80 + 4, z / 80);
-    if (d > WORLD_R - 10 && !out || !out && CTF && (road < LANE_W + 9 || Math.hypot(x, z) < DOME_R + 18 || nearBase(x, z, 44)) || !CTF && (on ? road < 3.5 || R() > .22 || nearGate(trailIndex(x, z)) : road < HALF_W + 3) || TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < gap)) continue;
+    if (d > WORLD_R - 10 && !out || !out && CTF && (road < LANE_W + 9 || Math.hypot(x, z) < DOME_R + 18 || nearBase(x, z, 44)) || !CTF && (on ? road < 3.5 || R() > .22 || nearGate(trailIndex(x, z)) : road < HALF_W + 3) || TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < gap) || deckGap(x, z) < (on || beside ? 5 : 8)) continue;
     TREES.push([x, z]); const near = !out && road < 30, s = rnd(.72, 1.2) * (on ? .6 : near ? .9 : 1.1), kind = kinds[Math.floor(clamp(vnoise(x / 60 + 30, z / 60) * 1.5 - .25 + rnd(-.18, .18), 0, .999) * 5)]; put(kind, x, z, s, R() * 6.28, tintAt(x), rnd(.88, 1.15)); collAdd(x, z, (kind === 'balloon' ? 1 : 1.8) * s, 22);
   }
   for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 160); T.farPool = makePool(T.far, 260); }
@@ -1571,6 +1744,7 @@ if (FOREST) {
   const SP = 8.6, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), halos = [];
   const TINTS = ['#35f0cc', '#35f0cc', '#ff9a3d', '#ff4fc0', '#58b8ff', '#a878ff'];
   const putSmall = (x, y, z, h, col) => {
+    if (deckGap(x, z) < 1) return;
     const T = TYPES.small, tint = new THREE.Color(col).multiplyScalar(rnd(.75, 1.05));
     m4.compose(V3(x, y, z), q, V3(h, h, h)); storeAdd(T.store, m4, tint, tint, x, y + h * .5, z, h * 1.1);
     smallAdd(x, z, h * T.rad, h); TREE_COUNT++; halos.push([x, y + h * .6, z, h * 1.7, tint, .1]); lightGround(x, z, h * 2.2, tint, .3);
@@ -1584,8 +1758,11 @@ if (FOREST) {
     halos.push([x, y + h * T.look.rim, z, h * w * T.look.R * 2.3, new THREE.Color(T.look.halo), .13]);
     lightGround(x, z, h * w * T.look.R * 1.7, new THREE.Color(T.look.pool), .42);
   };
+  // the caps that carry the high roads, and the ones that throw a bike up
+  for (const c of CAPS) { const type = c.top < 3 ? 'bell' : 'fire', L = TYPES[type].look, h = (c.top + .3) / (L.rim + L.H), w = c.r / .88 / (L.R * h); q.setFromAxisAngle(Y, 1); m4.compose(V3(c.x, c.y - c.top - .25, c.z), q, V3(h * w, h, h * w)); const t = new THREE.Color(1, 1, 1); storeAdd(TYPES[type].store, m4, t, t, c.x, c.y, c.z, c.r * 1.3); halos.push([c.x, c.y, c.z, c.r * 3, new THREE.Color('#ffd257'), .2]); lightGround(c.x, c.z, c.r * 2, new THREE.Color('#ffb347'), .7); if (c.top > 3) collAdd(c.x, c.z, 1.2, c.top - 2); }
+  for (const D of DECKS) if (!D.o.ramp) for (let j = 10; j < D.P.length - 8; j += 7) { const p = D.P[j]; if (p.u < -1e8 || (CTF && trailDist(p.x, p.z) < LANE_W + 2)) continue; const type = pick(['fire', 'violet', 'aqua']), L = TYPES[type].look, g0 = groundH(p.x, p.z), h = (p.y - 1.7 - g0) / (L.rim + L.H); q.setFromAxisAngle(Y, R() * 6); const n = TREE_COUNT; for (const s of CTF ? [0] : [-1, 1]) putBig(p.x - p.tz * s * 5.6, g0 - .25, p.z + p.tx * s * 5.6, type, h, CTF ? 9.2 / (L.R * h) : 6.5 / (L.R * h)); }
   if (VALLEY) { // far apart, so there is room to fly fast; a thick belt of them on the slopes around the valley
-    const free = (x, z, m) => trailDist(x, z) > HALF_W + 5 && !nearBase(x, z, 40) && GIANTS.every(g => Math.hypot(x - g.x, z - g.z) > 40 + m) && PONDS.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + 3 + m) && RINGS.every(p => Math.hypot(x - p[0], z - p[1]) > 24 + m) && CRYSTALS.every(p => Math.hypot(x - p[0], z - p[1]) > 13 + m);
+    const free = (x, z, m) => deckGap(x, z) > 9 + m && trailDist(x, z) > HALF_W + 5 && !nearBase(x, z, 40) && GIANTS.every(g => Math.hypot(x - g.x, z - g.z) > 40 + m) && PONDS.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + 3 + m) && RINGS.every(p => Math.hypot(x - p[0], z - p[1]) > 24 + m) && CRYSTALS.every(p => Math.hypot(x - p[0], z - p[1]) > 13 + m);
     const STEP = 27;
     for (let gx = -540; gx <= 540; gx += STEP) for (let gz = -540; gz <= 540; gz += STEP) {
       const x = gx + (R() - .5) * STEP * .75, z = gz + (R() - .5) * STEP * .75, far = Math.hypot(x, z), keep = R(), belt = far > WORLD_R + 38;
@@ -1609,6 +1786,7 @@ if (FOREST) {
     else if (d < HALF_W + 4) { if (nearGate(idx)) continue; small = R() < .5; prob = small ? .5 : .34; }
     else { small = R() < .42; prob = small ? .5 : .5; }
     if (R() > prob) continue;
+    if (deckGap(x, z) < (small ? 1 : 7)) continue;
     const y = groundH(x, z) - .2; q.setFromAxisAngle(Y, R() * Math.PI * 2);
     if (small) {
       putSmall(x, y, z, rnd(1.1, 3.4), pick(TINTS)); continue;
@@ -1645,7 +1823,7 @@ if (FOREST) {
   for (const t in TYPES) TYPES[t].store = makeStore();
   const SP = 15, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = V3(0, 1, 0), names = Object.keys(TYPES);
   for (let gx = -440; gx < 440; gx += SP) for (let gz = -440; gz < 440; gz += SP) {
-    const x = gx + (R() - .5) * SP * .85, z = gz + (R() - .5) * SP * .85, d = trailDist(x, z); if ((CTF ? Math.hypot(x, z) > WORLD_R + 50 || nearBase(x, z, 40) || Math.hypot(x, z) < 20 : d > 118) || inShip(x, z, 12)) continue;
+    const x = gx + (R() - .5) * SP * .85, z = gz + (R() - .5) * SP * .85, d = trailDist(x, z); if ((CTF ? Math.hypot(x, z) > WORLD_R + 50 || nearBase(x, z, 40) || Math.hypot(x, z) < 20 : d > 118) || inShip(x, z, 12) || deckGap(x, z) < 5) continue;
     const idx = trailIndex(x, z), near = nearGate(idx), group = fbm(x / 45 + 11, z / 45 - 3, 2), on = d < HALF_W + 2; if (on && near) continue;
     if (R() > (on ? CTF ? 0 : .4 : clamp((group - .3) * 1.5, .1, .62) * (CTF ? .5 : 1))) continue;
     const name = on ? pick(['beam', 'plate', 'rib', 'beam']) : pick(names), T = TYPES[name], s = on ? rnd(.6, .85) : R() < .16 && d > 24 ? rnd(1.6, 2.6) : rnd(.7, 1.3), y = groundH(x, z) - .25 * s, a = R() * 6.28;
@@ -1654,7 +1832,7 @@ if (FOREST) {
   for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 160); T.farPool = makePool(T.far, 400); }
   buildShips();
   // capture the flag: the hulls are solid for everything, so nobody and no laser gets through the walls
-  if (CTF) for (const [s, a, b] of HULLS) for (const k of [-1, 1]) { const at = (u, w, r) => collAdd(s.x + s.tx * u - s.tz * w * k, s.z + s.tz * u + s.tx * w * k, r, 14), m = (s.tw + s.hw) / 2, q = (s.hw - s.tw) / 2; for (let u = a + 1.6; u <= b - 1.4; u += 1.6) { at(u, s.tw + 1.6, 1.6); at(u, s.hw - 1.6, 1.6); } if (q > 1.6) for (let u = a + q; u <= b - q + 1; u += 3) at(u, m, q); for (let w = s.tw + 1.6; w <= s.hw - 1.6; w += 1.6) { at(a + 1.6, w, 1.6); at(b - 1.6, w, 1.6); } }
+  if (CTF) for (const [s, a, b] of HULLS) for (const k of [-1, 1]) { const at = (u, w, r) => collAdd(s.x + s.tx * u - s.tz * w * k, s.z + s.tz * u + s.tx * w * k, r, 27), m = (s.tw + s.hw) / 2, q = (s.hw - s.tw) / 2; for (let u = a + 1.6; u <= b - 1.4; u += 1.6) { at(u, s.tw + 1.6, 1.6); at(u, s.hw - 1.6, 1.6); } if (q > 1.6) for (let u = a + q; u <= b - q + 1; u += 3) at(u, m, q); for (let w = s.tw + 1.6; w <= s.hw - 1.6; w += 1.6) { at(a + 1.6, w, 1.6); at(b - 1.6, w, 1.6); } }
 } else if (DESERT) {
   // pinnacles: thick on both sides of the trail, a few on it, in groups
   for (const t in TYPES) TYPES[t].store = makeStore();
@@ -1669,7 +1847,7 @@ if (FOREST) {
     else if (d < HALF_W + 3) prob = nearGate(idx) ? 0 : 0.3;
     else prob = clamp((group - .3) * 1.4, 0.05, 0.75);
     if (CTF) prob = Math.hypot(x, z) > WORLD_R + 12 ? .3 : clamp((group - .42) * 1.1, .022, .26); // room to fly between them
-    if (R() > prob) continue;
+    if (R() > prob || deckGap(x, z) < 4) continue;
     let h = rnd(3.5, 11) * (0.7 + group * .8), w = rnd(.7, 1.35);
     if (R() < (CTF ? .3 : .05) && d > HALF_W + 6) { h = rnd(16, 30); w = rnd(.8, 1.1); }   // a few towers
     if (R() < .12) { h = rnd(1.5, 3.5); w = rnd(1.4, 2.4); }                   // squat boulders
@@ -1693,7 +1871,7 @@ const fernStore = makeStore(), rockStore = makeStore(), FLORA = (SHROOM ? shroom
     const i = Math.floor(R() * LOOP), side = R() < .5 ? -1 : 1, off = HALF_W - 0.5 + Math.pow(R(), 1.6) * 60;
     let x = PATH_X[i] - PATH_TZ[i] * off * side + (R() - .5) * 3, z = PATH_Z[i] + PATH_TX[i] * off * side + (R() - .5) * 3;
     if (CTF || FOREST) { [x, z] = inWorld(); if (vnoise(x / 26 + 3, z / 26) < (FOREST ? .62 : .42) || (FOREST && R() < .55) || inPond(x, z) || nearBase(x, z, 12) || (FOREST && collide(x, z, .3) < 0)) continue; } // in patches
-    if (trailDist(x, z) < HALF_W - 1 || (DUST && inShip(x, z, 1))) continue;
+    if (trailDist(x, z) < HALF_W - 1 || (DUST && inShip(x, z, 1)) || deckBlock(x, z) < .5) continue;
     const y = groundH(x, z); if (FOREST && (R() > .1 || trailDist(x, z) < LANE_W + 3)) continue; // smooth pebbles, no ferns
     if (SHROOM && R() < .6) continue;
     if (DESERT && R() < .7) continue; // the desert is bare
@@ -1723,7 +1901,7 @@ const fernStore = makeStore(), rockStore = makeStore(), FLORA = (SHROOM ? shroom
       [x, z] = inWorld(); if (k % 9 === 0) { const p = PONDS[k / 9 % PONDS.length], a = R() * 6.283, e = p[2] * rnd(1.03, 1.3); x = p[0] + Math.cos(a) * e; z = p[1] + Math.sin(a) * e; }
       else if (vnoise(x / 21 + 60, z / 21) < .5 || inPond(x, z)) continue;
     }
-    if (trailDist(x, z) < HALF_W + .3) continue;
+    if (trailDist(x, z) < HALF_W + .3 || deckBlock(x, z) < .5) continue;
     const pa = fbm(x / 9 + 40, z / 9, 2), F = FLORA[pa < .38 ? 0 : pa < .54 ? 1 : 2], c = new THREE.Color(FCOL[Math.floor(clamp(vnoise(x / 11 + 70, z / 11) * 1.5 - .25, 0, .999) * FCOL.length)]).multiplyScalar(rnd(.7, 1.05));
     const s = F.k === 1 ? rnd(.9, 1.8) : rnd(.8, 2.1), y = groundH(x, z);
     q.setFromAxisAngle(Y, R() * 6); m4.compose(V3(x, y - .04, z), q, V3(s, s * rnd(.85, 1.2), s)); storeAdd(F.store, m4, c, one, x, y + s * .5, z, s * 1.2);
@@ -1905,7 +2083,7 @@ void main(){ float r = length(vP), n = sn2(vW*.12 + uT*.05), w = uQ > .5 ? n : s
   // groups of big crystals
   const rg = mulberry(808), rr = (a, b) => a + (b - a) * rg(), list = [];
   for (const [cx, cz] of CRYSTALS) for (let k = 0, n = 5 + Math.floor(rg() * 3), hue = rg(); k < n; k++) {
-    const a = k * 2.4 + rg(), d = k ? rr(2, 5.5) : 0, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (trailDist(x, z) < HALF_W + 2) continue;
+    const a = k * 2.4 + rg(), d = k ? rr(2, 5.5) : 0, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (trailDist(x, z) < HALF_W + 2 || deckGap(x, z) < 2) continue;
     const h = k ? rr(4, 9) : rr(11, 17), w = h * rr(.09, .13); list.push([x, z, h, w, a, k ? rr(.1, .4) : .06, hue < .35 ? rr(.5, .56) : hue < .7 ? rr(.78, .86) : rr(.08, .12)]); collAdd(x, z, w * 1.15, h);
   }
   const cg = mergeGeo([[new THREE.CylinderGeometry(.8, 1, .75, 6), .375], [new THREE.CylinderGeometry(0, .8, .25, 6), .875]]);
@@ -2208,12 +2386,12 @@ function fmt(t) { if (t == null) return '–'; const m = Math.floor(t / 60), s =
 function placeAt(i, speed, lat = 0) {
   i = clamp(i, 0, NP - 1);
   S.x = PATH_X[i] - PATH_TZ[i] * lat; S.z = PATH_Z[i] + PATH_TX[i] * lat; S.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); S.v = speed; S.idx = i; S.bank = 0;
-  S.y = groundH(S.x, S.z) + 2.1;
+  landed(S, topY(S.x, S.z) + 2.1);
 }
 function resetRace() {
   S.t = 0; S.penalty = 0; S.crashes = 0; S.misses = 0; S.gate = 0; S.crashT = 0; S.invuln = 0; S.lap = 0; S.lapT = 0; S.bestLap = null; S.hits = 0; S.ra = null; S.turn = 0; S.deaths = 0; S.hp = 100; S.sh = 0; S.dead = false; S.gunT = 0; S.hurtHud = 0; $('hurt').className = '';
   GATES.forEach(G => { G.passed = G.missed = false; });
-  const g = gridSlot(RACE.mySlot || 0); placeAt(g.i, 0, g.lat); S.fin = null; if (CTF && meR()) Object.assign(S, spawnPose(meR()), { aimT: 0 });
+  const g = gridSlot(RACE.mySlot || 0); placeAt(g.i, 0, g.lat); S.fin = null; if (CTF && meR()) { landed(S); Object.assign(S, spawnPose(meR()), { aimT: 0 }); }
   updateGateLooks();
   S.state = 'count'; S.count = 3.6; S.lastBeep = 4;
   snapCamera();
@@ -2246,9 +2424,9 @@ function putBack(o) { // after a crash: a free place close by, with a free way a
   const x0 = o.x, z0 = o.z, y0 = o.yaw, ok = (x, z, a) => { for (let d = 0; d <= 40; d += 4) if (collide(x + Math.sin(a) * d, z + Math.cos(a) * d, .75) < (d ? .8 : 2)) return false; return Math.hypot(x, z) < WORLD_R; };
   for (const d of [10, 16, 24, 34]) for (const b of [Math.PI, 2.6, -2.6, 2, -2, 1.3, -1.3]) {
     const x = x0 + Math.sin(y0 + b) * d, z = z0 + Math.cos(y0 + b) * d;
-    for (const t of [0, .4, -.4, .8, -.8, 1.4, -1.4]) if (ok(x, z, y0 + t)) { o.x = x; o.z = z; o.yaw = y0 + t; o.v = 14; o.y = groundH(x, z) + 2.1; o.bank = 0; return; }
+    for (const t of [0, .4, -.4, .8, -.8, 1.4, -1.4]) if (ok(x, z, y0 + t)) { o.x = x; o.z = z; o.yaw = y0 + t; o.v = 14; landed(o, groundH(x, z) + 2.1); o.bank = 0; return; }
   }
-  o.x = x0 - Math.sin(y0) * 10; o.z = z0 - Math.cos(y0) * 10; o.yaw = y0 + Math.PI; o.v = 14;
+  o.x = x0 - Math.sin(y0) * 10; o.z = z0 - Math.cos(y0) * 10; o.yaw = y0 + Math.PI; o.v = 14; landed(o, topY(o.x, o.z) + 2.1);
 }
 function openStep(dt) { if (edgeStep(S, dt) && S.msgT <= 0) showMsg('The edge of the ' + PLACE, 'You are turned around', .6); }
 const PLACE = FOREST ? 'forest' : SHROOM ? 'valley' : 'desert', THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : 'rock';
@@ -2282,7 +2460,7 @@ const NAV = CTF ? (() => {
 })() : null;
 // Brushing against a tree does not hurt: the bike is led around it. Only a head-on hit is a crash. o: my own state S, or a computer player
 function brush(o, dt) {
-  const [t, gap] = nearSolid(o.x, o.z); if (!t || gap > 2.6) return 0;
+  const [t, gap] = nearSolid(o.x, o.z, o.y); if (!t || gap > 2.6) return 0;
   const dx = o.x - t[0], dz = o.z - t[1], d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); if (into > .86) return 0; // straight at it
   if (into > 0) { const s = fx * -nz + fz * nx >= 0 ? 1 : -1, want = Math.atan2(-nz * s + nx * .1, nx * s + nz * .1); o.yaw += clamp(wrapA(want - o.yaw), -4.2 * dt, 4.2 * dt); }
   if (gap < 1.05) { o.x += nx * (1.05 - gap); o.z += nz * (1.05 - gap); if (into > 0) o.v *= Math.exp(-dt * 1.2 * into); return Math.max(0, into) + .01; } return 0;
@@ -2308,7 +2486,7 @@ function spawnPose(r) { // in front of the own flag, three side by side, looking
 }
 function ctfReset() { CT.score = [0, 0]; CT.ev = 0; CT.last = null; CT.st = {}; CT.over = false; CT.saved = false; for (const f of FLAGS) flagHome(f); }
 function flagHome(f) { const T = TEAMS[f.k]; f.at = 'home'; f.by = null; f.x = T.x; f.z = T.z; f.t = 0; f.lockT = 0; }
-function flagDrop(f, x, z, who) { const d = Math.hypot(x, z), q = d > WORLD_R - 8 ? (WORLD_R - 8) / d : 1; f.at = 'drop'; f.by = null; f.x = x * q; f.z = z * q; f.t = 25; f.lock = who; f.lockT = 2; }
+function flagDrop(f, x, z, who) { const d = Math.hypot(x, z), q = d > WORLD_R - 8 ? (WORLD_R - 8) / d : 1; f.at = 'drop'; f.by = null; f.x = x * q; f.z = z * q; for (let k = 1; k < 60 && collide(f.x, f.z, 1.5) < 0; k++) { f.x = x * q + Math.cos(k * 2.4) * k * .6; f.z = z * q + Math.sin(k * 2.4) * k * .6; } f.t = 25; f.lock = who; f.lockT = 2; }
 const canAct = r => !r.gone && (r.me ? S.state === 'fly' : !r.crash && RACE.started);
 const stat = id => (CT.st[id] ||= [0, 0]); // [flags captured, flags brought back]
 function ctfSay(type, k, id) { CT.last = [++CT.ev, type, k, id]; ctfEvent(type, k, id); ctfSend(); }
@@ -2332,12 +2510,12 @@ function ctfStep(dt) {
         CT.score[h.team]++; stat(h.id)[0]++; flagHome(f); const won = CT.score[h.team] >= LAPS; if (won) CT.over = true; ctfSay('cap', f.k, h.id);
         if (won) { finish(); return; } continue;
       }
-      if (f.safe <= 0) for (const r of RACE.list) if (r.team === f.k && canAct(r)) { const q = posOf(r); if (Math.hypot(q.x - p.x, q.z - p.z) < 3.1) { stat(r.id)[1]++; flagHome(f); ctfSay('tag', f.k, r.id); break; } }
+      if (f.safe <= 0) for (const r of RACE.list) if (r.team === f.k && canAct(r)) { const q = posOf(r); if (Math.hypot(q.x - p.x, q.z - p.z) < 3.1 && Math.abs(q.y - p.y) < 3) { stat(r.id)[1]++; flagHome(f); ctfSay('tag', f.k, r.id); break; } }
       continue;
     }
     for (const r of RACE.list) {
       if (!canAct(r) || (f.lockT > 0 && f.lock === r.id) || (r.team === f.k && f.at === 'home')) continue;
-      const p = posOf(r); if (segDist(r.cx ?? p.x, r.cz ?? p.z, p.x, p.z, f.x, f.z) > 5.2) continue;
+      const p = posOf(r); if (segDist(r.cx ?? p.x, r.cz ?? p.z, p.x, p.z, f.x, f.z) > 5.2 || p.y - groundH(f.x, f.z) > 8) continue;
       if (r.team === f.k) { stat(r.id)[1]++; flagHome(f); ctfSay('ret', f.k, r.id); } else { f.at = 'held'; f.by = r.id; f.safe = 5; ctfSay('take', f.k, r.id); }
       break;
     }
@@ -2439,6 +2617,7 @@ function drawRadar(now) {
   const g = radarC, W = 200, C = W / 2, RAD = 88, RANGE = 260, sn = Math.sin(S.yaw), cs = Math.cos(S.yaw); g.clearRect(0, 0, W, W);
   const at = (x, z) => { const dx = x - S.x, dz = z - S.z; return [(dz * sn - dx * cs) / RANGE * RAD, -(dx * sn + dz * cs) / RANGE * RAD]; }; // right, down
   g.save(); g.beginPath(); g.arc(C, C, RAD, 0, 7); g.fillStyle = 'rgba(6,14,34,.62)'; g.fill(); g.clip(); g.translate(C, C);
+  g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineCap = 'butt'; for (const D of DECKS) { g.lineWidth = D.hw * 2 / RANGE * RAD; g.beginPath(); for (let i = 0; i < D.P.length; i += 6) { const [a, b] = at(D.P[i].x, D.P[i].z); g.lineTo(a, b); } g.stroke(); }
   g.fillStyle = 'rgba(70,190,230,.28)'; for (const [x, z, q] of PONDS) { const [a, b] = at(x, z); g.beginPath(); g.arc(a, b, q / RANGE * RAD, 0, 7); g.fill(); }
   for (const w of SHIPS) { const [a, b] = at(w.x - w.tx * w.h, w.z - w.tz * w.h), [c, d] = at(w.x + w.tx * w.h, w.z + w.tz * w.h); g.strokeStyle = 'rgba(170,190,210,.4)'; g.lineWidth = w.hw * 2 / RANGE * RAD; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
   { g.strokeStyle = 'rgba(255,214,190,.5)'; g.lineWidth = 6; g.lineJoin = 'round'; for (const A of LANES) { g.beginPath(); for (let x = -265; x <= 265; x += 26.5) { const [a, b] = at(x, laneZ(A, x)); g.lineTo(a, b); } g.stroke(); } }
@@ -2449,19 +2628,19 @@ function drawRadar(now) {
   for (const r of RACE.list) { if (r.me || r.gone) continue; const [a, b, out] = edge(r.dx ?? r.x, r.dz ?? r.z); g.fillStyle = r.color[0]; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(a, b, out ? 5 : 7, 0, 7); g.fill(); g.stroke(); }
   g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.fill(); g.restore();
 }
-function collide(x, z, rad) { // free space around a place
+function collide(x, z, rad, y = null) { // free space around a place; y: for a bike at this height, which flies over low things. Without y also the walls of the upper level
   const cx = Math.floor(x / 8), cz = Math.floor(z / 8);
-  let nearest = 1e9;
+  let nearest = y == null ? deckBlock(x, z) : 1e9;
   for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) {
     const L = COLL.get(a + ',' + b); if (!L) continue;
-    for (const [tx, tz, r] of L) { const d = Math.hypot(tx - x, tz - z) - r; if (d < nearest) nearest = d; }
+    for (const [tx, tz, r, , top] of L) { if (y != null && top < y - 1.6) continue; const d = Math.hypot(tx - x, tz - z) - r; if (d < nearest) nearest = d; }
   }
   return nearest - rad;
 }
 
-function nearSolid(x, z) { // the nearest thing that can be hit, and how far away it is
+function nearSolid(x, z, y = -1e9) { // the nearest thing that can be hit, and how far away it is
   const cx = Math.floor(x / 8), cz = Math.floor(z / 8); let t = null, g = 1e9;
-  for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const c of COLL.get(a + ',' + b) || []) { const d = Math.hypot(c[0] - x, c[1] - z) - c[2]; if (d < g) { g = d; t = c; } }
+  for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const c of COLL.get(a + ',' + b) || []) { if (c[4] < y - 1.6) continue; const d = Math.hypot(c[0] - x, c[1] - z) - c[2]; if (d < g) { g = d; t = c; } }
   return [t, g];
 }
 const MAXV = 46, BASEV = 31, MINV = 17;
@@ -2493,8 +2672,9 @@ function step(dt) {
   S.v += clamp(target * (CTF ? heavy(flagOf(meR()?.id)) : 1) - S.v, -22 * dt, 14 * dt);
   // steering: tighter turns at lower speed
   const yawRate = 1.85 * (1.15 - 0.3 * clamp(S.v / MAXV, 0, 1));
-  S.yaw -= IN.steer * yawRate * dt;
+  S.yaw -= IN.steer * yawRate * dt * (S.air ? .7 : 1);
   S.x += Math.sin(S.yaw) * S.v * dt; S.z += Math.cos(S.yaw) * S.v * dt;
+  { const k = deckStep(S, dt); if (k > .3 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } if (!CTF && !DUST) S.scrape = Math.max(0, (S.scrape || 0) - dt); }
   hover(dt, S.v);
   if (CTF) { const k = brush(S, dt); if (k > .45 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } S.scrape = Math.max(0, (S.scrape || 0) - dt); }
   if (CTF) { openStep(dt); if (S.state === 'fly') hitTrees(dt); return; }
@@ -2529,7 +2709,7 @@ function step(dt) {
 function hitTrees(dt) {
   if (S.invuln > 0) S.invuln -= dt;
   else {
-    const gap = S.ram ? -1 : collide(S.x, S.z, 0.75); S.ram = false;
+    const gap = S.ram ? -1 : collide(S.x, S.z, 0.75, S.y); S.ram = false;
     if (gap < 0) {
       S.state = 'crash'; S.crashT = 1.3; S.crashes++; if (!CTF) S.penalty += 2; sfx.crash(); S.shake = 1;
       showMsg('Crash!', CTF ? '' : '+2 seconds', 1.3); navigator.vibrate?.(250);
@@ -2537,12 +2717,15 @@ function hitTrees(dt) {
   }
 }
 function hover(dt, v) {
-  const gh = groundH(S.x, S.z), ahead = groundH(S.x + Math.sin(S.yaw) * 6, S.z + Math.cos(S.yaw) * 6);
-  const want = Math.max(gh, ahead - .6) + 2.0 + liftFor(S.x, S.z, S.yaw) + Math.sin(performance.now() / 380) * .06;
-  S.y += (want - S.y) * (1 - Math.exp(-dt * 8));
+  const e = fly(S, dt, Math.sin(performance.now() / 380) * .06);
+  if (e && S.state === 'fly') {
+    if (e === 'land') { const d = Math.hypot(S.x - S.jx, S.z - S.jz); sfx.thud(); S.shake = Math.max(S.shake || 0, .25); if (d > 40 && d < 260 && S.msgT <= 0) showMsg(d > 95 ? 'Huge jump!' : d > 65 ? 'Big jump!' : 'Jump!', Math.round(d) + ' m through the air', 1.1); }
+    else { sfx.boost(); S.shake = Math.max(S.shake || 0, .15); }
+  }
   const targetBank = IN.steer * (0.35 + 0.35 * clamp(v / MAXV, 0, 1)) * (S.state === 'fly' ? 1 : 0);
   S.bank += (targetBank - S.bank) * (1 - Math.exp(-dt * 7));
-  S.pitch = (ahead - gh) / 6 * .5;
+  const q = S.deck, tilt = S.air ? clamp(S.vy * .035, -.32, .42) : q ? q.g * (Math.sin(S.yaw) * q.tx + Math.cos(S.yaw) * q.tz) * .9 : (groundH(S.x + Math.sin(S.yaw) * 6, S.z + Math.cos(S.yaw) * 6) - groundH(S.x, S.z)) / 6 * .5;
+  S.pitch = (S.pitch || 0) + (tilt - (S.pitch || 0)) * (1 - Math.exp(-dt * 9));
 }
 function finish() {
   if (CTF) { flagFinish(); return; }
@@ -2613,7 +2796,7 @@ setCam(camHigh, false);
 function camTarget(out, look) {
   const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0; // high: far behind and high up
   const back = lerp(7.2, 14.5, far), up = lerp(2.6, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back);
-  const gh = groundH(out.x, out.z) + 1.2; if (out.y < gh) out.y = gh;
+  const gh = floorY(out.x, out.z, S.y + 1) + 1.2; if (out.y < gh) out.y = gh; const roof = Math.min(deckAbove(S.x, S.z, S.y), deckAbove(out.x, out.z, S.y)) - .9; if (out.y > roof) out.y = Math.max(roof, S.y + .8);
   look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1, 4.2, far), S.z + fz * lerp(8, 16, far));
 }
 function aimCam() { camera.lookAt(camLook.x, camLook.y - (1 - camK) * 9, camLook.z); } // close to the bike it looks further down
@@ -2621,8 +2804,8 @@ function snapCamera() { camTarget(camPos, camLook); }
 let camK = 1;
 const tallAt = (x, y, z) => (COLL.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)) || []).some(([a, b, r, h]) => h && Math.hypot(a - x, b - z) < r + .4 && y < groundH(a, b) + h); // a stone or a stem
 function camClear(dt) { // a stone or a stem between the camera and the bike: the camera comes closer
-  const c = camera.position, y0 = S.y + 1.1; let k = 1; for (let i = 1; i <= 12 && camHigh; i++) { const t = i / 12; if (tallAt(lerp(S.x, c.x, t), lerp(y0, c.y, t), lerp(S.z, c.z, t))) { k = Math.max(.3, t - .1); break; } }
-  camK = k < camK ? lerp(camK, k, 1 - Math.exp(-dt * 11)) : lerp(camK, k, 1 - Math.exp(-dt * 3)); if (camK > .995) return; c.x = lerp(S.x, c.x, camK); c.z = lerp(S.z, c.z, camK); c.y = Math.max(lerp(y0, c.y, camK) + (1 - camK) * .9, groundH(c.x, c.z) + .9);
+  const c = camera.position, y0 = S.y + 1.1; let k = 1; for (let i = 1; i <= 12; i++) { const t = i / 12; if (deckIn(lerp(S.x, c.x, t), lerp(S.z, c.z, t), lerp(y0, c.y, t), SKIRT - 1.6) || camHigh && tallAt(lerp(S.x, c.x, t), lerp(y0, c.y, t), lerp(S.z, c.z, t))) { k = Math.max(.3, t - .1); break; } }
+  camK = k < camK ? lerp(camK, k, 1 - Math.exp(-dt * 11)) : lerp(camK, k, 1 - Math.exp(-dt * 3)); if (camK > .995) return; c.x = lerp(S.x, c.x, camK); c.z = lerp(S.z, c.z, camK); c.y = Math.max(lerp(y0, c.y, camK) + (1 - camK) * .9, floorY(c.x, c.z, S.y + 1) + .9);
 }
 const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
 function visuals(dt, now) {
@@ -2633,7 +2816,7 @@ function visuals(dt, now) {
   B.body.rotation.set(-(S.pitch || 0), 0, S.bank);
   if (S.state === 'crash') { B.body.rotation.z += Math.sin(now / 40) * .25 * S.crashT; B.body.rotation.x += .3 * S.crashT; }
   bike.visible = !S.dead && !(S.invuln > 0 && Math.floor(now / 90) % 2 === 0);
-  B.under.position.y = groundH(S.x, S.z) - S.y + .06;
+  B.under.position.y = floorY(S.x, S.z, S.y) - S.y + .06;
   B.under.material.opacity = .25 + .2 * Math.sin(now / 90);
   const fl = .55 + S.v / MAXV * .9 + Math.random() * .15;
   B.flames.forEach(f => f.scale.set(fl, fl, fl));
@@ -2641,7 +2824,7 @@ function visuals(dt, now) {
   camTarget(tmpV, tmpL);
   const k = 1 - Math.exp(-dt * 7.5);
   camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
-  camera.position.copy(camPos); if (camHigh || camK < .995) camClear(dt); if (DUST) shipCam(camera.position);
+  camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position);
   if (S.shake > 0) { S.shake -= dt * 1.5; camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
   camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
   aimCam();
@@ -2922,13 +3105,13 @@ function setMyColors(paint, helm) {
 }
 const simulateBots = () => !NET.role || NET.role === 'host';
 function botStep(b, dt) {
-  if (b.fin != null || (CTF && S.state === 'done')) { b.v = Math.max(0, b.v - 8 * dt); b.x += Math.sin(b.yaw) * b.v * dt; b.z += Math.cos(b.yaw) * b.v * dt; b.y = lerp(b.y, groundH(b.x, b.z) + 2, .1); return; }
+  if (b.fin != null || (CTF && S.state === 'done')) { b.v = Math.max(0, b.v - 8 * dt); b.x += Math.sin(b.yaw) * b.v * dt; b.z += Math.cos(b.yaw) * b.v * dt; fly(b, dt); return; }
   b.t += dt;
   if (b.crash) {
-    b.crashT -= dt; b.v *= Math.exp(-dt * 5);
+    b.crashT -= dt; b.v *= Math.exp(-dt * 5); if (!b.dead) fly(b, dt);
     if (b.dead) { if (b.crashT <= 0) goHome(b); return; }
     if (CTF) { if (b.crashT <= 0) { putBack(b); b.crash = false; b.invuln = 2; b.goalT = 0; } return; }
-    if (b.crashT <= 0) { const i = Math.max(0, b.idx - 12); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.idx = i; b.v = 14; b.crash = false; b.invuln = 2; }
+    if (b.crashT <= 0) { const i = Math.max(0, b.idx - 12); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.idx = i; b.v = 14; b.crash = false; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
     return;
   }
   const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
@@ -2938,7 +3121,8 @@ function botStep(b, dt) {
   const G = GATES[b.gate];
   if (G && G.i - b.idx < 50) { tx = PATH_X[G.i] - PATH_TZ[G.i] * b.lane * .3; tz = PATH_Z[G.i] + PATH_TX[G.i] * b.lane * .3; }
   else if (b.gate >= GATES.length && FINISH_I - b.idx < 60) { tx = PATH_X[FINISH_I]; tz = PATH_Z[FINISH_I]; }
-  if (CTF) [tx, tz] = wayTo(b, ctfGoal(b, dt), dt);
+  let high = false;
+  if (CTF) { const goal = ctfGoal(b, dt), p = highWay(b, goal, dt); high = !!p; [tx, tz] = p || wayTo(b, goal, dt); }
   let ang = Math.atan2(tx - b.x, tz - b.z) - b.yaw; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
   let steer = clamp(-ang * 2.4, -1, 1);
   // look out for trees and rocks ahead, and swerve around them
@@ -2947,7 +3131,8 @@ function botStep(b, dt) {
   const nb = see > 30 ? 3 : 2;
   for (let p = cx - nb; p <= cx + nb; p++) for (let q = cz - nb; q <= cz + nb; q++) {
     const L = COLL.get(p + ',' + q); if (!L) continue;
-    for (const [ox, oz, rr] of L) {
+    for (const [ox, oz, rr, , top] of L) {
+      if (top < b.y - 1.6) continue;
       const dx = ox - b.x, dz = oz - b.z, f = dx * fx + dz * fz; if (f < 0 || f > see) continue;
       const lr = dx * -fz + dz * fx, clear = rr + (CTF ? 2.1 : 1.5);   // lr > 0: the obstacle is on the right
       if (Math.abs(lr) > clear) continue;
@@ -2955,21 +3140,21 @@ function botStep(b, dt) {
       avoid += (lr >= 0 ? -1 : 1) * w * 2.6; danger = Math.max(danger, w);
     }
   }
-  if (CTF) { [ang, danger] = freeWay(b, ang, dt); steer = clamp(-ang * 2.6, -1, 1); avoid = 0; }
+  if (high) { avoid = 0; danger = 0; } else if (CTF) { [ang, danger] = freeWay(b, ang, dt); steer = clamp(-ang * 2.6, -1, 1); avoid = 0; }
   b.wob += dt;
   steer = clamp(steer + avoid + Math.sin(b.wob * 1.7) * .12 * (1 - b.skill), -1, 1);
   b.steer += (steer - b.steer) * (1 - Math.exp(-dt * (5 + b.skill * 6)));
   const target = lerp(BASEV - 4, MAXV, b.skill) * (1 - Math.min(CTF ? .55 : .35, Math.abs(ang) * (CTF ? .6 : .45))) * (1 - danger * .3);
   b.clear = Math.abs(ang) < .12 && danger < .05;
-  b.v += clamp(target * (CTF ? heavy(flagOf(b.id)) : 1) - b.v, -22 * dt, 14 * dt);
+  b.v += clamp((high ? Math.max(target, 33) : target) * (CTF ? heavy(flagOf(b.id)) : 1) - b.v, -22 * dt, 14 * dt);
   const yawRate = 1.85 * (1.15 - 0.3 * clamp(b.v / MAXV, 0, 1));
-  b.yaw -= b.steer * yawRate * dt;
+  b.yaw -= b.steer * yawRate * dt * (b.air ? .7 : 1);
   b.x += Math.sin(b.yaw) * b.v * dt; b.z += Math.cos(b.yaw) * b.v * dt;
-  b.y += (groundH(b.x, b.z) + 2 + liftFor(b.x, b.z, b.yaw) - b.y) * (1 - Math.exp(-dt * 8));
+  deckStep(b, dt); fly(b, dt);
   b.bank += (b.steer * .55 - b.bank) * (1 - Math.exp(-dt * 7));
   if (CTF) {
     brush(b, dt); edgeStep(b, dt);
-    if (b.invuln > 0) b.invuln -= dt; else if (collide(b.x, b.z, .75) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; }
+    if (b.invuln > 0) b.invuln -= dt; else if (collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; }
     return;
   }
   if ((b.laneT -= dt) <= 0) { b.lane = rnd2(-3, 3); b.laneT = rnd2(2, 5); }
@@ -2982,18 +3167,29 @@ function botStep(b, dt) {
   }
   if (b.gate < GATES.length && b.idx > GATES[b.gate].i + 30) { b.pen += 5; b.misses++; b.gate++; }
   if (b.idx >= FINISH_I && b.gate >= GATES.length) { b.fin = b.t + b.pen; onRacerFinished(b); return; }
-  if (Math.hypot(b.x - PATH_X[b.idx], b.z - PATH_Z[b.idx]) > 75) { const i = Math.max(0, b.idx - 5); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.pen += 3; b.invuln = 2; }
+  if (Math.hypot(b.x - PATH_X[b.idx], b.z - PATH_Z[b.idx]) > 75) { const i = Math.max(0, b.idx - 5); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.pen += 3; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
   const ram = DUST && hullStep(b, dt) < 0;
   if (b.invuln > 0) b.invuln -= dt;
-  else if (ram || collide(b.x, b.z, .75) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; b.pen += 2; }
+  else if (ram || collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; b.pen += 2; }
 }
 function nextSpore(b, least = -1) { // a close one, and rather ahead than behind
   let best = null, bs = 1e9; const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
-  for (const it of ITEMS.list) { if (it.wait > 0) continue; const dx = it.x - b.x, dz = it.z - b.z, d = Math.hypot(dx, dz); if (d > 130 || d < 6) continue; const c = (dx * fx + dz * fz) / d, w = d * (1.7 - c); if (c < (d < 50 ? Math.max(least, .75) : least)) continue; if (w < bs) { bs = w; best = it; } }
+  for (const it of ITEMS.list) { if (it.wait > 0 || it.high) continue; const dx = it.x - b.x, dz = it.z - b.z, d = Math.hypot(dx, dz); if (d > 130 || d < 6) continue; const c = (dx * fx + dz * fz) / d, w = d * (1.7 - c); if (c < (d < 50 ? Math.max(least, .75) : least)) continue; if (w < bs) { bs = w; best = it; } }
   return best;
 }
 // Thick trunks: feel out several directions, ten times a second, and take the free one closest to where the bike wants to go.
 const WAYS = [0, .16, -.16, .34, -.34, .56, -.56, .85, -.85, 1.2, -1.2];
+// Computer players take a high road when it leads where they want to go. b.route: the road, and how far along it they are
+function highWay(b, [gx, gz], dt) {
+  if (b.route) {
+    const { r, f } = b.route; let s = b.route.s, best = 1e9; for (let q = s; q < s + 14; q++) { const [x, z] = f(q), d = Math.hypot(x - b.x, z - b.z); if (d < best) { best = d; b.route.s = q; } } s = b.route.s;
+    const low = s > r.a + 14 && s < r.jump && b.y < topY(b.x, b.z) - 1; if (s >= r.b || best > (s < r.a - 4 ? 64 : s < r.a + 8 ? 6 : 9) || low || b.crash) { b.route = null; b.highT = 6; return null; } return f(s + (s < r.a ? 8 : 13));
+  }
+  if ((b.highT = (b.highT ?? 2) - dt) > 0 || b.air) return null; b.highT = .4;
+  const d = Math.hypot(gx - b.x, gz - b.z); if (d < 150) return null;
+  for (const r of ROUTES) { const f = r.f, [x, z] = f(r.a - 30), e = f(r.b), q = Math.hypot(x - b.x, z - b.z); if (q > 62 || q < 12 || Math.abs(wrapA(Math.atan2(x - b.x, z - b.z) - b.yaw)) > .9 || Math.hypot(e[0] - gx, e[1] - gz) + r.b - r.a > d + 25) continue; const [tx, tz] = dirOf(f, r.a); if (Math.abs(wrapA(Math.atan2(tx, tz) - Math.atan2(x - b.x, z - b.z))) > .8) continue; if (Math.random() < .3) { b.highT = 7; return null; } b.route = { r, f, s: r.a - 32 }; return [x, z]; }
+  return null;
+}
 function wayTo(b, [x, z], dt) { if ((b.navT = (b.navT || 0) - dt) <= 0 || Math.hypot(x - b.gx, z - b.gz) > 30) { b.navT = .28 + Math.random() * .1; b.gx = x; b.gz = z; b.wp = NAV.to(b.x, b.z, x, z, 48); } return b.wp; }
 function freeWay(b, ang, dt) {
   if ((b.feelT = (b.feelT || 0) - dt) <= 0) {
@@ -3036,9 +3232,9 @@ function racersDraw(dt, now) {
       let da = r.yaw - r.dyaw; da = Math.atan2(Math.sin(da), Math.cos(da)); r.dyaw += da * k; r.dbank += (r.bank - r.dbank) * k;
     }
     r.mesh.position.set(r.dx, r.dy, r.dz); r.mesh.rotation.set(0, r.dyaw, 0);
-    const B = r.mesh.userData; B.body.rotation.set(0, 0, r.dbank);
+    const B = r.mesh.userData; { const vy = clamp((r.dy - (r.py ?? r.dy)) / Math.max(dt, .008), -14, 14); r.py = r.dy; r.dp = (r.dp || 0) + (clamp(vy * .03, -.32, .4) - (r.dp || 0)) * k * .6; } B.body.rotation.set(-r.dp, 0, r.dbank);
     if (r.crash) { B.body.rotation.z += Math.sin(now / 40) * .3; B.body.rotation.x = .3; }
-    B.under.position.y = groundH(r.dx, r.dz) - r.dy + .06;
+    B.under.position.y = floorY(r.dx, r.dz, r.dy) - r.dy + .06;
     const fl = .55 + (r.v || 0) / MAXV * .9 + Math.random() * .15; B.flames.forEach(f => f.scale.set(fl, fl, fl));
     r.label.position.set(r.dx, r.dy + 2.5, r.dz); { const far = Math.hypot(r.dx - camera.position.x, r.dz - camera.position.z), z = Math.max(3.4, Math.min(far * .14, 13), far * .075); r.label.scale.set(z, z / 4, 1); r.label.position.y += z * .25; if (r.label.position.distanceTo(camera.position) < 9) r.label.visible = false; }
   }
@@ -3145,6 +3341,7 @@ const racerById = id => RACE.list.find(r => r.id === id);
 function placeItem(it) { // the n-th thing to appear on this stretch of road: the same for everyone
   const rg = mulberry((ITEMS.seed ^ Math.imul(it.k + 1, 2654435761) ^ Math.imul(it.n + 1, 1597334677)) | 0);
   it.kind = rg() < .66 ? 0 : 1;
+  if (it.high) { [it.x, it.y, it.z] = it.high.at; it.kind = 1; it.idx = it.high.idx; it.lat = 0; it.mesh ||= scene.add(it.mesh = itemMesh(1)) && it.mesh; it.mesh.position.set(it.x, it.y, it.z); it.mesh.visible = false; return; }
   if (CTF) for (let a = 0; a < 40; a++) { // spread evenly over the valley; the last ones lie together; further away when something is in the way
     const c = it.k - OPEN_ITEMS, ang = c < 0 ? it.k * 2.39996 : rg() * 6.283, d = c < 0 ? Math.sqrt((it.k + .5) / OPEN_ITEMS) * (WORLD_R - 15) : rg() * (9 + a * 1.5), o = c < 0 ? [0, 0] : RINGS[Math.floor(c / 5)];
     it.x = o[0] + Math.cos(ang) * d + (c < 0 ? (rg() - .5) * (26 + a * 3) : 0); it.z = o[1] + Math.sin(ang) * d + (c < 0 ? (rg() - .5) * (26 + a * 3) : 0); it.idx = 0; it.lat = 0;
@@ -3153,9 +3350,9 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
   for (let a = 0; a < 8; a++) {
     it.idx = Math.floor(66 + (it.k + rg() * .8) * ITEM_GAP); it.lat = (rg() - .5) * 10.5;
     it.x = PATH_X[it.idx] - PATH_TZ[it.idx] * it.lat; it.z = PATH_Z[it.idx] + PATH_TX[it.idx] * it.lat;
-    if (collide(it.x, it.z, 1.9) > 0 && liftAt(it.x, it.z) < .3) break;
+    if (collide(it.x, it.z, 1.9, topY(it.x, it.z) + 2) > 0 && liftAt(it.x, it.z) < .3) break;
   }
-  it.y = groundH(it.x, it.z) + 1.5;
+  it.y = (CTF ? groundH(it.x, it.z) : topY(it.x, it.z)) + 1.5;
   if (it.mesh) scene.remove(it.mesh);
   it.mesh = itemMesh(it.kind); it.mesh.position.set(it.x, it.y, it.z); it.mesh.visible = false; scene.add(it.mesh);
 }
@@ -3168,6 +3365,7 @@ function setupItems(raceId) {
   clearItems(); ITEMS.seed = Number(raceId) % 2147483647 | 0;
   if (CTF) for (let k = 0; k < OPEN_ITEMS + RINGS.length * 5; k++) { const it = { k, n: 0, wait: 0 }; placeItem(it); ITEMS.list.push(it); }
   else for (let k = 0; 66 + (k + 1) * ITEM_GAP < LOOP + LINE_I - 25; k++) { const it = { k, n: 0, wait: 0 }; placeItem(it); ITEMS.list.push(it); }
+  for (const high of HIGH) { const it = { k: ITEMS.list.length, n: 0, wait: 0, high }; placeItem(it); ITEMS.list.push(it); } // the ones on the upper level
 }
 function takeItem(it, n) { it.n = Math.max(it.n, n) + 1; it.wait = 14; it.mesh.visible = false; }
 function fire() { if (S.state === 'fly' && RACE.on) GUN.tap = true; } // at least one shot, however short the tap
@@ -3186,7 +3384,7 @@ function itemsStep(dt) {
     const ox = p.ix ?? p.x, oz = p.iz ?? p.z; p.ix = p.x; p.iz = p.z;
     for (const it of ITEMS.list) {
       if (p.sh >= FULL) break;
-      if (it.wait > 0 || Math.abs(it.x - p.x) > 14 || Math.abs(it.z - p.z) > 14 || segDist(ox, oz, p.x, p.z, it.x, it.z) > 2.3) continue;
+      if (it.wait > 0 || Math.abs(it.x - p.x) > 14 || Math.abs(it.z - p.z) > 14 || segDist(ox, oz, p.x, p.z, it.x, it.z) > 2.3 || Math.abs(p.y - .5 - it.y) > (it.high ? 4.2 : 2.6)) continue;
       p.sh = Math.min(FULL, p.sh + ITEM_SHIELD[it.kind]); const n = it.n; takeItem(it, n);
       if (NET.role) netSend({ t: 'pick', id: NET.id, raceId: RACE.id, i: it.k, n });
       if (r.me) { sfx.shield(true); showMsg('+' + ITEM_SHIELD[it.kind] + '% shield', '', .9); }
@@ -3213,13 +3411,13 @@ function homePose(r) {
   return { x, z, yaw: Math.atan2(PATH_TX[i], PATH_TZ[i]), y: groundH(x, z) + 2.1, idx: i };
 }
 // can a laser not get through here?
-const wallAt = (x, z) => collide(x, z, 0) < 0 || (!CTF && HULLS.some(([s, a, b]) => { const [u, w] = shipLocal(s, x, z), W = Math.abs(w); return u > a && u < b && W > s.tw && W < s.hw; }));
+const wallAt = (x, z, y) => collide(x, z, 0, y) < 0 || deckIn(x, z, y) || (!CTF && HULLS.some(([s, a, b]) => { const [u, w] = shipLocal(s, x, z), W = Math.abs(w); return u > a && u < b && W > s.tw && W < s.hw; }));
 function goHome(r) {
-  const o = r.me ? S : r; Object.assign(o, homePose(r), { v: 14, bank: 0, hp: FULL, sh: 0, dead: false, invuln: 3 });
+  const o = r.me ? S : r; landed(o); r.route = null; Object.assign(o, homePose(r), { v: 14, bank: 0, hp: FULL, sh: 0, dead: false, invuln: 3 });
   if (r.me) { S.state = 'fly'; S.aimT = 0; snapCamera(); showMsg(CTF ? 'Back at your base' : S.gate ? 'Back at the last gate' : 'Back at the start', 'Full energy', 1.5); } else { r.crash = false; r.goalT = 0; r.want = null; r.burst = 0; }
 }
 const canHit = r => { const o = r.me ? S : r; return !r.gone && !o.dead && !(o.invuln > 0) && (r.me ? S.state === 'fly' : !r.crash && r.fin == null); };
-const clearLine = (x, z, X, Z) => { const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 3); for (let i = 1; i < n; i++) if (wallAt(x + (X - x) * i / n, z + (Z - z) * i / n)) return false; return true; };
+const clearLine = (x, z, X, Z, y, Y) => { const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 3); for (let i = 1; i < n; i++) if (wallAt(x + (X - x) * i / n, z + (Z - z) * i / n, y + (Y - y) * i / n)) return false; return true; };
 function laserTarget(r) { // the bike the guns turn to: in front, close enough, nothing in between. Looked up ten times a second
   const now = GUN.clock;
   if (r.tgT != null && Math.abs(now - r.tgT) < .1) return r.tg && canHit(r.tg) ? r.tg : null; r.tgT = now;
@@ -3229,7 +3427,7 @@ function laserTarget(r) { // the bike the guns turn to: in front, close enough, 
     const q = posOf(o), dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d > LASER.range || d < 1) continue;
     const c = (dx * fx + dz * fz) / d; if (c > LASER.cone) L.push([d * (1 + (1 - c) * 8), o, q]);
   }
-  L.sort((a, b) => a[0] - b[0]); r.tg = null; for (const [, o, q] of L) if (clearLine(p.x, p.z, q.x, q.z)) { r.tg = o; break; }
+  L.sort((a, b) => a[0] - b[0]); r.tg = null; for (const [, o, q] of L) if (clearLine(p.x, p.z, q.x, q.z, p.y, q.y)) { r.tg = o; break; }
   return r.tg;
 }
 function shoot(r, spread = .008) {
@@ -3282,11 +3480,11 @@ function lasersStep(dt) {
     for (let k = 0; k < n && !gone; k++) {
       if (t && !b.own) { const q = posOf(t), a = wrapA(Math.atan2(q.x - b.x, q.z - b.z) - b.yaw); if (Math.abs(a) < 1) b.yaw += clamp(a, -1.5 * h, 1.5 * h); } // on other devices it is only a picture: lead it to where the bike is seen here
       const ox = b.x, oz = b.z; b.x += Math.sin(b.yaw) * b.v * h; b.z += Math.cos(b.yaw) * b.v * h;
-      const g = groundH(b.x, b.z), q = t && posOf(t), want = q && Math.hypot(q.x - b.x, q.z - b.z) < 60 ? q.y + .3 : g + 1.9; b.y = Math.max(g + .7, b.y + (want - b.y) * (1 - Math.exp(-h * 9)));
-      if (wallAt(b.x, b.z)) { sparks(b.x, b.y, b.z, b.col, 5, 8); flash(b.x, b.y, b.z, b.col, 1.8, .14); gone = true; break; }
+      const g = floorY(b.x, b.z, b.y), q = t && posOf(t), want = q && Math.hypot(q.x - b.x, q.z - b.z) < 60 ? q.y + .3 : g + 1.9; b.y = Math.max(g + .7, b.y + (want - b.y) * (1 - Math.exp(-h * 9)));
+      if (wallAt(b.x, b.z, b.y)) { sparks(b.x, b.y, b.z, b.col, 5, 8); flash(b.x, b.y, b.z, b.col, 1.8, .14); gone = true; break; }
       for (const r of RACE.list) {
         if (r.id === b.by || r.gone || (r.me ? S : r).dead || (r.me && !['fly', 'crash'].includes(S.state)) || (CTF && racerById(b.by)?.team === r.team)) continue;
-        const p = posOf(r); if (segDist(ox, oz, b.x, b.z, p.x, p.z) > 1.8) continue;
+        const p = posOf(r); if (segDist(ox, oz, b.x, b.z, p.x, p.z) > 1.8 || Math.abs(p.y - b.y) > 3.2) continue;
         const sh = (r.me ? S : r).sh > 0; sparks(p.x, p.y + .4, p.z, sh ? shieldCol(r) : b.col, 7, 10); flash(b.x, b.y, b.z, sh ? shieldCol(r) : b.col, 3, .16); gone = true; if (b.own && canHit(r)) boltHit(r, b.by); break;
       }
     }
@@ -3375,6 +3573,7 @@ addEventListener('keydown', e => {
     add(`Your bike has <b>pulse lasers</b>. Hold ${id === 'howTilt' ? 'a red button (left or right)' : 'the mouse button or Space'} to fire. They aim by themselves at the bike with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
+    add(`Fly up the ${FOREST ? 'bridges' : SHROOM ? 'glowing bridges' : DUST ? 'tilted ships' : 'rock ridges'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
     if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, your bike slides past it. You crash when you hit it head-on.`);
   }
 }
@@ -3711,7 +3910,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { GUN, LASER, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
+window.__FLIGHT = { DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
