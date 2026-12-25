@@ -34,8 +34,8 @@ header h1{font-size:clamp(1.4rem,7vw,2rem);white-space:nowrap}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 a.tile img{width:100%;aspect-ratio:1.12;object-fit:cover;display:block}
 @media (min-width:760px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}a.tile img{aspect-ratio:1.6}}
-.tiles a.tile:last-child{grid-column:1/-1}.tiles a.tile:last-child img{aspect-ratio:1.75;object-position:50% 30%}
-@media (min-width:760px){.tiles a.tile:last-child img{aspect-ratio:2.5;object-position:50% 34%}}
+.tiles a.wide{grid-column:1/-1}.tiles a.wide img{aspect-ratio:1.75;object-position:50% 30%}
+@media (min-width:760px){.tiles a.wide img{aspect-ratio:2.5;object-position:50% 34%}}
 a.tile{display:flex;flex-direction:column;border-radius:24px;overflow:hidden;text-decoration:none;color:#fff;background:var(--c);box-shadow:var(--shadow);transition:transform .15s}
 a.tile:active{transform:scale(.975)}
 @media (hover:hover){a.tile:hover{transform:translateY(-3px)}}
@@ -90,13 +90,17 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
       <img src="icon-chess-512.png" alt="">
       <span class="t"><span class="name">Chess</span><span class="sub">Against a friend or the computer.</span><span class="who">2 players</span></span>
     </a>
-    <a class="tile" href="flight.html" style="--c:#2c5560">
-      <img src="icon-flight-512.png" alt="">
-      <span class="t"><span class="name">Alien Worlds</span><span class="sub">Race hover bikes: tilt the phone, or use the mouse on a PC.</span><span class="who">Alone or with friends</span></span>
+    <a class="tile" href="poker.html" style="--c:#0b5a68">
+      <img src="icon-poker-512.png" alt="">
+      <span class="t"><span class="name">Poker</span><span class="sub">Hold'em, Omaha, Stud, Draw and more. You pick the kind.</span><span class="who">2 to 6 players</span></span>
     </a>
-    <a class="tile" href="vampire.html" style="--c:#7d1626">
+    <a class="tile wide" href="vampire.html" style="--c:#7d1626">
       <img src="vampire-hero.webp" alt="">
       <span class="t"><span class="name">Hungry Vampire</span><span class="sub">Hunt in a dead city full of zombies. Fly when it gets hot.</span><span class="who">1 player</span></span>
+    </a>
+    <a class="tile wide flight" href="flight.html" style="--c:#2c5560">
+      <img src="alien-hero.webp" alt="">
+      <span class="t"><span class="name">Alien Worlds</span><span class="sub">Race hover bikes: tilt the phone, or use the mouse on a PC.</span><span class="who">Alone or with friends</span></span>
     </a>
   </section>
 
@@ -157,7 +161,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   show();
   // the last table this phone joined, in each game
   const rj = document.getElementById('rejoin'), row = document.getElementById('rejoinRow');
-  for (const [key, page, game] of [['wizard-lastjoined', 'oracle.html', 'Robot Oracle'], ['escoba-lastjoined', 'escoba.html', 'Escoba'], ['septica-lastjoined', 'septica.html', 'Șeptică'], ['schafkopf-lastjoined', 'schafkopf.html', 'Schafkopf'], ['chess-lastjoined', 'chess.html', 'Chess']]) {
+  for (const [key, page, game] of [['wizard-lastjoined', 'oracle.html', 'Robot Oracle'], ['escoba-lastjoined', 'escoba.html', 'Escoba'], ['septica-lastjoined', 'septica.html', 'Șeptică'], ['schafkopf-lastjoined', 'schafkopf.html', 'Schafkopf'], ['poker-lastjoined', 'poker.html', 'Poker'], ['chess-lastjoined', 'chess.html', 'Chess']]) {
     let last = null; try { last = JSON.parse(localStorage.getItem(key)); } catch {}
     if (!last || !last.name || Date.now() - (last.at || 0) > 24 * 3600 * 1000) continue;
     const a = document.createElement('a'); a.className = 'btn'; a.href = page + '?table=' + encodeURIComponent(last.name);

@@ -1,0 +1,17 @@
+{
+  "name": "Poker",
+  "short_name": "Poker",
+  "description": "Play many kinds of poker with friends.",
+  "start_url": "./poker.html",
+  "scope": "./",
+  "id": "./poker.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0f1f3",
+  "theme_color": "#f0f1f3",
+  "icons": [
+    { "src": "icon-poker-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-poker-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-poker-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
