@@ -124,7 +124,7 @@
     <h1>Alien Worlds</h1>
     <p id="mDesc">Race a hover bike through an old forest. Fly through every gate and don't hit the trees.</p>
     <div class="row"><span class="small">World</span>
-      <div class="seg" id="trk"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="dust">Ship graveyard</button><button data-t="mushroom">Mushrooms</button></div>
+      <div class="seg" id="trk"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="dust">Ship graveyard</button><button data-t="mushroom">Mushrooms</button><button data-t="megalith">Forgotten Megaliths</button></div>
     </div>
     <div class="row"><span class="small">Game</span>
       <div class="seg" id="mode"><button data-m="race">Race</button><button data-m="flag">Capture the flag</button></div>
@@ -242,7 +242,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '36';
+const APP_VERSION = '37';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -252,17 +252,17 @@ const store = {
 };
 // a phone or tablet; a laptop with a touch screen counts as a PC, because its main pointer is a mouse or touchpad
 const isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && !matchMedia('(hover: hover) and (pointer: fine)').matches;
-// Four worlds, and in each of them two games: a race along a course with gates, or capture the flag in an open world.
+// Five worlds, and in each of them two games: a race along a course with gates, or capture the flag in an open world.
 // TRACK is both together, for example 'desert-race'. The names from before there were two games everywhere still work.
 const TRACK = (() => {
   const old = { forest: 'forest-flag', open: 'mushroom-flag', desert: 'desert-race', dust: 'dust-race', mushroom: 'mushroom-race' };
-  for (const t of [new URLSearchParams(location.search).get('track'), store.get('track', null)]) { const q = old[t] || t; if (/^(forest|desert|dust|mushroom)-(race|flag)$/.test(q)) return q; }
+  for (const t of [new URLSearchParams(location.search).get('track'), store.get('track', null)]) { const q = old[t] || t; if (/^(forest|desert|dust|mushroom|megalith)-(race|flag)$/.test(q)) return q; }
   return 'forest-flag';
 })();
 const [WORLD, MODE] = TRACK.split('-'), CTF = MODE === 'flag'; // CTF: capture the flag, a wide world without a course
-const FOREST = WORLD === 'forest', SHROOM = WORLD === 'mushroom', DUST = WORLD === 'dust', DESERT = WORLD === 'desert' || DUST, // the ship graveyard is a desert of its own
+const FOREST = WORLD === 'forest', SHROOM = WORLD === 'mushroom', DUST = WORLD === 'dust', MEGA = WORLD === 'megalith', DESERT = WORLD === 'desert' || DUST || MEGA, // the ship graveyard and the meadows of the megaliths are built like the desert
   VALLEY = SHROOM && CTF; // the mushroom world without a road, with ponds, crystals and two giants
-const WORLD_NAMES = { forest: 'Alien forest', desert: 'Alien desert', dust: 'Ship graveyard', mushroom: 'Glowing mushrooms' };
+const WORLD_NAMES = { forest: 'Alien forest', desert: 'Alien desert', dust: 'Ship graveyard', mushroom: 'Glowing mushrooms', megalith: 'Forgotten Megaliths' };
 const trackName = WORLD_NAMES[WORLD] + (CTF ? ', capture the flag' : ', race');
 const KEY = '-' + WORLD + '-laser'; // best times are kept per world; the ones from before the lasers don't compare
 if (!isTouch) { $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide'); }
@@ -332,21 +332,22 @@ renderer.shadowMap.enabled = true; // switched per level through sun.castShadow
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const FOG = new THREE.Color(SHROOM ? '#1c78a4' : DUST ? '#dcc096' : DESERT ? '#e6a88c' : '#c2efd8');
-const FOG_DENSITY = FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
+const FOG = new THREE.Color(SHROOM ? '#1c78a4' : DUST ? '#dcc096' : MEGA ? '#d5e2c4' : DESERT ? '#e6a88c' : '#c2efd8');
+const FOG_DENSITY = MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
 scene.fog = new THREE.FogExp2(FOG, FOG_DENSITY);
 const skyScene = new THREE.Scene(); // sky dome, planet and moons: drawn first, then the world on top
 skyScene.background = FOG;
-const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, CTF || DUST || FOREST ? 1100 : DESERT ? 380 : 320);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, CTF || DUST || FOREST || MEGA ? 1100 : DESERT ? 380 : 320);
 
-const SUN_DIR = DUST ? new THREE.Vector3(-0.62, 0.62, 0.34).normalize() : DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : FOREST ? new THREE.Vector3(-0.5, 0.62, 0.5).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
-const hemi = SHROOM ? new THREE.HemisphereLight('#8fc8ff', '#7a5ad0', 1.7) : DUST ? new THREE.HemisphereLight('#b9cbdc', '#b0936a', 1.65) : DESERT ? new THREE.HemisphereLight('#a9a8f0', '#c98a78', 1.75) : new THREE.HemisphereLight('#eafff6', '#c6a8f0', 1.7);
+const SUN_DIR = MEGA ? new THREE.Vector3(-0.62, 0.6, 0.5).normalize() : DUST ? new THREE.Vector3(-0.62, 0.62, 0.34).normalize() : DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : FOREST ? new THREE.Vector3(-0.5, 0.62, 0.5).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
+const hemi = SHROOM ? new THREE.HemisphereLight('#8fc8ff', '#7a5ad0', 1.7) : MEGA ? new THREE.HemisphereLight('#cfeaf0', '#8a9a62', 1.6) : DUST ? new THREE.HemisphereLight('#b9cbdc', '#b0936a', 1.65) : DESERT ? new THREE.HemisphereLight('#a9a8f0', '#c98a78', 1.75) : new THREE.HemisphereLight('#eafff6', '#c6a8f0', 1.7);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(SHROOM ? '#b8e4ff' : DUST ? '#fff0cc' : DESERT ? '#ffe2b0' : '#fff2cc', SHROOM ? 1.5 : DESERT ? 2.5 : 1.9);
+const sun = new THREE.DirectionalLight(SHROOM ? '#b8e4ff' : DUST || MEGA ? '#fff0cc' : DESERT ? '#ffe2b0' : '#fff2cc', SHROOM ? 1.5 : MEGA ? 2.2 : DESERT ? 2.5 : 1.9);
 sun.castShadow = true;
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('return shadow;', 'vec2 rimQ = abs(shadowCoord.xy - .5)*2.; return mix(' + 'smoothstep(.36, .64, shadow)' + ', 1., smoothstep(.7, .98, max(rimQ.x, rimQ.y)));'); // shadows fade out softly where the shadow map ends
 sun.shadow.mapSize.set(2048, 2048);
-const SC = sun.shadow.camera; { const w = FOREST ? 95 : DUST ? 75 : 60; SC.left = SC.bottom = -w; SC.right = SC.top = w; } SC.near = 1; SC.far = FOREST ? 340 : 260;
+const SUN_D = MEGA ? 230 : 120, SC = sun.shadow.camera; // far enough away that the statues cast their whole shadow
+ { const w = FOREST ? 95 : DUST || MEGA ? 80 : 60; SC.left = SC.bottom = -w; SC.right = SC.top = w; } SC.near = 1; SC.far = MEGA ? 520 : FOREST ? 340 : 260;
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
 scene.add(sun, sun.target);
 
@@ -440,8 +441,8 @@ scene.add(sun, sun.target);
     }`;
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(SHROOM ? '#1d1560' : DUST ? '#54808e' : DESERT ? '#2b2f78' : '#2fb0c0') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR }, uT: GT, uQ: GQ },
-    vertexShader: vert, fragmentShader: SHROOM ? glowFrag : DUST ? wreckFrag : DESERT ? nightFrag : dayFrag
+    uniforms: { top: { value: new THREE.Color(SHROOM ? '#1d1560' : DUST ? '#54808e' : MEGA ? '#2c8a9c' : DESERT ? '#2b2f78' : '#2fb0c0') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR }, uT: GT, uQ: GQ },
+    vertexShader: vert, fragmentShader: SHROOM ? glowFrag : DUST ? wreckFrag : MEGA ? [['vec3(1., .58, .56), vec3(1., .74, .62), vec3(1., .9, .66)', 'vec3(.9, .74, .5), vec3(.97, .86, .62), vec3(.7, .93, .84)'], ['vec3(.62, .52, .92), vec3(.74, .64, .98), vec3(.86, .8, 1.)', 'vec3(.4, .62, .64), vec3(.52, .74, .73), vec3(.85, .97, .92)'], ['vec3(.5, .6, .88)', 'vec3(.4, .62, .6)'], ['vec3(.5, .42, .86)', 'vec3(.28, .48, .44)']].reduce((f, [a, b]) => f.replace(a, b), dayFrag) : DESERT ? nightFrag : dayFrag
   });
   const sky = new THREE.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = -1;
   skyScene.add(sky);
@@ -465,7 +466,7 @@ nI = mat3(instanceMatrix)*nI;
 gl_Position = projectionMatrix*(mvPosition + vec4(normalize(normalMatrix*nI + 1e-5)*clamp(-mvPosition.z, 1., 110.)*${w.toFixed(5)}, 0.)); }`); };
   m.customProgramCacheKey = () => 'ink' + w; m.visible = inkOn(); INKS.push(m); return m;
 }
-const INK = SHROOM ? inkMat(.0036, '#150c40') : DUST ? inkMat(.0028, '#1f2430') : DESERT ? inkMat(.0036, '#3a1a30') : inkMat(.003, '#3c2468');
+const INK = SHROOM ? inkMat(.0036, '#150c40') : DUST ? inkMat(.0028, '#1f2430') : MEGA ? inkMat(.003, '#22333c') : DESERT ? inkMat(.0036, '#3a1a30') : inkMat(.003, '#3c2468');
 const inked = m => { const o = new THREE.Mesh(m.geometry, INK); o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); return o; };
 // ---------------------------------------------------------------- canvas textures
 function canvasTex(w, h, draw, opts = {}) {
@@ -611,7 +612,7 @@ const texShrub = canvasTex(512, 512, (g, w, h) => { // a round desert bush: spik
 
 // ---------------------------------------------------------------- alien sky: a ringed planet and two moons
 const SKY_OBJECTS = new THREE.Group();
-if (DESERT && !DUST) {
+if (DESERT && !DUST && !MEGA) {
   R = mulberry(808);
   const planetTex = canvasTex(512, 256, (g, w, h) => { // flat bands with wavy edges and one big storm
     g.fillStyle = '#5f8fe0'; g.fillRect(0, 0, w, h);
@@ -716,6 +717,7 @@ let LOOP = 0; // samples (1 m each) in one lap
   else for (let k = 0; k <= M; k++) {
     const th = k / M * Math.PI * 2 * (1 + extra);
     const r = SHROOM ? 292 + 50 * Math.sin(4 * th + 0.9) + 25 * Math.sin(7 * th + 2) + 7 * Math.sin(12 * th + 0.5)
+                     : MEGA ? 272 + 44 * Math.sin(2 * th + .4) + 30 * Math.sin(3 * th + 2) + 8 * Math.sin(8 * th + 1)
                      : DESERT ? 262 + 58 * Math.sin(2 * th + 1.1) + 24 * Math.sin(5 * th + 0.3) + 8 * Math.sin(11 * th + 2.2)
                      : 262 + 54 * Math.sin(3 * th + 0.4) + 20 * Math.sin(5 * th + 1.3) + 7 * Math.sin(9 * th + 2);
     raw.push([Math.cos(th) * r, Math.sin(th) * r, th]);
@@ -803,11 +805,29 @@ function baseH(x, z) { // the hills of each world
 for (const [x, z, q] of PONDS) FLATS.push([x, z, q, baseH(x, z) - .8]);
 for (const g of GIANTS) { g.y = baseH(g.x, g.z); FLATS.push([g.x, g.z, 30, g.y]); }
 if (CTF) { for (const T of TEAMS) FLATS.push([T.x, T.z, 25, baseH(T.x, T.z)]); if (FOREST) FLATS.push([0, 0, 42, baseH(0, 0)]); }
+// ---------------- the statues of the lost race. s: metres per unit (a standing figure is 10 units tall), up: how far its feet are above the ground
+// foot: [x, z, half width, half depth] of everything that stands on the ground, in units; R: the radius around it
+const FIGURES = { minotaur: { s: 6.2, up: 1.55, R: 5.6, foot: [[0, 0, 5.35, 3.3]] }, knight: { s: 6.4, up: 1.55, R: 5, foot: [[0, 0, 4.05, 4.05]] }, oracle: { s: 6, up: 1.55, R: 4.8, foot: [[0, 0, 3.95, 3.95]] }, sphinx: { s: 5.6, up: 1.25, R: 8.6, foot: [[0, 0, 4.6, 9.15]] },
+  giant: { s: 5.6, up: .45, R: 8.2, foot: [[0, .3, 7.6, 4.6], [-6.2, 2.4, 1.6, 1.6], [6.4, 3.2, 1.5, 1.5]] }, titan: { s: 6.6, up: .85, R: 6, foot: [[-3.3, .15, 1.65, 2.3], [3.3, .15, 1.65, 2.3]] } };
+const STATUES = [];
+if (MEGA) {
+  const put = (name, x, z, yaw, i = null) => { const F = FIGURES[name], q = { name, x, z, yaw, i, s: F.s, r: F.R * F.s, up: F.up }; q.feet = F.foot.map(([a, b, w, d]) => ({ a: a * F.s, b: b * F.s, w: w * F.s, d: d * F.s })); STATUES.push(q); FLATS.push([x, z, name === 'titan' ? 30 : q.r * .8, baseH(x, z)]); };
+  if (CTF) { put('minotaur', -334, 0, Math.PI / 2); put('knight', 338, 0, -Math.PI / 2); put('titan', 0, 165, -Math.PI / 2); put('titan', 0, -165, Math.PI / 2); put('giant', 24, 306, Math.PI); put('sphinx', -24, -306, Math.PI / 2); put('oracle', -212, 214, 2.3); put('oracle', 212, -214, 2.3 - Math.PI); }
+  else {
+    const turn = (a, n) => { let m = 0; for (let i = a; i < a + n; i += 6) m = Math.max(m, Math.abs(Math.atan2(PATH_TX[i] * PATH_TZ[i + 20] - PATH_TZ[i] * PATH_TX[i + 20], PATH_TX[i] * PATH_TX[i + 20] + PATH_TZ[i] * PATH_TZ[i + 20]))); return m; };
+    let bi = 0, bt = 9; for (let i = 215; i < LOOP - 260; i += 150) { const t = turn(i - 45, 80); if (t < bt) { bt = t; bi = i; } } // the titan stands over the road, on a straight piece between two gates
+    put('titan', PATH_X[bi], PATH_Z[bi], Math.atan2(-PATH_TX[bi], -PATH_TZ[bi]), bi);
+    ['minotaur', 'knight', 'sphinx', 'oracle', 'giant'].forEach((name, k) => { let best = null; for (let d = 0; d < 175 && !best; d += 7) for (const e of [1, -1]) for (const m of [1, -1]) { if (best) break;
+      const i = Math.round((bi + LOOP * (k + 1) / 6 + d * e + LOOP) % LOOP), r = FIGURES[name].R * FIGURES[name].s, o = (r + 13) * m, x = PATH_X[i] - PATH_TZ[i] * o, z = PATH_Z[i] + PATH_TX[i] * o; if (pathDist(x, z) < r + 9 && pathDist(x, z) < 1e8 || STATUES.some(q => Math.hypot(q.x - x, q.z - z) < q.r + r + 50)) continue;
+      const w = (i - 95 + LOOP) % LOOP; best = [x, z, Math.atan2(PATH_X[w] - x, PATH_Z[w] - z), i]; } if (best) put(name, ...best); }); // the others look at whoever comes along the road
+  }
+}
+function statueGap(x, z) { let n = 1e9; for (const q of STATUES) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > 90 || Math.abs(dz) > 90) continue; const c = Math.cos(q.yaw), e = Math.sin(q.yaw), a = dx * c - dz * e, b = dx * e + dz * c; for (const f of q.feet) n = Math.min(n, Math.hypot(Math.max(0, Math.abs(a - f.a) - f.w), Math.max(0, Math.abs(b - f.b) - f.d)) || Math.max(Math.abs(a - f.a) - f.w, Math.abs(b - f.b) - f.d)); } return n; }
 
 // ---------------------------------------------------------------- ground (tiles, so the ones out of view are skipped)
 const GROUND_TILES = [];
 {
-  const S = DUST ? 1323 : CTF || FOREST ? 1200 : DESERT ? 1120 : 900, T = CTF || FOREST || DUST ? 13 : DESERT ? 11 : 9, size = S / T, segs = FOREST ? (DETAILED ? 42 : 30) : CTF ? (DETAILED ? 34 : 24) : DETAILED ? 36 : 26;
+  const S = DUST || MEGA ? 1323 : CTF || FOREST ? 1200 : DESERT ? 1120 : 900, T = CTF || FOREST || DUST || MEGA ? 13 : DESERT ? 11 : 9, size = S / T, segs = FOREST ? (DETAILED ? 42 : 30) : CTF ? (DETAILED ? 34 : 24) : DETAILED ? 36 : 26;
   const cMoss = new THREE.Color('#62842f'), cNeedle = new THREE.Color('#5d5131'), cTrail = new THREE.Color('#a38059'), cDark = new THREE.Color('#2f3d1c'), tmp = new THREE.Color();
   const cReg = new THREE.Color();
   const cSand = new THREE.Color('#cfa468'), cLight = new THREE.Color('#ebcb92'), cRed = new THREE.Color('#b47c48');
@@ -870,6 +890,7 @@ function sandy(mat) {
   float ln = abs(fract((p.x*.55 + p.y*.8 + warp)*.42) - .5), on = smoothstep(.42, .62, sn2(p*.05 + 9.) + .12*sn2(p*.8))*(1. - road)*(1. - smoothstep(35., 80., far));
   c = mix(c, c*vec3(.8, .7, .72), (1. - step2(.045*on, ln))*step(.02, on)); diffuseColor.rgb = c; }`);
     if (DUST) for (const [a, b] of [['vec3(.72, .37, .2)', 'vec3(.56, .43, .29)'], ['vec3(.86, .5, .27)', 'vec3(.7, .55, .37)'], ['vec3(.97, .66, .38)', 'vec3(.82, .68, .47)'], ['vec3(.62, .28, .17)', 'vec3(.43, .33, .25)'], ['vec3(.7, .34, .2)', 'vec3(.5, .39, .29)']]) sh.fragmentShader = sh.fragmentShader.replace(a, b); // pale dust
+    if (MEGA) for (const [a, b] of [['vec3(.72, .37, .2)', 'vec3(.22, .4, .3)'], ['vec3(.86, .5, .27)', 'vec3(.34, .54, .31)'], ['vec3(.97, .66, .38)', 'vec3(.52, .68, .36)'], ['vec3(.62, .28, .17)', 'vec3(.55, .56, .48)'], ['vec3(.7, .34, .2)', 'vec3(.68, .67, .56)'], ['c*vec3(.8, .7, .72)', 'c*vec3(.8, .92, .86)']]) sh.fragmentShader = sh.fragmentShader.replace(a, b); // meadows, and old paved roads
   };
   mat.customProgramCacheKey = () => 'sandy';
 }
@@ -1432,7 +1453,7 @@ function dustTypes() {
   for (const k in make) { const M = new Metal(); make[k](M); M.at(); const g = M.geo(); T[k] = { rad: { plate: 2.6, beam: 1.1, pod: 2.4, crate: 2.6, fighter: 2.2, rib: 1.2 }[k], near: [[g, mat, 1, true], [M.geo(true), INK, 1, false]], far: [[g, mat, 1, false]] }; }
   return T;
 }
-const TYPES = SHROOM ? shroomTypes() : DUST ? dustTypes() : DESERT ? desertTypes() : alienTypes();
+const TYPES = SHROOM ? shroomTypes() : DUST ? dustTypes() : MEGA ? megaTypes() : DESERT ? desertTypes() : alienTypes();
 
 const fern = (() => {
   const B = new GeoBuilder(), n = V3(0, 1, 0);
@@ -1545,7 +1566,7 @@ const wrapA0 = a => Math.atan2(Math.sin(a), Math.cos(a));
 // A disc is a round mushroom cap that throws a bike up into the air.
 R = mulberry(7373);
 const DECKS = [], DECK_CELL = new Map(), CLEARWAY = [], HIGH = [], CAPS = [], ROUTES = [], STEP_D = 2;
-const DECK_STYLE = FOREST ? 'ribbon' : SHROOM ? 'glow' : DUST ? 'ship' : 'rock';
+const DECK_STYLE = FOREST ? 'ribbon' : SHROOM ? 'glow' : DUST ? 'ship' : MEGA ? 'temple' : 'rock';
 function lineOf(P) { // a line through these points, as a function of the way along it in metres
   const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   const f = s => { let i = 1; while (i < P.length - 1 && L[i] < s) i++; const t = (s - L[i - 1]) / (L[i] - L[i - 1]); return [lerp(P[i - 1][0], P[i][0], t), lerp(P[i - 1][1], P[i][1], t)]; }; f.len = L[L.length - 1]; return f;
@@ -1596,10 +1617,10 @@ function solid(q, W, y) {
 }
 const deckIn = (x, z, y, wide = 0) => (segsAt(x, z) || []).some(q => q.ow ? over(q, x, z, q.ow - q.hw) && solid(q, Math.abs(loc(q, x, z)[1]), y) : !q.disc && y < q.y - .25 && y > q.u && over(q, x, z, Math.min(wide, Math.max(0, q.y - y) * .5))); // for lasers and the camera
 function deckBlock(x, z) { // for things on the ground: how far it is to the next wall of a deck
-  let n = 1e9; for (const q of segsAt(x, z) || []) { if (q.disc || (q.u > -1e8 && q.u - q.lo > 4.4)) continue; const [a, w] = loc(q, x, z), d = Math.max(Math.abs(a) - STEP_D / 2, Math.abs(w) - (q.ow ? q.ow + 1 : q.hw + SKIRT)); if (d < n) n = d; } return n;
+  let n = MEGA ? statueGap(x, z) : 1e9; for (const q of segsAt(x, z) || []) { if (q.disc || (q.u > -1e8 && q.u - q.lo > 4.4)) continue; const [a, w] = loc(q, x, z), d = Math.max(Math.abs(a) - STEP_D / 2, Math.abs(w) - (q.ow ? q.ow + 1 : q.hw + SKIRT)); if (d < n) n = d; } return n;
 }
 function deckGap(x, z) { // how far a place is from all decks and from the ways where bikes fly through the air
-  let n = 1e9; for (const D of DECKS) for (let i = 0; i < D.P.length; i += 2) { const p = D.P[i], d = Math.hypot(p.x - x, p.z - z) - (p.ow || D.hw); if (d < n) n = d; } for (const [a, b, h] of CLEARWAY) { const d = Math.hypot(a - x, b - z) - h; if (d < n) n = d; } return n;
+  let n = MEGA ? statueGap(x, z) : 1e9; for (const D of DECKS) for (let i = 0; i < D.P.length; i += 2) { const p = D.P[i], d = Math.hypot(p.x - x, p.z - z) - (p.ow || D.hw); if (d < n) n = d; } for (const [a, b, h] of CLEARWAY) { const d = Math.hypot(a - x, b - z) - h; if (d < n) n = d; } return n;
 }
 const G_AIR = 12.5;
 function landed(o, y) { o.air = false; o.vy = 0; o.deck = null; o.fy = null; if (y != null) o.y = y; }
@@ -1649,6 +1670,7 @@ const rise = t => smooth(clamp(t, 0, 1));
 const LOG = { style: 'log', hw: 6.5, thick: 6.2, wall: s => 9.7 + 2.6 * Math.exp(-s / 4), roof: () => 10.1 }, TOPLOG = { style: 'log', top: true, hw: 5.5, thick: 14.5, skirt: 4.2 }, HORN = { ...LOG, stem: true, wall: () => 9.7 };
 const HULK = paint => ({ style: 'ship', hulk: paint, hw: 7.2, thick: 6.3, wall: s => 9.2 + (s < 7 ? 5.6 : 0), roof: (s, L) => 9 - 2.3 * rise((s - L + 13) / 13) });
 // a small mountain with a road up between its two peaks, and a cliff behind them. peak: how high the rock stands above the road
+const OBELISK = { style: 'obelisk', hw: 6.2, thick: 12.5, skirt: 2.6 };
 const MOUNT = (H, F) => ({ style: 'rock', hw: 6.5, wall: (s, L) => 8.5 + F * rise(s / L * 1.5), peak: (s, L, side) => rise(s / 12) * (1.6 + H * rise((s / L - .22) / .52) * (1 - .3 * rise((s / L - .84) / .16)) * (side ? .72 + .5 * vnoise(s * .1 + side * 7.3, L) : .9)) });
 if (CTF) {
   const flip = f => { const g = s => { const [x, z] = f(s); return [-x, -z]; }; g.len = f.len; return g; };
@@ -1662,7 +1684,7 @@ if (CTF) {
       HIGH.push([f, M + 2, 32], [f, a + 52, 0]); ROUTES.push({ f, a, b: M + 104, jump: b });
     } else if (!SHROOM) { // through the trunk, or up the mountain, and across the valley to the road down
       const a = M - 104, b = M - 14, L = E - 14 - b - 28;
-      if (FOREST) addDeck(f, a, b, [[0, 0], [14, 2.6], [60, 14], [90, 18]], LOG); else addDeck(f, a, b, [[0, 0], [16, 3], [62, 16], [76, 16.5], [90, 19.5]], MOUNT(13, 15));
+      if (FOREST) addDeck(f, a, b, [[0, 0], [14, 2.6], [60, 14], [90, 18]], LOG); else if (MEGA) addDeck(f, a, b, [[0, 0], [10, 1.6], [90, 19]], OBELISK); else addDeck(f, a, b, [[0, 0], [16, 3], [62, 16], [76, 16.5], [90, 19.5]], MOUNT(13, 15));
       addDeck(f, b + 28, b + 28 + L, [[0, 12.5], [14, 11.5], [40, 11.5], [L - 78, 8.5], [L - 44, 11], [L, 0]]);
       HIGH.push([f, M, 21.5], [f, a + 52, 0], [f, E - 92, 0]); ROUTES.push({ f, a, b: E - 14, jump: b });
     } else {
@@ -1687,9 +1709,9 @@ if (CTF) {
   if (DUST) {
     const G = GATES.map(g => g.i).sort((a, b) => a - b); G.forEach((g, k) => { const e = G[k + 1]; if (!e || e > LOOP - 60 || e - g < 105 || inShip(PATH_X[(g + e) / 2 | 0], PATH_Z[(g + e) / 2 | 0], 6)) return; const n = e - g, L = Math.round(clamp(n * .3, 34, 54) / 2) * 2, a = Math.round(g + clamp(n * .2, 14, 40)); clearway(f, a - 26, a, 4); addDeck(f, a, a + L, [[0, 0], [10, 1.6], [L, L * .27]], k % 3 === 1 && L < 50 ? { hw: 6.6, engines: true } : HULK([ORANGE_P, RED_P, TEAL_P][k % 3])); clearway(f, a + L, Math.min(e, a + L + 80)); HIGH.push([f, a + L + 16, L * .27 + 4]); });
   } else {
-    const L = GATES.map(g => [bend(g.i + 10, 120), g.i]).filter(q => q[1] < LOOP - 190).sort((a, b) => a[0] - b[0]), took = []; for (const [, g] of L) if (took.length < 5 && took.every(t => Math.abs(t - g) > 160)) took.push(g);
-    took.sort((a, b) => a - b).forEach((g, k) => { const a = g + 14, kind = (FOREST ? ['log', 'pass', 'top', 'gap'] : SHROOM ? ['horn', 'pass', 'gap', 'far'] : ['mount', 'pass', 'gap', 'mount'])[k % 4];
-      if (kind === 'log' || kind === 'horn' || kind === 'mount') { const L = 60; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, kind === 'mount' ? [[0, 0], [10, 2], [44, 13], [60, 16.5]] : [[0, 0], [10, 1.8], [L, 15]], kind === 'log' ? LOG : kind === 'horn' ? HORN : MOUNT(10, 12)); HIGH.push([f, a + L + 18, 19], [f, a + 30, 0]); clearway(f, a + L, a + 145); }
+    const L = GATES.map(g => [bend(g.i + 10, 120), g.i]).filter(q => q[1] < LOOP - 190).sort((a, b) => a[0] - b[0]), took = []; for (const [, g] of L) if (took.length < 5 && took.every(t => Math.abs(t - g) > 160) && !STATUES.some(q => q.name === 'titan' && Math.abs(q.i - g - 75) < 110)) took.push(g);
+    took.sort((a, b) => a - b).forEach((g, k) => { const a = g + 14, kind = (FOREST ? ['log', 'pass', 'top', 'gap'] : MEGA ? ['obelisk', 'pass', 'obelisk', 'gap'] : SHROOM ? ['horn', 'pass', 'gap', 'far'] : ['mount', 'pass', 'gap', 'mount'])[k % 4];
+      if (kind === 'log' || kind === 'horn' || kind === 'mount' || kind === 'obelisk') { const L = 60; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, kind === 'mount' ? [[0, 0], [10, 2], [44, 13], [60, 16.5]] : [[0, 0], [10, 1.8], [L, 15]], kind === 'log' ? LOG : kind === 'obelisk' ? OBELISK : kind === 'horn' ? HORN : MOUNT(10, 12)); HIGH.push([f, a + L + 18, 19], [f, a + 30, 0]); clearway(f, a + L, a + 145); }
       else if (kind === 'top') { addDeck(f, a, a + 50, [[0, 0], [36, 11], [50, 13.4]], TOPLOG); addDeck(f, a + 74, a + 122, [[0, 9], [14, 9], [48, 0]]); HIGH.push([f, a + 62, 16]); }
       else if (kind === 'gap') { addDeck(f, a, a + 48, [[0, 0], [34, 10], [48, 12.4]]); addDeck(f, a + 72, a + 120, DECK_STYLE === 'rock' ? [[0, 0], [8, 8.2], [16, 9], [48, 0]] : [[0, 8.6], [14, 8.8], [48, 0]]); HIGH.push([f, a + 60, 15]); if (SHROOM) CAPS.push({ f, s: a + 60, top: 5.5, r: 5, up: 13 }); }
       else if (kind === 'far') { addDeck(f, a, a + 50, [[0, 0], [12, 2], [50, 13]]); HIGH.push([f, a + 68, 17]); clearway(f, a + 50, a + 130); if (SHROOM) CAPS.push({ f, s: a + 116, top: 1.65, r: 4.2, up: 11 }); }
@@ -1697,6 +1719,7 @@ if (CTF) {
     });
   }
 }
+for (const q of STATUES) if (q.name === 'titan') for (const d of CTF ? [0] : [-24, 0, 24]) CLEARWAY.push([q.x + Math.sin(q.yaw) * d, q.z + Math.cos(q.yaw) * d, 13]);
 for (const c of CAPS) { if (c.f) [c.x, c.z] = c.f(c.s); c.y = groundH(c.x, c.z) + c.top; CLEARWAY.push([c.x, c.z, c.r + 2]); addDisc(c.x, c.z, c.y, c.r, c.up); }
 for (const h of HIGH) { const [f, s, up] = h, [x, z] = f(s); h.at = [x, up ? groundH(x, z) + up : topY(x, z) + 1.6, z]; h.idx = CTF ? 0 : Math.round(s); }
 // ---------------- how the decks look
@@ -1706,26 +1729,27 @@ function buildDecks() {
   for (const D of DECKS) {
     const { P, hw } = D, n = P.length - 1, at = (j, w, dy) => { const p = P[j]; return [p.x - p.tz * w, p.y + dy, p.z + p.tx * w]; }, foot = (j, w) => { const p = P[j], x = p.x - p.tz * w, z = p.z + p.tx * w; return [x, groundH(x, z) - 1.2, z]; }, J = v => Math.round(v * n), seed = D.P[0].x * .13;
     if (D.o.hulk) { hulkDeck(D, at, show, steel, road, lamp); continue; }
+    if (D.style === 'obelisk') { obeliskDeck(D, at, foot, show, flat, lamp); continue; }
     if (D.style === 'log') { trunkDeck(D, at, show, flat || glow); continue; }
     if (FOREST && D.o.ramp) { leafDeck(D, at, show, flat); continue; }
     if (D.style === 'ship') { shipDeck(D, at, foot, show, steel, road, lamp); continue; }
-    const B = new SurfaceBuilder(), T = new SurfaceBuilder(), k = D.style; B.part = T.part = 3;
-    const way = x => { const t = clamp(x / 230, -1, 1); return t < 0 ? mix('#ff7fa0', '#ff9b45', -t) : mix('#ff7fa0', '#4aaeff', t); };
+    const B = new SurfaceBuilder(), T = new SurfaceBuilder(), old = D.style === 'temple', k = old ? 'ribbon' : D.style, SOFT = old ? '#5f7480' : LILAC, HARD = old ? '#a3b1b2' : IVORY; B.part = T.part = 3;
+    const way = x => { if (old) return '#8497a0'; const t = clamp(x / 230, -1, 1); return t < 0 ? mix('#ff7fa0', '#ff9b45', -t) : mix('#ff7fa0', '#4aaeff', t); };
     // the surface: a border, a track in the middle
-    const col = k === 'ribbon' ? (w, j) => [Math.abs(w) > .72 ? way(P[j].x) : Math.abs(w) > .1 ? (j >> 2) % 2 ? '#fff3dc' : '#ffe6c8' : way(P[j].x), '#000', 0] : k === 'glow' ? (w, j) => [Math.abs(w) > .72 ? '#1f7f96' : '#34358a', '#46f0d8', Math.abs(w) > .72 ? .5 : (j >> 1) % 6 === 0 && Math.abs(w) < .5 ? .55 : .05] : (w, j) => [Math.abs(w) > .72 ? '#e9a066' : vnoise(j * .35, w * 2 + seed) > .5 ? '#c96f45' : '#bd6340', '#000', 0];
+    const col = old ? (w, j) => [Math.abs(w) > .72 ? j % 8 < 2 ? '#e0b04a' : '#8497a0' : Math.abs(w) > .1 ? (j >> 1) % 3 === (w > 0) * 1 ? '#c6c3ae' : (j >> 1) % 3 ? '#b4b29f' : '#d3cfba' : (j >> 1) % 2 ? '#a9a895' : '#8f9890', '#000', 0] : k === 'ribbon' ? (w, j) => [Math.abs(w) > .72 ? way(P[j].x) : Math.abs(w) > .1 ? (j >> 2) % 2 ? '#fff3dc' : '#ffe6c8' : way(P[j].x), '#000', 0] : k === 'glow' ? (w, j) => [Math.abs(w) > .72 ? '#1f7f96' : '#34358a', '#46f0d8', Math.abs(w) > .72 ? .5 : (j >> 1) % 6 === 0 && Math.abs(w) < .5 ? .55 : .05] : (w, j) => [Math.abs(w) > .72 ? '#e9a066' : vnoise(j * .35, w * 2 + seed) > .5 ? '#c96f45' : '#bd6340', '#000', 0];
     for (const [a, b] of [[-1, -.72], [-.72, -.1], [-.1, .1], [.1, .72], [.72, 1]]) T.sheet(1, n, (u, v) => at(J(v), lerp(a, b, u) * hw, (k === 'rock' ? .12 * Math.sin(J(v) * 1.7) * Math.abs(lerp(a, b, u)) ** 8 : 0) + .02), (u, v) => col((a + b) / 2, J(v)), false);
     // the sides, and the underside where one can fly through
     const rows = k === 'rock' ? 8 : 3, BAND = ['#e7a068', '#c8693f', '#dc8a55', '#a9523a', '#d17d4c', '#b75d3c', '#c97548', '#93463a', '#8a4038'];
     if (D.o.peak) { mountain(D, at, B, BAND); show(bare(B), flat); show(bare(T), flat, false); continue; }
     for (const s of [-1, 1]) B.sheet(rows, n, (u, v) => { const j = J(v), p = P[j], a = at(j, s * hw, 0), solid = p.u < -1e8, f = k === 'rock' ? foot(j, s * (hw + 2.2)) : foot(j, s * (hw + .3)); if (!solid) { f[0] = a[0]; f[2] = a[2]; f[1] = p.u; } const t = s > 0 ? u : 1 - u, r = k === 'rock' && t > 0 && solid ? (vnoise(j * .42 + s * 9 + seed, t * 5) - .75) * 1.7 * Math.min(1, (a[1] - f[1]) / 4) : 0; return [lerp(a[0], f[0], t ** 1.6) - p.tz * s * r, lerp(a[1], f[1], t), lerp(a[2], f[2], t ** 1.6) + p.tx * s * r]; },
-      (u, v) => { const t = s > 0 ? u : 1 - u; return k === 'rock' ? [BAND[Math.round(t * rows)], '#000', 0] : k === 'glow' ? [mix('#2a4a9a', '#1a1c52', t), '#46f0d8', .3 * (1 - t) ** 3] : [mix('#e9d2f0', LILAC, t), '#000', 0]; }, false);
-    B.sheet(2, n, (u, v) => { const j = J(v), p = P[j]; return p.u < -1e8 ? [p.x, p.lo - 1, p.z] : [p.x + p.tz * (u * 2 - 1) * hw, p.u - (k === 'rock' ? 0 : .7 * (1 - (u * 2 - 1) ** 2)), p.z - p.tx * (u * 2 - 1) * hw]; }, () => k === 'rock' ? ['#a14e38', '#000', 0] : k === 'glow' ? ['#2b2470', '#b48bff', .35] : [LILAC, '#000', 0], false);
+      (u, v) => { const t = s > 0 ? u : 1 - u; return k === 'rock' ? [BAND[Math.round(t * rows)], '#000', 0] : k === 'glow' ? [mix('#2a4a9a', '#1a1c52', t), '#46f0d8', .3 * (1 - t) ** 3] : [mix(old ? HARD : '#e9d2f0', SOFT, t), '#000', 0]; }, false);
+    B.sheet(2, n, (u, v) => { const j = J(v), p = P[j]; return p.u < -1e8 ? [p.x, p.lo - 1, p.z] : [p.x + p.tz * (u * 2 - 1) * hw, p.u - (k === 'rock' ? 0 : .7 * (1 - (u * 2 - 1) ** 2)), p.z - p.tx * (u * 2 - 1) * hw]; }, () => k === 'rock' ? ['#a14e38', '#000', 0] : k === 'glow' ? ['#2b2470', '#b48bff', .35] : [SOFT, '#000', 0], false);
     for (const [j, s] of [[0, -1], [n, 1]]) if (P[j].y - P[j].lo > 1.6) B.sheet(4, 5, (u, v) => { const w = (u * 2 - 1) * hw * s, a = at(j, w, 0), f = P[j].u < -1e8 ? foot(j, w)[1] : P[j].u, b = k === 'rock' ? Math.sin(v * Math.PI) * 1.1 * vnoise(u * 3 + seed, v * 4) : 0; return [a[0] + P[j].tx * s * b, lerp(f, a[1], v), a[2] + P[j].tz * s * b]; }, (u, v) => k === 'rock' ? [BAND[Math.round((1 - v) * 5)], '#000', 0] : k === 'glow' ? ['#24307c', '#46f0d8', .25 + .5 * v] : [way(P[j].x), '#000', 0], false);
-    if (k !== 'rock') for (const s of [-1, 1]) T.sheet(6, n, (u, v) => { const j = J(v), a = u * 6.2832; return at(j, s * hw + Math.cos(a) * .42, .1 - Math.sin(a) * .42); }, (u, v) => k === 'glow' ? ['#1f9f9a', '#46ffe0', .9] : ['#ffffff', '#000', 0]); // a round edge
+    if (k !== 'rock') for (const s of [-1, 1]) T.sheet(6, n, (u, v) => { const j = J(v), a = u * 6.2832; return at(j, s * hw + Math.cos(a) * .42, .1 - Math.sin(a) * .42); }, (u, v) => k === 'glow' ? ['#1f9f9a', '#46ffe0', .9] : [old ? '#97a8ac' : '#ffffff', '#000', 0]); // a round edge
     // chevrons before a jump
-    for (const e of [0, 1]) { const j0 = e ? n : 0, sg = e ? 1 : -1; if (P[j0].y - P[j0].lo < 3) continue; for (let q = 0; q < 3; q++) for (const s of [-1, 1]) { const j = j0 - sg * (1 + q * 2), z = (a, w) => { const p = P[clamp(j, 0, n)]; const c = at(clamp(j, 0, n), w * s, .1); return [c[0] + p.tx * a * sg, c[1] + p.g * a * sg, c[2] + p.tz * a * sg]; }; T.sheet(1, 1, (u, v) => { if (s * sg < 0) u = 1 - u; return z(lerp(0, 1.1, v) + (1 - u) * 1.5, u * hw * .6); }, () => k === 'glow' ? ['#ffb347', '#ffb347', 1] : k === 'rock' ? ['#ffe2a8', '#fff', 0] : ['#ff5f8e', '#000', 0], false); } }
+    for (const e of [0, 1]) { const j0 = e ? n : 0, sg = e ? 1 : -1; if (P[j0].y - P[j0].lo < 3) continue; for (let q = 0; q < 3; q++) for (const s of [-1, 1]) { const j = j0 - sg * (1 + q * 2), z = (a, w) => { const p = P[clamp(j, 0, n)]; const c = at(clamp(j, 0, n), w * s, .1); return [c[0] + p.tx * a * sg, c[1] + p.g * a * sg, c[2] + p.tz * a * sg]; }; T.sheet(1, 1, (u, v) => { if (s * sg < 0) u = 1 - u; return z(lerp(0, 1.1, v) + (1 - u) * 1.5, u * hw * .6); }, () => k === 'glow' ? ['#ffb347', '#ffb347', 1] : k === 'rock' ? ['#ffe2a8', '#fff', 0] : [old ? '#e0a83a' : '#ff5f8e', '#000', 0], false); } }
     // what holds a bridge up: ivory pillars with a ball on top
-    if (k === 'ribbon') for (let j = 4; j < n - 1; j += 8) { const p = P[j]; if (p.u < -1e8) continue; for (const s of [-1, 1]) { const w = s * (hw - .9), x = p.x - p.tz * w, z = p.z + p.tx * w, y0 = groundH(x, z) - .5; if (Math.abs(trailDist(x, z)) < (CTF ? LANE_W : -1)) continue; B.sheet(9, 6, (u, v) => { const a = -u * 6.2832, r = .62 + .8 * (1 - v) ** 6 + .5 * v ** 8; return [x + Math.cos(a) * r, lerp(y0, p.u + .3, v), z + Math.sin(a) * r]; }, (u, v) => [mix(LILAC, IVORY, v), '#000', 0]); ballTo(T, 10, p.x - p.tz * s * (hw + .1), p.y + .9, p.z + p.tx * s * (hw + .1), .85, way(p.x), '#ffffff'); collAdd(x, z, .75, p.u - y0); } }
+    if (k === 'ribbon') for (let j = 4; j < n - 1; j += 8) { const p = P[j]; if (p.u < -1e8) continue; for (const s of [-1, 1]) { const w = s * (hw - .9), x = p.x - p.tz * w, z = p.z + p.tx * w, y0 = groundH(x, z) - .5; if (Math.abs(trailDist(x, z)) < (CTF ? LANE_W : -1)) continue; B.sheet(9, 6, (u, v) => { const a = -u * 6.2832, r = .62 + .8 * (1 - v) ** 6 + .5 * v ** 8; return [x + Math.cos(a) * r, lerp(y0, p.u + .3, v), z + Math.sin(a) * r]; }, (u, v) => [mix(SOFT, HARD, v), '#000', 0]); ballTo(T, 10, p.x - p.tz * s * (hw + .1), p.y + .9, p.z + p.tx * s * (hw + .1), old ? .6 : .85, old ? '#c98a2a' : way(p.x), old ? '#ffd97a' : '#ffffff'); collAdd(x, z, .75, p.u - y0); } }
     const build = Q => k === 'glow' ? Q.build() : bare(Q); show(build(B), glow || flat); show(build(T), glow || flat, k !== 'rock');
   }
   return M;
@@ -1747,6 +1771,58 @@ function shipDeck(D, at, foot, show, steel, road, lamp) { // a crashed hull, til
   if (!o.ramp) for (const s of [-1, 1]) { const W = (a, b, c, d, col) => s > 0 ? H.quad(d, c, b, a, col) : H.quad(a, b, c, d, col), j = Math.round(n * (o.nose ? .3 : .78)), k = n > 30 ? 1 : .55; place(H, j, s * (hw + 1.2), -2.6); W([0, 0, 7 * k], [0, 0, -7 * k], [-s * 13 * k, 4 * k, -10 * k], [-s * 13 * k, 4 * k, -5 * k], ORANGE_P); W([0, .5, -7 * k], [0, .5, 7 * k], [-s * 13 * k, 4.4 * k, -5 * k], [-s * 13 * k, 4.4 * k, -10 * k], ORANGE_P); W([0, .5, 7 * k], [0, 0, 7 * k], [-s * 13 * k, 4 * k, -5 * k], [-s * 13 * k, 4.4 * k, -5 * k], DARK); H.at(); }
   const g = H.geo(), q = new THREE.Mesh(g, steel); q.castShadow = q.receiveShadow = true; scene.add(q, new THREE.Mesh(H.geo(true), INK)); show(F.geo(), road, false); if (L.p.length) scene.add(new THREE.Mesh(L.geo(), lamp));
 }
+function obeliskDeck(D, at, foot, show, mat, lamp) { // a gigantic obelisk that has fallen on its broken foot: its tip lies in the ground, its back is the way up
+  const { P, hw } = D, n = P.length - 1, B = new SurfaceBuilder(), T = new SurfaceBuilder(), G = new Metal(), W = j => 6.4 + 1.7 * j / n, deep = 12.5, seed = P[0].x * .13 + 5, e = P[n], a0 = P[0], rg = mulberry(400 + Math.round(Math.abs(P[0].x * 3)));
+  const crack = j => Math.abs(j - Math.round(n * .46)) < 1, tone = (j, r) => { const m = vnoise(j * .3 + seed, r * 1.7); return crack(j) ? '#4f626c' : j % 15 === 14 ? '#d9a840' : m > .66 ? '#6f9a72' : m > .42 ? '#8fa0a5' : '#7b8d95'; }, jag = (w, d) => 1.2 + 2.6 * vnoise(w * .7 + seed, d * .6) + (Math.round(w + d) % 2 ? .7 : 0), go = (c, k) => [c[0] + e.tx * k, c[1] + e.g * k, c[2] + e.tz * k], J = v => Math.round(v * n);
+  for (const [a, b] of [[-1, -.8], [-.8, -.16], [-.16, .16], [.16, .8], [.8, 1]]) T.sheet(1, n, (u, v) => { const j = J(v), w = lerp(a, b, u) * W(j), c = at(j, w, .03 - (Math.abs(a + b) < .1 ? .02 : 0)); return j === n ? go(c, jag(w, 0) * .5) : c; }, (u, v) => { const j = J(v), m = Math.abs(a + b) / 2; return [m > .8 ? j % 15 === 14 ? '#e0b04a' : '#8496a0' : m < .1 ? '#5d717d' : crack(j) ? '#6a7a80' : vnoise(j * .4, a * 4 + seed) > .62 ? '#9db694' : (j >> 2) % 2 ? '#b3bcb6' : '#a5b0ad', '#000', 0]; }, false);
+  for (const s of [-1, 1]) B.sheet(6, n, (u, v) => { const j = J(v), r = s > 0 ? u : 1 - u, w = W(j) + (r > .1 && r < .9 ? -.25 : 0) - (crack(j) ? .5 : 0), c = at(j, s * w, -r * deep), f = foot(j, s * w)[1] - .4; c[1] = Math.max(c[1], f); return j === n ? go(c, jag(s * w, r * deep)) : c; }, (u, v) => [tone(J(v), Math.round((s > 0 ? u : 1 - u) * 6)), '#000', 0], false);
+  B.sheet(2, n, (u, v) => { const j = J(v), c = at(j, (1 - u * 2) * W(j), -deep); c[1] = Math.max(c[1], P[j].lo - 1.4); return j === n ? go(c, 1.5) : c; }, () => ['#5f7480', '#000', 0], false);
+  T.sheet(8, 7, (u, v) => { const w = (1 - u * 2) * W(n), d = v * deep, r = u === 0 || u === 1 || v === 0 || v === 1, c = at(n, -w * -1, -d); return go(c, r ? jag(w, d) * (v === 0 ? .5 : 1) : 1 + 2.2 * vnoise(u * 9 + seed, v * 8)); }, (u, v) => [vnoise(u * 6 + seed, v * 6) > .5 ? '#c3cbc3' : '#aab5b2', '#000', 0], false); // the broken end
+  for (const [w0, w1] of [[-1, 1]]) for (const [A, Bq] of [[[-1, 0], [1, 0]], [[1, 0], [1, -1]], [[-1, -1], [-1, 0]]]) B.sheet(1, 1, (u, v) => { const q = lerp(A[0], Bq[0], u), d = lerp(A[1], Bq[1], u), k = 1 - v, c = at(0, -q * 6.4 * -1 * k, d * 9 * k - 4.4 * v); return [c[0] - a0.tx * 11 * v, c[1], c[2] - a0.tz * 11 * v]; }, () => ['#d9a840', '#000', 0], false); // the tip, covered with gold
+  // glowing signs along both sides and down the middle
+  const sign = (o, x, y, h) => { for (let k = 0; k < 4; k++) { const v = rg() < .5, i = Math.floor(rg() * 3), l = rg() < .4 ? .5 : 1, a = v ? [(i - 1) * .38 * h - .07, -.5 * h * l, (i - 1) * .38 * h + .07, .5 * h * l] : [-.42 * h * l, (i - 1) * .42 * h - .07, .42 * h * l, (i - 1) * .42 * h + .07]; G.quad(o(x + a[0], y + a[1]), o(x + a[2], y + a[1]), o(x + a[2], y + a[3]), o(x + a[0], y + a[3]), rg() < .16 ? '#ffd257' : '#59f0e0'); } };
+  for (let m = 5; m < n * 2 - 4; m += 3.4) { const j = Math.floor(m / 2), f = m / 2 - j, on = (s, dy) => (x, y) => { const k = clamp(j + f + x / 2, 0, n - .01), i = Math.floor(k), t = k - i, A = s ? at(i, s * (W(i) + .06), dy + y) : at(i, y, .06), Z = s ? at(i + 1, s * (W(i + 1) + .06), dy + y) : at(i + 1, y, .06); return A.map((q, h) => lerp(q, Z[h], t)); }; if (crack(j)) continue; sign(on(0, 0), 0, 0, 1.5); for (const s of [-1, 1]) for (const dy of [-3.4, -7.6]) if (P[j].y + dy - 2 > P[j].lo) sign(on(s, dy), 0, 0, 2.6); }
+  // the foot it has broken off from
+  { const p = P[n - 5], yaw = Math.atan2(p.tx, p.tz), y0 = groundH(p.x, p.z) - 1.5, top = p.y - deep + .6; if (top - y0 > 2.5) { let y = y0; for (const [w, h] of [[11, .4], [9.3, .35], [7.8, .25]]) { const H = (top - y0) * h; stone(B, w * 2, H, w * 1.5, p.x, y, p.z, yaw, '#7f9198', '#8fae86'); y += H; } collAdd(p.x, p.z, 7.5, top - y0); } }
+  show(bare(B), mat); show(bare(T), mat, false); const g = new THREE.Mesh(G.geo(), lamp); scene.add(g);
+}
+// a block of stone, a little uneven: sides and top. k: how wide it is at the top
+function stone(B, w, h, d, x, y, z, yaw = 0, col = '#8fa0a5', top = '#93b083', k = 1) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), at = (a, b, e) => { const q = e ? k : 1, X = a * w / 2 * q, Z = b * d / 2 * q; return [x + X * c + Z * s, y + e * h, z - X * s + Z * c]; }, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]], low = mix(col, '#4c606c', .45);
+  for (let i = 0; i < 4; i++) { const A = C[i], E = C[(i + 1) % 4]; B.sheet(1, 1, (u, v) => at(lerp(A[0], E[0], u), lerp(A[1], E[1], u), v), (u, v) => [v ? col : low, '#000', 0], false); }
+  B.sheet(1, 1, (u, v) => at(u * 2 - 1, 1 - v * 2, 1), () => [top, '#000', 0], false);
+}
+// ruins between the statues: columns, standing stones, gates of three stones, little obelisks, walls, and trees that have grown there since
+function megaTypes() {
+  const mat = paint(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), .14), T = {}, S1 = '#9fb0b2', S2 = '#87999f', MOSS = '#8bb07a';
+  const drum = (B, n, r, y0, y1, jag = 0, lean = 0) => { B.sheet(n * 2, 3, (u, v) => { const a = -u * 6.2832, q = r * (1 - .1 * v) * (Math.round(u * n * 2) % 2 ? .88 : 1), y = lerp(y0, y1 - jag * vnoise(u * 7, r * 40), v); return [Math.cos(a) * q + lean * y, y, Math.sin(a) * q]; }, (u, v) => [mix(S2, S1, v), '#000', 0]); B.sheet(n * 2, 1, (u, v) => { const a = -u * 6.2832, q = r * .9 * (1 - v), y = y1 - jag * vnoise(u * 7, r * 40) * (1 - v); return [Math.cos(a) * q + lean * y, y, Math.sin(a) * q]; }, () => [MOSS, '#000', 0]); };
+  const make = {
+    column: [.12, (B, n) => { stone(B, .3, .07, .3, 0, 0, 0); drum(B, n, .1, .07, .9); stone(B, .28, .1, .28, 0, .9, 0, 0, S1, MOSS, 1.15); }], stump: [.24, (B, n) => { stone(B, .62, .14, .62, 0, 0, 0); drum(B, n, .21, .14, .95, .34); }],
+    menhir: [.19, B => { stone(B, .36, .6, .26, 0, 0, 0, .2, S2, S2, .88); stone(B, .32, .4, .23, 0, .6, 0, .2, S1, MOSS, .62); }], gate: [.6, B => { stone(B, .26, .78, .3, -.4, 0, 0, 0, S2, S2, .92); stone(B, .26, .78, .3, .4, 0, 0, .06, S2, S2, .92); stone(B, 1.24, .22, .34, 0, .78, 0, .03, S1, MOSS, .96); }],
+    spike: [.13, B => { stone(B, .34, .1, .34, 0, 0, 0); stone(B, .22, .76, .22, 0, .1, 0, 0, S1, S1, .72); stone(B, .158, .14, .158, 0, .86, 0, 0, '#e0b04a', '#e0b04a', .04); }], wall: [.62, B => { for (const [x, y, w, h] of [[-.5, 0, .5, .36], [.02, 0, .5, .36], [.52, 0, .46, .36], [-.38, .36, .5, .34], [.14, .36, .48, .34], [-.5, .7, .34, .3]]) stone(B, w, h, .36, x, y, 0, x * .06, y > .3 ? S1 : S2, MOSS); }],
+    tree: [.06, (B, n) => { tubeTo(B, 6, 4, t => [.06 * Math.sin(t * 3), t * .62, 0], t => .055 - .025 * t, '#6a5a4a', '#8d7a5e'); for (const [x, y, z, r, c] of [[0, .72, 0, .27, 0], [.21, .6, .08, .18, 1], [-.2, .57, -.06, .17, 1], [.03, .6, -.2, .16, 0]]) ballTo(B, n, x, y, z, r, c ? '#2f7a5c' : '#377f4e', c ? '#8fc86a' : '#a9d672', .82); }]
+  };
+  for (const t in make) { const g = n => { const B = new SurfaceBuilder(); make[t][1](B, n); return bare(B); }, near = g(10), far = g(6); T[t] = { rad: make[t][0], near: [[near, mat, 1, true], [near, INK, 1, false]], far: [[far, mat, 1, false], [far, INK, 1, false]] }; } T.tree2 = T.tree && { ...T.tree }; return T;
+}
+// the statues come from their own file: for each a fine and a coarse shape. Positions in 16 bits, normals, and one byte for the material and for how shaded a place is
+async function buildStatues() {
+  let b; try { const r = await fetch('./megaliths.bin'); if (!r.ok) throw 0; b = await r.arrayBuffer(); } catch (e) { return; }
+  const n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), pad = x => x + (-x & 3), cols = ['#9fb0b5', '#e0aa3e', '#59f0e0', '#26323c'].map(c => new THREE.Color(c));
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aM; varying vec2 vM; varying vec3 vO; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = aM; vO = position*6.; vUp = normal.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM; varying vec3 vO; varying float vUp;\n' + GLSL_NOISE + '\n' + GLSL_STEP).replace('#include <color_fragment>', `
+{ float a = sn2(vO.xy*.16 + vO.z*.11)*.6 + sn2(vO.zy*.34 + vO.x*.2)*.4, st = 1. - step(.5, vM.x); vec3 c = vColor.rgb; c = mix(c, c*vec3(.82, .87, .9), st*(1. - step2(.42, a))); c = mix(c, c*vec3(1.13, 1.11, 1.05), st*step2(.6, a));
+  float run = sn2(vec2(vO.x*.9 + vO.z*.8, vO.y*.08)); c = mix(c, c*vec3(.72, .8, .82), st*step2(.72, run)*.6);
+  float moss = step2(.62, vUp + (a - .5)*.9); c = mix(c, mix(vec3(.3, .47, .27), vec3(.45, .62, .34), step2(.52, a)), moss*st);
+  float sh = vM.y; c *= mix(.5, 1., smoothstep(.12, .62, sh)); diffuseColor.rgb = c; }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*(vM.x > 1.5 && vM.x < 2.5 ? 1.5 : vM.x > .5 && vM.x < 1.5 ? .3 : .12);'); }; mat.customProgramCacheKey = () => 'statue';
+  const geo = {}; for (const f of H) geo[f.name] = f.lod.map(L => {
+    let o = 4 + n + L.o; const v = new Uint16Array(b, o, L.n * 3), p = new Float32Array(L.n * 3), c = new Float32Array(L.n * 3), m = new Float32Array(L.n * 2); o += pad(L.n * 6); const I = new Uint16Array(b, o, L.t * 3); o += pad(L.t * 6); const N = new Int8Array(b, o, L.n * 3); o += pad(L.n * 3); const M = new Uint8Array(b, o, L.n);
+    for (let i = 0; i < L.n; i++) { for (let j = 0; j < 3; j++) p[i * 3 + j] = L.lo[j] + v[i * 3 + j] / 65535 * (L.hi[j] - L.lo[j]); cols[M[i] >> 6].toArray(c, i * 3); m[i * 2] = M[i] >> 6; m[i * 2 + 1] = (M[i] & 63) / 63; }
+    const nf = new Float32Array(L.n * 3); for (let i = 0; i < nf.length; i++) nf[i] = N[i] / 127;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nf, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('aM', new THREE.BufferAttribute(m, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g; });
+  for (const q of STATUES) { const [A, F] = geo[q.name]; q.near = new THREE.Mesh(A, mat); q.far = new THREE.Mesh(F, mat); q.ink = new THREE.Mesh(A, INK); for (const m of [q.near, q.far, q.ink]) { m.position.set(q.x, groundH(q.x, q.z) + q.up * q.s, q.z); m.rotation.y = q.yaw; m.scale.setScalar(q.s); m.castShadow = m.receiveShadow = m !== q.ink; m.updateMatrixWorld(); m.matrixAutoUpdate = false; scene.add(m); } }
+}
+function statuesDraw() { const c = camera.position; for (const q of STATUES) { if (!q.near) continue; const d = Math.hypot(q.x - c.x, q.z - c.z) - q.r, n = d < LOD.near * 1.9; q.near.visible = n; q.far.visible = !n; q.ink.visible = d < 200; } }
 function mountain(D, at, B, BAND) { // a road between two peaks
   const { P, hw, o } = D, n = P.length - 1, seed = P[0].x * .13 + P[0].z * .07, N = 13, low = Math.min(...P.map(p => p.lo));
   const pt = (j, s, r) => { // r: from the road up to the crest (0-3), and down the outside to the ground
@@ -1954,20 +2030,28 @@ if (FOREST) {
     else if (d < HALF_W + 3) prob = nearGate(idx) ? 0 : 0.3;
     else prob = clamp((group - .3) * 1.4, 0.05, 0.75);
     if (CTF) prob = Math.hypot(x, z) > WORLD_R + 12 ? .3 : clamp((group - .42) * 1.1, .022, .26); // room to fly between them
+    if (MEGA) prob *= statueGap(x, z) < 18 ? 0 : d < HALF_W + 3 ? .55 : .42; // an open place around every statue
     if (R() > prob || deckGap(x, z) < 4) continue;
     let h = rnd(3.5, 11) * (0.7 + group * .8), w = rnd(.7, 1.35);
     if (R() < (CTF ? .3 : .05) && d > HALF_W + 6) { h = rnd(16, 30); w = rnd(.8, 1.1); }   // a few towers
     if (R() < .12) { h = rnd(1.5, 3.5); w = rnd(1.4, 2.4); }                   // squat boulders
     if (d < HALF_W) { h = Math.min(h, 12); w = Math.min(w, 1.1); }
-    const T = TYPES[pick(names)];
+    const wood = MEGA && R() < .55, T = TYPES[wood && d > HALF_W + 2 ? 'tree' : pick(names)]; if (MEGA) { w = rnd(.85, 1.2); h = T === TYPES.tree ? Math.max(h, 6) * 1.25 : T.rad > .5 ? clamp(h, 4, 11) : h; if (d < HALF_W + T.rad * h && T.rad > .3) continue; }
     const y = groundH(x, z) - 0.3;
     q.setFromAxisAngle(Y, R() * Math.PI * 2);
     m4.compose(V3(x, y, z), q, V3(h * w, h, h * w));
     const tint = new THREE.Color().setHSL(rnd(.07, .11), rnd(.1, .35), rnd(.75, .95));
     storeAdd(T.store, m4, tint, tint, x, y + h * .5, z, h * .6);
-    collAdd(x, z, .17 * h * w * .9 + 0.1, h * .9); TREE_COUNT++;
+    collAdd(x, z, T.rad * h * w * .9 + 0.1, h * .9); TREE_COUNT++;
   }
   for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 900); T.farPool = makePool(T.far, 3000); }
+}
+if (MEGA) {
+  for (const q of STATUES) { // solid: circles along the edge of each foot, and big ones inside
+    const c = Math.cos(q.yaw), e = Math.sin(q.yaw), at = (a, b, r) => collAdd(q.x + a * c + b * e, q.z - a * e + b * c, r, 40);
+    for (const f of q.feet) { for (let a = -f.w + 1.8; ; a = Math.min(a + 2.6, f.w - 1.8)) { at(f.a + a, f.b - f.d + 1.8, 1.8); at(f.a + a, f.b + f.d - 1.8, 1.8); if (a >= f.w - 1.81) break; } for (let b = -f.d + 1.8; ; b = Math.min(b + 2.6, f.d - 1.8)) { at(f.a - f.w + 1.8, f.b + b, 1.8); at(f.a + f.w - 1.8, f.b + b, 1.8); if (b >= f.d - 1.81) break; } const r = Math.min(f.w, f.d) - 1.5, l = Math.max(0, Math.max(f.w, f.d) - Math.min(f.w, f.d)); for (let t = -l; t <= l + .01; t += Math.max(3, r * .8)) f.w > f.d ? at(f.a + t, f.b, r) : at(f.a, f.b + t, r); }
+  }
+  await buildStatues();
 }
 const fernStore = makeStore(), rockStore = makeStore(), FLORA = (SHROOM ? shroomFlora() : FOREST ? alienFlora() : []).map((geo, k) => ({ geo, k, store: makeStore() }));
 {
@@ -1981,17 +2065,17 @@ const fernStore = makeStore(), rockStore = makeStore(), FLORA = (SHROOM ? shroom
     if (trailDist(x, z) < HALF_W - 1 || (DUST && inShip(x, z, 1)) || deckBlock(x, z) < .5) continue;
     const y = groundH(x, z); if (FOREST && (R() > .1 || trailDist(x, z) < LANE_W + 3)) continue; // smooth pebbles, no ferns
     if (SHROOM && R() < .6) continue;
-    if (DESERT && R() < .7) continue; // the desert is bare
-    if (R() < (FOREST ? 1 : DESERT ? .45 : .06)) {
+    if (DESERT && R() < (MEGA ? .25 : .7)) continue; // the desert is bare
+    if (R() < (FOREST ? 1 : MEGA ? .12 : DESERT ? .45 : .06)) {
       const s = rnd(.4, 1.5);
       q.setFromEuler(new THREE.Euler(R() * .3, R() * 6, R() * .3));
       m4.compose(V3(x, y - s * .15, z), q, V3(s * rnd(1, 1.6), FOREST ? s * .85 : s, s));
-      storeAdd(rockStore, m4, SHROOM ? new THREE.Color().setHSL(rnd(.55, .75), rnd(.2, .5), rnd(.45, .7)) : DUST ? new THREE.Color().setHSL(rnd(.08, .12), rnd(.05, .2), rnd(.5, .75)) : DESERT ? new THREE.Color().setHSL(rnd(.07, .1), rnd(.3, .5), rnd(.6, .8)) : new THREE.Color().setHSL(rnd(.7, .78), .45, rnd(.5, .66)), one, x, y, z, s * 1.6);
+      storeAdd(rockStore, m4, SHROOM ? new THREE.Color().setHSL(rnd(.55, .75), rnd(.2, .5), rnd(.45, .7)) : MEGA ? new THREE.Color().setHSL(rnd(.4, .55), rnd(.03, .12), rnd(.66, .85)) : DUST ? new THREE.Color().setHSL(rnd(.08, .12), rnd(.05, .2), rnd(.5, .75)) : DESERT ? new THREE.Color().setHSL(rnd(.07, .1), rnd(.3, .5), rnd(.6, .8)) : new THREE.Color().setHSL(rnd(.7, .78), .45, rnd(.5, .66)), one, x, y, z, s * 1.6);
     } else {
       const s = SHROOM ? rnd(1, 2.9) : FOREST ? rnd(1.1, 2.7) : rnd(.7, 1.6);
       q.setFromAxisAngle(Y, R() * 6);
       m4.compose(V3(x, y - .05, z), q, V3(s, s * rnd(.8, 1.1), s));
-      storeAdd(fernStore, m4, SHROOM ? new THREE.Color().setHSL(R() < .22 ? rnd(.04, .1) : R() < .2 ? rnd(.8, .9) : rnd(.44, .6), rnd(.6, .9), rnd(.42, .62)) : DUST ? new THREE.Color().setRGB(rnd(1.5, 2), rnd(.8, .95), rnd(.75, 1)) : DESERT ? new THREE.Color().setHSL(rnd(.1, .2), rnd(.1, .3), rnd(.7, .9)) : new THREE.Color().setHSL(rnd(.22, .33), rnd(.4, .7), rnd(.8, .95)).multiplyScalar(2.1), one, x, y + .5, z, s);
+      storeAdd(fernStore, m4, SHROOM ? new THREE.Color().setHSL(R() < .22 ? rnd(.04, .1) : R() < .2 ? rnd(.8, .9) : rnd(.44, .6), rnd(.6, .9), rnd(.42, .62)) : MEGA ? new THREE.Color().setHSL(R() < .12 ? rnd(.02, .14) : rnd(.2, .36), rnd(.4, .65), rnd(.6, .8)) : DUST ? new THREE.Color().setRGB(rnd(1.5, 2), rnd(.8, .95), rnd(.75, 1)) : DESERT ? new THREE.Color().setHSL(rnd(.1, .2), rnd(.1, .3), rnd(.7, .9)) : new THREE.Color().setHSL(rnd(.22, .33), rnd(.4, .7), rnd(.8, .95)).multiplyScalar(2.1), one, x, y + .5, z, s);
     }
   }
   finishStore(fernStore); finishStore(rockStore);
@@ -2022,9 +2106,9 @@ const texFernPale = SHROOM && canvasTex(256, 256, (g, w, h) => { // the same fer
 });
 function fernGlow() { const m = foliageMat(texFernPale, '#000000'); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .3;'); }; return m; }
 const fernPool = makePool([[fern, SHROOM ? fernGlow() : DUST ? foliageMat(texShrub, '#3a3226') : DESERT ? foliageMat(texShrub, '#3a4a34') : foliageMat(texFern, '#1d3a10'), 1, false]], 3000);
-const rockPool = makePool([[rockGeo, FOREST ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DUST ? '#c8b496' : DESERT ? '#e8a880' : '#8a8ae0', map: DESERT && !DUST ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
+const rockPool = makePool([[rockGeo, FOREST ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DUST ? '#c8b496' : MEGA ? '#a3b2b0' : DESERT ? '#e8a880' : '#8a8ae0', map: DESERT && !DUST && !MEGA ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
 for (const F of FLORA) F.pool = makePool([[F.geo, FOREST ? paint(new THREE.MeshLambertMaterial({ vertexColors: true }), .2) : glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', { own: true, sway: SHROOM && F.k !== 1 }), 1, false]], 1500);
-const LOD_FULL = FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST ? { near: 85, far: 430, fern: 60, rock: 110 } : DESERT ? { near: 90, far: CTF ? 340 : 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
+const LOD_FULL = FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST || MEGA ? { near: 85, far: 430, fern: MEGA ? 80 : 60, rock: 110 } : DESERT ? { near: 90, far: CTF ? 340 : 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
 function setLevel(n) {
   level = clamp(n, 0, LEVELS.length - 1);
   const L = LEVELS[level];
@@ -2209,7 +2293,7 @@ function mergeGeo(parts) { // [geometry, height of its middle]
 const BIKE_INK = inkMat(.0022, '#1c1420');
 // What shiny paint mirrors: a bright sky, a line of light at the horizon and dark ground
 const texMirror = (() => {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 128), P = FOREST ? ['#f4ffd8', '#8fb890', '#d8efc0', '#1c3010', '#0c1606'] : DESERT ? ['#5a6c9c', '#8c98b8', '#ffd9a0', '#6a3a1c', '#2c1608'] : ['#4a5fc0', '#4fb8d8', '#b0ffe8', '#143a58', '#08142c'];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 128), P = FOREST ? ['#f4ffd8', '#8fb890', '#d8efc0', '#1c3010', '#0c1606'] : MEGA ? ['#9fd8e0', '#cfe8d8', '#fff2c8', '#3d5a3a', '#1c3022'] : DESERT ? ['#5a6c9c', '#8c98b8', '#ffd9a0', '#6a3a1c', '#2c1608'] : ['#4a5fc0', '#4fb8d8', '#b0ffe8', '#143a58', '#08142c'];
   [0, .38, .5, .56, 1].forEach((t, i) => l.addColorStop(t, P[i])); g.fillStyle = l; g.fillRect(0, 0, 256, 128); g.globalAlpha = .5; for (let k = 0; k < 14; k++) { g.fillStyle = k % 2 ? P[3] : P[0]; g.fillRect(k * 19 + 3, 30, 4 + k % 4 * 2, 34); }
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
@@ -2293,7 +2377,7 @@ R = mulberry(5);
 for (let i = 0; i < DUST_N * 3; i++) dustPos[i] = (R() - .5) * 60;
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
 if (SHROOM) { const c = new Float32Array(DUST_N * 3), k = new THREE.Color(); for (let i = 0; i < DUST_N; i++) { k.set(['#7dffe6', '#7dffe6', '#ffb35c', '#ff7ad8', '#8fb8ff'][i % 5]); c.set([k.r, k.g, k.b], i * 3); } dustGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
-const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .19 : .07, vertexColors: SHROOM, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: SHROOM ? '#ffffff' : DUST ? '#fff0d0' : DESERT ? '#ffd9a8' : '#efffb0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .19 : .07, vertexColors: SHROOM, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: SHROOM ? '#ffffff' : DUST ? '#fff0d0' : MEGA ? '#f6ffd8' : DESERT ? '#ffd9a8' : '#efffb0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
 dust.frustumCulled = false; scene.add(dust);
 
 // ---------------------------------------------------------------- sound
@@ -2536,7 +2620,7 @@ function putBack(o) { // after a crash: a free place close by, with a free way a
   o.x = x0 - Math.sin(y0) * 10; o.z = z0 - Math.cos(y0) * 10; o.yaw = y0 + Math.PI; o.v = 14; landed(o, topY(o.x, o.z) + 2.1);
 }
 function openStep(dt) { if (edgeStep(S, dt) && S.msgT <= 0) showMsg('The edge of the ' + PLACE, 'You are turned around', .6); }
-const PLACE = FOREST ? 'forest' : SHROOM ? 'valley' : 'desert', THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : 'rock';
+const PLACE = FOREST ? 'forest' : SHROOM ? 'valley' : MEGA ? 'meadows' : 'desert', THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : MEGA ? 'stone' : 'rock';
 // The game ends for everybody at the same moment: when a team has enough flags, or when it is ended by hand.
 function flagFinish() {
   S.state = 'done'; S.fin = S.t; $('pause').classList.add('hide');
@@ -2938,11 +3022,11 @@ function visuals(dt, now) {
   const fov = 68 + 14 * clamp((S.v - BASEV * .6) / (MAXV - BASEV * .6), 0, 1.7);
   if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix(); }
   // sun follows (shadow area around the bike)
-  sun.position.set(S.x + SUN_DIR.x * 120, S.y + SUN_DIR.y * 120, S.z + SUN_DIR.z * 120);
+  sun.position.set(S.x + SUN_DIR.x * SUN_D, S.y + SUN_DIR.y * SUN_D, S.z + SUN_DIR.z * SUN_D);
   sun.target.position.set(S.x + Math.sin(S.yaw) * 20, S.y, S.z + Math.cos(S.yaw) * 20);
   scene.userData.sky.position.copy(camera.position); SKY_OBJECTS.position.copy(camera.position);
   for (const [a, x, z, tx, tz] of GATE_TOPS) { const dx = camera.position.x - x, dz = camera.position.z - z, d = dx * tx + dz * tz; a.visible = !(camHigh && d > -11 && d < 2 && Math.abs(dx * tz - dz * tx) < 14); }
-  aimCam(); scatterUpdate(); if (DUST) shipsDraw();
+  aimCam(); scatterUpdate(); if (DUST) shipsDraw(); if (MEGA) statuesDraw();
   for (const g of GROUND_TILES) g.visible = g.geometry.boundingSphere.center.distanceTo(camera.position) < LOD.far + 80;
   // dust around the camera, wraps around
   const p = dustGeo.attributes.position.array;
@@ -3062,6 +3146,8 @@ const DESC = {
   'desert-flag': 'Capture the flag under a ringed planet. Two teams, two flags, and three wide tracks through a field of tall rocks.',
   'dust-race': 'A dead world of dust. After a battle in orbit, five giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.',
   'dust-flag': 'Capture the flag between five crashed spaceships. The three ways to the other base lead right through the wrecks.',
+  'megalith-race': 'The planet of a lost race. Only its gigantic statues are left. Race past the minotaur and the knight, between the legs of the titan, and up the fallen obelisks.',
+  'megalith-flag': 'Capture the flag at the feet of gigantic statues that a lost race has left behind. The minotaur guards one base, the knight the other.',
   'mushroom-race': 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.',
   'mushroom-flag': 'Capture the flag in a wide valley of glowing mushrooms. Two teams, two flags, ponds and crystals, and a giant mushroom behind each base.'
 };
@@ -3387,7 +3473,7 @@ setInterval(() => { if (RACE.on && !$('done').classList.contains('hide')) render
 // Kind 0 gives 25 shield, kind 1 gives 50. They lie on the road in a race, and all over an open world.
 // Everyone gets the same layout from the race number.
 const OPEN_ITEMS = 130, ITEM_SHIELD = [25, 50], ITEM_GAP = 52;
-const ITEM_NAMES = SHROOM ? ['orange spore', 'blue spore'] : DESERT ? ['tumbleweed', 'crystal'] : ['purple seed', 'green seed'];
+const ITEM_NAMES = SHROOM ? ['orange spore', 'blue spore'] : MEGA ? ['golden ring', 'crystal'] : DESERT ? ['tumbleweed', 'crystal'] : ['purple seed', 'green seed'];
 const ITEM_COLORS = FOREST ? ['#b765ff', '#3dff9a'] : SHROOM ? ['#ffb02e', '#4a9dff'] : ['#ff8a3a', '#5fe6ff'];
 const ITEMS = { list: [], seed: 0 };
 function mergeParts(parts) { // [geometry, colour]: one mesh with its colours baked in
@@ -3422,6 +3508,7 @@ const ITEM_GEO = (() => {
     const body = new THREE.CylinderGeometry(w, w * .8, h, 6).translate(0, h / 2, 0), tip = new THREE.ConeGeometry(w, w * 1.7, 6).translate(0, h + w * .85, 0);
     for (const g of [body, tip]) cry.push([put(g, 0, -.65, 0, lean, a, 0), col]);
   }
+  if (MEGA) { const o = [[new THREE.TorusGeometry(.62, .11, 6, 22), '#ffc247'], [new THREE.OctahedronGeometry(.26), '#59f0e0']]; for (let k = 0; k < 8; k++) { const a = k * .7854; o.push([put(new THREE.BoxGeometry(.16, .22, .3), Math.cos(a) * .62, Math.sin(a) * .62, 0, 0, 0, a), k % 2 ? '#fff0a8' : '#e08a2a']); } return [mergeParts(o), mergeParts(cry)]; }
   return [mergeParts(weed), mergeParts(cry)];
 })();
 const itemMat = k => FOREST ? seedMat(ITEM_COLORS[k]) : SHROOM ? new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 40, emissive: k ? '#1a5ad8' : '#b85a08' }) : new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, shininess: DESERT && k ? 90 : 12, specular: DESERT && k ? '#ffffff' : '#332211', emissive: DESERT && k ? '#2a6f9a' : '#2a1808' });
@@ -3680,7 +3767,7 @@ addEventListener('keydown', e => {
     add(`Your bike has <b>pulse lasers</b>. Hold ${id === 'howTilt' ? 'a red button (left or right)' : 'the mouse button or Space'} to fire. They aim by themselves at the bike with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
-    add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
+    add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
     if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, your bike slides past it. You crash when you hit it head-on.`);
   }
 }
@@ -4017,7 +4104,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
+window.__FLIGHT = { STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
