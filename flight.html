@@ -129,11 +129,14 @@
     <ul class="how hide" id="howKeys">
       <li><b>Move the mouse left or right</b> to steer. The further from the middle of the screen, the sharper the turn.</li>
       <li><b>Move it up</b> to go faster, <b>down</b> to slow down.</li>
-      <li>You can also use the arrow keys, or W A S D. Press Esc to pause.</li>
+      <li>You can also use the arrow keys, or W A S D. Press Esc to pause and C to change the camera.</li>
       <li class="rule">Missing a gate costs 5 seconds. A crash costs time too.</li>
     </ul>
     <div class="row"><span class="small">Graphics</span>
       <div class="seg" id="qual"><button data-q="auto">Automatic</button><button data-q="high">Beautiful</button><button data-q="low">Fast</button></div>
+    </div>
+    <div class="row"><span class="small">Camera</span>
+      <div class="seg camSeg"><button data-c="low">Low</button><button data-c="high">High</button></div>
     </div>
     <div class="row"><span class="small">Sound</span>
       <div class="seg" id="snd"><button data-s="1">On</button><button data-s="0">Off</button></div>
@@ -188,6 +191,9 @@
     <h1 id="pTitle">Paused</h1>
     <p class="small" id="pInfo"></p>
     <button class="go" id="bResume">Continue</button>
+    <div class="row"><span class="small">Camera</span>
+      <div class="seg camSeg"><button data-c="low">Low</button><button data-c="high">High</button></div>
+    </div>
     <div class="row"><button class="rb hide" id="bEnd">End the game</button><button class="rb" id="bRestart">Start over</button><button class="rb" id="bMenu">Menu</button><button class="rb hide" id="bLeaveRace">Leave the room</button></div>
   </div>
 </div>
@@ -212,7 +218,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '24';
+const APP_VERSION = '25';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -1317,7 +1323,8 @@ function desertTypes() {
 // into a few instanced meshes: full detail close by, simple shapes further away.
 R = mulberry(4242);
 const COLL = new Map(); // collision grid, 8 m cells
-function collAdd(x, z, r) { if (r > 6) { for (let a = Math.floor((x - r) / 8) - 1; a <= Math.floor((x + r) / 8) + 1; a++) for (let b = Math.floor((z - r) / 8) - 1; b <= Math.floor((z + r) / 8) + 1; b++) { const k = a + ',' + b; let L = COLL.get(k); if (!L) COLL.set(k, L = []); L.push([x, z, r]); } return; } const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = COLL.get(k); if (!a) COLL.set(k, a = []); a.push([x, z, r]); }
+function collAdd(x, z, r, h = 0) { // h: how tall, for the camera
+  if (r > 6) { for (let a = Math.floor((x - r) / 8) - 1; a <= Math.floor((x + r) / 8) + 1; a++) for (let b = Math.floor((z - r) / 8) - 1; b <= Math.floor((z + r) / 8) + 1; b++) { const k = a + ',' + b; let L = COLL.get(k); if (!L) COLL.set(k, L = []); L.push([x, z, r, h]); } return; } const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = COLL.get(k); if (!a) COLL.set(k, a = []); a.push([x, z, r, h]); }
 const SMALL = new Map(); // little mushrooms: bikes fly over them. [x, z, radius, height], 8 m cells
 function smallAdd(x, z, r, h) { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = SMALL.get(k); if (!a) SMALL.set(k, a = []); a.push([x, z, r, h]); }
 function liftAt(x, z) { // how much higher than usual a bike has to be here
@@ -1453,7 +1460,7 @@ if (CTF) {
     m4.compose(V3(x, y, z), q, V3(h * w, h, h * w));
     const tint = new THREE.Color().setHSL(R(), .25, rnd(.78, .92));
     storeAdd(T.store, m4, tint, tint, x, y + h * .6, z, h * .72);
-    collAdd(x, z, T.rad * h * w + .15); TREE_COUNT++;
+    collAdd(x, z, T.rad * h * w + .15, h * .8); TREE_COUNT++;
     halos.push([x, y + h * T.look.rim, z, h * w * T.look.R * 2.3, new THREE.Color(T.look.halo), .13]);
     lightGround(x, z, h * w * T.look.R * 1.7, new THREE.Color(T.look.pool), .42);
   };
@@ -1537,7 +1544,7 @@ if (CTF) {
     m4.compose(V3(x, y, z), q, V3(h * w, h, h * w));
     const tint = new THREE.Color().setHSL(rnd(.07, .11), rnd(.1, .35), rnd(.75, .95));
     storeAdd(T.store, m4, tint, tint, x, y + h * .5, z, h * .6);
-    collAdd(x, z, .17 * h * w * .9 + 0.1); TREE_COUNT++;
+    collAdd(x, z, .17 * h * w * .9 + 0.1, h * .9); TREE_COUNT++;
   }
   for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 900); T.farPool = makePool(T.far, 3000); }
 }
@@ -1668,6 +1675,7 @@ const gateMatNext = new THREE.MeshBasicMaterial({ color: '#ffd760', toneMapped: 
 const gateMatDone = new THREE.MeshBasicMaterial({ color: '#2f6b5a', fog: true });
 const gateMatMiss = new THREE.MeshBasicMaterial({ color: '#8a2b2b', fog: true });
 const curtainMat = new THREE.MeshBasicMaterial({ color: '#ffd760', transparent: true, opacity: .14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const GATE_TOPS = []; // the upper part of each gate: out of sight while the high camera flies past it
 function makeGate(i, finish) {
   const g = new THREE.Group();
   const x = PATH_X[i], z = PATH_Z[i], tx = PATH_TX[i], tz = PATH_TZ[i];
@@ -1687,7 +1695,7 @@ function makeGate(i, finish) {
     arch = new THREE.Mesh(new THREE.TorusGeometry(GATE_HALF + .4, .32, 8, 40, Math.PI), gateMatGlow);
     arch.position.y = 7.2 - (GATE_HALF + .4) * 0 ; arch.scale.y = .45; arch.position.y = 7.3;
   }
-  g.add(arch);
+  g.add(arch); GATE_TOPS.push([arch, x, z, tx, tz]);
   const cur = new THREE.Mesh(new THREE.PlaneGeometry(2 * GATE_HALF, 7), curtainMat); cur.position.y = 3.5; cur.visible = false; g.add(cur);
   scene.add(g);
   return { g, glow: [g.children[1], g.children[3], finish ? null : arch].filter(Boolean), cur };
@@ -1738,7 +1746,7 @@ if (GIANT) {
     mat.onBeforeCompile = sh => { patch(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, .62*(1. - exp(-fogDensity*fogDensity*vFogDepth*vFogDepth)));'); }; // seen from everywhere
     mat.customProgramCacheKey = () => 'giant';
     const IB = new SurfaceBuilder(); mushroomInk(IB, looks[k], true); const m = new THREE.Mesh(B.build(), mat); m.add(new THREE.Mesh(IB.build(), INK)); m.scale.setScalar(H); m.position.set(g.x, g.y - .4, g.z); scene.add(m);
-    collAdd(g.x, g.z, H * looks[k].stem * 1.55); lightGround(g.x, g.z, 46, new THREE.Color(g.col), .5);
+    collAdd(g.x, g.z, H * looks[k].stem * 1.55, H); lightGround(g.x, g.z, 46, new THREE.Color(g.col), .5);
     // a beam of light into the sky, and a ring on the ground that shines when this giant is next
     const beam = beamMat(g.col);
     const bm = new THREE.Mesh(beamGeo, beam); bm.scale.set(4.5, 330, 4.5); bm.position.set(g.x, g.y + H * .92, g.z); bm.renderOrder = 6; scene.add(bm); g.beam = beam;
@@ -1763,7 +1771,7 @@ void main(){ float r = length(vP), n = sn2(vW*.12 + uT*.05), w = uQ > .5 ? n : s
   const rg = mulberry(808), rr = (a, b) => a + (b - a) * rg(), list = [];
   for (const [cx, cz] of CRYSTALS) for (let k = 0, n = 5 + Math.floor(rg() * 3), hue = rg(); k < n; k++) {
     const a = k * 2.4 + rg(), d = k ? rr(2, 5.5) : 0, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (pathDist(x, z) < 5) continue;
-    const h = k ? rr(4, 9) : rr(11, 17), w = h * rr(.09, .13); list.push([x, z, h, w, a, k ? rr(.1, .4) : .06, hue < .35 ? rr(.5, .56) : hue < .7 ? rr(.78, .86) : rr(.08, .12)]); collAdd(x, z, w * 1.15);
+    const h = k ? rr(4, 9) : rr(11, 17), w = h * rr(.09, .13); list.push([x, z, h, w, a, k ? rr(.1, .4) : .06, hue < .35 ? rr(.5, .56) : hue < .7 ? rr(.78, .86) : rr(.08, .12)]); collAdd(x, z, w * 1.15, h);
   }
   const cg = mergeGeo([[new THREE.CylinderGeometry(.8, 1, .75, 6), .375], [new THREE.CylinderGeometry(0, .8, .25, 6), .875]]);
   const cm = new THREE.MeshPhongMaterial({ flatShading: true, shininess: 90, specular: '#ffffff' });
@@ -2486,19 +2494,26 @@ function renderAll() {
   if (soft) BLOOM.draw(world); else world();
 }
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+let camHigh = store.get('cam', CTF ? 'high' : 'low') === 'high'; // until somebody chooses: high in the forest, low elsewhere
+function setCam(high, save = true) { camHigh = high; if (save) store.set('cam', high ? 'high' : 'low'); for (const b of document.querySelectorAll('.camSeg button')) b.classList.toggle('on', (b.dataset.c === 'high') === high); }
+for (const s of document.querySelectorAll('.camSeg')) s.addEventListener('click', e => { const c = e.target.dataset && e.target.dataset.c; if (c) setCam(c === 'high'); });
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) setCam(!camHigh); });
+setCam(camHigh, false);
 function camTarget(out, look) {
-  const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = CTF ? smooth(clamp((logDist(S.x, S.z, 16) - 5) / 9, 0, 1)) : 0; // in the forest far behind and high up, so the trees look as big as they are; low inside a hollow trunk
+  const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = !camHigh ? 0 : CTF ? smooth(clamp((logDist(S.x, S.z, 16) - 5) / 9, 0, 1)) : .85; // high: far behind and high up, so everything looks as big as it is; always low inside a hollow trunk
   const back = lerp(7.2, 14.5, far), up = lerp(2.6, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back);
   const gh = groundH(out.x, out.z) + 1.2; if (out.y < gh) out.y = gh;
   look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1, 4.2, far), S.z + fz * lerp(8, 16, far));
 }
-function aimCam() { camera.lookAt(camLook.x, camLook.y - (CTF ? (1 - camK) * 9 : 0), camLook.z); } // close to the bike it looks further down
+function aimCam() { camera.lookAt(camLook.x, camLook.y - (1 - camK) * 9, camLook.z); } // close to the bike it looks further down
 function snapCamera() { camTarget(camPos, camLook); }
 let camK = 1;
+const tallAt = (x, y, z) => (COLL.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)) || []).some(([a, b, r, h]) => h && Math.hypot(a - x, b - z) < r + .4 && y < groundH(a, b) + h); // a stone or a stem
 function camClear(dt) { // a root or a trunk between the camera and the bike: the camera comes closer
-  const c = camera.position, y0 = S.y + 1.1; let k = 1; for (let i = 1; i <= 12; i++) { const t = i / 12, x = lerp(S.x, c.x, t), z = lerp(S.z, c.z, t), y = lerp(y0, c.y, t); if (Math.abs(S.x) < 50 && Math.abs(S.z) < 50 && MUM_LEGS.some(l => (l[0] - x) ** 2 + (l[1] - y) ** 2 + (l[2] - z) ** 2 < l[3] * l[3])) { k = Math.max(.2, t - .16); break; }
+  const c = camera.position, y0 = S.y + 1.1; let k = 1; for (let i = 1; i <= 12 && (CTF || camHigh); i++) { const t = i / 12, x = lerp(S.x, c.x, t), z = lerp(S.z, c.z, t), y = lerp(y0, c.y, t); if (Math.abs(S.x) < 50 && Math.abs(S.z) < 50 && MUM_LEGS.some(l => (l[0] - x) ** 2 + (l[1] - y) ** 2 + (l[2] - z) ** 2 < l[3] * l[3])) { k = Math.max(.2, t - .16); break; }
+    if (!CTF) { if (tallAt(x, y, z)) { k = Math.max(.3, t - .1); break; } continue; }
     if (solid(x, z, .5) < 0 || groundH(x, z) + rootTop(x, z) - valleyH(x, z) * .8 + .5 > y && rootTop(x, z) > 0) { k = Math.max(.48, t - .1); break; } }
-  camK = k < camK ? lerp(camK, k, 1 - Math.exp(-dt * 25)) : lerp(camK, k, 1 - Math.exp(-dt * 3)); if (camK > .995) return; c.x = lerp(S.x, c.x, camK); c.z = lerp(S.z, c.z, camK); c.y = Math.max(lerp(y0, c.y, camK) + (1 - camK) * .9, groundH(c.x, c.z) + .9);
+  camK = k < camK ? lerp(camK, k, 1 - Math.exp(-dt * (CTF ? 25 : 11))) : lerp(camK, k, 1 - Math.exp(-dt * 3)); if (camK > .995) return; c.x = lerp(S.x, c.x, camK); c.z = lerp(S.z, c.z, camK); c.y = Math.max(lerp(y0, c.y, camK) + (1 - camK) * .9, groundH(c.x, c.z) + .9);
 }
 const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
 function visuals(dt, now) {
@@ -2517,7 +2532,7 @@ function visuals(dt, now) {
   camTarget(tmpV, tmpL);
   const k = 1 - Math.exp(-dt * 7.5);
   camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
-  camera.position.copy(camPos); if (CTF) camClear(dt);
+  camera.position.copy(camPos); if (CTF || camHigh || camK < .995) camClear(dt);
   if (S.shake > 0) { S.shake -= dt * 1.5; camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
   camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
   aimCam();
@@ -2527,6 +2542,7 @@ function visuals(dt, now) {
   sun.position.set(S.x + SUN_DIR.x * 120, S.y + SUN_DIR.y * 120, S.z + SUN_DIR.z * 120);
   sun.target.position.set(S.x + Math.sin(S.yaw) * 20, S.y, S.z + Math.cos(S.yaw) * 20);
   scene.userData.sky.position.copy(camera.position); SKY_OBJECTS.position.copy(camera.position);
+  for (const [a, x, z, tx, tz] of GATE_TOPS) { const dx = camera.position.x - x, dz = camera.position.z - z, d = dx * tx + dz * tz; a.visible = !(camHigh && d > -11 && d < 2 && Math.abs(dx * tz - dz * tx) < 14); }
   aimCam(); scatterUpdate(); if (SEEDS) { SEEDS.cam.copy(camera.position); for (const t of TREES) t.mesh.visible = Math.hypot(t.x - camera.position.x, t.z - camera.position.z) < LOD.far + 40; }
   for (const g of GROUND_TILES) g.visible = g.geometry.boundingSphere.center.distanceTo(camera.position) < LOD.far + 80;
   // dust around the camera, wraps around
