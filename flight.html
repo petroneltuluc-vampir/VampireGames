@@ -212,7 +212,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '19';
+const APP_VERSION = '20';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -338,8 +338,8 @@ scene.add(sun, sun.target);
     void main(){ vec3 d = normalize(vP); float h = d.y, az = atan(d.x, d.z); vec3 c = mix(mid, top*.62, smoothstep(.0, .9, h));
       float can = uQ > .5 ? n3(d*9.) : n3(d*vec3(7., 9., 7.))*.55 + n3(d*19.)*.3 + n3(d*43.)*.15; float roof = smoothstep(.12, .62, h);
       c = mix(c, mid*vec3(.34, .5, .3), roof*smoothstep(.62, .4, can)); c += top*smoothstep(.6, .8, can)*roof*.55;
-      for (int i = 0; i < 3; i++) { float k = float(i), n = 24. - k*5., x = az/6.28318*n + k*.37, id = floor(x), r = h1(vec3(id - n*floor(id/n), k, 3.)), f = abs(fract(x) - .5 - (r - .5)*.55), w = .1 + .1*r + .06*exp(-max(h, 0.)*14.);
-        float t = smoothstep(w, w - .035, f)*step(.18, r); vec3 tc = mix(mid, vec3(.17, .07, .04) + mid*.1, .16 + .13*k); c = mix(c, tc*(1. + .25*(.5 - f/w)), t*smoothstep(-.04, .05, h)*(1. - .8*smoothstep(.5, .9, h))); }
+      for (int i = 0; i < 3; i++) { float k = float(i), n = 13. - k*3., x = az/6.28318*n + k*.37, id = floor(x), r = h1(vec3(id - n*floor(id/n), k, 3.)), f = abs(fract(x) - .5 - (r - .5)*.55), w = .15 + .12*r + .06*exp(-max(h, 0.)*14.);
+        float t = smoothstep(w, w - .02, f)*step(.18, r); vec3 tc = mix(mid, vec3(.17, .07, .04) + mid*.1, .16 + .13*k); c = mix(c, tc*(1. + .25*(.5 - f/w)), t*smoothstep(-.04, .05, h)*(1. - .8*smoothstep(.5, .9, h))); }
       float s = max(dot(d, sun), 0.); c += vec3(1., .9, .55)*(pow(s, 26.)*.55 + pow(s, 5.)*.16); c = mix(mid, c, smoothstep(-.02, .1, h));
       gl_FragColor = vec4(c, 1.);
 #include <tonemapping_fragment>
@@ -611,9 +611,51 @@ const RINGS = GIANT ? [[-110, -110], [60, 90], [-160, 310], [220, -310], [340, -
 const CRYSTALS = GIANT ? [[-20, -70], [150, 110], [-130, 90], [-210, -330], [90, 300], [250, 330], [390, 80], [-300, 290], [-400, -150], [330, -200], [0, -210], [-120, -240]] : [];
 // the sequoia forest: two bases with a flag each, hollow fallen trunks to fly through [x, z, direction], and the mother tree in the middle
 const TEAMS = [{ name: 'Orange', col: '#ff8a2a', x: -265, z: 0 }, { name: 'Blue', col: '#36a2ff', x: 265, z: 0 }], LOG_L = 46;
-const LOGS = CTF ? [[-120, -95, 1.25], [125, 100, 1.4], [-95, 150, 2.2], [100, -160, .7], [5, 235, 1.65], [-10, -245, 1.5]] : [];
-const logDist = (x, z) => { let d = 1e9; for (const [lx, lz, a] of LOGS) { const dx = x - lx, dz = z - lz, s = Math.sin(a), c = Math.cos(a), t = Math.max(0, Math.abs(dx * s + dz * c) - LOG_L / 2 - 16); d = Math.min(d, Math.hypot(t, dx * c - dz * s)); } return d; }; // also keeps the way in and out free
-const woodFree = (x, z, m) => TEAMS.every(b => Math.hypot(x - b.x, z - b.z) > 34 + m) && TEAMS.every(b => Math.hypot(x - b.x * .82, z) > 18 + m) && Math.hypot(x, z) > 27 + m && logDist(x, z) > 7 + m && pathDist(x, z) > 1.5 + m;
+const LOGS = CTF ? [[-120, -95, 1.25], [125, 100, 1.4], [100, -190, .7], [-90, 200, 2.2]] : [];
+const logDist = (x, z, more = 14) => { let d = 1e9; for (const [lx, lz, a] of LOGS) { const dx = x - lx, dz = z - lz, s = Math.sin(a), c = Math.cos(a), t = Math.max(0, Math.abs(dx * s + dz * c) - LOG_L / 2 - more); d = Math.min(d, Math.hypot(t, dx * c - dz * s)); } return d; }; // also keeps the way in and out free
+// Few trees, each as thick as a tower. Their roots run out as high ridges and stop where the roots of the next tree
+// come near, so winding valleys stay free between them. A root: points [x, z, half width, height] every 4 m.
+const TREES = [], ROOTS = [], ROOT_CELL = 12, rootMap = new Map(), ROOT_PASS = 4; // lower than ROOT_PASS: bikes hop over
+const trunkR = h => 9.6 * (1 - .5 * h / 240) + 4.4 * Math.exp(-h / 6) + 2 * Math.exp(-h / 22); // how thick a trunk is at height h (m)
+if (CTF) {
+  const rg = mulberry(2025), r = (a, b) => a + (b - a) * rg(), keep = (x, z, base, mum, log) => TEAMS.every(b => Math.hypot(x - b.x, z - b.z) > base) && Math.hypot(x, z) > mum && logDist(x, z) > log;
+  for (let k = 0; k < 9000; k++) { const a = r(0, 6.2832), d = Math.sqrt(rg()) * (WORLD_R + 130), x = Math.cos(a) * d, z = Math.sin(a) * d; if (keep(x, z, 66, 84, 38) && TREES.every(t => Math.hypot(t.x - x, t.z - z) > 98)) TREES.push({ x, z, s: r(1.2, 1.6), roots: [] }); }
+  const seen = new Map(), G = 16, tips = [], put = (x, z, t, o) => { const k = Math.floor(x / G) + ',' + Math.floor(z / G); let a = seen.get(k); if (!a) seen.set(k, a = []); a.push([x, z, t, o]); };
+  const grow = (t, x, z, dir, len, fork) => { const o = { t, pts: [[x, z]], dir, len, fork, bend: r(-.05, .05), fam: fork ? null : {} }; tips.push(o); t.roots.push(o); return o; };
+  TREES.forEach(t => { const n = 6 + (rg() < .5 ? 1 : 0), a0 = r(0, 6); for (let k = 0; k < n; k++) { const a = a0 + (k + r(-.2, .2)) / n * 6.2832, d = 8 * t.s; grow(t, t.x + Math.cos(a) * d, t.z + Math.sin(a) * d, a, r(75, 130), true); } });
+  // first the great roots, one after the other, deep into the land of the next tree; then all the others fill the gaps
+  for (const o of tips) if (rg() < .42) { o.great = true; o.len = r(110, 165); } const order = tips.filter(o => o.great).sort((a, b) => a.t.x * .37 % 1 - b.t.x * .37 % 1);
+  for (const o of order) for (let k = 0; k < 44 && !o.done; k++) growOn(o);
+  for (let step = 0; step < 34; step++) for (let i = 0, n = tips.length; i < n; i++) growOn(tips[i]);
+  function growOn(o) {
+    if (o.done) return; const [px, pz] = o.pts[o.pts.length - 1]; if (rg() < .3) o.bend = r(-.17, .17); o.dir += o.bend;
+    const x = px + Math.cos(o.dir) * 4, z = pz + Math.sin(o.dir) * 4, L = o.pts.length * 4; let stop = L > o.len || !keep(x, z, 33, 48, 13);
+    if (!stop) for (const t of TREES) if (t !== o.t && Math.hypot(t.x - x, t.z - z) < 15 * t.s + 17) stop = true;
+    const cx = Math.floor(x / G), cz = Math.floor(z / G); if (!stop) for (let a = cx - 2; a <= cx + 2; a++) for (let b = cz - 2; b <= cz + 2; b++) for (const [qx, qz, qt, qo] of seen.get(a + ',' + b) || []) {
+      const d = Math.hypot(qx - x, qz - z); if (qt !== o.t ? d < 18.5 : qo !== o && qo !== o.from && o.from !== qo && qo.from !== o && L > 26 && d < 15) stop = true; }
+    if (stop) { const was = o.turned || 0; if (was < 5 && L < o.len && keep(x, z, 33, 48, 13)) { o.turned = was + 1; o.dir += (was % 2 ? -1 : 1) * (.35 + was * .3); return; } o.done = true; return; } o.turned = 0;
+    o.pts.push([x, z]); put(x, z, o.t, o);
+    if (o.fork && L > 20 && rg() < .3) { o.fork = false; const s = rg() < .5 ? 1 : -1, c = grow(o.t, x, z, o.dir + s * r(.55, .85), r(36, 70), rg() < .6); c.from = o; c.at = o.pts.length - 1; o.dir -= s * .2; }
+  }
+  for (const t of TREES) for (const o of t.roots) for (let n = 0; n < 3; n++) { // no sharp kinks; a branch keeps starting in its root
+    const P = o.pts; if (o.from) { P[0] = o.from.pts[o.at].slice(0, 2); } for (let i = 1, q = P[0]; i < P.length - 1; i++) { const c = P[i], d = P[i + 1]; P[i] = [(q[0] + 2 * c[0] + d[0]) / 4, (q[1] + 2 * c[1] + d[1]) / 4]; q = c; }
+  }
+  for (const t of TREES) for (const o of t.roots) { // thick and high at the trunk, thin and low at the tip
+    const n = o.pts.length; o.pts.forEach((p, i) => { const f = i / Math.max(1, n - 1), h0 = o.from ? o.from.pts[o.at][3] * .92 : 13 * t.s, r0 = o.from ? o.from.pts[o.at][2] * .85 : 5 * t.s; p[3] = (h0 - 1.3) * Math.pow(1 - f, o.from ? .7 : .85) + 1.3; p[2] = (r0 - 1.1) * Math.pow(1 - f, .8) + 1.1; });
+    if (n > 1) ROOTS.push(o); for (let i = 1; i < n; i++) { const A = o.pts[i - 1], B = o.pts[i], m = Math.max(A[2], B[2]) + 13, seg = [A, B];
+      for (let a = Math.floor((Math.min(A[0], B[0]) - m) / ROOT_CELL); a <= Math.floor((Math.max(A[0], B[0]) + m) / ROOT_CELL); a++) for (let b = Math.floor((Math.min(A[1], B[1]) - m) / ROOT_CELL); b <= Math.floor((Math.max(A[1], B[1]) + m) / ROOT_CELL); b++) { const k = a * 4096 + b; let L = rootMap.get(k); if (!L) rootMap.set(k, L = []); L.push(seg); } }
+  }
+}
+// calls fn(distance to the middle line, half width, height, nearest x, nearest z) for every piece of root around here
+function rootsAt(x, z, fn) {
+  const L = rootMap.get(Math.floor(x / ROOT_CELL) * 4096 + Math.floor(z / ROOT_CELL)); if (L) for (const [A, B] of L) {
+    const dx = B[0] - A[0], dz = B[1] - A[1], t = clamp(((x - A[0]) * dx + (z - A[1]) * dz) / (dx * dx + dz * dz), 0, 1), qx = A[0] + dx * t, qz = A[1] + dz * t; fn(Math.hypot(x - qx, z - qz), lerp(A[2], B[2], t), lerp(A[3], B[3], t), qx, qz);
+  }
+}
+const skirtOf = h => Math.min(4.6, h * .42); // the ground climbs up to the roots, so a valley is round like a gutter
+function valleyH(x, z) { let up = 0; rootsAt(x, z, (d, r, h) => { const k = clamp(1 - (d - r * .8) / 10, 0, 1); if (k > 0) up = Math.max(up, skirtOf(h) * k * k * (3 - 2 * k)); }); return up; }
+function rootTop(x, z) { let up = 0; rootsAt(x, z, (d, r, h) => { if (d < r) up = Math.max(up, h * Math.pow(1 - Math.pow(d / r, 2.4), .7)); }); return up; }
+const woodFree = (x, z) => TEAMS.every(b => Math.hypot(x - b.x, z - b.z) > 32) && Math.hypot(x, z) > 44 && logDist(x, z, 10) > 10;
 function loopR(th) { // distance from the middle of the world to that loop, in direction th
   const c = Math.abs(Math.cos(th)), q = Math.abs(Math.sin(th)), w = 32, half = 230;
   return q > 1e-6 && w / q * c <= half ? w / q : half * c + Math.sqrt(Math.max(0, w * w - (half * q) ** 2));
@@ -687,7 +729,7 @@ function groundH(x, z) {
   if (OPEN) {
     let h = openH(x, z);
     for (const [fx, fz, fr, fh] of FLATS) { const dx = x - fx, dz = z - fz, q = dx * dx + dz * dz; if (q < fr * fr * 2.9) h = lerp(fh, h, smooth(clamp((Math.sqrt(q) / fr - 1) / .7, 0, 1))); }
-    return h;
+    return CTF ? h + valleyH(x, z) : h;
   }
   const d = trailDist(x, z);
   if (DESERT) {
@@ -709,7 +751,7 @@ function openH(x, z) { // wide soft hills, and steep slopes all around the valle
 }
 for (const [x, z, q] of PONDS) FLATS.push([x, z, q, openH(x, z) - .8]);
 for (const g of GIANTS) { g.y = openH(g.x, g.z); FLATS.push([g.x, g.z, 34, g.y]); }
-if (CTF) { for (const T of TEAMS) FLATS.push([T.x, T.z, 25, openH(T.x, T.z)]); FLATS.push([0, 0, 25, openH(0, 0)]); for (const [x, z] of LOGS) FLATS.push([x, z, 29, openH(x, z)]); }
+if (CTF) { for (const T of TEAMS) FLATS.push([T.x, T.z, 25, openH(T.x, T.z)]); FLATS.push([0, 0, 42, openH(0, 0)]); for (const [x, z] of LOGS) FLATS.push([x, z, 29, openH(x, z)]); }
 
 // ---------------------------------------------------------------- ground (tiles, so the ones out of view are skipped)
 const GROUND_TILES = [];
@@ -1168,8 +1210,7 @@ const texDrape = CTF && canvasTex(256, 256, (g, w, h) => { // moss that hangs fr
     for (let n = 0; n < 14; n++) { g.lineWidth = 4.6 * (1 - n / 15); g.beginPath(); g.moveTo(x, y); x += r(-3, 3); y += l / 14; g.lineTo(x, y); g.stroke(); }
   }
 });
-// thickness of a trunk at height h (m), for a tree 100 m high
-const seqR = h => 3.3 * (1 - .62 * Math.pow(h / 100, 1.15)) + 2.3 * Math.exp(-h / 2.6) + .8 * Math.exp(-h / 13);
+// one tree, in metres; the trunk is up to 28 m thick at the foot
 function seqTree(seed, hi) {
   const rg = mulberry(seed), r = (a, b) => a + (b - a) * rg(), TAU = Math.PI * 2, B = new SurfaceBuilder(), uv = [], leaf = new GeoBuilder(), hang = new GeoBuilder();
   const tex = (n0, fu, fv) => { for (let i = n0; i < B.s.length / 3; i++) uv.push(B.s[i * 3] * fu, fv(i)); };
@@ -1178,40 +1219,30 @@ function seqTree(seed, hi) {
     const u = new THREE.Vector3().crossVectors(f, V3(0, 1, 0)); if (u.lengthSq() < .01) u.set(1, 0, 0); u.normalize().multiplyScalar(s / 2); const v = new THREE.Vector3().crossVectors(u, f).normalize().multiplyScalar(s / 2), sh = r(.55, 1);
     leaf.quad(c.clone().sub(u).sub(v), c.clone().add(u).sub(v), c.clone().add(u).add(v), c.clone().sub(u).add(v), [n, n, n, n], undefined, [sh, sh, sh, sh]);
   };
-  // trunk: buttresses at the foot, long flutes higher up
-  const nb = 5 + (seed % 3), ph = r(0, 6), nu = hi ? 48 : 16, nv = hi ? 22 : 8, lean = r(-1.5, 1.5);
-  const yOf = v => 101 * Math.pow(v, 2.3) - 1;
-  B.sheet(nu, nv, (u, v) => {
-    const a = -u * TAU, y = yOf(v), h = Math.max(0, y), foot = Math.exp(-h / 6), n = vnoise(Math.cos(a) * 1.7 + seed, Math.sin(a) * 1.7 + h * .02) - .5;
-    const q = seqR(h) * (1 + foot * (.2 * Math.cos(a * nb + ph) + .34 * n) + .1 * n + (hi ? .035 * Math.cos(a * 16 + ph + h * .03) + .025 * Math.cos(a * 11 - h * .05) : 0)); 
-    return [Math.cos(a) * q + lean * (h / 100) ** 2, y, Math.sin(a) * q];
-  }, (u, v) => { const k = .55 + .45 * clamp(yOf(v) / 9, 0, 1); return [new THREE.Color(k, k, k), '#000000', 0]; });
-  tex(0, 7, i => B.p[i * 3 + 1] / 12);
-  // a few heavy limbs far below the crown, with moss hanging from them
-  const limbs = 6 + (seed % 3);
-  for (let k = 0; k < limbs; k++) {
-    const y0 = k < 2 ? r(13, 22) : r(22, 52), a = k * 2.4 + r(0, 1), L = r(7, 15), q0 = r(.45, .85), R0 = seqR(y0) * .8, up = r(-.1, .5), bend = r(-.5, .5), ca = Math.cos(a), sa = Math.sin(a);
-    const at = t => { const d = R0 + t * L, w = bend * t * t * L * .5; return V3(ca * d - sa * w, y0 + up * t * L + 1.4 * Math.sin(t * 3) - t * t * 2, sa * d + ca * w); }, n0 = B.s.length / 3;
-    const cu = Math.cos, su = Math.sin;
-    B.sheet(hi ? 7 : 4, hi ? 6 : 3, (u, v) => { const p = at(v), q = q0 * (1.35 - v * 1.1), b = u * TAU; return [p.x - sa * cu(b) * q, p.y + su(b) * q, p.z + ca * cu(b) * q]; }, () => ['#b0b0b0', '#000000', 0]);
-    tex(n0, 1, i => B.s[i * 3 + 1] * L / 12);
-    for (let j = 0, m = hi ? 5 : 3; j < m; j++) { // the moss curtains
-      const t = (j + r(.3, .8)) / m * .92 + .05, p = at(t), w = r(1.6, 3.4), h = r(2.2, 6.5) * (1 - t * .3), t2 = at(Math.min(1, t + w / L)), c = [.5, .5, 1, 1], nn = V3(-sa, .5, ca).normalize();
-      hang.quad(V3(p.x, p.y - h, p.z), V3(t2.x, t2.y - h, t2.z), V3(t2.x, t2.y + .1, t2.z), V3(p.x, p.y + .1, p.z), [nn, nn, nn, nn], undefined, c);
-    }
-    for (let j = 0, m = hi ? 5 : 3; j < m; j++) { const p = at(r(.55, 1.08)); card(p.add(V3(r(-2, 2), r(-.6, 1.8), r(-2, 2))), r(4.5, 7.5), .5); }
+  const nb = 6 + (seed % 3), ph = r(0, 6), yOf = v => 201 * Math.pow(v, 2.1) - 1;
+  B.sheet(hi ? 72 : 24, hi ? 26 : 9, (u, v) => {
+    const a = -u * TAU, y = yOf(v), h = Math.max(0, y), foot = Math.exp(-h / 16), n = vnoise(Math.cos(a) * 1.9 + seed, Math.sin(a) * 1.9 + h * .012) - .5;
+    const q = trunkR(h) * (1 + foot * .1 * Math.cos(a * nb + ph) + .14 * n + (hi ? .03 * Math.cos(a * 23 + ph + h * .012) + .022 * Math.cos(a * 15 - h * .02) : 0)); return [Math.cos(a) * q, y, Math.sin(a) * q];
+  }, (u, v) => { const k = .6 + .4 * clamp(yOf(v) / 14, 0, 1); return [new THREE.Color(k, k, k), '#000000', 0]; });
+  tex(0, 16, i => B.p[i * 3 + 1] / 13);
+  // heavy limbs, each as big as an ordinary tree, with curtains of moss
+  for (let k = 0; k < 11; k++) {
+    const y0 = k < 4 ? r(21, 38) : r(38, 95), a = k * 2.4 + r(0, 1), L = r(17, 36), q0 = r(1.1, 2.1), R0 = trunkR(y0) * .85, up = r(-.05, .45), bend = r(-.6, .6), ca = Math.cos(a), sa = Math.sin(a), n0 = B.s.length / 3;
+    const at = t => { const d = R0 + t * L, w = bend * t * t * L * .5; return V3(ca * d - sa * w, y0 + up * t * L + 3 * Math.sin(t * 3) - t * t * 4, sa * d + ca * w); };
+    B.sheet(hi ? 8 : 4, hi ? 8 : 4, (u, v) => { const p = at(v), q = q0 * (1.4 - v * 1.2), b = u * TAU; return [p.x - sa * Math.cos(b) * q, p.y + Math.sin(b) * q, p.z + ca * Math.cos(b) * q]; }, () => ['#b0b0b0', '#000000', 0]);
+    tex(n0, 2, i => B.s[i * 3 + 1] * L / 12);
+    for (let j = 0, m = hi ? 9 : 5; j < m; j++) { const t = (j + r(.2, .8)) / m * .92 + .05, p = at(t), w = r(2.2, 4.6), h = r(3, 12) * (1 - t * .3), t2 = at(Math.min(1, t + w / L)), nn = V3(-sa, .5, ca).normalize(); hang.quad(V3(p.x, p.y - h, p.z), V3(t2.x, t2.y - h, t2.z), V3(t2.x, t2.y + .1, t2.z), V3(p.x, p.y + .1, p.z), [nn, nn, nn, nn], undefined, [.5, .5, 1, 1]); }
+    for (let j = 0, m = hi ? 13 : 7; j < m; j++) { const t = r(.35, 1.08), p = at(t); card(p.add(V3(r(-5, 5), r(-1, 4), r(-5, 5))), r(6, 11) * (hi ? 1 : 1.3), .6); }
   }
-  // the crown: rounded clouds of sprays, high up
-  const n = hi ? 95 : 42;
-  for (let k = 0; k < n; k++) { const t = Math.pow(rg(), .85), y = 38 + t * 66, a = r(0, TAU), q = (4 + 11 * Math.pow(Math.sin(Math.PI * clamp(t * .8 + .17, 0, 1)), .8)) * Math.sqrt(r(.2, 1)); card(V3(Math.cos(a) * q, y, Math.sin(a) * q), r(7, 11) * (hi ? 1 : 1.35), .9); }
+  for (let k = 0, n = hi ? 100 : 44; k < n; k++) { const t = Math.pow(rg(), .85), y = 84 + t * 115, a = r(0, TAU), q = (13 + 24 * Math.pow(Math.sin(Math.PI * clamp(t * .8 + .17, 0, 1)), .8)) * Math.sqrt(r(.2, 1)); card(V3(Math.cos(a) * q, y, Math.sin(a) * q), r(15, 23) * (hi ? 1 : 1.35), .9); }
   const wood = B.build(); wood.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); wood.deleteAttribute('aGlow'); wood.deleteAttribute('aSurf');
   return { wood, leaf: leaf.build(), hang: hang.build() };
 }
-const redMat = () => mossy(new THREE.MeshLambertMaterial({ map: texRedBark, vertexColors: true, emissive: '#1c0703' }), { up: 1.15, low: 1.05, reach: 12, patchy: 1.15, start: .5 });
+const redMat = () => mossy(new THREE.MeshLambertMaterial({ map: texRedBark, vertexColors: true, emissive: '#1c0703' }), { up: 1.15, low: 1.05, reach: 22, patchy: 1.15, start: .5 });
 const leafyMat = (tex, em) => { const m = foliageMat(tex, em); m.alphaTest = .42; return m; };
 function sequoiaTypes() {
   const T = {}, bark = redMat(), leaf = leafyMat(texSeqLeaf, '#0c1c07'), hang = leafyMat(texDrape, '#1a2a08');
-  for (const seed of [31, 42, 53]) { const a = seqTree(seed, true), b = seqTree(seed, false); T['seq' + seed] = { rad: seqR(2.4), near: [[a.wood, bark, 2, true], [a.leaf, leaf, 1, false], [a.hang, hang, 1, false]], far: [[b.wood, bark, 2, false], [b.leaf, leaf, 1, false], [b.hang, hang, 1, false]] }; }
+  for (const seed of [31, 42, 53]) { const a = seqTree(seed, true), b = seqTree(seed, false); T['seq' + seed] = { rad: trunkR(3), near: [[a.wood, bark, 2, true], [a.leaf, leaf, 1, false], [a.hang, hang, 1, false]], far: [[b.wood, bark, 2, false], [b.leaf, leaf, 1, false], [b.hang, hang, 1, false]] }; }
   T.young = { rad: .02, young: true, near: [[trunkGeo(0.003, 0.02, 1, 8, '#a5553a', '#8a4a34', 6), barkMat, 2, true], [sprucesFoliage(11, true, 0), spruceBranchMat, 1, true], [sprucesFoliage(12, false, 3), spruceSilMat, 1, true]], far: [[trunkGeo(0.003, 0.02, 0.4, 5, '#a5553a', '#8a4a34', 2.4, 1), barkMat, 2, false], [sprucesFoliage(12, false, 2), spruceSilMat, 1, false]] };
   return T;
 }
@@ -1274,7 +1305,7 @@ function desertTypes() {
 // into a few instanced meshes: full detail close by, simple shapes further away.
 R = mulberry(4242);
 const COLL = new Map(); // collision grid, 8 m cells
-function collAdd(x, z, r) { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = COLL.get(k); if (!a) COLL.set(k, a = []); a.push([x, z, r]); }
+function collAdd(x, z, r) { if (r > 6) { for (let a = Math.floor((x - r) / 8) - 1; a <= Math.floor((x + r) / 8) + 1; a++) for (let b = Math.floor((z - r) / 8) - 1; b <= Math.floor((z + r) / 8) + 1; b++) { const k = a + ',' + b; let L = COLL.get(k); if (!L) COLL.set(k, L = []); L.push([x, z, r]); } return; } const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = COLL.get(k); if (!a) COLL.set(k, a = []); a.push([x, z, r]); }
 const SMALL = new Map(); // little mushrooms: bikes fly over them. [x, z, radius, height], 8 m cells
 function smallAdd(x, z, r, h) { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let a = SMALL.get(k); if (!a) SMALL.set(k, a = []); a.push([x, z, r, h]); }
 function liftAt(x, z) { // how much higher than usual a bike has to be here
@@ -1324,15 +1355,26 @@ let TREE_COUNT = 0;
 const inWorld = () => { const a = R() * Math.PI * 2, d = Math.sqrt(R()) * (WORLD_R + 20); return [Math.cos(a) * d, Math.sin(a) * d]; }; // any place in the open world
 if (CTF) {
   for (const t in TYPES) TYPES[t].store = makeStore();
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), big = Object.keys(TYPES).filter(t => !TYPES[t].young), STEP = 29;
-  const put = (T, x, z, h, w, tint, bark) => { const y = groundH(x, z) - .5; q.setFromAxisAngle(Y, R() * Math.PI * 2); const s = T.young ? h : h / 100; m4.compose(V3(x, y, z), q, V3(s * w, s, s * w)); storeAdd(T.store, m4, tint, bark, x, y + h * .52, z, h * .62); collAdd(x, z, Math.min(6.4, T.rad * s * w * .95) + .1); TREE_COUNT++; };
-  for (let gx = -540; gx <= 540; gx += STEP) for (let gz = -540; gz <= 540; gz += STEP) {
-    const x = gx + (R() - .5) * STEP * .62, z = gz + (R() - .5) * STEP * .62, far = Math.hypot(x, z), keep = R(); if (far > 520) continue;
-    const belt = far > WORLD_R + 30, crowd = vnoise(x / 90 + 8, z / 90);
-    if (!belt && (far > WORLD_R - 14 || keep > .62 + crowd * .5 || !woodFree(x, z, 9))) continue;
-    const h = rnd(82, 132), w = rnd(.72, 1.3) * (100 / h) ** .3, g = rnd(.72, 1.02);
-    put(TYPES[pick(big)], x, z, h, w, new THREE.Color().setHSL(rnd(.2, .29), rnd(.2, .5), rnd(.62, .86)), new THREE.Color(g, g * rnd(.86, 1), g * rnd(.8, 1)));
-    if (!belt && R() < .3) { const a = R() * 6.28, d = rnd(9, 12), sx = x + Math.cos(a) * d, sz = z + Math.sin(a) * d; if (woodFree(sx, sz, 3)) put(TYPES.young, sx, sz, rnd(9, 24), rnd(.9, 1.3), new THREE.Color().setHSL(rnd(.22, .3), rnd(.3, .5), rnd(.7, .9)), new THREE.Color(1, 1, 1)); }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), big = Object.keys(TYPES).filter(t => !TYPES[t].young);
+  for (const t of TREES) { const T = TYPES[pick(big)], y = groundH(t.x, t.z) - 5, g = rnd(.74, 1.02); q.setFromAxisAngle(Y, R() * 6.28); m4.compose(V3(t.x, y, t.z), q, V3(t.s, rnd(.9, 1.15), t.s)); storeAdd(T.store, m4, new THREE.Color().setHSL(rnd(.2, .29), rnd(.2, .5), rnd(.62, .86)), new THREE.Color(g, g * rnd(.86, 1), g * rnd(.8, 1)), t.x, y + 95, t.z, 112); collAdd(t.x, t.z, trunkR(3.5) * t.s); TREE_COUNT++; }
+  // the roots: one shape for each tree. The tips are so low that bikes hop over them
+  const rootMat = mossy(new THREE.MeshLambertMaterial({ map: texRedBark, vertexColors: true, emissive: '#1c0703' }), { up: 1.35, low: .75, reach: 3, patchy: 1.1, start: .62 });
+  for (const t of TREES) {
+    const B = new SurfaceBuilder(), uv = [];
+    for (const o of t.roots) {
+      const P = o.pts, n = P.length; if (n < 2) continue; const n0 = B.s.length / 3, W = DETAILED ? 14 : 8, ph = R() * 9;
+      B.sheet(W, n - 1, (u, v) => {
+        const i = Math.min(n - 1, Math.round(v * (n - 1))), A = P[Math.max(0, i - 1)], C = P[Math.min(n - 1, i + 1)], l = Math.hypot(C[0] - A[0], C[1] - A[1]) || 1, nx = -(C[1] - A[1]) / l, nz = (C[0] - A[0]) / l, [x, z, r0, h0] = P[i], tip = i === n - 1, r = tip ? .15 : i ? r0 : r0 * .5, h = tip ? 0 : i ? h0 : h0 * .8;
+        const a = (u * 2 - 1) * 1.72, k = 1 + .1 * Math.sin(a * 5 + ph + i * .5) + .12 * (vnoise(x / 5 + a, z / 5) - .5), s = Math.sin(clamp(a, -1.57, 1.57)) * r * k, X = x + nx * s, Z = z + nz * s, up = Math.pow(Math.max(0, Math.cos(a)), .72);
+        return [X, groundH(X, Z) - .5 - (Math.abs(a) > 1.6 ? 1.5 : 0) + (h + .5) * up * k - skirtOf(h) * up * .9, Z];
+      }, () => ['#d8d0cc', '#000000', 0], false);
+      for (let i = n0; i < B.s.length / 3; i++) uv.push(B.s[i * 3] * 3, B.s[i * 3 + 1] * n * 4 / 13);
+      for (const [x, z, r, h] of P) if (h <= ROOT_PASS + .6) smallAdd(x, z, r, h - skirtOf(h) + .9);
+    }
+    const g = B.build(); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.deleteAttribute('aGlow'); g.deleteAttribute('aSurf'); g.computeBoundingSphere(); const m = new THREE.Mesh(g, rootMat); m.castShadow = m.receiveShadow = true; scene.add(m); t.mesh = m;
+  }
+  for (let k = 0, n = 0; k < 4000 && n < 110; k++) { // young trees at the edges of the valleys show how big the old ones are
+    const [x, z] = inWorld(), c = collide(x, z, 0), h = rnd(7, 20); if (c < 1.5 || c > 6 || !woodFree(x, z)) continue; n++; const y = groundH(x, z) - .4; q.setFromAxisAngle(Y, R() * 6.28); m4.compose(V3(x, y, z), q, V3(h, h, h)); storeAdd(TYPES.young.store, m4, new THREE.Color().setHSL(rnd(.22, .3), rnd(.3, .5), rnd(.7, .9)), new THREE.Color(1, 1, 1), x, y + h * .5, z, h * .6); collAdd(x, z, .35);
   }
   for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 220); T.farPool = makePool(T.far, 900); }
   // fallen trunks: the giant ones are hollow, bikes can fly right through them; the thin ones are hopped over
@@ -1351,9 +1393,9 @@ if (CTF) {
     const sx = Math.sin(a), cz = Math.cos(a); for (let d = -LOG_L / 2 + 2; d <= LOG_L / 2 - 2; d += 1.5) for (const s of [-1, 1]) collAdd(x + sx * d + cz * s * 6.2, z + cz * d - sx * s * 6.2, .7);
   });
   const lg = new THREE.CylinderGeometry(.82, 1, 1, 12, 5); lg.rotateX(Math.PI / 2); { const n = lg.attributes.position.count, c = new Float32Array(n * 3).fill(.8); lg.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
-  const NL = 90, logs = new THREE.InstancedMesh(lg, barkM, NL), e = new THREE.Euler(); let n = 0;
-  for (let k = 0; k < 900 && n < NL; k++) {
-    const [x, z] = inWorld(), a = R() * TAU, L = rnd(9, 19), r = rnd(.55, 1.05), sx = Math.sin(a), cz = Math.cos(a); let ok = woodFree(x, z, 12);
+  const NL = 60, logs = new THREE.InstancedMesh(lg, barkM, NL), e = new THREE.Euler(); let n = 0;
+  for (let k = 0; k < 2500 && n < NL; k++) {
+    const [x, z] = inWorld(), a = R() * TAU, L = rnd(9, 19), r = rnd(.55, 1.05), sx = Math.sin(a), cz = Math.cos(a); let ok = woodFree(x, z);
     for (let d = -L / 2; ok && d <= L / 2; d += 2) if (collide(x + sx * d, z + cz * d, 0) < 1.5) ok = false; if (!ok) continue;
     const y1 = groundH(x + sx * L / 2, z + cz * L / 2), y0 = groundH(x - sx * L / 2, z - cz * L / 2), y = Math.max((y0 + y1) / 2, groundH(x, z) - .2) + r * .55;
     q.setFromEuler(e.set(-Math.atan2(y1 - y0, L), a, 0, 'YXZ')); m4.compose(V3(x, y, z), q, V3(r, r, L)); logs.setMatrixAt(n++, m4);
@@ -1362,7 +1404,7 @@ if (CTF) {
   logs.count = n; logs.castShadow = logs.receiveShadow = true; logs.frustumCulled = false; scene.add(logs);
   // the mother tree in the middle stands on its roots; there is room to fly between them
   {
-    const B = new SurfaceBuilder(), uv = [], leaf = new GeoBuilder(), hang = new GeoBuilder(), NR = 7, rg = mulberry(17), r = (a, b) => a + (b - a) * rg(), g0 = groundH(0, 0);
+    const MUM = 1.65, B = new SurfaceBuilder(), uv = [], leaf = new GeoBuilder(), hang = new GeoBuilder(), NR = 7, rg = mulberry(17), r = (a, b) => a + (b - a) * rg(), g0 = groundH(0, 0);
     const mark = (n0, fu, fv) => { for (let i = n0; i < B.s.length / 3; i++) uv.push(B.s[i * 3] * fu, fv(i)); };
     const Rm = h => 10.5 * (1 - .4 * h / 130) + 3 * Math.exp(-(h - 11) / 7);
     B.sheet(56, 18, (u, v) => { const a = -u * TAU, y = 10.5 + 125 * Math.pow(v, 1.8), n = vnoise(Math.cos(a) * 2 + 9, Math.sin(a) * 2 + y * .02) - .5, k = Rm(y) * (1 + .16 * n + .045 * Math.cos(a * 18) + .1 * Math.exp(-(y - 10) / 9) * Math.cos(a * NR)); return [Math.cos(a) * k, y, Math.sin(a) * k]; }, () => ['#ffffff', '#000000', 0]); mark(0, 14, i => B.p[i * 3 + 1] / 17);
@@ -1371,11 +1413,11 @@ if (CTF) {
       const a = k / NR * TAU + Math.PI / NR, ca = Math.cos(a), sa = Math.sin(a), tw = r(-.12, .12); n0 = B.s.length / 3;
       const at = t => { const d = 9.5 + 9.5 * Math.sin(Math.min(1, t) * 1.45) + t * t * 1.5, y = 17 * Math.pow(1 - t, 1.05) - 1.2, b = a + tw * t; return [Math.cos(b) * d, y, Math.sin(b) * d]; };
       B.sheet(14, 14, (u, v) => { const p = at(v), b = u * TAU, q = (3.2 - 1.7 * Math.sin(Math.min(1, v * 1.15) * 1.5) + 1.5 * Math.pow(v, 6)) * (1 + .09 * Math.cos(b * 5 + v * 6)); return [p[0] - sa * Math.cos(b) * q + ca * Math.sin(b) * q * .8, p[1] + Math.sin(b) * q * .45, p[2] + ca * Math.cos(b) * q + sa * Math.sin(b) * q * .8]; }, () => ['#d0c8c4', '#000000', 0]); mark(n0, 2, i => B.s[i * 3 + 1] * 1.4);
-      const f = at(.88); collAdd(f[0], f[2], 1.9); const f2 = at(.7); collAdd(f2[0], f2[2], 1.2);
+      const f = at(.88); collAdd(f[0] * MUM, f[2] * MUM, 1.9 * MUM); const f2 = at(.7); collAdd(f2[0] * MUM, f2[2] * MUM, 1.2 * MUM);
     }
     for (let k = 0; k < 60; k++) { const a = r(0, TAU), d = r(3, 13), x = Math.cos(a) * d, z = Math.sin(a) * d, h = r(1.5, 5), w = r(1, 2.4), y = 14.2 - 4 * (d / 13.4) ** 2, c = Math.cos(a + 1.3) * w, s = Math.sin(a + 1.3) * w, nn = V3(Math.cos(a), .4, Math.sin(a)).normalize(); hang.quad(V3(x, y - h, z), V3(x + c, y - h, z + s), V3(x + c, y + .6, z + s), V3(x, y + .6, z), [nn, nn, nn, nn], undefined, [.5, .5, 1, 1]); }
     for (let k = 0; k < 150; k++) { const a = r(0, TAU), y = r(48, 140), d = r(8, 24) * Math.sin(Math.PI * clamp((y - 40) / 110, .1, .95)), c = V3(Math.cos(a) * d, y, Math.sin(a) * d), s = r(9, 14) / 2, f = V3(r(-1, 1), r(-.8, .8), r(-1, 1)).normalize(), u = new THREE.Vector3().crossVectors(f, V3(0, 1, 0)).normalize().multiplyScalar(s), v = new THREE.Vector3().crossVectors(u, f).normalize().multiplyScalar(s), nn = V3(Math.cos(a) * .5, .8, Math.sin(a) * .5).normalize(), sh = r(.5, .85); leaf.quad(c.clone().sub(u).sub(v), c.clone().add(u).sub(v), c.clone().add(u).add(v), c.clone().sub(u).add(v), [nn, nn, nn, nn], undefined, [sh, sh, sh, sh]); }
-    const g = B.build(); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); const big = new THREE.Group(); big.position.y = g0;
+    const g = B.build(); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); const big = new THREE.Group(); big.position.y = g0; big.scale.setScalar(MUM);
     for (const [geo, mat, sh] of [[g, barkM, true], [leaf.build(), leafyMat(texSeqLeaf, '#0c1c07'), false], [hang.build(), leafyMat(texDrape, '#1a2a08'), false]]) { const m = new THREE.Mesh(geo, mat); m.castShadow = sh; m.receiveShadow = true; big.add(m); }
     // seeds that never fell: they glow under the roof of roots
     const im = new THREE.InstancedMesh(seedGeo(3, 1), glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', { own: true }), 46);
@@ -1493,11 +1535,11 @@ const fernStore = makeStore(), rockStore = makeStore(), FLORA = (SHROOM ? shroom
   for (let k = 0; k < tries; k++) {
     const i = Math.floor(R() * LOOP), side = R() < .5 ? -1 : 1, off = HALF_W - 0.5 + Math.pow(R(), 1.6) * 60;
     let x = PATH_X[i] - PATH_TZ[i] * off * side + (R() - .5) * 3, z = PATH_Z[i] + PATH_TX[i] * off * side + (R() - .5) * 3;
-    if (OPEN) { [x, z] = inWorld(); if (vnoise(x / 26 + 3, z / 26) < .42 || inPond(x, z) || (CTF && (TEAMS.some(T => Math.hypot(x - T.x, z - T.z) < 12) || collide(x, z, .3) < 0))) continue; } // in patches
+    if (OPEN) { [x, z] = inWorld(); if (vnoise(x / 26 + 3, z / 26) < .42 || inPond(x, z) || (CTF && (TEAMS.some(T => Math.hypot(x - T.x, z - T.z) < 12) || solid(x, z, .3) < 0))) continue; } // in patches
     if (trailDist(x, z) < HALF_W - 1) continue;
-    const y = groundH(x, z);
+    const y = groundH(x, z) + (CTF ? Math.max(0, rootTop(x, z) - valleyH(x, z) - .35) : 0); // ferns also grow on the roots
     if (DESERT && R() < .7) continue; // the desert is bare
-    if (R() < (DESERT ? .45 : .06)) {
+    if (R() < (DESERT ? .45 : .06) && !(CTF && collide(x, z, .5) < 0)) {
       const s = rnd(.4, 1.5);
       q.setFromEuler(new THREE.Euler(R() * .3, R() * 6, R() * .3));
       m4.compose(V3(x, y - s * .15, z), q, V3(s * rnd(1, 1.6), s, s));
@@ -1538,7 +1580,7 @@ function fernGlow() { const m = foliageMat(texFernPale, '#000000'); m.onBeforeCo
 const fernPool = makePool([[fern, SHROOM ? fernGlow() : DESERT ? foliageMat(texShrub, '#140e08') : foliageMat(texFern, '#1d3a10'), 1, false]], 3000);
 const rockPool = makePool([[rockGeo, CTF ? mossy(new THREE.MeshLambertMaterial({ map: texRock, color: '#8d8a80' }), { up: 1.4, low: .8, reach: .6, start: .35 }) : new THREE.MeshLambertMaterial({ vertexColors: !DESERT, color: DESERT ? '#e0c49a' : '#ffffff', emissive: SHROOM ? '#0a2230' : '#000000', map: DESERT ? texRock : texGround }), 1, true]], 900);
 for (const F of FLORA) F.pool = makePool([[F.geo, glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', { own: true, sway: SHROOM && F.k !== 1 }), 1, false]], 1500);
-const LOD_FULL = CTF ? { near: 100, far: 330, fern: 85, rock: 130 } : OPEN ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DESERT ? { near: 90, far: 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
+const LOD_FULL = CTF ? { near: 135, far: 360, fern: 85, rock: 130 } : OPEN ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DESERT ? { near: 90, far: 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
 function setLevel(n) {
   level = clamp(n, 0, LEVELS.length - 1);
   const L = LEVELS[level];
@@ -1855,6 +1897,7 @@ const sfx = {
   pick(k) { tone(k ? 990 : 590, .12, 'triangle', .2); tone(k ? 1480 : 880, .18, 'triangle', .16, .07); },
   shoot() { tone(190, .12, 'triangle', .35); tone(120, .16, 'sine', .3, .03); },
   thud() { noiseBurst(.22, 500, 160, .7, .8); tone(95, .25, 'sine', .45); },
+  shield(on) { (on ? [440, 660, 990] : [990, 700, 520]).forEach((f, i) => tone(f, .35, 'sine', .15, i * .06)); if (!on) noiseBurst(.25, 2600, 700, .7, .25); },
   boost() { [392, 523, 659, 880].forEach((f, i) => tone(f, .2, 'triangle', .16, i * .06)); },
   empty() { tone(150, .08, 'square', .05); },
   lap() { [660, 880, 1320].forEach((f, i) => tone(f, .3, 'triangle', .16, i * .09)); },
@@ -1976,7 +2019,7 @@ function placeAt(i, speed, lat = 0) {
 function resetRace() {
   S.t = 0; S.penalty = 0; S.crashes = 0; S.misses = 0; S.gate = 0; S.crashT = 0; S.invuln = 0; S.lap = 0; S.lapT = 0; S.bestLap = null; S.hits = 0; S.ra = null; S.turn = 0;
   GATES.forEach(G => { G.passed = G.missed = false; });
-  const g = gridSlot(RACE.mySlot || 0); placeAt(g.i, 0, g.lat); S.fin = null; if (CTF && meR()) Object.assign(S, spawnPose(meR()));
+  const g = gridSlot(RACE.mySlot || 0); placeAt(g.i, 0, g.lat); S.fin = null; if (CTF && meR()) Object.assign(S, spawnPose(meR()), { aimT: 0 });
   updateGateLooks();
   S.state = 'count'; S.count = 3.6; S.lastBeep = 4;
   snapCamera();
@@ -2045,6 +2088,40 @@ function openFinish() {
   if (S.bestLap != null) bits.push('fastest lap ' + fmt(S.bestLap)); if (S.crashes) bits.push(S.crashes + (S.crashes === 1 ? ' crash' : ' crashes'));
   $('dInfo').textContent = bits.join(' · ') + '.';
   setTimeout(() => { if (S.state === 'done') showDone(); }, 900);
+}
+// ---------------- ways through the valleys of the forest: a map of 6 m squares, and from it the shortest way to any place
+const NAV = CTF ? (() => {
+  const N = 128, C = 6, O = -N * C / 2 + C / 2, cost = new Uint8Array(N * N), cell = (x, z) => clamp(Math.round((x - O) / C), 0, N - 1) * N + clamp(Math.round((z - O) / C), 0, N - 1);
+  for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) { const x = O + a * C, z = O + b * C, g = collide(x, z, 0); cost[a * N + b] = Math.hypot(x, z) > WORLD_R - 4 || g < 1.7 ? 0 : g < 4 ? 3 : g < 6 ? 2 : 1; }
+  const near = k => { if (cost[k]) return k; const a = k / N | 0, b = k % N; for (let r = 1; r < 9; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const p = a + i, q = b + j; if (p >= 0 && q >= 0 && p < N && q < N && cost[p * N + q]) return p * N + q; } return k; };
+  const kept = new Map(), STEP = [[1, 0, 5], [-1, 0, 5], [0, 1, 5], [0, -1, 5], [1, 1, 7], [1, -1, 7], [-1, 1, 7], [-1, -1, 7]];
+  function field(goal) { // how far every square is from the goal
+    let f = kept.get(goal); if (f) { kept.delete(goal); kept.set(goal, f); return f; }
+    f = new Int32Array(N * N).fill(1e9); const Q = Array.from({ length: 32 }, () => []); f[goal] = 0; Q[0].push(goal);
+    for (let d = 0, idle = 0; idle < 32; d++) { const q = Q[d & 31]; if (!q.length) { idle++; continue; } idle = 0; Q[d & 31] = []; for (const k of q) { if (f[k] !== d) continue; const a = k / N | 0, b = k % N; for (const [i, j, w] of STEP) { const p = a + i, r = b + j; if (p < 0 || r < 0 || p >= N || r >= N) continue; const m = p * N + r; if (!cost[m] || (i && j && (!cost[a * N + r] || !cost[p * N + b]))) continue; const e = d + w * (1 + cost[m]) / 2 | 0; if (e < f[m]) { f[m] = e; Q[e & 31].push(m); } } } }
+    kept.set(goal, f); if (kept.size > 14) kept.delete(kept.keys().next().value); return f;
+  }
+  const clear = (x, z, X, Z) => { const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 3); for (let i = 1; i <= n; i++) if (collide(x + (X - x) * i / n, z + (Z - z) * i / n, 1.5) < 0) return false; return true; };
+  // the furthest place on the way to (X, Z) that can be reached in a straight line
+  function to(x, z, X, Z, far = 60) {
+    if (Math.hypot(X - x, Z - z) < far * 1.4 && clear(x, z, X, Z)) return [X, Z];
+    const f = field(near(cell(X, Z))); let k = near(cell(x, z)), out = null; if (f[k] > 1e8) return [X, Z];
+    for (let i = 0; i < far / C; i++) { const a = k / N | 0, b = k % N; let best = k; for (const [p, q] of STEP) { const c = a + p, d = b + q; if (c >= 0 && d >= 0 && c < N && d < N && f[c * N + d] < f[best]) best = c * N + d; } if (best === k) break; k = best; const px = O + (k / N | 0) * C, pz = O + (k % N) * C; if (out && !clear(x, z, px, pz)) break; out = [px, pz]; }
+    return out || [X, Z];
+  }
+  return { to, field, cell, near, cost, N, O, C };
+})() : null;
+// High roots do not hurt: the bike is led along them. o: my own state S, or a computer player
+function rootSlide(o, dt) {
+  let hard = 0;
+  if (o.wedge > .35) { // stuck where two roots meet: turn to the open side and fly out
+    if (o.out == null) { let best = -1; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.2832; let d = 0; while (d < 40 && collide(o.x + Math.sin(a) * (d + 2), o.z + Math.cos(a) * (d + 2), .9) > 0) d += 2; if (d > best) { best = d; o.out = a; } } }
+    const a = wrapA(o.out - o.yaw); o.yaw += clamp(a, -4.5 * dt, 4.5 * dt); o.v = Math.max(o.v, Math.abs(a) < .6 ? 14 : 3); o.wedge -= dt * .3; if (Math.abs(a) < .1) { o.wedge = 0; o.out = null; }
+  } else o.out = null;
+  for (let n = 0; n < 2; n++) { let bd = 0, nx, nz; rootsAt(o.x, o.z, (d, r, h, qx, qz) => { const in_ = r * .94 + 1 - d; if (h > ROOT_PASS && in_ > bd && d > .01) { bd = in_; nx = (o.x - qx) / d; nz = (o.z - qz) / d; } });
+    if (!bd) break; o.x += nx * bd; o.z += nz * bd; const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); if (into <= 0 || o.wedge > .35) continue; hard = Math.max(hard, into);
+    const s = fx * -nz + fz * nx >= 0 ? 1 : -1, want = Math.atan2(-nz * s + nx * .12, nx * s + nz * .12), a = wrapA(want - o.yaw); o.yaw += clamp(a, -6 * dt, 6 * dt); o.v *= Math.exp(-dt * 2.4 * into); }
+  if (!(o.wedge > .35)) o.wedge = hard > .1 && o.v < 13 ? (o.wedge || 0) + dt : 0; return hard;
 }
 // ================================================================ the forest: capture the flag
 // Fly through the flag of the other team to take it and carry it to your own base. Whoever carries a flag loses it when hit
@@ -2139,7 +2216,8 @@ function ctfHud(now) {
   const my = myTeam(), sc = `<b style="color:${TEAMS[my].col}">${TEAMS[my].name} ${CT.score[my]}</b> : <b style="color:${TEAMS[1 - my].col}">${CT.score[1 - my]} ${TEAMS[1 - my].name}</b>`; if (CT.html !== sc) $('tBest').innerHTML = CT.html = sc;
   $('tLap').textContent = ENDLESS ? '' : LAPS === 1 ? 'The first flag wins' : 'First to ' + LAPS; $('tPlace').textContent = 'You fly for ' + TEAMS[my].name; $('tGates').textContent = ''; drawRadar(now);
   const [x, z, t, c] = ctfAim(), d = Math.hypot(x - S.x, z - S.z), s = t + ' · ' + Math.round(d / 10) * 10 + ' m';
-  $('arrow').style.transform = 'rotate(' + (-(Math.atan2(x - S.x, z - S.z) - S.yaw) * 180 / Math.PI).toFixed(1) + 'deg)'; $('arrow').firstElementChild.setAttribute('fill', c);
+  if (now > (S.aimT || 0) || now < S.aimT - 500) { S.aimT = now + 160; S.way = NAV.to(S.x, S.z, x, z, 66); } const [wx, wz] = S.way; // the arrow shows the way through the valleys
+  $('arrow').style.transform = 'rotate(' + (-(Math.atan2(wx - S.x, wz - S.z) - S.yaw) * 180 / Math.PI).toFixed(1) + 'deg)'; $('arrow').firstElementChild.setAttribute('fill', c);
   if ($('aim').textContent !== s) { $('aim').textContent = s; $('aim').style.color = c; }
 }
 function ctfRadar(g, edge, now) {
@@ -2153,8 +2231,8 @@ function ctfGoal(b, dt) {
     const mates = RACE.list.filter(r => r.team === b.team && !r.gone); b.role = mates.length > 1 && b.nth % 2 === 1 && Math.random() < .55 ? 'guard' : Math.random() < .88 ? 'raid' : 'guard';
     b.goalT = rnd2(14, 26); b.laneZ = [-170, -75, 75, 170][Math.random() * 4 | 0]; b.spot = Math.random() * 6.3;
   }
-  // far away: along a lane beside the middle; close by: straight to it
-  const via = (x, z) => { const dx = x - b.x; return Math.abs(dx) > 150 ? [b.x + Math.sign(dx) * 70, lerp(b.z, b.laneZ, .6)] : [x, z]; };
+  // far away: by one of several ways; close by: straight to it
+  const via = (x, z) => Math.abs(x - b.x) > 330 && Math.abs(b.z - b.laneZ) > 40 ? [x > b.x ? -90 : 90, b.laneZ] : [x, z];
   const turn = (x, z) => { // a point inside the turning circle would only be circled around: fly on, then turn back
     const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz), off = Math.abs(wrapA(Math.atan2(dx, dz) - b.yaw)); if ((b.onT = (b.onT || 0) - dt) > 0) return [b.x + Math.sin(b.yaw) * 60, b.z + Math.cos(b.yaw) * 60];
     if (d < 45 && Math.sin(Math.min(off, 1.57)) * 2 * 15 > d + 4) b.onT = 1.1; return [x, z];
@@ -2217,7 +2295,10 @@ function drawRadar(now) {
   for (const r of RACE.list) { if (r.me || r.gone) continue; const [a, b, out] = edge(r.dx ?? r.x, r.dz ?? r.z); g.fillStyle = r.color[0]; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(a, b, out ? 5 : 7, 0, 7); g.fill(); g.stroke(); }
   g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.fill(); g.restore();
 }
-function collide(x, z, rad) {
+function collide(x, z, rad) { // free space around a place: trees and stones, and in the forest the high roots
+  let g = solid(x, z, rad); if (CTF) rootsAt(x, z, (d, r, h) => { if (h > ROOT_PASS) g = Math.min(g, d - r * .94 - rad); }); return g;
+}
+function solid(x, z, rad) {
   const cx = Math.floor(x / 8), cz = Math.floor(z / 8);
   let nearest = 1e9;
   for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) {
@@ -2258,6 +2339,7 @@ function step(dt) {
   S.yaw -= IN.steer * yawRate * dt;
   S.x += Math.sin(S.yaw) * S.v * dt; S.z += Math.cos(S.yaw) * S.v * dt;
   hover(dt, S.v);
+  if (CTF) { const k = rootSlide(S, dt); if (k > .45 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } S.scrape = Math.max(0, (S.scrape || 0) - dt); }
   if (OPEN) { openStep(dt); if (S.state === 'fly') hitTrees(dt); return; }
   // progress along the trail, gates
   const prev = S.idx;
@@ -2289,7 +2371,7 @@ function step(dt) {
 function hitTrees(dt) {
   if (S.invuln > 0) S.invuln -= dt;
   else {
-    const gap = collide(S.x, S.z, 0.75);
+    const gap = solid(S.x, S.z, 0.75);
     if (gap < 0) {
       S.state = 'crash'; S.slowT = S.boostT = 0; S.fx = 1; S.crashT = 1.3; S.crashes++; if (!OPEN) S.penalty += 2; sfx.crash(); S.shake = 1;
       showMsg('Crash!', OPEN ? '' : '+2 seconds', 1.3); navigator.vibrate?.(250);
@@ -2371,6 +2453,11 @@ function camTarget(out, look) {
   look.set(S.x + fx * 8, S.y + 1.0, S.z + fz * 8);
 }
 function snapCamera() { camTarget(camPos, camLook); }
+let camK = 1;
+function camClear(dt) { // a root or a trunk between the camera and the bike: the camera comes closer
+  const c = camera.position, y0 = S.y + 1.1; let k = 1; for (let i = 1; i <= 12; i++) { const t = i / 12, x = lerp(S.x, c.x, t), z = lerp(S.z, c.z, t), y = lerp(y0, c.y, t); if (solid(x, z, .5) < 0 || groundH(x, z) + rootTop(x, z) - valleyH(x, z) * .8 + .5 > y && rootTop(x, z) > 0) { k = Math.max(.48, t - .1); break; } }
+  camK = k < camK ? lerp(camK, k, 1 - Math.exp(-dt * 25)) : lerp(camK, k, 1 - Math.exp(-dt * 3)); if (camK > .995) return; c.x = lerp(S.x, c.x, camK); c.z = lerp(S.z, c.z, camK); c.y = Math.max(lerp(y0, c.y, camK) + (1 - camK) * 2.6, groundH(c.x, c.z) + .9);
+}
 const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
 function visuals(dt, now) {
   // bike
@@ -2388,7 +2475,7 @@ function visuals(dt, now) {
   camTarget(tmpV, tmpL);
   const k = 1 - Math.exp(-dt * 7.5);
   camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
-  camera.position.copy(camPos);
+  camera.position.copy(camPos); if (CTF) camClear(dt);
   if (S.shake > 0) { S.shake -= dt * 1.5; camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
   camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
   camera.lookAt(camLook);
@@ -2398,7 +2485,7 @@ function visuals(dt, now) {
   sun.position.set(S.x + SUN_DIR.x * 120, S.y + SUN_DIR.y * 120, S.z + SUN_DIR.z * 120);
   sun.target.position.set(S.x + Math.sin(S.yaw) * 20, S.y, S.z + Math.cos(S.yaw) * 20);
   scene.userData.sky.position.copy(camera.position); SKY_OBJECTS.position.copy(camera.position);
-  camera.lookAt(camLook); scatterUpdate(); if (SEEDS) SEEDS.cam.copy(camera.position);
+  camera.lookAt(camLook); scatterUpdate(); if (SEEDS) { SEEDS.cam.copy(camera.position); for (const t of TREES) t.mesh.visible = Math.hypot(t.x - camera.position.x, t.z - camera.position.z) < LOD.far + 40; }
   for (const g of GROUND_TILES) g.visible = g.geometry.boundingSphere.center.distanceTo(camera.position) < LOD.far + 80;
   // dust around the camera, wraps around
   const p = dustGeo.attributes.position.array;
@@ -2439,6 +2526,11 @@ function visuals(dt, now) {
 
 // ---------------------------------------------------------------- loop, FPS watch
 // The world always moves in real time: a slow computer shows fewer pictures, never slow motion.
+function menuFlight(dt) { // behind the menu: a slow tour through the valleys
+  const M = menuFlight, W = [[-180, 40], [-20, 90], [150, 40], [190, -120], [20, -150], [-170, -140]]; if (!M.on) { M.on = true; M.k = 0; Object.assign(S, { x: -225, z: 10, yaw: 1.5 }); snapCamera(); }
+  const g = W[M.k % 6]; if (Math.hypot(S.x - g[0], S.z - g[1]) < 24 || (M.t = (M.t || 0) + dt) > 30) { M.k++; M.t = 0; } if ((M.w = (M.w || 0) - dt) <= 0) { M.w = .4; M.p = NAV.to(S.x, S.z, g[0], g[1], 36); }
+  S.t += dt; S.v = 12; const a = wrapA(Math.atan2(M.p[0] - S.x, M.p[1] - S.z) - S.yaw); S.yaw += clamp(a, -.6 * dt, .6 * dt); S.x += Math.sin(S.yaw) * S.v * dt; S.z += Math.cos(S.yaw) * S.v * dt; rootSlide(S, dt);
+}
 let last = performance.now();
 const MAX_STEP = 1 / 30;
 function frame(now) {
@@ -2448,7 +2540,8 @@ function frame(now) {
   const dt = Math.min(real, .25);
   if (S.state === 'menu') {
     // slow fly-by behind the menu
-    S.t += dt; const i = Math.floor((S.t * 9) % (LOOP - 20)); placeAt(i, 9); S.v = 9;
+    if (CTF) menuFlight(dt); else {
+    S.t += dt; const i = Math.floor((S.t * 9) % (LOOP - 20)); placeAt(i, 9); S.v = 9; }
     hover(dt, 9);
   } else {
     const n = Math.ceil(dt / (S.fx > 1.05 || RACE.list.some(r => r.fx > 1.05) ? MAX_STEP / 2 : MAX_STEP)), h = dt / n;
@@ -2590,7 +2683,7 @@ function togglePause() {
   if (S.state === 'fly' || S.state === 'count' || S.state === 'crash') { S.prevState = S.state; S.state = 'paused'; $('pause').classList.remove('hide'); audioUpdate(0, false); }
   else if (S.state === 'paused') { S.state = S.prevState; $('pause').classList.add('hide'); last = performance.now(); recenter(); }
 }
-function toMenu() {
+function toMenu() { menuFlight.on = false;
   S.state = 'menu'; S.t = 0; clearRacers();
   ['pause', 'done', 'hud', 'lobby', 'roomEntry'].forEach(id => $(id).classList.add('hide')); $('menu').classList.remove('hide'); refreshMenu();
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
@@ -2619,7 +2712,7 @@ function labelSprite(text, color) {
 }
 function clearRacers() {
   clearItems();
-  for (const r of RACE.list) { if (r.mesh) { scene.remove(r.mesh); scene.remove(r.label); } if (r.halo) scene.remove(r.halo); }
+  for (const r of RACE.list) { if (r.mesh) { scene.remove(r.mesh); scene.remove(r.label); } if (r.halo) scene.remove(r.halo); if (r.bubble) scene.remove(r.bubble); }
   RACE.list = []; RACE.on = false; RACE.started = false;
 }
 // go: {raceId, racers:[{id, name, bot, skill}]}; the order of the list is the start grid
@@ -2663,7 +2756,7 @@ function botStep(b, dt) {
   const G = GATES[b.gate];
   if (G && G.i - b.idx < 50) { tx = PATH_X[G.i] - PATH_TZ[G.i] * b.lane * .3; tz = PATH_Z[G.i] + PATH_TX[G.i] * b.lane * .3; }
   else if (b.gate >= GATES.length && FINISH_I - b.idx < 60) { tx = PATH_X[FINISH_I]; tz = PATH_Z[FINISH_I]; }
-  if (OPEN) [tx, tz] = CTF ? ctfGoal(b, dt) : botGoal(b, dt);
+  if (OPEN) [tx, tz] = CTF ? wayTo(b, ctfGoal(b, dt), dt) : botGoal(b, dt);
   let ang = Math.atan2(tx - b.x, tz - b.z) - b.yaw; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
   let steer = clamp(-ang * 2.4, -1, 1);
   // look out for trees and rocks ahead, and swerve around them
@@ -2693,9 +2786,9 @@ function botStep(b, dt) {
   b.y += (groundH(b.x, b.z) + 2 + liftFor(b.x, b.z, b.yaw) - b.y) * (1 - Math.exp(-dt * 8));
   b.bank += (b.steer * .55 - b.bank) * (1 - Math.exp(-dt * 7));
   if (OPEN) {
-    edgeStep(b, dt);
+    if (CTF) rootSlide(b, dt); edgeStep(b, dt);
     if (GIANT && roundGiant(b) && lapsOf(b) >= LAPS) { b.fin = b.t; onRacerFinished(b); return; }
-    if (b.invuln > 0) b.invuln -= dt; else if (collide(b.x, b.z, .75) < 0) { b.crash = true; b.slowT = b.boostT = 0; b.fx = 1; b.crashT = 1.3; b.crashes++; }
+    if (b.invuln > 0) b.invuln -= dt; else if (solid(b.x, b.z, .75) < 0) { b.crash = true; b.slowT = b.boostT = 0; b.fx = 1; b.crashT = 1.3; b.crashes++; }
     return;
   }
   if ((b.laneT -= dt) <= 0) { b.lane = rnd2(-3, 3); b.laneT = rnd2(2, 5); }
@@ -2739,6 +2832,7 @@ function nextSpore(b, least = -1) { // a close one, and rather ahead than behind
 }
 // Thick trunks: feel out several directions, ten times a second, and take the free one closest to where the bike wants to go.
 const WAYS = [0, .16, -.16, .34, -.34, .56, -.56, .85, -.85, 1.2, -1.2];
+function wayTo(b, [x, z], dt) { if ((b.navT = (b.navT || 0) - dt) <= 0 || Math.hypot(x - b.gx, z - b.gz) > 30) { b.navT = .28 + Math.random() * .1; b.gx = x; b.gz = z; b.wp = NAV.to(b.x, b.z, x, z, 48); } return b.wp; }
 function freeWay(b, ang, dt) {
   if ((b.feelT = (b.feelT || 0) - dt) <= 0) {
     b.feelT = .1; let bs = -1e9; const far = clamp(b.v * 1.45, 34, 66);
@@ -2839,8 +2933,8 @@ setInterval(() => { if (RACE.on && !$('done').classList.contains('hide')) render
 // Everyone in a race gets the same layout from the race number. Whoever flies a bike decides whether it was hit
 // (each player for their own bike, the host for the computer players) and tells the others.
 const OPEN_ITEMS = 230, ITEM_MAX = 10, FX_TIME = 3, ITEM_GAP = 26;
-const ITEM_NAMES = SHROOM ? ['orange spore', 'blue spore'] : DESERT ? ['tumbleweed', 'crystal'] : ['purple seed', 'green seed'];
-const ITEM_COLORS = CTF ? ['#b765ff', '#3dff9a'] : SHROOM ? ['#ffb02e', '#4a9dff'] : ['#ff8a3a', '#5fe6ff'];
+const ITEM_NAMES = SHROOM ? ['orange spore', 'blue spore'] : DESERT ? ['tumbleweed', 'crystal'] : ['purple seed', 'green seed', 'blue seed'];
+const ITEM_COLORS = CTF ? ['#b765ff', '#3dff9a', '#3a94ff'] : SHROOM ? ['#ffb02e', '#4a9dff'] : ['#ff8a3a', '#5fe6ff'];
 const aItem = k => (/^[aeiou]/.test(ITEM_NAMES[k]) ? 'an ' : 'a ') + ITEM_NAMES[k];
 const ITEMS = { list: [], shots: [], bits: [], have: [0, 0], cool: 0, seed: 0, nextShot: 1 };
 function mergeParts(parts) { // [geometry, colour]: one mesh with its colours baked in
@@ -2866,7 +2960,7 @@ const ITEM_GEO = (() => {
     }
     return mergeParts(parts);
   });
-  if (CTF) return [seedGeo(0, 1), seedGeo(0, 1)];
+  if (CTF) { const g = seedGeo(0, 1); return [g, g, g]; }
   const weed = [];
   for (let k = 0; k < 26; k++) weed.push([put(new THREE.TorusGeometry(r(.3, .72), .022, 3, 13, r(2.6, 6.2)), r(-.1, .1), r(-.1, .1), r(-.1, .1), r(0, 6), r(0, 6), r(0, 6)), ['#c79a55', '#a87b3f', '#dcb878'][k % 3]]);
   const cry = [];
@@ -2878,7 +2972,7 @@ const ITEM_GEO = (() => {
   return [mergeParts(weed), mergeParts(cry)];
 })();
 const itemMat = k => CTF ? seedMat(ITEM_COLORS[k]) : SHROOM ? new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 40, emissive: k ? '#1a5ad8' : '#b85a08' }) : new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, shininess: DESERT && k ? 90 : 12, specular: DESERT && k ? '#ffffff' : '#332211', emissive: DESERT && k ? '#2a6f9a' : '#2a1808' });
-const ITEM_MAT = [itemMat(0), itemMat(1)];
+const ITEM_MAT = CTF ? [0, 1, 2].map(itemMat) : [itemMat(0), itemMat(1)];
 const itemGlowTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.4, 'rgba(255,255,255,.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
@@ -2900,8 +2994,8 @@ const posOf = r => r.me ? S : { x: r.dx ?? r.x, y: r.dy ?? r.y, z: r.dz ?? r.z, 
 const racerById = id => RACE.list.find(r => r.id === id);
 function placeItem(it) { // the n-th thing to appear on this stretch of road: the same for everyone
   const rg = mulberry((ITEMS.seed ^ Math.imul(it.k + 1, 2654435761) ^ Math.imul(it.n + 1, 1597334677)) | 0);
-  it.kind = rg() < .5 ? 0 : 1;
-  if (OPEN) for (let a = 0; a < 12; a++) { // spread evenly over the valley; the last ones lie in the mushroom circles
+  it.kind = rg() < .5 ? 0 : 1; if (CTF && rg() < .2) it.kind = 2;
+  if (OPEN) for (let a = 0; a < (CTF ? 40 : 12); a++) { // spread evenly over the valley; the last ones lie in the mushroom circles
     const c = it.k - OPEN_ITEMS, ang = c < 0 ? it.k * 2.39996 : rg() * 6.283, d = c < 0 ? Math.sqrt((it.k + .5) / OPEN_ITEMS) * (WORLD_R - 15) : rg() * 9, o = c < 0 ? [0, 0] : RINGS[Math.floor(c / 5)];
     it.x = o[0] + Math.cos(ang) * d + (c < 0 ? (rg() - .5) * 26 : 0); it.z = o[1] + Math.sin(ang) * d + (c < 0 ? (rg() - .5) * 26 : 0); it.idx = 0; it.lat = 0;
     if (collide(it.x, it.z, 2.2) > 0 && liftAt(it.x, it.z) < .3) break;
@@ -2917,7 +3011,7 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
 }
 function clearItems() {
   for (const L of [ITEMS.list, ITEMS.shots, ITEMS.bits]) { for (const o of L) if (o.mesh) scene.remove(o.mesh); L.length = 0; }
-  ITEMS.have = [0, 0]; ITEMS.cool = 0; S.slowT = S.boostT = 0; S.fx = 1; if (S.halo) S.halo.visible = false; aimRing.visible = false;
+  ITEMS.have = [0, 0]; ITEMS.cool = 0; S.shield = 0; if (S.bubble) S.bubble.visible = false; S.slowT = S.boostT = 0; S.fx = 1; if (S.halo) S.halo.visible = false; aimRing.visible = false;
 }
 const itemAhead = (it, idx) => { const d = (((it.idx - idx) % LOOP) + LOOP) % LOOP; return d > LOOP / 2 ? d - LOOP : d; }; // metres along the loop, whatever the lap
 function setupItems(raceId) {
@@ -3002,12 +3096,12 @@ function itemsStep(dt) {
     // collect: anything the bike passed over since the last step
     const ox = p.ix ?? p.x, oz = p.iz ?? p.z; p.ix = p.x; p.iz = p.z;
     for (const it of ITEMS.list) {
-      if (it.wait > 0 || (OPEN ? Math.abs(it.x - p.x) > 14 || Math.abs(it.z - p.z) > 14 : Math.abs(itemAhead(it, p.idx)) > 14) || have[0] + have[1] >= ITEM_MAX) continue;
-      if (!r.me && have[it.kind] >= 5) continue; // computer players keep room for both kinds
+      if (it.wait > 0 || (OPEN ? Math.abs(it.x - p.x) > 14 || Math.abs(it.z - p.z) > 14 : Math.abs(itemAhead(it, p.idx)) > 14) || (it.kind === 2 ? p.shield : have[0] + have[1] >= ITEM_MAX)) continue;
+      if (!r.me && it.kind < 2 && have[it.kind] >= 5) continue; // computer players keep room for both kinds
       if (segDist(ox, oz, p.x, p.z, it.x, it.z) > 2.3) continue;
-      have[it.kind]++; const n = it.n; takeItem(it, n);
+      if (it.kind === 2) p.shield = 1; else have[it.kind]++; const n = it.n; takeItem(it, n);
       if (NET.role) netSend({ t: 'pick', id: NET.id, raceId: RACE.id, i: it.k, n });
-      if (r.me) { sfx.pick(it.kind); showItems(true); }
+      if (r.me) { if (it.kind === 2) { sfx.shield(true); showMsg('Shield!', 'It stops one hit', 1); } else sfx.pick(it.kind); showItems(true); }
     }
     if (r.me) continue;
     // computer players use what they have
@@ -3036,7 +3130,7 @@ function itemsStep(dt) {
       const p = posOf(r), d = segDist(ox, oz, h.x, h.z, p.x, p.z);
       if (!ownBike(r)) { if (d < 1.6) gone = true; continue; } // their own device decides and tells us
       if (d > 2.2 || (r.me ? S.state !== 'fly' || S.invuln > 0 : r.crash || r.fin != null || r.invuln > 0)) continue;
-      hitRacer(r, h.kind, h.by, true); gone = true;
+      if (!(CTF && shieldStops(r, h.by))) hitRacer(r, h.kind, h.by, true); gone = true;
     }
     if (gone) dropFrom(ITEMS.shots, i);
   }
@@ -3050,7 +3144,22 @@ function segDist(ax, az, bx, bz, px, pz) {
   const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz; if (l > 900) return Math.hypot(px - bx, pz - bz); // was put back on the trail
   const t = l ? clamp(((px - ax) * dx + (pz - az) * dz) / l, 0, 1) : 0; return Math.hypot(px - ax - dx * t, pz - az - dz * t);
 }
+// a blue seed becomes a bubble around the bike; it stops one hit
+const bubbleMat = CTF && new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: GT },
+  vertexShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vO; void main(){ vO = position; vN = normalize(normalMatrix*normal); vec4 p = modelViewMatrix*vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix*p; }',
+  fragmentShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vO; uniform float uT; void main(){ float f = pow(1. - abs(dot(normalize(vN), normalize(vP))), 2.2), a = atan(vO.x, vO.z), w = pow(.5 + .5*sin(a*3. + vO.y*5. - uT*2.5), 8.); gl_FragColor = vec4(vec3(.12, .42, 1.)*(f*1.1 + w*.16 + .035), 1.); }' });
+const bubbleGeo = CTF && new THREE.SphereGeometry(1, 28, 18);
+function shieldsDraw() {
+  for (const f of FLAGS) f.mesh.visible = !(f.at === 'held' && racerById(f.by)?.me && camK < .8); // my own flag must not fill the picture when the camera is close
+  for (const r of RACE.list) { const o = r.me ? S : r, on = !!o.shield && !r.gone; if (!r.me && !ownBike(r)) { if (r.hadShield && !on && !r.gone) { const p = posOf(r); burst(2, p.x, p.y + .4, p.z); if (Math.hypot(p.x - S.x, p.z - S.z) < 60) sfx.shield(false); } r.hadShield = on; } /* broken on another device */ if (on && !o.bubble) { o.bubble = new THREE.Mesh(bubbleGeo, bubbleMat); o.bubble.renderOrder = 7; scene.add(o.bubble); } if (o.bubble) { o.bubble.visible = on; if (on) { const p = posOf(r); o.bubble.position.set(p.x, p.y + .5, p.z); o.bubble.rotation.y = p.yaw; o.bubble.scale.set(1.75, 1.45, 2.7); } } }
+}
+function shieldStops(r, by) { // was this hit stopped?
+  const o = r.me ? S : r; if (!o.shield) return false; o.shield = 0; const p = posOf(r); burst(2, p.x, p.y + .4, p.z);
+  if (r.me) { sfx.shield(false); showMsg('Your shield held!', 'It is used up now', 1.3); showItems(); } else if (racerById(by)?.me) { sfx.shield(false); showMsg(r.name + ' had a shield', '', 1.1); }
+  return true;
+}
 function itemsDraw(dt, now) {
+  if (CTF) shieldsDraw();
   const far2 = Math.min(LOD.far, 170) ** 2;
   for (const it of ITEMS.list) {
     const v = it.mesh.visible = it.wait <= 0 && (it.x - camera.position.x) ** 2 + (it.z - camera.position.z) ** 2 < far2; if (!v) continue;
@@ -3083,7 +3192,7 @@ function showItems(pop) {
   const [a, b] = ITEMS.have, n = a + b;
   $('bCone').children[1].textContent = a; $('bNut').children[1].textContent = b;
   $('bCone').classList.toggle('none', !a); $('bNut').classList.toggle('none', !b);
-  $('tItems').textContent = 'Items ' + n + ' of ' + ITEM_MAX + (n >= ITEM_MAX ? ', full' : '');
+  $('tItems').textContent = 'Items ' + n + ' of ' + ITEM_MAX + (n >= ITEM_MAX ? ', full' : '') + (S.shield ? ' + shield' : '');
 }
 for (const [id, k] of [['bCone', 0], ['bNut', 1]]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fire(k); });
 // PC: left mouse button or space throws, right mouse button or E throws the other kind
@@ -3100,6 +3209,7 @@ addEventListener('keydown', e => {
     li.innerHTML = `Collect <b>${s(slow)}</b> and <b>${s(fast)}</b> ${CTF ? 'between the trees' : OPEN ? 'in the valley' : 'on the road'}, up to ${ITEM_MAX} together.`;
     l2.innerHTML = `They fly at the vehicle with the white ring. Press ${a} to throw ${aItem(0)}: it is slowed to half speed for 3 seconds. Press ${b} to throw ${aItem(1)}: it shoots off at double speed for 3 seconds and may crash. With nobody in front, the ${fast} speeds up your own bike.`;
     $(id).append(li, l2);
+    if (CTF) { const a = document.createElement('li'), c = document.createElement('li'); a.innerHTML = 'A <b>blue seed</b> puts a shield around your bike. It stops one hit.'; c.innerHTML = 'Fly in the <b>valleys between the roots</b>. High roots lead your bike along them. You can hop over their low ends. Only trunks and stones make you crash.'; $(id).append(a, c); }
   }
 }
 
@@ -3270,7 +3380,7 @@ async function onNet(topic, str) {
 }
 function applyState(id, d) {
   const r = RACE.list.find(x => x.id === id); if (!r || r.me) return;
-  [r.x, r.z, r.y, r.yaw, r.bank, r.v, r.idx, r.gate] = d; r.crash = !!d[8]; if (OPEN && d[10] != null) r.hits = d[10] | 0; if (d[9] != null && r.fin == null) { r.fin = d[9]; onRacerFinished(r); }
+  [r.x, r.z, r.y, r.yaw, r.bank, r.v, r.idx, r.gate] = d; r.crash = !!d[8]; if (OPEN && d[10] != null) r.hits = d[10] | 0; if (CTF) r.shield = d[11] ? 1 : 0; if (d[9] != null && r.fin == null) { r.fin = d[9]; onRacerFinished(r); }
   r.recv = performance.now(); r.gone = false;
 }
 function markGone(id) { const r = RACE.list.find(x => x.id === id); if (r && r.fin == null) r.gone = true; }
@@ -3279,10 +3389,10 @@ setInterval(() => {
   if (!NET.role || !RACE.on || !NET.mq) return;
   if (S.state === 'fly' || S.state === 'crash' || S.state === 'done' || S.state === 'count') {
     const f = n => Math.round(n * 100) / 100;
-    netSend({ t: 's', id: NET.id, raceId: RACE.id, d: [f(S.x), f(S.z), f(S.y), f(S.yaw), f(S.bank), f(S.v), S.idx, S.gate, S.state === 'crash' ? 1 : 0, S.fin, S.hits] }, 0);
+    netSend({ t: 's', id: NET.id, raceId: RACE.id, d: [f(S.x), f(S.z), f(S.y), f(S.yaw), f(S.bank), f(S.v), S.idx, S.gate, S.state === 'crash' ? 1 : 0, S.fin, S.hits, S.shield ? 1 : 0] }, 0);
   }
   if (NET.role === 'host') {
-    const bots = RACE.list.filter(r => r.bot).map(r => { const f = n => Math.round(n * 100) / 100; return [r.id, f(r.x), f(r.z), f(r.y), f(r.yaw), f(r.bank), f(r.v), r.idx, r.gate, r.crash ? 1 : 0, r.fin, r.hits || 0]; });
+    const bots = RACE.list.filter(r => r.bot).map(r => { const f = n => Math.round(n * 100) / 100; return [r.id, f(r.x), f(r.z), f(r.y), f(r.yaw), f(r.bank), f(r.v), r.idx, r.gate, r.crash ? 1 : 0, r.fin, r.hits || 0, r.shield ? 1 : 0]; });
     if (bots.length) netSend({ t: 'b', raceId: RACE.id, bots }, 0);
   }
 }, 125);
@@ -3435,7 +3545,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { CT, FLAGS, TEAMS, SEEDS, LOGS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, useItem, hitRacer, targetFor, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, pointsOf, lapsOf, groundH, WORLD_R, COLL, trees: TREE_COUNT };
+window.__FLIGHT = { NAV, TREES, ROOTS, rootTop, solid, rootSlide, CT, FLAGS, TEAMS, SEEDS, LOGS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, useItem, hitRacer, targetFor, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, pointsOf, lapsOf, groundH, WORLD_R, COLL, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
