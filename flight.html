@@ -119,7 +119,7 @@
     <h1>Alien Worlds</h1>
     <p id="mDesc">Race a hover bike through an old forest. Fly through every gate and don't hit the trees.</p>
     <div class="row"><span class="small">Track</span>
-      <div class="seg" id="trk"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="mushroom">Mushrooms</button><button data-t="open">Open mushroom world</button></div>
+      <div class="seg" id="trk"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="dust">Ship graveyard</button><button data-t="mushroom">Mushrooms</button><button data-t="open">Open mushroom world</button></div>
     </div>
     <button class="go" id="bStart">Fly</button>
     <button class="go alt" id="bRoom" style="margin-top:0">Race with others (create or join a room)</button>
@@ -230,7 +230,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '28';
+const APP_VERSION = '29';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -240,10 +240,11 @@ const store = {
 };
 // a phone or tablet; a laptop with a touch screen counts as a PC, because its main pointer is a mouse or touchpad
 const isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && !matchMedia('(hover: hover) and (pointer: fine)').matches;
-const TRACK = (() => { const t = new URLSearchParams(location.search).get('track') || store.get('track', 'forest'); return ['desert', 'mushroom', 'open'].includes(t) ? t : 'forest'; })();
+const TRACK = (() => { const t = new URLSearchParams(location.search).get('track') || store.get('track', 'forest'); return ['desert', 'dust', 'mushroom', 'open'].includes(t) ? t : 'forest'; })();
 // CTF: the alien forest with two flags. GIANT: the mushroom world without a road. OPEN: either of them, a wide world without gates
-const DESERT = TRACK === 'desert', CTF = TRACK === 'forest', GIANT = TRACK === 'open', OPEN = GIANT || CTF, SHROOM = TRACK === 'mushroom' || GIANT;
-const TRACK_NAMES = { forest: 'Alien forest', desert: 'Alien desert', mushroom: 'Glowing mushrooms', open: 'Open mushroom world' };
+const DUST = TRACK === 'dust', DESERT = TRACK === 'desert' || DUST, // the ship graveyard is a desert of its own
+   CTF = TRACK === 'forest', GIANT = TRACK === 'open', OPEN = GIANT || CTF, SHROOM = TRACK === 'mushroom' || GIANT;
+const TRACK_NAMES = { forest: 'Alien forest', desert: 'Alien desert', dust: 'Ship graveyard', mushroom: 'Glowing mushrooms', open: 'Open mushroom world' };
 const trackName = TRACK_NAMES[TRACK] + (CTF ? ', capture the flag' : OPEN ? '' : ' track');
 const KEY = TRACK === 'forest' ? '' : '-' + TRACK; // best times are kept per track
 if (!isTouch) { $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide'); }
@@ -311,21 +312,21 @@ renderer.shadowMap.enabled = true; // switched per level through sun.castShadow
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const FOG = new THREE.Color(SHROOM ? '#1c78a4' : DESERT ? '#e6a88c' : '#c2efd8');
-const FOG_DENSITY = CTF ? 0.0046 : OPEN ? 0.0056 : SHROOM ? 0.0088 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
+const FOG = new THREE.Color(SHROOM ? '#1c78a4' : DUST ? '#dcc096' : DESERT ? '#e6a88c' : '#c2efd8');
+const FOG_DENSITY = CTF ? 0.0046 : OPEN ? 0.0056 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
 scene.fog = new THREE.FogExp2(FOG, FOG_DENSITY);
 const skyScene = new THREE.Scene(); // sky dome, planet and moons: drawn first, then the world on top
 skyScene.background = FOG;
-const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, OPEN ? 1100 : DESERT ? 380 : 320);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, OPEN || DUST ? 1100 : DESERT ? 380 : 320);
 
-const SUN_DIR = DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : CTF ? new THREE.Vector3(-0.5, 0.62, 0.5).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
-const hemi = SHROOM ? new THREE.HemisphereLight('#8fc8ff', '#7a5ad0', 1.7) : DESERT ? new THREE.HemisphereLight('#a9a8f0', '#c98a78', 1.75) : new THREE.HemisphereLight('#eafff6', '#c6a8f0', 1.7);
+const SUN_DIR = DUST ? new THREE.Vector3(-0.62, 0.62, 0.34).normalize() : DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : CTF ? new THREE.Vector3(-0.5, 0.62, 0.5).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
+const hemi = SHROOM ? new THREE.HemisphereLight('#8fc8ff', '#7a5ad0', 1.7) : DUST ? new THREE.HemisphereLight('#b9cbdc', '#b0936a', 1.65) : DESERT ? new THREE.HemisphereLight('#a9a8f0', '#c98a78', 1.75) : new THREE.HemisphereLight('#eafff6', '#c6a8f0', 1.7);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(SHROOM ? '#b8e4ff' : DESERT ? '#ffe2b0' : '#fff2cc', SHROOM ? 1.5 : DESERT ? 2.5 : 1.9);
+const sun = new THREE.DirectionalLight(SHROOM ? '#b8e4ff' : DUST ? '#fff0cc' : DESERT ? '#ffe2b0' : '#fff2cc', SHROOM ? 1.5 : DESERT ? 2.5 : 1.9);
 sun.castShadow = true;
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('return shadow;', 'vec2 rimQ = abs(shadowCoord.xy - .5)*2.; return mix(' + 'smoothstep(.36, .64, shadow)' + ', 1., smoothstep(.7, .98, max(rimQ.x, rimQ.y)));'); // shadows fade out softly where the shadow map ends
 sun.shadow.mapSize.set(2048, 2048);
-const SC = sun.shadow.camera; { const w = CTF ? 95 : 60; SC.left = SC.bottom = -w; SC.right = SC.top = w; } SC.near = 1; SC.far = CTF ? 340 : 260;
+const SC = sun.shadow.camera; { const w = CTF ? 95 : DUST ? 75 : 60; SC.left = SC.bottom = -w; SC.right = SC.top = w; } SC.near = 1; SC.far = CTF ? 340 : 260;
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
 scene.add(sun, sun.target);
 
@@ -375,6 +376,18 @@ scene.add(sun, sun.target);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
     }`;
+  const wreckFrag = 'uniform float uT; uniform float uQ;\n' + nightFrag.slice(0, nightFrag.indexOf('void main')) + `
+    // the ship graveyard: a sky full of dust, a pale sun, a dead planet, and wreckage that still falls down
+    void main(){ vec3 d = normalize(vP); float h = d.y, az = atan(d.x, d.z), wv = .014*sin(az*3.) + .007*sin(az*7. + 1.);
+      vec3 c = mix(mid, top, .16*st(.1, h + wv) + .2*st(.19, h - wv) + .22*st(.3, h + wv) + .22*st(.45, h - wv) + .2*st(.64, h));
+      vec3 m = normalize(vec3(.62, .44, .52)); float e = dot(d, m); if (e > .8) { vec3 ux = normalize(cross(vec3(0., 1., 0.), m)), uy = cross(m, ux); vec2 q = vec2(dot(d, ux), dot(d, uy))/e/.3; float l = length(q), lit = 1. - st(.98, length(q - vec2(-.34, .3))); vec3 pc = mix(vec3(.42, .5, .55), vec3(.86, .8, .7), lit); pc *= 1. - .13*st(.58, n3(vec3(q*4., 2.))); c = mix(c, pc, (1. - st(1., l))*(.3 + .45*lit)); }
+      float s = max(dot(d, sun), 0.); c = mix(c, vec3(1., .93, .74), st(.93, s)*.2 + st(.965, s)*.25); c = mix(c, vec3(1., .98, .9), st(.9925, s));
+      for (int i = 0; i < 3; i++) { float k = float(i), y = .1 + .12*k; float cd = n3(vec3(d.x*2.6, h*20. + k*7., d.z*2.6))*.68 + n3(vec3(d.x*8., h*38., d.z*8. + k))*.32 - abs(h - y)*4.6; c = mix(c, mix(vec3(.93, .79, .58), vec3(.55, .6, .6), k*.5), st(.46, cd)*.6); c = mix(c, mix(vec3(1., .9, .7), vec3(.7, .72, .7), k*.5), st(.56, cd)*.55); }
+      if (uQ < .5) for (int i = 0; i < 4; i++) { float k = float(i), t = fract(uT*.035 + k*.27), a0 = -2.6 + k*1.5; float x = az - a0; x -= 6.2832*floor(x/6.2832 + .5); vec2 p = vec2(x, h), hd = vec2(-.35 + .5*t, .75 - .62*t), dr = normalize(vec2(.5, -.62)); vec2 r = p - hd; float al = dot(r, -dr), ac = abs(dot(r, vec2(dr.y, -dr.x))); float on = smoothstep(0., .1, t)*(1. - smoothstep(.85, 1., t)); if (al > -.01) { float w = .0025 + al*.018; c = mix(c, vec3(.42, .38, .36), (1. - st(w, ac))*(1. - st(.4, al))*.45*on*(1. - al*1.6)); c = mix(c, vec3(1., .6, .2), (1. - st(.004, ac))*(1. - st(.05, al))*on); } }
+      c = mix(mid, c, smoothstep(-.02, .05, h)); gl_FragColor = vec4(c, 1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+    }`;
   // the mushroom world: teal mist, a few stars and slanting beams in the colours of a rainbow
   const glowFrag = 'uniform float uT; uniform float uQ;\n' + nightFrag.slice(0, nightFrag.indexOf('void main')) + `
     // a giant mushroom far away in the mist, drawn as a flat shape: az = where, w = width, t = top
@@ -407,8 +420,8 @@ scene.add(sun, sun.target);
     }`;
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(SHROOM ? '#1d1560' : DESERT ? '#2b2f78' : '#2fb0c0') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR }, uT: GT, uQ: GQ },
-    vertexShader: vert, fragmentShader: SHROOM ? glowFrag : DESERT ? nightFrag : dayFrag
+    uniforms: { top: { value: new THREE.Color(SHROOM ? '#1d1560' : DUST ? '#54808e' : DESERT ? '#2b2f78' : '#2fb0c0') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR }, uT: GT, uQ: GQ },
+    vertexShader: vert, fragmentShader: SHROOM ? glowFrag : DUST ? wreckFrag : DESERT ? nightFrag : dayFrag
   });
   const sky = new THREE.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = -1;
   skyScene.add(sky);
@@ -432,7 +445,7 @@ nI = mat3(instanceMatrix)*nI;
 gl_Position = projectionMatrix*(mvPosition + vec4(normalize(normalMatrix*nI + 1e-5)*clamp(-mvPosition.z, 1., 110.)*${w.toFixed(5)}, 0.)); }`); };
   m.customProgramCacheKey = () => 'ink' + w; m.visible = inkOn(); INKS.push(m); return m;
 }
-const INK = SHROOM ? inkMat(.0036, '#150c40') : DESERT ? inkMat(.0036, '#3a1a30') : inkMat(.003, '#3c2468');
+const INK = SHROOM ? inkMat(.0036, '#150c40') : DUST ? inkMat(.0028, '#1f2430') : DESERT ? inkMat(.0036, '#3a1a30') : inkMat(.003, '#3c2468');
 const inked = m => { const o = new THREE.Mesh(m.geometry, INK); o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); return o; };
 // ---------------------------------------------------------------- canvas textures
 function canvasTex(w, h, draw, opts = {}) {
@@ -578,7 +591,7 @@ const texShrub = canvasTex(512, 512, (g, w, h) => { // a round desert bush: spik
 
 // ---------------------------------------------------------------- alien sky: a ringed planet and two moons
 const SKY_OBJECTS = new THREE.Group();
-if (DESERT) {
+if (DESERT && !DUST) {
   R = mulberry(808);
   const planetTex = canvasTex(512, 256, (g, w, h) => { // flat bands with wavy edges and one big storm
     g.fillStyle = '#5f8fe0'; g.fillRect(0, 0, w, h);
@@ -629,11 +642,56 @@ function loopR(th) { // distance from the middle of the world to that loop, in d
   const c = Math.abs(Math.cos(th)), q = Math.abs(Math.sin(th)), w = 32, half = 230;
   return q > 1e-6 && w / q * c <= half ? w / q : half * c + Math.sqrt(Math.max(0, w * w - (half * q) ** 2));
 }
+// ---------------- the ship graveyard: five wrecks, each on a straight piece of the course that leads right through it
+// a: direction seen from the middle of the world, d: how far away, b: turned a little, h: half its length, tw: half width of the way through, hw: half width of the hull, top: height of the way through
+const SHIPS = DUST ? [
+  { name: 'carrier', a: .66, d: 305, b: .1, h: 86, tw: 12, hw: 35, top: 13.4 },
+  { name: 'ring cruiser', a: 1.93, d: 285, b: -.16, h: 66, tw: 11.6, hw: 21.5, top: 14 },
+  { name: 'freighter', a: 3.14, d: 310, b: .14, h: 76, tw: 13, hw: 34, top: 15, open: true },
+  { name: 'leviathan', a: 4.36, d: 290, b: -.1, h: 62, tw: 11.4, hw: 23, top: 14 },
+  { name: 'battleship', a: 5.6, d: 300, b: .06, h: 92, tw: 12, hw: 37, top: 13.4, gap: 13 }] : [];
+for (const s of SHIPS) { s.x = Math.cos(s.a) * s.d; s.z = Math.sin(s.a) * s.d; s.tx = -Math.sin(s.a + s.b); s.tz = Math.cos(s.a + s.b); }
+const HULLS = []; // closed walls: [ship, from, to] along the way
+for (const s of SHIPS) if (s.gap) HULLS.push([s, -s.h, -s.gap], [s, s.gap, s.h]); else if (!s.open) HULLS.push([s, -s.h, s.h]);
+const shipLocal = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return [dx * s.tx + dz * s.tz, -dx * s.tz + dz * s.tx]; }; // along, across
+const inShip = (x, z, m = 0) => SHIPS.some(s => { const [u, w] = shipLocal(s, x, z); return Math.abs(u) < s.h + m && Math.abs(w) < s.hw + m; });
+function dustCourse() { // straight through the ships, soft bends in between
+  const P = [], n = SHIPS.length, OUT = 20, SW = [15, -13, 16, -15, 12];
+  SHIPS.forEach((s, k) => {
+    const e = SHIPS[(k + 1) % n], L = s.h + OUT, M = e.h + OUT, x0 = s.x + s.tx * L, z0 = s.z + s.tz * L, x1 = e.x - e.tx * M, z1 = e.z - e.tz * M, q = Math.hypot(x1 - x0, z1 - z0);
+    for (let i = -L; i < L; i += .5) P.push([s.x + s.tx * i, s.z + s.tz * i]);
+    const N = Math.ceil(q * 2.2); for (let i = 0; i < N; i++) { const t = i / N, a = 2 * t ** 3 - 3 * t * t + 1, b = t ** 3 - 2 * t * t + t, c = 3 * t * t - 2 * t ** 3, d = t ** 3 - t * t, w = SW[k] * Math.sin(t * Math.PI * 2) * Math.sin(t * Math.PI) ** 2 * 1.4, nx = -(z1 - z0) / q, nz = (x1 - x0) / q; P.push([a * x0 + b * q * s.tx + c * x1 + d * q * e.tx + nx * w, a * z0 + b * q * s.tz + c * z1 + d * q * e.tz + nz * w]); }
+  });
+  let at = 0, best = 1e9; P.forEach((p, i) => { const d = Math.abs(Math.atan2(p[1], p[0])) + (p[0] < 0 ? 9 : 0); if (d < best) { best = d; at = i; } }); // the start: on open sand, with the first ship ahead
+  return P.slice(at).concat(P.slice(0, at));
+}
+const CITY_AZ = .12;
+// the ship graveyard: far away stand the remains of a city of towers
+let CITY = null;
+if (DUST) {
+  CITY = new THREE.Group(); R = mulberry(515); const P = [], C = [], c = new THREE.Color(), haze = FOG.clone();
+  const quad = (a, b, d, e, col) => { P.push(...a, ...b, ...d, ...a, ...d, ...e); for (let k = 0; k < 6; k++) C.push(col.r, col.g, col.b); };
+  for (const [dist, n, fog, tall] of [[270, 84, .66, 104], [245, 70, .46, 122], [222, 52, .24, 84]]) for (let k = 0; k < n; k++) {
+    const t = (k + R()) / n, az = CITY_AZ + (t - .5) * 3.3, mid = Math.exp(-(((t - .5) * 3.1) ** 2)), w = rnd(4, 10.5), h = (tall * (.16 + .84 * mid)) * rnd(.35, 1), lean = R() < .14 ? rnd(-.22, .22) : rnd(-.02, .02), x0 = Math.cos(az) * dist, z0 = Math.sin(az) * dist, sx = -Math.sin(az), sz = Math.cos(az);
+    const at = (u, y) => [x0 + sx * (u + lean * y), y - 9, z0 + sz * (u + lean * y)], lit = new THREE.Color('#93a0a4').lerp(haze, fog), dark = new THREE.Color('#4a5866').lerp(haze, fog), win = new THREE.Color('#2f3a48').lerp(haze, fog * .95);
+    // a front with a light and a dark side, its top torn off in steps
+    const N = 6, J = []; for (let i = 0; i <= N; i++) J.push(h * (R() < .62 && i ? J[i - 1] / h : R() < .3 ? rnd(.55, .85) : rnd(.92, 1))); const cut = w * rnd(-.1, .3);
+    for (let i = 0; i < N; i++) { const a = -w + i / N * 2 * w, b = a + 2 * w / N; quad(at(a, -40), at(b, -40), at(b, J[i] + 9 + (i % 3 === 2 ? -rnd(0, 3) : 0)), at(a, J[i] + 9), (a + b) / 2 < cut ? lit : dark); }
+    if (R() < .5) { const a = rnd(-w, w * .6); quad(at(a, h * .8), at(a + .5, h * .8), at(a + .5, h * 1.12 + 9), at(a, h * 1.12 + 9), dark); } // bare steel
+    for (let y = 12; y < h * .72; y += 3.4) for (let u = -w + 1; u < w - 1.4; u += 2.2) if (R() < .55) quad(at(u, y), at(u + 1.2, y), at(u + 1.2, y + 1.7), at(u, y + 1.7), win);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; CITY.add(m);
+  // smoke over the city
+  const st = canvasTex(128, 256, (q, w, h) => { for (let i = 0; i < 60; i++) { const t = i / 60, x = w / 2 + Math.sin(t * 5) * 12 + (R() - .5) * 26 * t, r = 5 + 24 * t; q.globalAlpha = .5 * (1 - t); q.fillStyle = i % 3 ? '#8a8076' : '#6b655f'; q.beginPath(); q.arc(x, h - t * (h - 30) - 8, r, 0, 7); q.fill(); } });
+  for (const [o, s] of [[-.5, 60], [.15, 85], [.62, 55]]) { const a = CITY_AZ + o, p = new THREE.Mesh(new THREE.PlaneGeometry(s * .5, s), new THREE.MeshBasicMaterial({ map: st, transparent: true, opacity: .6, fog: false, depthWrite: false, side: THREE.DoubleSide })); p.position.set(Math.cos(a) * 218, s * .5 + 8, Math.sin(a) * 218); p.rotation.y = -a - Math.PI / 2; CITY.add(p); }
+  SKY_OBJECTS.add(CITY); skyScene.add(SKY_OBJECTS);
+}
 const PATH_X = [], PATH_Z = [], PATH_TX = [], PATH_TZ = [];
 let LOOP = 0; // samples (1 m each) in one lap
 {
   const raw = [], M = 6000, extra = 0.12;
-  for (let k = 0; k <= M; k++) {
+  if (DUST) { const L = dustCourse(), n = L.length; for (let k = 0; k <= n * 1.14; k++) raw.push([...L[k % n], k / n * Math.PI * 2]); }
+  else for (let k = 0; k <= M; k++) {
     const th = k / M * Math.PI * 2 * (1 + extra), t2 = th + .19;
     if (GIANT) { const q = loopR(t2); raw.push([Math.cos(t2) * q, Math.sin(t2) * q, th]); continue; }
     const r = SHROOM ? 292 + 50 * Math.sin(4 * th + 0.9) + 25 * Math.sin(7 * th + 2) + 7 * Math.sin(12 * th + 0.5)
@@ -700,6 +758,11 @@ function groundH(x, z) {
     for (const [fx, fz, fr, fh] of FLATS) { const dx = x - fx, dz = z - fz, q = dx * dx + dz * dz; if (q < fr * fr * 2.9) h = lerp(fh, h, smooth(clamp((Math.sqrt(q) / fr - 1) / .7, 0, 1))); }
     return h;
   }
+  if (DUST) { // long dunes; level under each ship, and sand that has piled up along the hulls
+    let h = 13 * fbm(x / 200, z / 200, 2) - 6.5 + 1.5 * Math.sin((x * .8 + z * .5) / 21 + 3 * vnoise(x / 70, z / 70)) * vnoise(x / 90 + 7, z / 90);
+    for (const s of SHIPS) { const [u, w] = shipLocal(s, x, z), a = Math.abs(u) - s.h, b = Math.abs(w) - s.hw, q = Math.max(a / 34, b / 26); if (q > 1) continue; s.y0 ??= 13 * fbm(s.x / 200, s.z / 200, 2) - 6.5; h = lerp(s.y0, h, smooth(clamp(q, 0, 1))); if (!s.open && a < 0 && b > s.tw - s.hw + 3) h += 5.5 * Math.exp(-(((b + 1) / 5) ** 2)) * (.45 + .9 * vnoise(u / 17, w > 0 ? 3 : 9)) * Math.min(1, -a / 8); }
+    return h;
+  }
   const d = trailDist(x, z);
   if (DESERT) {
     let h = 7 * fbm(x / 210, z / 210, 3) - 3.5 + 1.1 * vnoise(x / 24, z / 24);
@@ -725,7 +788,7 @@ if (CTF) { for (const T of TEAMS) FLATS.push([T.x, T.z, 25, openH(T.x, T.z)]); F
 // ---------------------------------------------------------------- ground (tiles, so the ones out of view are skipped)
 const GROUND_TILES = [];
 {
-  const S = OPEN ? 1200 : DESERT ? 1120 : 900, T = OPEN ? 13 : DESERT ? 11 : 9, size = S / T, segs = CTF ? (DETAILED ? 42 : 30) : OPEN ? (DETAILED ? 32 : 22) : DETAILED ? 36 : 26;
+  const S = OPEN ? 1200 : DUST ? 1323 : DESERT ? 1120 : 900, T = OPEN || DUST ? 13 : DESERT ? 11 : 9, size = S / T, segs = CTF ? (DETAILED ? 42 : 30) : OPEN ? (DETAILED ? 32 : 22) : DETAILED ? 36 : 26;
   const cMoss = new THREE.Color('#62842f'), cNeedle = new THREE.Color('#5d5131'), cTrail = new THREE.Color('#a38059'), cDark = new THREE.Color('#2f3d1c'), tmp = new THREE.Color();
   const cReg = new THREE.Color();
   const cSand = new THREE.Color('#cfa468'), cLight = new THREE.Color('#ebcb92'), cRed = new THREE.Color('#b47c48');
@@ -772,6 +835,9 @@ const GROUND_TILES = [];
     const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true;
     scene.add(mesh); GROUND_TILES.push(mesh);
   }
+  if (DUST) { // below the dunes and far outside: plain sand up to the horizon
+    const g = new THREE.CircleGeometry(1500, 48); g.rotateX(-Math.PI / 2); g.translate(0, -9, 0); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(.4).map((v, i) => i % 3 ? v : 0), 3)); scene.add(new THREE.Mesh(g, m));
+  }
 }
 // Painted sand: three flat tones with soft shapes, wind lines in some places, the road a little redder. Its colour attribute carries patterns.
 function sandy(mat) {
@@ -783,6 +849,7 @@ function sandy(mat) {
   float road = step2(.5, vColor.r + (sn2(p*.35) - .5)*.35); c = mix(c, mix(vec3(.62, .28, .17), vec3(.7, .34, .2), step2(.5, a)), road*.85);
   float ln = abs(fract((p.x*.55 + p.y*.8 + warp)*.42) - .5), on = smoothstep(.42, .62, sn2(p*.05 + 9.) + .12*sn2(p*.8))*(1. - road)*(1. - smoothstep(35., 80., far));
   c = mix(c, c*vec3(.8, .7, .72), (1. - step2(.045*on, ln))*step(.02, on)); diffuseColor.rgb = c; }`);
+    if (DUST) for (const [a, b] of [['vec3(.72, .37, .2)', 'vec3(.56, .43, .29)'], ['vec3(.86, .5, .27)', 'vec3(.7, .55, .37)'], ['vec3(.97, .66, .38)', 'vec3(.82, .68, .47)'], ['vec3(.62, .28, .17)', 'vec3(.43, .33, .25)'], ['vec3(.7, .34, .2)', 'vec3(.5, .39, .29)']]) sh.fragmentShader = sh.fragmentShader.replace(a, b); // pale dust
   };
   mat.customProgramCacheKey = () => 'sandy';
 }
@@ -1169,7 +1236,183 @@ function alienFlora() {
   { const A = new SurfaceBuilder(); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283, c = Math.cos(a), s = Math.sin(a), h = k % 2 ? .75 : 1.05; A.sheet(5, 3, (u, v) => { const q = u * 6.283, r = .15 * Math.sin(Math.min(1, v * .8 + .2) * Math.PI) + .01, d = .1 + v * .62, x = Math.cos(q) * r, w = -Math.sin(q) * r * .6; return [c * d - s * x, h * v * (1.25 - .45 * v) + w, s * d + c * x]; }, (u, v) => [mix(DEEP, PALE, v), '#000', 0]); } out.push(bare(A)); }
   return out;
 }
-const TYPES = SHROOM ? shroomTypes() : DESERT ? desertTypes() : alienTypes();
+// ================================================================ the ship graveyard: wrecks made of plates, beams and pipes
+// Metal: a builder for hard-edged shapes. Every corner also knows its place on the plate in metres, for the seams.
+function Metal() { this.p = []; this.n = []; this.c = []; this.q = []; this.m = new THREE.Matrix4(); }
+{ const a = V3(), b = V3(), c = V3(), d = V3(), e = V3(), f = V3(), n = V3(), k = new THREE.Color();
+  Metal.prototype.quad = function (A, B, C, D, col, u0 = 0, v0 = 0) {
+    a.set(...A).applyMatrix4(this.m); b.set(...B).applyMatrix4(this.m); c.set(...C).applyMatrix4(this.m); d.set(...D).applyMatrix4(this.m); n.crossVectors(e.subVectors(c, a), f.subVectors(d, b)).normalize(); k.set(col);
+    const w = a.distanceTo(b), h = a.distanceTo(d); for (const [v, x, y] of [[a, 0, 0], [b, w, 0], [c, w, h], [a, 0, 0], [c, w, h], [d, 0, h]]) { this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z); this.c.push(k.r, k.g, k.b); this.q.push(u0 + x, v0 + y); }
+  }; }
+Metal.prototype.at = function (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { this.m.compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V3(1, 1, 1)); return this; };
+Metal.prototype.box = function (w, h, d, col, x = 0, y = 0, z = 0, k = 1) { // k: how much narrower at the top
+  const X = w / 2, Y = h / 2, Z = d / 2, r = x * 1.7 + z * 2.3, p = (i, j, l) => [x + i * X * (j > 0 ? k : 1), y + j * Y, z + l * Z * (j > 0 ? k : 1)], f = (a, b, c, e) => this.quad(p(...a), p(...b), p(...c), p(...e), col, r, y);
+  f([1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]); f([-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]); f([-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]); f([-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]); f([-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]); f([1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]); return this;
+};
+// a round body along z; rs: [z, radius] from back to front
+Metal.prototype.turn = function (n, rs, col, x = 0, y = 0, z = 0, caps = true) {
+  const P = (i, [t, r]) => { const a = i / n * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z + t]; };
+  for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < n; i++) this.quad(P(i, rs[j]), P(i + 1, rs[j]), P(i + 1, rs[j + 1]), P(i, rs[j + 1]), Array.isArray(col) ? col[j % col.length] : col, i * rs[j][1] * 6.28 / n, rs[j][0]);
+  if (caps) for (const [e, s] of [[rs[0], -1], [rs[rs.length - 1], 1]]) for (let i = 0; i < n; i += 2) { const c = [x, y, z + e[0]], A = P(i, e), B = P(i + 1, e), C = P(i + 2, e); s > 0 ? this.quad(c, A, B, C, Array.isArray(col) ? col[0] : col) : this.quad(c, C, B, A, Array.isArray(col) ? col[0] : col); }
+  return this;
+};
+// a thick skin with holes: P(a, b, inside) gives the corners, keep(a, b) says which plates are still there. Returns the holes.
+Metal.prototype.skin = function (nu, nv, P, keep, out, inn, loop = false) {
+  const has = (a, b) => b >= 0 && b < nv && (loop ? keep((a + nu) % nu, b) : a >= 0 && a < nu && keep(a, b)), holes = [];
+  for (let b = 0; b < nv; b++) for (let a = 0; a < nu; a++) {
+    const A = P(a, b, 0), B = P(a + 1, b, 0), C = P(a + 1, b + 1, 0), D = P(a, b + 1, 0), A1 = P(a, b, 1), B1 = P(a + 1, b, 1), C1 = P(a + 1, b + 1, 1), D1 = P(a, b + 1, 1);
+    if (!has(a, b)) { holes.push([(A1[0] + C1[0]) / 2, (A1[1] + C1[1]) / 2, (A1[2] + C1[2]) / 2]); continue; }
+    const o = typeof out === 'function' ? out(a, b) : out, i = typeof inn === 'function' ? inn(a, b) : inn;
+    this.quad(A, B, C, D, o, a * 3.1, A[2]); this.quad(B1, A1, D1, C1, i, a * 2.3, A[2]);
+    if (!has(a - 1, b)) this.quad(A, D, D1, A1, i); if (!has(a + 1, b)) this.quad(B, B1, C1, C, i); if (!has(a, b - 1)) this.quad(A, A1, B1, B, i); if (!has(a, b + 1)) this.quad(D, C, C1, D1, i);
+  }
+  return holes;
+};
+Metal.prototype.geo = function (ink = false) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); let N = this.n;
+  if (ink) { const M = new Map(); N = []; const key = i => Math.round(this.p[i] * 20) + ',' + Math.round(this.p[i + 1] * 20) + ',' + Math.round(this.p[i + 2] * 20); for (let i = 0; i < this.p.length; i += 3) { const k = key(i), v = M.get(k) || [0, 0, 0]; for (let j = 0; j < 3; j++) v[j] += this.n[i + j]; M.set(k, v); } for (let i = 0; i < this.p.length; i += 3) { const v = M.get(key(i)), l = Math.hypot(...v) || 1; N.push(v[0] / l, v[1] / l, v[2] / l); } }
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); if (!ink) { g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(this.q, 2)); } g.computeBoundingSphere(); return g;
+};
+// painted metal: plates in three tones with dark seams, rust, and sand on everything that faces up
+function metalMat(alive = false, floor = false) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uT = GT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aQ; varying vec2 vQ; varying vec3 vMW; varying float vUp;').replace('#include <begin_vertex>', `#include <begin_vertex>
+vQ = aQ; { vec4 q = vec4(position, 1.); vec3 u = normal;
+#ifdef USE_INSTANCING
+q = instanceMatrix*q; u = mat3(instanceMatrix)*u;
+#endif
+vMW = (modelMatrix*q).xyz; vUp = normalize(mat3(modelMatrix)*u).y; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ; varying vec3 vMW; varying float vUp; uniform float uT;\n' + GLSL_NOISE + '\n' + GLSL_STEP).replace('#include <color_fragment>', `#include <color_fragment>
+{ float far = length(vViewPosition), fade = 1. - smoothstep(60., 170., far); ${alive ? `
+  float v = sn2(vQ*vec2(.35, .12)); diffuseColor.rgb *= .8 + .2*step2(.42, v) + .22*step2(.68, v); float ve = vein(vMW.xz*.07 + vMW.y*.05); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .75, .85), step2(.93, ve)*.55*fade);` : `
+  vec2 p = vQ, sz = vec2(8.4, 5.6), cl = floor(p/sz), f = fract(p/sz)*sz; float h = sh1(cl + 3.7), k = sh1(cl + 21.3); if (k > .62) { sz.x *= .5; h = fract(h + .37*step(sz.x, f.x)); f.x = mod(f.x, sz.x); } else if (k < .3) { sz.y *= .5; h = fract(h + .43*step(sz.y, f.y)); f.y = mod(f.y, sz.y); }
+  vec2 e = min(f, sz - f); float px = fwidth(vQ.x) + fwidth(vQ.y); diffuseColor.rgb *= .92 + .08*step(.4, h) + .13*step(.8, h) - .12*step(h, .14);
+  diffuseColor.rgb *= 1. - .34*(1. - smoothstep(.025, .025 + max(.02, px*.8), min(e.x, e.y)))*fade; vec2 rv = abs(fract(e/1.1) - .5)*1.1; float edge = step(min(e.x, e.y), .55)*step(.25, min(e.x, e.y));
+  diffuseColor.rgb *= 1. - .3*edge*(1. - smoothstep(.07, .07 + max(.02, px), length(vec2(min(e.x, e.y) - .4, e.x < e.y ? rv.y : rv.x))))*(1. - smoothstep(18., 40., far));
+  float ru = sn2(vec2(vQ.x*.5 + vMW.x*.1, vQ.y*.13)) *.6 + sn2(vMW.xz*.09 + vMW.y*.12)*.5; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .12, .06), step2(.72, ru)*.55); diffuseColor.rgb *= 1. - .3*step2(.86, ru);`}
+  float sa = vUp*1.3 - .75 + sn2(vMW.xz*.16)*.5; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .56, .36), step2(${floor ? '.93' : '.52'}, sa)*.9); }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*.13;');
+  };
+  m.customProgramCacheKey = () => 'metal' + alive + floor; return m;
+}
+const STEEL = '#93a4b0', DARK = '#55626e', INSIDE = '#46515c', WHITE_P = '#e9e4d6', ORANGE_P = '#e2742a', RED_P = '#b23a2c', TEAL_P = '#2f8f8c', YELLOW_P = '#e3b23c', BLACK_P = '#2a2e36';
+const wrap = (L, n) => { const o = []; for (let i = 0; i < L.length - 1; i++) for (let k = 0; k < n; k++) o.push([lerp(L[i][0], L[i + 1][0], k / n), lerp(L[i][1], L[i + 1][1], k / n)]); o.push(L[L.length - 1]); return o; }; // a cross-section, cut finer
+const mirror = L => L.concat(L.slice().reverse().map(([x, y]) => [-x, y]));
+// a small wrecked fighter
+function fighter(M, x, y, z, ry, rz, col) { M.at(x, y, z, .06, ry, rz).turn(8, [[-3.4, .9], [-2.6, 1.15], [1, 1], [3.4, .55], [5.4, .12]], [DARK, STEEL, WHITE_P, STEEL]); M.quad([.8, 0, 1.4], [.8, 0, -2.4], [5.2, -.1, -3.4], [5.2, -.1, -1.6], col); M.quad([.8, .2, -2.4], [.8, .2, 1.4], [5.2, .05, -1.6], [5.2, .05, -3.4], col); M.quad([-.8, 0, -2.4], [-.8, 0, 1.4], [-3.1, -.1, -.6], [-3.1, -.1, -3], col); M.quad([-.8, .2, 1.4], [-.8, .2, -2.4], [-3.1, .05, -3], [-3.1, .05, -.6], col); M.box(.25, 1.7, 1.8, col, 0, 1.5, -2.6, .7).box(.9, .6, 1.8, '#5fd0e8', 0, .95, 1.1, .6); M.at(); }
+
+// each ship draws itself: A = the hull, D = small parts inside (left out far away), G = lamps. C(x, z, r, h) = something to crash into
+const SHIPYARD = {
+  carrier(A, D, G, C, s) { // a hangar as long as a street, a flat deck on top, a tower that has sunk to one side
+    const O = wrap(mirror([[30, -7], [35, 6], [30, 23], [18, 30]]), 2), I = wrap(mirror([[12, -7], [12, 8.4], [9.6, 13], [4, 14]]), 2), nu = O.length - 1, nv = 26, L = s.h * 2, bow = b => b > 20 ? 1 - (b - 20) * .035 : 1;
+    const holes = A.skin(nu, nv, (a, b, i) => { const z = -s.h + b / nv * L; return i ? [I[a][0], I[a][1], z] : [O[a][0] * bow(b), O[a][1], z]; }, (a, b) => b < 1 || b > nv - 2 || !(a > 2 && a < nu - 3 && vnoise(a * .42 + 3, b * .33 + 8) > .69), (a, b) => b === 3 || b === 4 ? ORANGE_P : a > 5 && a < nu - 6 ? DARK : STEEL, (a, b) => b % 5 === 0 ? '#6a7682' : INSIDE);
+    A.box(88, 2, 132, '#6d7a86', 0, 31, -6).box(28, 1.8, 40, '#6d7a86', -10, 30.8, 78); for (const x of [-42, 42]) A.box(3.4, 3.4, 112, ORANGE_P, x, 29.2, -8); for (let k = 0; k < 9; k++) A.box(1.8, .3, 9, WHITE_P, 5, 32.2, -64 + k * 15);
+    A.at(26, 31, -18, 0, 0, -.15).box(22, 13, 46, STEEL, 0, 6, 0, .86).box(16, 12, 31, WHITE_P, 0, 18, -2, .85).box(20, 5, 17, DARK, 0, 26.6, 2, .92).box(12, 10, 13, STEEL, 0, 33.5, -4, .7); A.box(1.1, 26, 1.1, DARK, 2, 48, -5).box(9, .7, .7, DARK, 5, 57, -5).box(7, .7, .7, DARK, -.6, 53, -5).box(11, .7, .7, DARK, 4, 49, -5).box(.7, 5, .7, DARK, 9, 58.6, -5); A.turn(14, [[-.8, .8], [0, 6], [.7, 6.4]], WHITE_P, -7, 40, 3); G.at(26, 31, -18, 0, 0, -.15).box(18.4, 1.5, .3, '#ffd68a', 0, 26.8, 10.4).box(.3, 1, 20, '#ffd68a', -7.6, 19, -2); A.at(); G.at();
+    for (const x of [-1, 1]) { A.turn(20, [[-15, 10.5], [-9, 12], [6, 10.6]], [BLACK_P, DARK], x * 27, 11, -s.h - 3, false).turn(20, [[-6, 4], [-15, 10.5]], '#7a4630', x * 27, 11, -s.h - 3); G.turn(16, [[-.4, 5.4], [-.2, 5.4]], '#ff8a3a', x * 27, 11, -s.h - 10); C(x * 26, -s.h - 7, 9.6, 20); C(x * 26, -s.h - 14, 9, 20); }
+    for (let b = 2; b < nv; b += 3) { const z = -s.h + b / nv * L; for (const x of [-1, 1]) { D.box(1.1, 13, 1.3, '#7b8894', x * 11.6, 5, z); if (b % 2) G.box(.25, .45, 5.5, b % 4 === 1 ? '#8fe8ff' : '#ffc46a', x * 11.75, 5.4, z + 4); } D.box(21, .9, 1.1, '#7b8894', 0, 13, z); }
+    for (const x of [-7.6, 7.6]) for (let k = 0; k < 24; k++) G.box(.35, .12, 1.8, '#ffb347', x, .16, -s.h + 6 + k * 6.2);
+    fighter(D, 8.6, 1.4, -46, 2.7, .12, RED_P); fighter(D, -8.8, 1.3, -14, .5, -.2, ORANGE_P); fighter(D, 8.8, 1.6, 22, 3.4, .5, RED_P); fighter(D, -8.4, 9.4, 40, .2, 1.2, ORANGE_P); C(9.6, -46, 2.2, 3); C(-9.8, -14, 2.2, 3); C(9.8, 22, 2.2, 3);
+    D.at(-2, 9.6, 6, .5, .2, .1).box(1, 1, 15, YELLOW_P).at(); D.at(2.6, 4.5, 60, 0, .3, 1.05).box(12, 1.2, 1.4, '#7b8894').at(); C(4.8, 60.6, 1.3, 5); 
+    return holes;
+  },
+  'ring cruiser'(A, D, G, C, s) { // a long round body, and three huge wheels that people once lived in
+    const n = 20, nv = 24, L = s.h * 2, cy = 6.4, holes = A.skin(n, nv, (a, b, i) => { const q = -.55 + a / n * (Math.PI + 1.1), r = i ? 13.6 : 20 + (b % 6 === 0 || b % 6 === 1 ? 1.4 : 0); return [Math.cos(q) * r, cy + Math.sin(q) * r, -s.h + b / nv * L]; }, (a, b) => b < 1 || b > nv - 2 || !(a > 3 && a < n - 4 && vnoise(a * .5 + 31, b * .4 + 2) > .64), (a, b) => b % 6 < 2 ? TEAL_P : b > 18 ? WHITE_P : '#c9c8bd', (a, b) => b % 6 < 1 ? '#707d86' : '#4a5a62');
+    const ring = (z, R, r, rx, rz, a0, a1, col, y = cy) => { A.at(0, y, z, rx, 0, rz); const N = 44, M = 8; A.skin(M, N, (a, b, i) => { const t = a0 + (a1 - a0) * b / N, q = -a / M * Math.PI * 2, k = R + Math.cos(q) * r * (i ? .86 : 1); return [Math.cos(t) * k, Math.sin(t) * k, Math.sin(q) * r * 1.35 * (i ? .86 : 1)]; }, (a, b) => vnoise(a * .8 + z, b * .45) < .8, (a, b) => b % 11 === 0 ? ORANGE_P : b % 11 < 6 ? col : '#a9b0ae', INSIDE, true);
+      for (let k = 0; k < 6; k++) { const t = k / 6 * Math.PI * 2 + .3; if (t < a0 || t > a1) continue; A.at(0, y, z, rx, 0, rz); const m = A.m.clone(); A.m.multiply(new THREE.Matrix4().makeRotationZ(t)); A.box(R - 22, 2.2, 2.6, DARK, (R + 19) / 2, 0, 0); A.m.copy(m); G.m.copy(A.m); G.m.multiply(new THREE.Matrix4().makeRotationZ(t)); G.box(1.6, .7, 8, '#ffd68a', R - r + .05, 0, 0); } A.at(); G.at(); };
+    ring(-36, 54, 6, .05, 0, -.4, 3.5, WHITE_P); ring(8, 62, 6.8, -.09, .06, -.3, 2.2, WHITE_P); ring(44, 48, 5.6, .16, -.05, .1, 3.6, WHITE_P);
+    for (const [x, z, r] of [[-53.5, -36, 7.5], [53.5, -36, 7.5], [61.5, 8, 8], [47, 46, 7], [-47, 46, 7]]) C(x, z, r, 12);
+    A.at(-62, 1.5, 24, .1, .5, 1.35); { const N = 14, M = 8; A.skin(M, N, (a, b, i) => { const t = b / N * 1.1, q = -a / M * Math.PI * 2, k = 30 + Math.cos(q) * 4.4 * (i ? .86 : 1); return [Math.cos(t) * k - 28, Math.sin(t) * k - 14, Math.sin(q) * 5.6 * (i ? .86 : 1)]; }, () => true, WHITE_P, INSIDE, true); } A.at();
+    for (const x of [-1, 1]) A.at(x * 28, 17, -52, 0, 0, x * .3).box(15, 1, 22, '#3a6aa8').box(1.4, 1.6, 23, DARK).at();
+    for (let b = 1; b < nv; b += 2) { const z = -s.h + b / nv * L; for (let k = 0; k < 9; k++) { const q = -.1 + k / 8 * (Math.PI + .2), r = 13.3; D.at(Math.cos(q) * r, cy + Math.sin(q) * r, z, 0, 0, q).box(.7, 5.3, .8, '#8d9a9c').at(); } if (b % 4 === 1) for (const x of [-1, 1]) G.box(.3, .5, 6, '#7dffd8', x * 12.6, 9.6, z); }
+    for (const q of [.5, 1.2, 1.95, 2.6]) D.turn(6, [[-s.h + 4, .42], [s.h - 14, .42]], YELLOW_P, Math.cos(q) * 12.7, cy + Math.sin(q) * 12.7, 0);
+    D.at(-3.5, 6, 18, .2, 0, .5).box(1, 17, 1, '#8d9a9c').at(); C(-7.6, 18, 1, 5); D.at(6.6, 3, -22, 0, .4, -.35).turn(10, [[-3, 1.6], [3, 1.6]], ORANGE_P).at(); C(7, -22, 2, 4); 
+    return holes;
+  },
+  freighter(A, D, G, C, s) { // only its ribs are left; the containers have fallen out
+    const B = 15, col = [RED_P, TEAL_P, YELLOW_P, WHITE_P, '#3f6fa0', ORANGE_P], r = mulberry(91), rr = (a, b) => a + (b - a) * r();
+    for (let k = 0; k <= 11; k++) { const z = -s.h + k * 13.8, lost = k === 4 || k === 8; for (const x of [-1, 1]) { A.at(x * 16.4, 9, z, 0, 0, x * -.1).box(2.6, 38, 3, '#a3653c', 0, 5).at(); C(x * 15.4, z, 1.7, 30); if (!(k % 3)) A.at(x * 25, 6, z, 0, 0, x * .75).box(1.8, 34, 2, '#8a5534', 0, 5).at(); } if (!lost) A.box(37, 2.6, 3, '#a3653c', 0, 31.4, z); else A.at(-8, 22, z, 0, .1, .8).box(27, 2.2, 2.8, '#a3653c').at(); }
+    for (const [x, y] of [[-17, 32], [17, 32], [0, 33]]) A.box(1.6, 1.6, s.h * 2 - 6, '#7d4a2e', x, y, 0); for (const x of [-17.8, 17.8]) A.box(1, 1.4, s.h * 2 - 10, '#7d4a2e', x, 16.5, 0), A.box(1, 1.4, s.h * 2 - 10, '#7d4a2e', x * 1.03, 24, 0);
+    const crate = (x, y, z, ry, rz = 0, rx = 0, B2 = A) => { const c = col[Math.floor(r() * col.length)]; B2.at(x, y, z, rx, ry, rz).box(5, 5, 12.4, c); for (let k = -2; k <= 2; k++) B2.box(5.3, 5.3, .5, c, 0, 0, k * 2.9); B2.at(); };
+    for (let k = 0; k < 10; k++) for (const x of [-1, 1]) { const z = -s.h + 8 + k * 14.4; if (r() < .25) continue; crate(x * rr(21.5, 23), 2.2, z, rr(-.12, .12)); C(x * 22, z - 3.4, 3.4, 5); C(x * 22, z + 3.4, 3.4, 5); if (r() < .6) crate(x * 22, 7.4, z + rr(-1, 1), rr(-.2, .2)); if (r() < .45) crate(x * 22.4, 12.6, z + rr(-1.4, 1.4), rr(-.3, .3)); if (r() < .6) crate(x * rr(29, 33), 1.6, z + rr(-4, 4), rr(-.8, .8), rr(-.3, .3)); }
+    for (const [x, y, z, a] of [[-5, 20, -30, .2], [6, 18.6, 12, -.3], [-2, 21.2, 46, .5]]) { crate(x, y, z, a, .12); for (const q of [-4, 4]) A.box(.3, 30 - y, .3, BLACK_P, x + q * .2, (y + 32) / 2 + 1, z + q); }
+    crate(9.4, 1.8, -8, .5, .2, .1); C(9.4, -8, 3.6, 5); crate(-9.6, 1.6, 33, -.4, -.25); C(-9.6, 33, 3.6, 5);
+    // the bridge over the way in, the engines over the way out
+    A.at(0, 24, -s.h - 2, .07, 0, .05).box(56, 15, 22, WHITE_P, 0, 8, 0, .84).box(40, 9, 16, '#c9b89a', 0, 20, 1, .8).box(38, 4, .8, BLACK_P, 0, 20, -7.4).box(1.4, 18, 1.4, DARK, 9, 32, 2).box(6, .8, .8, DARK, 11.4, 38, 2).box(5, .8, .8, DARK, 7.4, 34, 2).box(.8, 9, .8, DARK, 14, 41, 2).box(1, 12, 1, DARK, -10, 29, 3); G.at(0, 24, -s.h - 2, .07, 0, .05); for (let j = 0; j < 2; j++) for (let k = -7; k <= 7; k++) if ((k + j) % 3) G.box(1.9, 1.2, .3, '#ffd68a', k * 3, 6 + j * 4, -10.8 + j * .4); A.at(); G.at(); for (const x of [-1, 1]) { A.box(11, 34, 17, '#c9b89a', x * 22, 9, -s.h - 2); C(x * 20, -s.h - 5, 4.6, 20); C(x * 20, -s.h + 1, 4.6, 20); }
+    for (const [x, y] of [[-28, 11], [28, 11], [-11, 38], [11, 38]]) { A.turn(18, [[-14, 8], [2, 9.4], [6, 7], [15, 11]], [DARK, STEEL, BLACK_P], x, y, s.h, false).turn(18, [[15, 11], [7, 5]], '#4a5a6a', x, y, s.h); G.turn(16, [[0, 5.2], [.2, 5.2]], '#6ac8ff', x, y, s.h + 7.4); } for (const x of [-27, 27]) { C(x, s.h + 5, 10, 22); C(x, s.h - 8, 9, 22); }
+    return [];
+  },
+  leviathan(A, D, G, C, s) { // the enemy's ship: grown, not built. A shell of overlapping rings, tusks and glowing knots
+    const n = 22, nv = 30, L = s.h * 2, f = b => { const t = b / nv; return .74 + .42 * Math.sin(Math.PI * Math.min(1, t * .8 + .16)); }, holes = A.skin(n, nv, (a, b, i) => { const q = -.6 + a / n * (Math.PI + 1.2), k = f(b), saw = 1 + .13 * (1 - (b % 3) / 3), up = a === n / 2 ? 1.14 : 1, r = i ? Math.max(13.2, 14.4 * k) : Math.max(16.5, 21.6 * k * saw); return [Math.cos(q) * r, 5.6 + Math.sin(q) * r * (i ? 1 : 1.25 * up), -s.h + b / nv * L]; }, (a, b) => b < 2 || b > nv - 3 || !(a > 3 && a < n - 4 && b % 3 === 1 && vnoise(a * .34 + 50, b * .3) > .5), (a, b) => b % 3 === 0 ? '#e6d3c0' : a > 7 && a < 14 ? '#5b3a86' : '#74509c', (a, b) => b % 3 === 0 ? '#b98a9a' : '#4a2c62');
+    const horn = (x, y, z, dx, dy, dz, l, r, col = '#efe0cc') => { const N = 9, P = k => { const t = k / N; return [x + dx * l * t, y + dy * l * t - 7 * t * t * (dy > .3 ? 1 : -.4), z + dz * l * t + 0 * t]; }; for (let k = 0; k < N; k++) { const a = P(k), b = P(k + 1), r0 = r * (1 - k / N) + .1, r1 = r * (1 - (k + 1) / N) + .1; for (let i = 0; i < 8; i++) { const q = i / 8 * 6.2832, w = (i + 1) / 8 * 6.2832; A.quad([a[0] + Math.cos(q) * r0, a[1] + Math.sin(q) * r0, a[2]], [a[0] + Math.cos(w) * r0, a[1] + Math.sin(w) * r0, a[2]], [b[0] + Math.cos(w) * r1, b[1] + Math.sin(w) * r1, b[2]], [b[0] + Math.cos(q) * r1, b[1] + Math.sin(q) * r1, b[2]], col); } } };
+    const back = (x, y, z, dx, dy, l, r) => { A.at(0, 0, 0, 0, Math.PI, 0); horn(-x, y, -z, -dx, dy, 1, l, r); A.at(); }; // tusks point against the way
+    for (const x of [-1, 1]) { back(x * 14, 13, -s.h + 1, x * .3, .6, 44, 3.4); back(x * 17, 5, -s.h + 1, x * .75, .14, 34, 2.8); horn(x * 9, 23, s.h - 16, x * .4, .8, 1, 58, 3.6, '#74509c'); horn(x * 17, 9, s.h - 10, x * .6, .45, 1, 50, 3.2, '#74509c'); }
+    for (let k = 0; k < 7; k++) { const z = -s.h + 20 + k * 13, q = 21.6 * f((z + s.h) / L * nv) * 1.4; A.at(0, 5 + q, z, -.45).box(1.8, 19 - k, 8, '#e6d3c0', 0, 6, 0, .25).at(); }
+    for (let k = 0; k < 6; k++) for (const x of [-1, 1]) { const z = -s.h + 18 + k * 17; A.at(x * 24, 3, z, 0, x * .3, x * -.6).box(2.2, 30, 7, '#5b3a86', 0, -2, 0, .4).at(); }
+    for (let k = 0; k < 13; k++) { const z = -s.h + 5 + k * 9.4; for (const x of [-1, 1]) { const y = 4.2 + 3.5 * Math.sin(k * 1.7 + x); G.turn(8, [[-1, .1], [-.7, .75], [0, 1.05], [.7, .75], [1, .1]], k % 3 ? '#ff5fc8' : '#5ff2ff', x * 12.7, y, z); D.at(x * 13.4, 6, z + 4, 0, 0, x * .12).box(1.5, 14, 1.6, '#d9b7ae', 0, 0, 0, .7).at(); } D.box(2.2, 1.5, 9.8, '#d9b7ae', 0, 5.6 + Math.max(13.2, 14.4 * f((z + s.h) / L * nv)) - .6, z + 4); if (k % 2) G.turn(8, [[-1.4, .1], [-.9, .9], [0, 1.3], [.9, .9], [1.4, .1]], '#5ff2ff', 0, 16.6 + (k % 4), z); }
+    for (const [x, z] of [[-6.5, -24], [7, 14]]) { D.at(x, 5, z, .1, 0, x * .02).turn(8, [[-1, .2], [-.8, 1.2], [.8, 1.2], [1, .2]], '#d9b7ae').at(); D.at(x, 5, z, 0, 0, -x * .02).box(1.8, 22, 1.8, '#c79aa4', 0, 0, 0, .55).at(); C(x, z, 1.15, 12); }
+    return holes;
+  },
+  battleship(A, D, G, C, s) { // armour and guns, broken in the middle. In through the main engine, out through the split bow
+    const O = wrap(mirror([[30, -7], [37, 4], [31, 18], [14, 32]]), 2), I = wrap(mirror([[12, -7], [12.4, 7], [10, 12.6], [4, 14]]), 2), nu = O.length - 1, out = [];
+    for (const [z0, z1, bow] of [[-s.h, -s.gap, 0], [s.gap, s.h, 1]]) { const nv = 13; out.push(...A.skin(nu, nv, (a, b, i) => { const t = b / nv, k = bow ? 1 - .36 * t ** 2.2 : 1 - .16 * (1 - t) ** 2, torn = (bow ? b === 0 : b === nv) ? (hash2(a, 5 + bow) - .5) * 9 : 0, z = lerp(z0, z1, t) + torn; return i ? [I[a][0], I[a][1], z] : [Math.sign(O[a][0]) * Math.max(Math.abs(O[a][0]) * k, Math.abs(I[a][0]) + 1), Math.max(O[a][1] * (bow ? 1 - .12 * t : 1), I[a][1] + 1), z]; }, (a, b) => b < 1 || b > nv - 2 || !(a > 2 && a < nu - 3 && vnoise(a * .5 + 70 + z0, b * .5) > .7), (a, b) => (bow && b > 9) ? WHITE_P : a === 5 || a === nu - 6 ? RED_P : a > 6 && a < nu - 7 ? '#4d5560' : '#6f7884', (a, b) => b % 4 === 0 ? '#7a6a62' : '#4b4a50')); }
+    // the main engine: a huge ring around the way in
+    A.skin(28, 5, (a, b, i) => { const q = a / 28 * Math.PI * 2, r = (i ? [15.8, 15.2, 14.8, 15, 15.6][Math.min(4, b)] : [27, 30, 28, 28, 24][Math.min(4, b)]) + (b === 5 ? .6 : 0); return [Math.cos(q) * r, 6 + Math.sin(q) * r, -s.h - 20 + b * 4.4]; }, () => true, (a, b) => b % 2 ? DARK : BLACK_P, (a, b) => b < 3 ? '#8a4a2a' : BLACK_P, true); for (let k = 0; k < 14; k++) { const q = k / 14 * Math.PI * 2; G.at(Math.cos(q) * 14.9, 6 + Math.sin(q) * 14.9, -s.h - 11, 0, 0, q).box(.4, 1.2, 12, '#ff9a4a').at(); }
+    for (const x of [-1, 1]) { for (let z = -19; z < 0; z += 4) { C(x * 18.4, -s.h + z, 3.6, 18); C(x * 25, -s.h + z, 4, 18); } A.turn(18, [[-14, 8], [-7, 9.6], [6, 9]], [BLACK_P, DARK], x * 38, 8, -s.h - 2, false).turn(18, [[-6, 3], [-14, 8]], '#7a4630', x * 38, 8, -s.h - 2); C(x * 38, -s.h - 6, 9.4, 16); }
+    const gun = (x, y, z, ry, up) => { A.at(x, y, z, 0, ry, 0).box(15, 2, 17, DARK, 0, .6, 0).box(13.4, 5.6, 14, '#7d8794', 0, 4, -.6, .78); const m = A.m.clone(); A.m.multiply(new THREE.Matrix4().makeRotationX(-up)); for (const q of [-4, 0, 4]) A.turn(8, [[4, 1.3], [12, 1.3], [12.2, .95], [31, .75], [31.2, 1.2], [34, 1.2]], ['#5a636e', '#5a636e', DARK], q, 4.2, 0); A.m.copy(m); A.at(); };
+    gun(0, 31.6, -76, 0, .16); gun(0, 31.6, -48, .5, .3); gun(0, 30.6, 34, 2.6, -.02); gun(34, 15, -34, 1.4, .1); gun(-34, 14, 36, -1.2, .2);
+    A.at(0, 31, -25, .05, 0, .11).box(20, 20, 19, '#6f7884', 0, 9, 0, .7).box(16, 8, 14, RED_P, 0, 23, 0, .85).box(9, 7, 9, '#6f7884', 0, 30, 0, .7).box(1.5, 24, 1.5, DARK, 0, 44, -1).box(9, 1, 1, DARK, 3.4, 51, -1).box(8, 1, 1, DARK, -2.6, 46, -1).box(10, 1, 1, DARK, 3, 41, -1).box(.9, 8, .9, DARK, 7, 54, -1); G.at(0, 31, -25, .05, 0, .11).box(12.6, 1.5, .3, '#ff6a4a', 0, 23.6, 6.8).box(6, 1, .3, '#ffd68a', 0, 30, 4.4); A.at(); G.at();
+    for (let k = 0; k < 12; k++) { const z = -s.h + 6 + k * 15.4; if (Math.abs(z) < s.gap + 1) continue; for (const x of [-1, 1]) { D.at(x * 12, 5, z, 0, 0, x * .02).box(1, 13, 1.5, '#8a7a70').at(); G.box(.25, .5, 4.5, k % 2 ? '#ff5a3c' : '#ffc46a', x * 11.9, 6.4, z + 5); } D.box(20, 1, 1.2, '#8a7a70', 0, 13.1, z); }
+    for (const [x, y, rz] of [[-9, 15, .5], [6, 17, -.35], [0, 19, .1]]) A.at(x, y, 0, .1, rz * .6, rz).box(1.1, 1.1, 24, '#8a7a70').at(); D.at(-7, 2, -2, .3, .7, .4).box(7, .7, 9, '#6f7884').at(); C(-8.6, -2, 3, 3); D.at(8.4, 1.5, 5, -.2, -.5, -.5).box(6, .7, 7, RED_P).at(); C(9.4, 5, 2.6, 3); D.at(-5, 5, 52, 0, 0, -.42).box(1.2, 19, 1.2, '#8a7a70').at(); C(-9, 52, 1.1, 4);
+    return out;
+  }
+};
+const WRECKS = [];
+function buildShips() {
+  const hull = metalMat(), flesh = metalMat(true), deck = metalMat(false, true), fleshFloor = metalMat(true, true), lamp = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), sunL = V3(), shaft = [];
+  for (const s of SHIPS) {
+    const A = new Metal(), D = new Metal(), G = new Metal(), g = new THREE.Group(), y = groundH(s.x, s.z), yaw = Math.atan2(s.tx, s.tz), mat = s.name === 'leviathan' ? flesh : hull, world = (x, z) => [s.x + x * s.tz + z * s.tx, s.z - x * s.tx + z * s.tz];
+    const holes = SHIPYARD[s.name](A, D, G, (x, z, r, h) => { const [X, Z] = world(x, z); collAdd(X, Z, r, h); }, s);
+    // the floor: metal plates under a little sand
+    const F = new Metal(); for (const [t, a, b] of s.open ? [] : HULLS.filter(h => h[0] === s)) for (let z = a - 1; z < b + 1; z += 6) for (let k = -2; k < 2; k++) F.quad([k * 6.4, .07, z + 6], [(k + 1) * 6.4, .07, z + 6], [(k + 1) * 6.4, .07, z], [k * 6.4, .07, z], s.name === 'leviathan' ? '#6a4a7e' : (Math.round(z / 6) + k) % 5 ? '#6b747e' : '#808a94', k * 6.4, z);
+    g.position.set(s.x, y, s.z); g.rotation.y = yaw; const add = (M, m, sh) => { if (!M.p.length) return null; const q = new THREE.Mesh(M.geo(), m); q.castShadow = sh; q.receiveShadow = true; g.add(q); return q; };
+    add(A, mat, true); if (F.p.length) add(F, s.name === 'leviathan' ? fleshFloor : deck, false); add(G, lamp, false); const ink = new THREE.Mesh(A.geo(true), INK), fine = new THREE.Group(); g.add(ink, fine); if (D.p.length) { const q = new THREE.Mesh(D.geo(), mat); q.castShadow = q.receiveShadow = true; fine.add(q, new THREE.Mesh(D.geo(true), INK)); }
+    scene.add(g); WRECKS.push({ s, g, ink, fine, y }); s.y = y;
+    // sunlight falls through the holes in the hull
+    sunL.set(SUN_DIR.x * s.tz - SUN_DIR.z * s.tx, SUN_DIR.y, SUN_DIR.x * s.tx + SUN_DIR.z * s.tz); let n = 0;
+    for (const h of holes.filter((q, i) => i % 2 === 0)) { if (h[1] < 7 || h[0] * sunL.x < -1 || n > 12) continue; n++; const l = h[1] / sunL.y, w = 1.7, e = V3(-sunL.z, 0, sunL.x).normalize(); const p = (k, t) => { const x = h[0] - sunL.x * l * t + e.x * k * w, z = h[2] - sunL.z * l * t + e.z * k * w, [X, Z] = world(x, z); return [X, y + h[1] * (1 - t) + .1, Z]; }; shaft.push([p(-1, -.04), p(1, -.04), p(1, 1), p(-1, 1)]); }
+  }
+  if (shaft.length) { const P = [], U = []; for (const [a, b, c, d] of shaft) { P.push(...a, ...b, ...c, ...a, ...c, ...d); U.push(0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: texRay, color: '#ffdf9c', transparent: true, opacity: .34, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 5; m.frustumCulled = false; scene.add(m); }
+}
+function shipsDraw() { const c = camera.position; for (const w of WRECKS) { const d = Math.hypot(w.s.x - c.x, w.s.z - c.z) - w.s.h; w.g.visible = d < LOD.far * 1.25; w.fine.visible = d < LOD.near * 1.6 + 20; w.ink.visible = d < 230; } }
+// Along the walls: a bike slides, slows down and is turned along the ship. Only the edge of the hull, head-on, is a crash. o: my own state S, or a computer player
+function hullStep(o, dt) {
+  let hit = 0, any = false;
+  for (const H of HULLS) {
+    const [s, a, b] = H, [u, w] = shipLocal(s, o.x, o.z), W = Math.abs(w), sg = Math.sign(w) || 1; if (u < a - .8 || u > b + .8 || W > s.hw + .9) continue; any = true;
+    if (o.hz !== H) { const du = Math.min(u - a, b - u) + .8, dw = s.hw + .9 - W; o.hz = H; o.hIn = W < s.tw - .3 || (o.invuln > 0 && W < s.tw + 3); if (!o.hIn && dw > du + .6 && !(o.invuln > 0)) { o.hz = null; return -1; } }
+    const lim = o.hIn ? s.tw - 1.15 : s.hw + .9, over = o.hIn ? W - lim : lim - W; if (over <= 0) continue;
+    const nx = -s.tz * sg, nz = s.tx * sg, k = o.hIn ? -over : over; o.x += nx * k; o.z += nz * k;
+    const al = Math.sin(o.yaw) * s.tx + Math.cos(o.yaw) * s.tz, to = Math.atan2(s.tx * (al < 0 ? -1 : 1), s.tz * (al < 0 ? -1 : 1)) + 0, into = Math.sqrt(Math.max(0, 1 - al * al)); o.yaw += clamp(wrapA(to - o.yaw), -3.4 * dt, 3.4 * dt); o.v *= Math.exp(-dt * (.5 + 2.2 * into)); hit = Math.max(hit, into + .05);
+  }
+  if (!any) o.hz = null; return hit;
+}
+function shipCam(c) { // the camera stays inside with the bike, or outside
+  for (const [s, a, b] of HULLS) { const [u, w] = shipLocal(s, c.x, c.z), W = Math.abs(w); if (u < a - .5 || u > b + .5 || W > s.hw + .6) continue; const me = Math.abs(shipLocal(s, S.x, S.z)[1]), sg = Math.sign(w) || 1, lim = me < s.tw ? Math.min(W, s.tw - .8) : s.hw + .7, k = lim - W; c.x += -s.tz * sg * k; c.z += s.tx * sg * k; if (me < s.tw) c.y = Math.min(c.y, s.y + s.top - 1.4); }
+}
+// wreckage that lies about between the ships
+function dustTypes() {
+  const mat = metalMat(), T = {}, make = {
+    plate(M) { M.at(0, 1.2, 0, .5, 0, .25); M.skin(4, 4, (a, b, i) => { const q = (a / 4 - .5) * 1.1, r = i ? 9.6 : 10; return [Math.sin(-q) * r, Math.cos(q) * r - 9, (b - 2) * 1.9]; }, (a, b) => !(a === 3 && b > 1) && !(a === 0 && b === 0), (a, b) => b === 1 ? ORANGE_P : STEEL, INSIDE); },
+    beam(M) { M.at(0, 2.6, 0, 0, 0, .5).box(.35, 10, 1.6, '#9a6240', -.7).box(.35, 10, 1.6, '#9a6240', .7).box(1.4, 10, .35, '#8a5534'); },
+    pod(M) { M.at(0, 1.4, 0, .16, 0, 0).turn(12, [[-4, 1.7], [-3.6, 2.1], [1, 2.1], [2, 1.6], [4, 2.4]], [DARK, WHITE_P, RED_P, BLACK_P]); },
+    crate(M) { M.at(0, 1.6, 0, .1, 0, .12).box(3.8, 3.8, 8.6, TEAL_P); for (let k = -2; k <= 2; k++) M.box(4.05, 4.05, .4, TEAL_P, 0, 0, k * 2); },
+    fighter(M) { fighter(M, 0, 1.1, 0, 0, .3, RED_P); },
+    rib(M) { for (let k = 0; k < 7; k++) { const a = k / 7 * 1.9, q = a + .14; M.at(Math.cos(q) * 8 - 6, Math.sin(q) * 8 - .6, 0, 0, 0, q).box(1.1 - k * .08, 2.4, 1.3 - k * .1, '#8d9a9c'); } }
+  };
+  for (const k in make) { const M = new Metal(); make[k](M); M.at(); const g = M.geo(); T[k] = { rad: { plate: 2.6, beam: 1.1, pod: 2.4, crate: 2.6, fighter: 2.2, rib: 1.2 }[k], near: [[g, mat, 1, true], [M.geo(true), INK, 1, false]], far: [[g, mat, 1, false]] }; }
+  return T;
+}
+const TYPES = SHROOM ? shroomTypes() : DUST ? dustTypes() : DESERT ? desertTypes() : alienTypes();
 
 const fern = (() => {
   const B = new GeoBuilder(), n = V3(0, 1, 0);
@@ -1268,7 +1511,8 @@ function poolDone(pl) {
 }
 
 const GATES = [];
-if (!OPEN) for (let i = 140; i < LOOP - 60; i += 150) GATES.push({ i, passed: false, missed: false });
+if (DUST) for (const s of SHIPS) for (const k of [-1, 1]) { const o = k * (s.h + (s.name === 'battleship' && k < 0 ? 34 : 9)), x = s.x + s.tx * o, z = s.z + s.tz * o; let best = 0, bd = 1e9; for (let i = 0; i < LOOP; i++) { const d = Math.hypot(PATH_X[i] - x, PATH_Z[i] - z); if (d < bd) { bd = d; best = i; } } GATES.push({ i: best, passed: false, missed: false }); } // one gate in front of every ship and one behind it
+else if (!OPEN) for (let i = 140; i < LOOP - 60; i += 150) GATES.push({ i, passed: false, missed: false });
 const GATE_HALF = 6.2;
 function nearGate(idx) { for (const g of GATES) if (Math.abs(idx - g.i) < 16) return true; return Math.abs(idx - LINE_I) < 18 || idx < 100 || idx > LOOP - 20; }
 
@@ -1373,6 +1617,19 @@ if (CTF) {
     m4.compose(V3(x, groundH(x, z) + rnd(7, 15), z), one, V3(z1, z1, z1)); jelly.setMatrixAt(k, m4); jelly.setColorAt(k, new THREE.Color(pick(['#5fe0ff', '#ff7ad0', '#b48bff', '#7dffc8', '#ffc06a'])));
   }
   jelly.frustumCulled = false; jelly.renderOrder = 4; scene.add(jelly); scene.userData.jelly = jelly;
+} else if (DUST) {
+  // wreckage between the ships: beside the way, and here and there on it
+  for (const t in TYPES) TYPES[t].store = makeStore();
+  const SP = 15, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = V3(0, 1, 0), names = Object.keys(TYPES);
+  for (let gx = -440; gx < 440; gx += SP) for (let gz = -440; gz < 440; gz += SP) {
+    const x = gx + (R() - .5) * SP * .85, z = gz + (R() - .5) * SP * .85, d = trailDist(x, z); if (d > 118 || inShip(x, z, 12)) continue;
+    const idx = trailIndex(x, z), near = nearGate(idx), group = fbm(x / 45 + 11, z / 45 - 3, 2), on = d < HALF_W + 2; if (on && near) continue;
+    if (R() > (on ? .4 : clamp((group - .3) * 1.5, .1, .62))) continue;
+    const name = on ? pick(['beam', 'plate', 'rib', 'beam']) : pick(names), T = TYPES[name], s = on ? rnd(.6, .85) : R() < .16 && d > 24 ? rnd(1.6, 2.6) : rnd(.7, 1.3), y = groundH(x, z) - .25 * s, a = R() * 6.28;
+    q.setFromAxisAngle(Y, a).multiply(q2.setFromEuler(new THREE.Euler(rnd(-.12, .12), 0, rnd(-.12, .12)))); m4.compose(V3(x, y, z), q, V3(s, s, s)); const c = new THREE.Color().setHSL(rnd(.05, .13), rnd(0, .25), rnd(.72, .95)); storeAdd(T.store, m4, c, c, x, y + 2 * s, z, 7 * s); collAdd(x, z, T.rad * s, 4 * s); TREE_COUNT++;
+  }
+  for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 160); T.farPool = makePool(T.far, 400); }
+  buildShips();
 } else if (DESERT) {
   // pinnacles: thick on both sides of the trail, a few on it, in groups
   for (const t in TYPES) TYPES[t].store = makeStore();
@@ -1410,7 +1667,7 @@ const fernStore = makeStore(), rockStore = makeStore(), FLORA = (SHROOM ? shroom
     const i = Math.floor(R() * LOOP), side = R() < .5 ? -1 : 1, off = HALF_W - 0.5 + Math.pow(R(), 1.6) * 60;
     let x = PATH_X[i] - PATH_TZ[i] * off * side + (R() - .5) * 3, z = PATH_Z[i] + PATH_TX[i] * off * side + (R() - .5) * 3;
     if (OPEN) { [x, z] = inWorld(); if (vnoise(x / 26 + 3, z / 26) < (CTF ? .62 : .42) || (CTF && R() < .55) || inPond(x, z) || (CTF && (TEAMS.some(T => Math.hypot(x - T.x, z - T.z) < 12) || collide(x, z, .3) < 0))) continue; } // in patches
-    if (trailDist(x, z) < HALF_W - 1) continue;
+    if (trailDist(x, z) < HALF_W - 1 || (DUST && inShip(x, z, 1))) continue;
     const y = groundH(x, z); if (CTF && (R() > .1 || laneDist(x, z) < LANE_W + 3)) continue; // smooth pebbles, no ferns
     if (SHROOM && R() < .6) continue;
     if (DESERT && R() < .7) continue; // the desert is bare
@@ -1418,12 +1675,12 @@ const fernStore = makeStore(), rockStore = makeStore(), FLORA = (SHROOM ? shroom
       const s = rnd(.4, 1.5);
       q.setFromEuler(new THREE.Euler(R() * .3, R() * 6, R() * .3));
       m4.compose(V3(x, y - s * .15, z), q, V3(s * rnd(1, 1.6), CTF ? s * .85 : s, s));
-      storeAdd(rockStore, m4, SHROOM ? new THREE.Color().setHSL(rnd(.55, .75), rnd(.2, .5), rnd(.45, .7)) : DESERT ? new THREE.Color().setHSL(rnd(.07, .1), rnd(.3, .5), rnd(.6, .8)) : new THREE.Color().setHSL(rnd(.7, .78), .45, rnd(.5, .66)), one, x, y, z, s * 1.6);
+      storeAdd(rockStore, m4, SHROOM ? new THREE.Color().setHSL(rnd(.55, .75), rnd(.2, .5), rnd(.45, .7)) : DUST ? new THREE.Color().setHSL(rnd(.08, .12), rnd(.05, .2), rnd(.5, .75)) : DESERT ? new THREE.Color().setHSL(rnd(.07, .1), rnd(.3, .5), rnd(.6, .8)) : new THREE.Color().setHSL(rnd(.7, .78), .45, rnd(.5, .66)), one, x, y, z, s * 1.6);
     } else {
       const s = SHROOM ? rnd(1, 2.9) : CTF ? rnd(1.1, 2.7) : rnd(.7, 1.6);
       q.setFromAxisAngle(Y, R() * 6);
       m4.compose(V3(x, y - .05, z), q, V3(s, s * rnd(.8, 1.1), s));
-      storeAdd(fernStore, m4, SHROOM ? new THREE.Color().setHSL(R() < .22 ? rnd(.04, .1) : R() < .2 ? rnd(.8, .9) : rnd(.44, .6), rnd(.6, .9), rnd(.42, .62)) : DESERT ? new THREE.Color().setHSL(rnd(.1, .2), rnd(.1, .3), rnd(.7, .9)) : new THREE.Color().setHSL(rnd(.22, .33), rnd(.4, .7), rnd(.8, .95)).multiplyScalar(2.1), one, x, y + .5, z, s);
+      storeAdd(fernStore, m4, SHROOM ? new THREE.Color().setHSL(R() < .22 ? rnd(.04, .1) : R() < .2 ? rnd(.8, .9) : rnd(.44, .6), rnd(.6, .9), rnd(.42, .62)) : DUST ? new THREE.Color().setRGB(rnd(1.5, 2), rnd(.8, .95), rnd(.75, 1)) : DESERT ? new THREE.Color().setHSL(rnd(.1, .2), rnd(.1, .3), rnd(.7, .9)) : new THREE.Color().setHSL(rnd(.22, .33), rnd(.4, .7), rnd(.8, .95)).multiplyScalar(2.1), one, x, y + .5, z, s);
     }
   }
   finishStore(fernStore); finishStore(rockStore);
@@ -1453,10 +1710,10 @@ const texFernPale = SHROOM && canvasTex(256, 256, (g, w, h) => { // the same fer
   g.putImageData(d, 0, 0);
 });
 function fernGlow() { const m = foliageMat(texFernPale, '#000000'); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .3;'); }; return m; }
-const fernPool = makePool([[fern, SHROOM ? fernGlow() : DESERT ? foliageMat(texShrub, '#3a4a34') : foliageMat(texFern, '#1d3a10'), 1, false]], 3000);
-const rockPool = makePool([[rockGeo, CTF ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DESERT ? '#e8a880' : '#8a8ae0', map: DESERT ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
+const fernPool = makePool([[fern, SHROOM ? fernGlow() : DUST ? foliageMat(texShrub, '#3a3226') : DESERT ? foliageMat(texShrub, '#3a4a34') : foliageMat(texFern, '#1d3a10'), 1, false]], 3000);
+const rockPool = makePool([[rockGeo, CTF ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DUST ? '#c8b496' : DESERT ? '#e8a880' : '#8a8ae0', map: DESERT && !DUST ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
 for (const F of FLORA) F.pool = makePool([[F.geo, CTF ? paint(new THREE.MeshLambertMaterial({ vertexColors: true }), .2) : glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', { own: true, sway: SHROOM && F.k !== 1 }), 1, false]], 1500);
-const LOD_FULL = CTF ? { near: 90, far: 380, fern: 110, rock: 110 } : OPEN ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DESERT ? { near: 90, far: 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
+const LOD_FULL = CTF ? { near: 90, far: 380, fern: 110, rock: 110 } : OPEN ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST ? { near: 85, far: 430, fern: 60, rock: 110 } : DESERT ? { near: 90, far: 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
 function setLevel(n) {
   level = clamp(n, 0, LEVELS.length - 1);
   const L = LEVELS[level];
@@ -1723,7 +1980,7 @@ R = mulberry(5);
 for (let i = 0; i < DUST_N * 3; i++) dustPos[i] = (R() - .5) * 60;
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
 if (SHROOM) { const c = new Float32Array(DUST_N * 3), k = new THREE.Color(); for (let i = 0; i < DUST_N; i++) { k.set(['#7dffe6', '#7dffe6', '#ffb35c', '#ff7ad8', '#8fb8ff'][i % 5]); c.set([k.r, k.g, k.b], i * 3); } dustGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
-const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .19 : .07, vertexColors: SHROOM, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: SHROOM ? '#ffffff' : DESERT ? '#ffd9a8' : '#efffb0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .19 : .07, vertexColors: SHROOM, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: SHROOM ? '#ffffff' : DUST ? '#fff0d0' : DESERT ? '#ffd9a8' : '#efffb0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
 dust.frustumCulled = false; scene.add(dust);
 
 // ---------------------------------------------------------------- sound
@@ -2266,12 +2523,13 @@ function step(dt) {
   if (off > 75) { S.penalty += 3; placeAt(Math.max(0, S.idx - 5), 18); S.invuln = 2; snapCamera(); showMsg('Back on the trail', '+3 seconds', 1.5); }
   else if (off > 40) { if (S.msgT <= 0) showMsg('Too far from the trail', 'Follow the arrow', .5); }
   else if (dirDot < -0.4 && S.msgT <= 0) showMsg('Wrong way!', 'Turn around', .5);
+  if (DUST) { const k = hullStep(S, dt); if (k > .12 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, Math.min(.8, k)); } S.scrape = Math.max(0, (S.scrape || 0) - dt); if (k < 0) S.ram = true; }
   hitTrees(dt);
 }
 function hitTrees(dt) {
   if (S.invuln > 0) S.invuln -= dt;
   else {
-    const gap = collide(S.x, S.z, 0.75);
+    const gap = S.ram ? -1 : collide(S.x, S.z, 0.75); S.ram = false;
     if (gap < 0) {
       S.state = 'crash'; S.slowT = S.boostT = 0; S.fx = 1; S.crashT = 1.3; S.crashes++; if (!OPEN) S.penalty += 2; sfx.crash(); S.shake = 1;
       showMsg('Crash!', OPEN ? '' : '+2 seconds', 1.3); navigator.vibrate?.(250);
@@ -2382,7 +2640,7 @@ function visuals(dt, now) {
   camTarget(tmpV, tmpL);
   const k = 1 - Math.exp(-dt * 7.5);
   camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
-  camera.position.copy(camPos); if (camHigh || camK < .995) camClear(dt);
+  camera.position.copy(camPos); if (camHigh || camK < .995) camClear(dt); if (DUST) shipCam(camera.position);
   if (S.shake > 0) { S.shake -= dt * 1.5; camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
   camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
   aimCam();
@@ -2393,7 +2651,7 @@ function visuals(dt, now) {
   sun.target.position.set(S.x + Math.sin(S.yaw) * 20, S.y, S.z + Math.cos(S.yaw) * 20);
   scene.userData.sky.position.copy(camera.position); SKY_OBJECTS.position.copy(camera.position);
   for (const [a, x, z, tx, tz] of GATE_TOPS) { const dx = camera.position.x - x, dz = camera.position.z - z, d = dx * tx + dz * tz; a.visible = !(camHigh && d > -11 && d < 2 && Math.abs(dx * tz - dz * tx) < 14); }
-  aimCam(); scatterUpdate();
+  aimCam(); scatterUpdate(); if (DUST) shipsDraw();
   for (const g of GROUND_TILES) g.visible = g.geometry.boundingSphere.center.distanceTo(camera.position) < LOD.far + 80;
   // dust around the camera, wraps around
   const p = dustGeo.attributes.position.array;
@@ -2524,6 +2782,7 @@ function refreshMenu() {
   if (CTF) $('mDesc').textContent = 'Capture the flag on a strange bright planet. Two teams, two flags, three wide paths, and trees made of balls, bowls and spirals.';
   if (GIANT) $('mDesc').textContent = 'No road and no gates: a wide valley to explore. Collect spores, shoot the others, and fly laps around the two giant mushrooms.';
   if (DESERT) $('mDesc').textContent = 'Race across an alien desert under a ringed planet. Weave between the stone pinnacles, fly through every gate and don\'t hit the rocks.';
+  if (DUST) $('mDesc').textContent = 'A dead world of dust. After a battle in orbit, five giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.';
   for (const b of $('snd').children) b.classList.toggle('on', (b.dataset.s === '1') === AU.on);
   for (const b of $('botsSeg').children) b.classList.toggle('on', +b.dataset.b === myBots());
 }
@@ -2710,8 +2969,9 @@ function botStep(b, dt) {
   if (b.gate < GATES.length && b.idx > GATES[b.gate].i + 30) { b.pen += 5; b.misses++; b.gate++; }
   if (b.idx >= FINISH_I && b.gate >= GATES.length) { b.fin = b.t + b.pen; onRacerFinished(b); return; }
   if (Math.hypot(b.x - PATH_X[b.idx], b.z - PATH_Z[b.idx]) > 75) { const i = Math.max(0, b.idx - 5); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.pen += 3; b.invuln = 2; }
+  const ram = DUST && hullStep(b, dt) < 0;
   if (b.invuln > 0) b.invuln -= dt;
-  else if (collide(b.x, b.z, .75) < 0) { b.crash = true; b.slowT = b.boostT = 0; b.fx = 1; b.crashT = 1.3; b.crashes++; b.pen += 2; }
+  else if (ram || collide(b.x, b.z, .75) < 0) { b.crash = true; b.slowT = b.boostT = 0; b.fx = 1; b.crashT = 1.3; b.crashes++; b.pen += 2; }
 }
 // Computer players in the open world: collect spores, hunt somebody, or fly their laps. They think again every few seconds.
 function botGoal(b, dt) {
@@ -2947,7 +3207,7 @@ function hitRacer(r, kind, by, tell) {
   if (near && !own) sfx.thud();
   if (r.me && kind === 1) sfx.boost();
   if (r.me && own) showMsg('Double speed!', '', 1);
-  else if (r.me) { showMsg('Hit by ' + aItem(kind) + '!', kind ? 'Double speed! Watch the ' + (SHROOM ? 'mushrooms' : DESERT ? 'rocks' : 'trees') : 'Half speed for 3 seconds', 1.4); navigator.vibrate?.(120); }
+  else if (r.me) { showMsg('Hit by ' + aItem(kind) + '!', kind ? 'Double speed! Watch the ' + (SHROOM ? 'mushrooms' : DUST ? 'wrecks' : DESERT ? 'rocks' : 'trees') : 'Half speed for 3 seconds', 1.4); navigator.vibrate?.(120); }
   else if (!own && RACE.list.some(x => x.me && x.id === by)) showMsg('You hit ' + r.name + '!', GIANT ? '+1 point' : kind ? 'Double speed for ' + r.name : 'Half speed for ' + r.name, 1.2);
   if (CTF && !own) ctfHit(r);
   if (tell && NET.role) netSend({ t: 'hit', id: NET.id, raceId: RACE.id, v: r.id, k: kind, by });
@@ -3453,7 +3713,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, useItem, hitRacer, targetFor, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, pointsOf, lapsOf, groundH, WORLD_R, COLL, trees: TREE_COUNT };
+window.__FLIGHT = { SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, useItem, hitRacer, targetFor, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, pointsOf, lapsOf, groundH, WORLD_R, COLL, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
