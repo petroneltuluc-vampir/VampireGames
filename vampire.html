@@ -112,6 +112,8 @@
   <div class="row"><span>Zombies</span><div class="seg" id="segD"><button data-v="easy">Slow</button><button data-v="normal">Fast</button><button data-v="hard">Very fast</button></div></div>
   <div class="row"><span>Graphics</span><div class="seg" id="segG"><button data-v="auto">Automatic</button><button data-v="high">Beautiful</button><button data-v="low">Fast</button></div></div>
   <div class="row"><span>Style</span><div class="seg" id="segY"><button data-v="real">Realistic</button><button data-v="comic">Comic</button></div></div>
+  <div class="row"><span>Cool phone</span><div class="seg" id="segC" aria-describedby="coolTxt"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+  <p id="coolTxt" style="margin:0;font-size:.85em;opacity:.75">Less heat and battery use: 30 pictures a second and a simpler picture. Counts for Alien Worlds too.</p>
   <div class="row"><span>Sound</span><div class="seg" id="segS"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <details><summary>How to play</summary>
   <p>You survived the zombie apocalypse. The city did not.</p>
@@ -143,7 +145,7 @@
 <div class="screen hide" id="err"><div class="card"><h1>Can't start</h1><p>This phone or browser can't show 3D graphics (WebGL).</p><a class="back" href="index.html">‹ Vampire Games</a></div></div>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '18';
+const APP_VERSION = '19';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };
@@ -158,9 +160,11 @@ const LEVELS = [ // 0 = everything, 4 = the bare minimum; "Automatic" moves betw
   { scale: .8, px: 1.05e6, shadow: 0, far: 165, wet: 1, npc: 1 }, { scale: .65, px: 6.2e5, shadow: 0, far: 135, wet: 0, npc: .85 }, { scale: .5, px: 2.6e5, shadow: 0, far: 110, wet: 0, npc: .7 }];
 const gfx = store.get('gfx', 'auto'), COMIC = store.get('style', 'real') === 'comic'; // comic: flat light, few colours and ink lines, see INKPASS
 const NO_GPU = (() => { try { const g = document.createElement('canvas').getContext('webgl'), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n); } catch { return false; } })();
-let level = clamp((gfx === 'high' ? 0 : gfx === 'low' ? Math.max(2, store.get('gfxLevel', 3)) : store.get('gfxLevel', NO_GPU ? 4 : isTouch ? 1 : 0)) | 0, 0, 4);
+// "Cool phone": 30 pictures a second and a simpler picture. One switch for both 3D games, because it belongs to the phone.
+const COOL = (() => { try { return localStorage.getItem('vg-cool') === '1'; } catch { return false; } })(), setCool = on => { try { localStorage.setItem('vg-cool', on ? '1' : '0'); } catch {} location.reload(); };
+let level = clamp((COOL ? Math.max(gfx === 'low' ? 3 : 2, store.get('coolLevel', 2)) : gfx === 'high' ? 0 : gfx === 'low' ? Math.max(2, store.get('gfxLevel', 3)) : store.get('gfxLevel', NO_GPU ? 4 : isTouch ? 1 : 0)) | 0, 0, 4);
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: level < 2, powerPreference: 'high-performance' }); } catch (e) { $('menu').classList.add('hide'); $('err').classList.remove('hide'); throw e; }
+try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: level < 2, powerPreference: COOL ? 'low-power' : 'high-performance' }); } catch (e) { $('menu').classList.add('hide'); $('err').classList.remove('hide'); throw e; }
 function setResolution() { const L = LEVELS[level], w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(Math.min(devicePixelRatio || 1, isTouch ? 1.6 : 2) * L.scale, Math.sqrt(L.px / Math.max(1, w * h)))); renderer.setSize(w, h, false); }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.34;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.autoClear = false;
@@ -1701,7 +1705,7 @@ function best() { const b = store.get('best', 0); $('best').innerHTML = b ? `You
 $('bStart').onclick = () => start(); $('bAgain').onclick = () => G.story ? storyGo() : start(); $('bPause').onclick = pause; $('bGoOn').onclick = resume; $('bQuit').onclick = () => { G.mode = 'play'; AC?.resume?.(); over('end'); }; $('bMenu').onclick = () => { if (G.story) return hideout(); G.mode = 'menu'; clearAll(); showOnly('menu'); storyMenu(); };
 $('how').innerHTML = isTouch ? 'Left thumb: run. Right thumb: look around. Buttons: <b>Bite</b> and <b>Fly</b>. <b>Hack</b> appears when a robot is near.' : '<b>W A S D</b> or arrows: run. <b>Mouse</b>: look. <b>Click</b>: bite or claw. <b>Space</b>: fly and land. <b>E</b>: hack a robot, take a blood bag. <b>T</b>: task list in the story. <b>Esc</b>: pause.';
 const seg = (id, val, f) => { const b = [...$(id).children], on = v => b.forEach(x => { x.classList.toggle('on', x.dataset.v === String(v)); x.setAttribute('aria-pressed', x.dataset.v === String(v)); }); on(val); b.forEach(x => x.onclick = () => { on(x.dataset.v); f(x.dataset.v); }); };
-seg('segD', G.diff, v => { G.diff = v; store.set('diff', v); }); seg('segG', gfx, v => { store.set('gfx', v); if (v !== 'high') store.set('gfxLevel', v === 'low' ? 3 : isTouch ? 1 : 0); location.reload(); }); seg('segY', COMIC ? 'comic' : 'real', v => { store.set('style', v); location.reload(); }); seg('segS', soundOn ? 1 : 0, v => { soundOn = v === '1'; store.set('sound', +v); if (soundOn) { audioInit(); AC?.resume?.(); } else AC?.suspend?.(); });
+seg('segD', G.diff, v => { G.diff = v; store.set('diff', v); }); seg('segG', gfx, v => { store.set('gfx', v); if (v !== 'high') store.set('gfxLevel', v === 'low' ? 3 : isTouch ? 1 : 0); location.reload(); }); seg('segC', COOL ? 1 : 0, v => setCool(v === '1')); seg('segY', COMIC ? 'comic' : 'real', v => { store.set('style', v); location.reload(); }); seg('segS', soundOn ? 1 : 0, v => { soundOn = v === '1'; store.set('sound', +v); if (soundOn) { audioInit(); AC?.resume?.(); } else AC?.suspend?.(); });
 /* ---------- fingers, mouse, keys ---------- */
 let locked = false; const lock = () => { if (!isTouch) try { $('c').requestPointerLock?.()?.catch?.(() => {}); } catch {} }; document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === $('c'); if (was && !locked && G.mode === 'play') pause(); });
 const look = (dx, dy, k) => { const c = G.cam; c.yaw -= dx * k; c.pitch = clamp(c.pitch + dy * k * .7, -.35, 1.1); c.idle = 0; }; let st = null, lk = null; const stick = $('stick'), knob = stick.firstElementChild;
@@ -1714,7 +1718,7 @@ if (isTouch) { stick.classList.remove('hide'); try { screen.orientation?.lock?.(
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => e.preventDefault());
 /* ---------- speed watch: lowers the picture quality until the game runs well ---------- */
 function applyLevel() { const L = LEVELS[level]; U.wet.value = COMIC ? 0 : L.wet; moon.castShadow = L.shadow > 0; renderer.shadowMap.autoUpdate = false; setResolution(); }
-let wT = 0, wN = 0, calm = 0, lift = 0, warm = 0; function watch(real) { if (gfx === 'high' || G.mode !== 'play' || real > .5) return; warm += real; if (warm < 2.5) return; wT += real; wN++; if (wT < 1.6) return; const f = wN / wT; wT = wN = 0; if (f < 44 && !(f > 28.5 && f < 31 && level >= 3) && level < 4) { level += f < 24 && level < 3 ? 2 : 1; calm = -8 - lift * 14; applyLevel(); store.set('gfxLevel', level); warm = 1; } else if (f > 57 && gfx !== 'low' && level > (isTouch ? 1 : 0) && ++calm > 9) { calm = 0; lift++; level--; applyLevel(); store.set('gfxLevel', level); warm = 1; } }
+let wT = 0, wN = 0, calm = 0, lift = 0, warm = 0; function watch(real) { if (gfx === 'high' && !COOL || G.mode !== 'play' || real > .5) return; warm += real; if (warm < 2.5) return; wT += real; wN++; if (wT < 1.6) return; const f = wN / wT; wT = wN = 0; if (COOL) { if (f < 25 && level < 4) { level++; applyLevel(); store.set('coolLevel', level); warm = 1; } return; } if (f < 44 && !(f > 28.5 && f < 31 && level >= 3) && level < 4) { level += f < 24 && level < 3 ? 2 : 1; calm = -8 - lift * 14; applyLevel(); store.set('gfxLevel', level); warm = 1; } else if (f > 57 && gfx !== 'low' && level > (isTouch ? 1 : 0) && ++calm > 9) { calm = 0; lift++; level--; applyLevel(); store.set('gfxLevel', level); warm = 1; } }
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setResolution(); ashU.value = renderer.domElement.height; } addEventListener('resize', resize);
 /* ---------- comic style: the finished picture is drawn once more, in few flat tones and with ink lines ---------- */
 const INKPASS = COMIC && (() => {
@@ -1755,7 +1759,7 @@ function render() {
   const L = LEVELS[level], c = camera.position; U.fire.value = .9 + .12 * Math.sin(U.t.value * 11) + .08 * Math.sin(U.t.value * 23.7); showCars(L.far); for (const g of CHUNKS) g.visible = Math.hypot(g.userData.x - c.x, g.userData.z - c.z) < L.far + 40; const o = FM ? FM.o : G.me && G.mode !== 'menu' ? G.me.p : { x: 0, y: 0, z: 10 }; const q = 92 / 2048 * 8, mx = Math.round(o.x / q) * q, mz = Math.round(o.z / q) * q; moon.target.position.set(mx, 0, mz); moon.position.set(mx, 0, mz).addScaledVector(MOON_DIR, 95); if (L.shadow && fN % L.shadow === 0) renderer.shadowMap.needsUpdate = true;
   const all = () => { renderer.clear(); renderer.render(skyScene, camera); renderer.render(scene, camera); }; if (COMIC) INKPASS.draw(all); else all(); fN++;
 }
-function frame(now) { requestAnimationFrame(frame); const real = (now - last) / 1000; last = now; let dt = Math.min(real, .1); if (G.mode === 'pause') { return; } if (window.__VAMP?.hold || G.mode === 'menu' && fN > 4) return; const n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) update(dt / n); show(dt); particles(dt); cameraStep(dt); render(); watch(real); }
+function frame(now) { requestAnimationFrame(frame); if (COOL && now - last < 30) return; const real = (now - last) / 1000; last = now; let dt = Math.min(real, .1); if (G.mode === 'pause') { return; } if (window.__VAMP?.hold || G.mode === 'menu' && fN > 4) return; const n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) update(dt / n); show(dt); particles(dt); cameraStep(dt); render(); watch(real); }
 (async () => {
   applyLevel(); resize(); const town = loadCity(); town.catch(() => {}); const people = loadPeople(k => { $('load').textContent = 'Waking up the dead… ' + Math.round(k * 100) + '%'; }); people.catch(() => {}); const tick = () => new Promise(r => setTimeout(r)); seeded(SEED, buildEdge); let n = 0; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { seeded(SEED + 101 + j * NB + i, () => buildBlock(i, j)); if (++n % 3 === 0) { $('load').textContent = 'Building the city… ' + Math.round(n / (NB * NB) * 90) + '%'; await tick(); } }
   buildLightMap(); await tick(); buildGlows(); for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) FREE[j * NW + i] = blocked(nx(i), nx(j)) ? 0 : 1;

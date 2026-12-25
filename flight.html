@@ -133,6 +133,10 @@
     <div class="row"><span class="small">Graphics</span>
       <div class="seg" id="qual"><button data-q="auto">Automatic</button><button data-q="high">Beautiful</button><button data-q="low">Fast</button></div>
     </div>
+    <div class="row"><span class="small">Cool phone</span>
+      <div class="seg" id="cool" aria-describedby="coolTxt"><button data-v="0">Off</button><button data-v="1">On</button></div>
+    </div>
+    <p class="small" id="coolTxt" style="margin-top:0">Less heat and battery use: 30 pictures a second and a simpler picture. Counts for Hungry Vampire too.</p>
     <div class="row"><span class="small">Camera</span>
       <div class="seg camSeg"><button data-c="low">Low</button><button data-c="high">High</button></div>
     </div>
@@ -230,7 +234,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '29';
+const APP_VERSION = '30';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -292,12 +296,14 @@ const GPU = (() => { // the graphics card's name, to spot browsers that draw wit
   } catch { return ''; }
 })();
 const NO_GPU = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(GPU);
-let level = gfx === 'high' ? 0 : gfx === 'low' ? Math.max(2, store.get('gfxLevel', 2)) : store.get('gfxLevel', NO_GPU ? 4 : 0);
+// "Cool phone": 30 pictures a second and a simpler picture. One switch for both 3D games, because it belongs to the phone.
+const COOL = (() => { try { return localStorage.getItem('vg-cool') === '1'; } catch { return false; } })(), setCool = on => { try { localStorage.setItem('vg-cool', on ? '1' : '0'); } catch {} location.reload(); };
+let level = COOL ? Math.max(gfx === 'low' ? 3 : 2, store.get('coolLevel', 2)) : gfx === 'high' ? 0 : gfx === 'low' ? Math.max(2, store.get('gfxLevel', 2)) : store.get('gfxLevel', NO_GPU ? 4 : 0);
 level = Math.min(LEVELS.length - 1, Math.max(0, level | 0));
 const DETAILED = level < 2; // how finely the ground and the undergrowth are built (fixed while the page is open)
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !NO_GPU, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !NO_GPU, powerPreference: COOL ? 'low-power' : 'high-performance' });
 } catch (e) { $('menu').classList.add('hide'); $('err').classList.remove('hide'); throw e; }
 function setResolution() {
   const L = LEVELS[level], w = innerWidth, h = innerHeight;
@@ -2699,9 +2705,13 @@ function menuFlight(dt) { // behind the menu: a slow tour through the forest
 }
 let last = performance.now();
 const MAX_STEP = 1 / 30;
+let menuT = 0, drawn = 0; // seconds in the menu, pictures so far
 function frame(now) {
   requestAnimationFrame(frame);
-  const real = (now - last) / 1000; last = now;
+  const menu = S.state === 'menu' && !$('menu').classList.contains('hide'); // the menu covers the whole picture
+  const slow = menu && (COOL || menuT > 12) && drawn > 3 || COOL && S.state === 'paused' && !NET.role;
+  if (now - last < (slow ? 480 : COOL ? 30 : 0)) return;
+  const real = (now - last) / 1000; last = now; drawn++; menuT = menu ? menuT + Math.min(real, .5) : 0;
   if (real <= 0) return;
   const dt = Math.min(real, .25);
   if (S.state === 'menu') {
@@ -2719,7 +2729,7 @@ function frame(now) {
   racersDraw(dt, now);
   audioUpdate(S.v, S.state === 'fly' || S.state === 'count' || S.state === 'crash');
   renderAll();
-  watchSpeed(real);
+  if (slow) { FPS.t = FPS.n = 0; FPS.skip = 1; } else watchSpeed(real);
 }
 // frame-rate watch
 const FPS = { t: 0, n: 0, skip: 1.5, now: 0, good: 0, before: 0, floor: 0, locked: false };
@@ -2730,6 +2740,7 @@ function watchSpeed(real) {
   if (FPS.t < 1.2 || (FPS.n < 8 && FPS.t < 2.5)) return;
   const fps = FPS.now = FPS.n / FPS.t; FPS.t = FPS.n = 0;
   if (S.state === 'menu') showSpeed();
+  if (COOL) { if (fps < 25 && level < LEVELS.length - 1) { setLevel(level + 1); store.set('coolLevel', level); FPS.skip = .7; } return; }
   if (gfx === 'high') return;
   const go = n => { setLevel(n); store.set('gfxLevel', level); FPS.skip = .7; FPS.good = 0; };
   const cap30 = f => f > 28.5 && f < 31.5;
@@ -2777,6 +2788,7 @@ function refreshMenu() {
     tb.append(tr);
   });
   for (const b of $('qual').children) b.classList.toggle('on', b.dataset.q === gfx);
+  for (const b of $('cool').children) b.classList.toggle('on', (b.dataset.v === '1') === COOL);
   for (const b of $('trk').children) b.classList.toggle('on', b.dataset.t === TRACK);
   if (SHROOM) $('mDesc').textContent = 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.';
   if (CTF) $('mDesc').textContent = 'Capture the flag on a strange bright planet. Two teams, two flags, three wide paths, and trees made of balls, bowls and spirals.';
@@ -2793,6 +2805,7 @@ $('qual').addEventListener('click', e => {
   const q = e.target.dataset && e.target.dataset.q; if (!q || q === gfx) return;
   store.set('gfx', q); store.del('gfxLevel'); location.reload();
 });
+$('cool').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (v != null && (v === '1') !== COOL) setCool(v === '1'); });
 $('trk').addEventListener('click', e => {
   const t = e.target.dataset && e.target.dataset.t; if (!t || t === TRACK) return;
   store.set('track', t); location.replace('flight.html?track=' + t);
