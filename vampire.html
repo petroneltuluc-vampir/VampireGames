@@ -143,7 +143,7 @@
 <div class="screen hide" id="err"><div class="card"><h1>Can't start</h1><p>This phone or browser can't show 3D graphics (WebGL).</p><a class="back" href="index.html">‹ Vampire Games</a></div></div>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '17';
+const APP_VERSION = '18';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };
@@ -164,14 +164,10 @@ try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: level < 2,
 function setResolution() { const L = LEVELS[level], w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(Math.min(devicePixelRatio || 1, isTouch ? 1.6 : 2) * L.scale, Math.sqrt(L.px / Math.max(1, w * h)))); renderer.setSize(w, h, false); }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.34;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.autoClear = false;
-if (COMIC) { // light in flat steps, and pictures without their small details
+if (COMIC) { // light in flat steps
   const C = THREE.ShaderChunk, NL = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
   C.lights_lambert_pars_fragment = 'float celStep(float d){ float w = max(fwidth(d), .01); return smoothstep(.1 - w, .1 + w, d)*.7 + smoothstep(.6 - w, .6 + w, d)*.3; }\n' + C.lights_lambert_pars_fragment.replace(NL, 'float dotNL = celStep(dot(geometryNormal, directLight.direction));');
-  C.map_fragment = C.map_fragment.replace('texture2D( map, vMapUv )', 'flatMap(map, vMapUv)'); C.map_pars_fragment += `
-#ifdef USE_MAP
-vec4 flatMap(sampler2D m, vec2 u){ ${level > 2 ? 'return texture2D(m, u, 1.6);' : ''} vec4 a = texture2D(m, u, .8), b = texture2D(m, u, 3.4); float k = abs(dot(a.rgb - b.rgb, vec3(.33))); return vec4(mix(b.rgb, a.rgb, smoothstep(.03, .085, k)), a.a); }
-#endif
-`; }
+}
 const FOG = new THREE.Color('#2a1a2e'), scene = new THREE.Scene(), skyScene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(FOG, .0118);
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, .25, 420);
@@ -186,9 +182,48 @@ const U = { dawn: { value: 0 }, t: { value: 0 }, fire: { value: 1 }, wet: { valu
    Everything that stands still uses this one picture, so a city block costs one draw call. */
 const CELL = level < 1 ? 512 : level < 2 ? 384 : 256, GRID = 8, atlas = document.createElement('canvas'), auxC = document.createElement('canvas'); atlas.width = atlas.height = CELL * GRID; auxC.width = auxC.height = CELL * GRID / 2;
 const G2 = atlas.getContext('2d', { willReadFrequently: false }), CELLS = {}, OVER = {}; let cellN = 0;
+/* The comic city: the same walls, windows and shops, drawn with plain colours and no dirt. The glass sits exactly where the photographed one does. */
+const PLAIN = COMIC ? (() => {
+  const T = {}, F = (g, c, x = 0, y = 0, w = 256, h = 256) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, INKC = '#17141f', poly = (g, c, p) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); };
+  const hole = (g, x, y, w, h) => poly(g, '#07060b', [[.1, .3], [.3, .28], [.38, .05], [.55, .27], [.85, .12], [.78, .42], [.97, .55], [.75, .66], [.8, .95], [.52, .75], [.25, .93], [.27, .64], [.04, .55]].map(([a, b]) => [x + a * w, y + b * h]));
+  // wall colour, frame, bars, glass x0 y0 x1 y1, upright bars, cross bars
+  const W = [['#a8483a', '#d8cfba', '#e9e2d0', 78, 51, 178, 194, [126], [120]], ['#8d8a80', '#b4b0a2', '#3c4a48', 74, 53, 182, 202, [125], [96]], ['#c08a48', '#e4d6b4', '#5a3a2a', 84, 53, 172, 198, [125], [94]], ['#6e4a40', '#8c8884', '#33363c', 44, 57, 212, 191, [72, 108, 144, 180], [86, 122, 158]]];
+  W.forEach(([wall, trim, bar, x0, y0, x1, y1, vs, hs], n) => { for (const k of ['dark', 'dark2', 'broken', 'lit', 'board', 'wall']) T['w' + n + k] = g => {
+    F(g, wall); if (n === 2) F(g, trim, 0, 0, 256, 8); if (k === 'wall') return; const w = x1 - x0, h = y1 - y0, m = 13;
+    F(g, INKC, x0 - m - 2, y0 - 10, w + m * 2 + 4, h + 12); F(g, trim, x0 - m, y0 - 10, w + m * 2, h + 12); // frame, head and sill
+    if (n === 2) { poly(g, INKC, [[x0 - m - 11, y0 - 10], [128, y0 - 46], [x1 + m + 11, y0 - 10]]); poly(g, trim, [[x0 - m - 4, y0 - 12], [128, y0 - 41], [x1 + m + 4, y0 - 12]]); } else { F(g, INKC, x0 - m - 8, y0 - 29, w + m * 2 + 16, 21); F(g, trim, x0 - m - 6, y0 - 27, w + m * 2 + 12, 17); }
+    F(g, INKC, x0 - m - 6, y1 + 1, w + m * 2 + 12, 15); F(g, trim, x0 - m - 4, y1 + 3, w + m * 2 + 8, 11); F(g, bar, x0 - 5, y0 - 5, w + 10, h + 8);
+    if (k === 'lit') { F(g, '#ffc36a', x0, y0, w, h); F(g, '#6a3a2a', x0 + w * .22, y1 - h * .24, w * .56, h * .24); poly(g, '#fff3c0', [[x0 + w * .52, y0 + h * .5], [x0 + w * .7, y0 + h * .5], [x0 + w * .77, y0 + h * .63], [x0 + w * .45, y0 + h * .63]]); for (const s of [0, 1]) poly(g, '#dc4630', [[s ? x1 : x0, y0], [s ? x1 - w * .3 : x0 + w * .3, y0], [s ? x1 - w * .2 : x0 + w * .2, y1], [s ? x1 : x0, y1]]); }
+    else { F(g, k === 'board' ? '#0d0b12' : '#39465c', x0, y0, w, h); if (k === 'dark' || k === 'broken') for (const s of [0, 1]) poly(g, '#59667c', [[s ? x1 : x0, y0], [s ? x1 - w * .26 : x0 + w * .26, y0], [s ? x1 - w * .15 : x0 + w * .15, y1], [s ? x1 : x0, y1]]); if (k === 'dark2') F(g, '#9aa0a8', x0, y0, w, h * .48); }
+    if (k !== 'board') { for (const v of vs) F(g, bar, v, y0, 5, h); for (const v of hs) F(g, bar, x0, v, w, 5); }
+    if (k === 'broken') { hole(g, x0 + w * .48, y0 + h * .03, w * .5, h * .45); hole(g, x0 + w * .05, y0 + h * .52, w * .5, h * .44); }
+    if (k === 'board') for (let i = 0; i < 5; i++) { const y = y0 + (i + .5) * h / 5, a = [-3, 4, -2, 5, -4][i]; for (const [c, e] of [[INKC, 2], ['#7a563c', 0]]) poly(g, c, [[x0 - 14 - e, y - 10 + a - e], [x1 + 14 + e, y - 10 - a - e], [x1 + 14 + e, y + 10 - a + e], [x0 - 14 - e, y + 10 + a + e]]); }
+  }; });
+  const shop = (c, name, lit, hx) => g => { const d = rgb(c, .62), l = rgb(c, 1.25); F(g, c); F(g, d, 0, 60, 256, 196); F(g, INKC, 0, 58, 256, 3); g.fillStyle = '#f6e3b4'; g.font = '700 27px Georgia,serif'; g.textAlign = 'center'; g.fillText(name, 128, 45, 220); F(g, l, 14, 62, 228, 150); F(g, lit ? '#ffc36a' : '#2c3648', 21, 68, 214, 138); for (const y of [100, 142, 184]) F(g, lit ? '#8a4a2c' : '#4a4450', 21, y + 7, 214, 4); [[34, 100, 0], [60, 142, 1], [120, 100, 2], [142, 142, 0], [178, 184, 3], [202, 142, 2], [40, 184, 3], [106, 184, 1], [212, 100, 1]].forEach(([x, y, k]) => F(g, (lit ? ['#c8402e', '#2f6a8c', '#5a8a4a', '#8a4a80'] : ['#7a3f3a', '#40607a', '#4c6a4c', '#64486a'])[k], x, y - 13, 15, 20)); for (const x of [90, 161]) F(g, l, x, 68, 5, 138); F(g, l, 21, 96, 214, 4); if (!lit) hole(g, hx, 100, 64, 104); F(g, INKC, 0, 211, 256, 2); F(g, c, 22, 220, 212, 28); };
+  T.shop = shop('#9a3a34', 'BAKERY', 0, 95); T.shopB = shop('#2f7050', 'BOOKS', 0, 167); T.shopC = shop('#2f5c9c', 'PHARMACY', 0, 24); T.shopD = shop('#8c3c78', 'FLOWERS', 0, 167); T.shoplit = shop('#6a4030', 'CAFÉ', 1);
+  const shutter = (wall, c) => g => { F(g, wall); F(g, INKC, 10, 18, 236, 238); F(g, rgb(c, .7), 12, 20, 232, 24); for (let i = 0; i < 8; i++) F(g, i % 2 ? rgb(c, .88) : c, 20, 46 + i * 25, 216, 26); F(g, INKC, 118, 238, 20, 6); };
+  T.shutter = shutter(W[3][0], '#7f93b4'); T.shutterB = shutter(W[0][0], '#5f9a86'); T.shutterC = shutter(W[1][0], '#b09a7a');
+  T.door = g => { F(g, W[1][0]); F(g, INKC, 48, 10, 160, 246); F(g, '#b4b0a2', 50, 12, 156, 244); F(g, INKC, 72, 32, 112, 224); F(g, '#39465c', 76, 36, 104, 38); F(g, '#7c2c26', 76, 78, 104, 170); F(g, INKC, 127, 78, 3, 170); for (const x of [84, 136]) for (const y of [90, 172]) F(g, '#94382e', x, y, 36, 64); F(g, '#f0c050', 119, 166, 5, 9); F(g, '#f0c050', 133, 166, 5, 9); };
+  const glass = k => g => { F(g, '#66788c'); F(g, '#2f5f64', 0, 224, 256, 32); for (const x of [4, 132]) F(g, '#3c4a62', x, 5, 120, 215); if (k === 1) { F(g, '#ffc36a', 2, 4, 123, 216); F(g, '#6a3a2a', 26, 166, 76, 54); } else F(g, '#9aa0a8', 132, 5, 120, k ? 74 : 106); if (k === 2) hole(g, 4, 8, 120, 208); };
+  T.glass = glass(0); T.glasslit = glass(1); T.glassbroken = glass(2);
+  const plain = c => g => F(g, c); T.asphalt = T.asphalt2 = plain('#565664'); T.roof = plain('#454350'); T.grass = plain('#5c6c34'); T.dirt = plain('#77543c'); T.white = T.rust = plain('#ffffff'); T.rust = plain('#b9b4b0');
+  T.walk = g => { F(g, '#a29cac'); for (const q of [0, 128]) { F(g, '#85808f', q, 0, 3, 256); F(g, '#85808f', 0, q, 256, 3); } };
+  T.stone = g => { F(g, '#918fa0'); for (let i = 0; i < 3; i++) { F(g, '#7a788a', 0, i * 85, 256, 3); F(g, '#7a788a', i % 2 ? 70 : 170, i * 85, 3, 86); } };
+  T.cobble = g => { F(g, '#5f5d6c'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = '#74727f'; g.beginPath(); g.roundRect ? g.roundRect(j * 64 + (i % 2 ? 4 : -28), i * 64 + 4, 56, 56, 12) : g.rect(j * 64 + 4, i * 64 + 4, 56, 56); g.fill(); } };
+  T.wood = g => { for (let i = 0; i < 4; i++) { F(g, i % 2 ? '#7a5638' : '#8a6240', 0, i * 64, 256, 64); F(g, '#3c281c', 0, i * 64, 256, 3); } };
+  T.stained = g => { F(g, '#6c6878'); const arch = () => { g.beginPath(); g.moveTo(56, 250); g.lineTo(56, 110); g.quadraticCurveTo(60, 40, 128, 8); g.quadraticCurveTo(196, 40, 200, 110); g.lineTo(200, 250); }; g.save(); arch(); g.clip(); const c = ['#ff5140', '#ffb52e', '#4aa3ff', '#b45cff', '#ffe07a', '#ff7a3c']; for (let y = 0; y < 6; y++) for (let x = 0; x < 3; x++) F(g, c[(x * 2 + y * 5 + (x * y) % 3) % 6], 56 + x * 48, y * 43, 48, 43); g.strokeStyle = '#1c1824'; g.lineWidth = 6; g.beginPath(); for (let y = 1; y < 6; y++) { g.moveTo(50, y * 43); g.lineTo(206, y * 43); } for (const x of [104, 152]) { g.moveTo(x, 0); g.lineTo(x, 256); } g.stroke(); g.restore(); arch(); g.closePath(); g.strokeStyle = '#1c1824'; g.lineWidth = 6; g.stroke(); };
+  T.poster = g => { F(g, '#dcc798'); F(g, '#a01c28', 0, 0, 256, 80); g.fillStyle = '#f8ecd0'; g.font = '900 42px Impact,"Arial Black",sans-serif'; g.textAlign = 'center'; g.fillText('STAY INSIDE', 128, 56, 236); g.fillStyle = '#241a18'; g.beginPath(); g.arc(128, 160, 42, 0, TAU); g.fill(); F(g, '#241a18', 74, 200, 108, 56); g.fillStyle = '#dcc798'; g.beginPath(); g.arc(113, 156, 8, 0, TAU); g.arc(143, 156, 8, 0, TAU); g.fill(); };
+  const wipe = f => g => { g.clearRect(0, 0, 256, 256); f(g); };
+  T.ivy = wipe(g => { g.fillStyle = '#24442c'; const L = [120, 190, 235, 175, 215, 150, 95]; L.forEach((l, i) => { const x = 20 + i * 36; g.fillRect(x - 19, 0, 38, l); for (const [a, b, r] of [[-12, 0, 13], [12, -4, 14], [0, 12, 14], [-19, -46, 11], [19, -58, 11]]) { g.beginPath(); g.arc(x + a, l + b, r, 0, TAU); g.fill(); } }); g.fillStyle = '#355c38'; for (const [x, y] of [[40, 60], [104, 130], [150, 48], [186, 150], [70, 150], [222, 60]]) { g.beginPath(); g.ellipse(x, y, 15, 9, .6, 0, TAU); g.fill(); } });
+  T.weeds = wipe(g => { for (let i = 0; i < 11; i++) { const x = 58 + i * 14, h = [90, 150, 120, 200, 170, 230, 180, 210, 130, 160, 100][i], d = (i - 5) * 13; poly(g, i % 2 ? '#5f7a3c' : '#48602f', [[x - 9, 256], [x + d, 256 - h], [x + 9, 256]]); } });
+  T.litter = wipe(g => { [[60, 70, .4], [180, 110, 1.2], [100, 190, 2.2]].forEach(([x, y, a], i) => { g.save(); g.translate(x, y); g.rotate(a); F(g, i % 2 ? '#c89a5a' : '#d8d2c4', -15, -11, 30, 22); g.restore(); }); });
+  T.blood = wipe(g => { g.fillStyle = '#6a0d14'; for (const [x, y, a, b] of [[128, 128, 70, 46], [180, 150, 40, 26], [80, 104, 36, 24], [210, 96, 11, 8], [52, 168, 13, 9]]) { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, TAU); g.fill(); } });
+  return T;
+})() : null;
+function plainCell(name) { const i = CELLS[name], g = G2; g.save(); g.scale(CELL / 256, CELL / 256); g.beginPath(); g.rect(i % GRID * 256, Math.floor(i / GRID) * 256, 256, 256); g.clip(); g.translate(i % GRID * 256, Math.floor(i / GRID) * 256); PLAIN[name](g); g.restore(); }
 function cell(name, draw) {
   const i = cellN++, g = G2; CELLS[name] = i;
-  g.save(); g.scale(CELL / 256, CELL / 256); g.beginPath(); g.rect(i % GRID * 256, Math.floor(i / GRID) * 256, 256, 256); g.clip(); g.translate(i % GRID * 256, Math.floor(i / GRID) * 256); draw(g, 256); g.restore();
+  g.save(); g.scale(CELL / 256, CELL / 256); g.beginPath(); g.rect(i % GRID * 256, Math.floor(i / GRID) * 256, 256, 256); g.clip(); g.translate(i % GRID * 256, Math.floor(i / GRID) * 256); draw(g, 256); g.restore(); if (PLAIN && PLAIN[name]) plainCell(name); // the first drawing still runs, so that the dice fall the same in both styles
 }
 const photo = (name, over) => { CELLS[name] = cellN++; OVER[name] = over; }; // comes from vampire-city.bin; "over" paints on top
 const rgb = (c, k = 1) => { const n = parseInt(c.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => clamp(v * k, 0, 255) | 0).join()})`; };
@@ -223,7 +258,7 @@ async function loadCity() {
   const res = await fetch('vampire-city.bin'); if (!res.ok) throw new Error('city ' + res.status); const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n, at = ([o, l]) => [base + o, l];
   const [A, X, K] = await Promise.all([picture(buf, at(J.t_atlas)), picture(buf, at(J.t_aux)), picture(buf, at(J.t_cars), level > 1 ? [1280, 1024] : 0)]), H = CELL / 2, x = auxC.getContext('2d'), as = A.width / 8, xs = X.width / 8;
   x.fillStyle = 'rgb(128,128,255)'; x.fillRect(0, 0, auxC.width, auxC.width); G2.imageSmoothingQuality = x.imageSmoothingQuality = 'high';
-  J.cells.forEach((k, i) => { const c = CELLS[k]; if (c === undefined) return; const a = i % 8, b = Math.floor(i / 8), u = c % GRID, v = Math.floor(c / GRID); G2.drawImage(A, a * as, b * as, as, as, u * CELL, v * CELL, CELL, CELL); x.drawImage(X, a * xs, b * xs, xs, xs, u * H, v * H, H, H); if (OVER[k]) { G2.save(); G2.scale(CELL / 256, CELL / 256); G2.beginPath(); G2.rect(u * 256, v * 256, 256, 256); G2.clip(); G2.translate(u * 256, v * 256); OVER[k](G2); G2.restore(); } });
+  J.cells.forEach((k, i) => { const c = CELLS[k]; if (c === undefined) return; const a = i % 8, b = Math.floor(i / 8), u = c % GRID, v = Math.floor(c / GRID); G2.drawImage(A, a * as, b * as, as, as, u * CELL, v * CELL, CELL, CELL); if (PLAIN) plainCell(k); x.drawImage(X, a * xs, b * xs, xs, xs, u * H, v * H, H, H); if (OVER[k]) { G2.save(); G2.scale(CELL / 256, CELL / 256); G2.beginPath(); G2.rect(u * 256, v * 256, 256, 256); G2.clip(); G2.translate(u * 256, v * 256); OVER[k](G2); G2.restore(); } });
   atlasTex.needsUpdate = auxTex.needsUpdate = true; carTex.image = K; carTex.needsUpdate = true; A.close(); X.close(); buildCars(J.cars, (T, [o, l]) => new T(buf, base + o, l));
 }
 
@@ -348,10 +383,10 @@ function buildCars(J, get) {
   dep.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VS).replace('#include <begin_vertex>', 'vec3 transformed = position, pN = vec3(0.,1.,0.); place(transformed, pN);'); }; dep.customProgramCacheKey = () => 'carsD';
   mat.onBeforeCompile = sh => { cityShader(sh, false);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VS).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, pP = position; place(pP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = pP; vWP = pP; vWN = objectNormal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vT; varying vec3 vO;').replace('#include <map_fragment>', `vec4 tx = texture2D(map, vMapUv${COMIC ? ', 1.6' : ''}); float paint = smoothstep(.8, .95, tx.a), glass = smoothstep(.5, .6, tx.a)*(1. - paint), burnt = vT.a > 9. ? 1. : 0., sd = fract(vT.a)*43.;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vT; varying vec3 vO;').replace('#include <map_fragment>', `vec4 tx = texture2D(map, vMapUv); float paint = smoothstep(.8, .95, tx.a), glass = smoothstep(.5, .6, tx.a)*(1. - paint), burnt = vT.a > 9. ? 1. : 0., sd = fract(vT.a)*43.;
       float d1 = vn(vO.zy*vec2(1.3,1.7) + vO.x*.8 + sd), d2 = vn(vO.zy*7. + vO.x*5. + sd), low = 1. - smoothstep(.25, 1.1, vO.y), grime = clamp(low*.55 + (d1*.65 + d2*.35)*.62 - .1, 0., .85), d3 = vn(vO.zy*19. + vO.x*13. + sd), rust = smoothstep(.66, .8, d1*.42 + d2*.3 + d3*.28 + low*.16)*paint;
-      vec3 c = tx.rgb*mix(vec3(1.), vT.rgb, paint); c = mix(c, vec3(.16,.13,.105)*(.5 + tx.g), grime*(.75 - glass*.25)); c = mix(c, mix(vec3(.17,.075,.035), vec3(.08,.04,.025), d3), rust*.85);
-      c = mix(c, mix(vec3(.04,.034,.032), vec3(.12,.065,.042), smoothstep(.3, .85, d1*.4 + d2*.3 + d3*.3))*(.45 + tx.g*.8)*(1. - glass*.9), burnt); diffuseColor.rgb = c; float shinyC = (1. - burnt)*max(glass, paint*(1. - rust))*(1. - grime*.8);`)
+      ${COMIC ? 'grime = rust = 0.; tx.rgb = mix(vec3(dot(tx.rgb, vec3(.33))), tx.rgb, .9); tx.rgb = mix(tx.rgb, vec3(1.05), paint); d1 = d2 = d3 = .3;' : ''} vec3 c = tx.rgb*mix(vec3(1.), vT.rgb, paint); c = mix(c, vec3(.16,.13,.105)*(.5 + tx.g), grime*(.75 - glass*.25)); c = mix(c, mix(vec3(.17,.075,.035), vec3(.08,.04,.025), d3), rust*.85);
+      c = mix(c, mix(vec3(.04,.034,.032), vec3(.12,.065,.042), smoothstep(.3, .85, d1*.4 + d2*.3 + d3*.3))*(.45 + tx.g*.8)*(1. - glass*.9), burnt); ${COMIC ? 'c = mix(c, vec3(.075,.06,.065)*(1. - glass*.7), burnt);' : ''} diffuseColor.rgb = c; float shinyC = (1. - burnt)*max(glass, paint*(1. - rust))*(1. - grime*.8);`)
       .replace('#include <opaque_fragment>', `{ vec3 N = normalize(vWN)*(gl_FrontFacing ? 1. : -1.), V = normalize(vWP - cameraPosition); vec3 L = lampAt(vWP.xz + N.xz*1.1); outgoingLight += diffuseColor.rgb*L*(.72 + .35*N.y); outgoingLight *= mix(.35, 1., smoothstep(0., .45, vO.y + max(N.y, 0.)));
         if (uWet > .5 && shinyC > .02) { vec3 Q = reflect(V, N); float fr = mix(.05, .14, glass) + .8*pow(1. - max(dot(-V, N), 0.), 4.); outgoingLight = mix(outgoingLight, around(vWP, Q)*1.5, clamp(fr*shinyC, 0., 1.)); } }
       #include <opaque_fragment>`); };
@@ -649,16 +684,17 @@ function bodyMat(tex, bones, eye, capeCol, capeTint, dead) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFl, vCp; varying vec3 vT, vB; uniform vec3 uEye, uCape; uniform float uCt;')
       .replace('#include <map_fragment>', `float glowE = 0.; bool cape = vCp > .0005 && vCp < 1.5;
       if (vCp > 3.5) diffuseColor = vec4(vec3(vCp - 4.)*vec3(1.,.96,.98), 1.); else if (cape) { diffuseColor = vec4(gl_FrontFacing ? mix(uCape, vT*.2 + .012, uCt) : vec3(.36,.012,.03), 1.); }
-      else { vec4 tx = texture2D(map, vMapUv${COMIC ? ', 1.6' : ''}); if (vCp < -.01) { float bz = vB.z, bx = abs(vB.x); vec2 hc = vec2((vB.x + sign(vB.x)*vB.z)*1500., vB.y*170. + bx*60.); float ha = fract(sin(floor(hc.x)*127.1 + floor(hc.y + fract(sin(floor(hc.x)*91.7)*437.5)*3.)*311.7)*43758.5);
+      else { vec4 tx = texture2D(map, vMapUv); if (vCp < -.01) { float bz = vB.z, bx = abs(vB.x); vec2 hc = vec2((vB.x + sign(vB.x)*vB.z)*1500., vB.y*170. + bx*60.); float ha = fract(sin(floor(hc.x)*127.1 + floor(hc.y + fract(sin(floor(hc.x)*91.7)*437.5)*3.)*311.7)*43758.5);
         float bt = bz < .034 ? mix(1.69, 1.656, clamp((bz - .012)/.022, 0., 1.)) : bz < .068 ? mix(1.656, 1.6235, (bz - .034)/.034) : bz < .088 ? mix(1.6235, 1.619, (bz - .068)/.02) : mix(1.619, 1.6405, clamp((bz - .088)/.03, 0., 1.)), bb = bz < .06 ? mix(1.594, 1.571, clamp((bz - .03)/.03, 0., 1.)) : mix(1.571, 1.548, clamp((bz - .06)/.04, 0., 1.));
-        vec2 lp = vec2(bx/.0265, (vB.y - 1.6155)/.0078); float ed = min(min(bt - vB.y, vB.y - bb)*330., (dot(lp, lp) - 1.)*2.2); if (ed < ha*1.1 - .3 - vCp*.5 || vCp < -.2 && ha < -vCp*.5 - .06) discard; tx = vec4(vec3(.019,.016,.019)*(.5 - vCp*.9)*(.55 + ha*.9), 1.); } diffuseColor *= tx; vec2 e = vec2((vMapUv.x - .631)*2., (vMapUv.y - .6407)*1.4545); if (vMapUv.x > .5) glowE = smoothstep(.0235, .0195, length(e)); else diffuseColor.rgb *= .8 + .4*fract(vT.r*7.31);${COMIC && dead ? ` float bl = smoothstep(1.7, 2.6, tx.r/max(tx.g, .004))*smoothstep(1.5, 2.4, tx.r/max(tx.b, .004)); if (vMapUv.x > .5) diffuseColor.rgb = dot(diffuseColor.rgb, vec3(.34))*vec3(.82,1.3,.72); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.006,.012), bl);` : ''} }`)
+        vec2 lp = vec2(bx/.0265, (vB.y - 1.6155)/.0078); float ed = min(min(bt - vB.y, vB.y - bb)*330., (dot(lp, lp) - 1.)*2.2); if (ed < ha*1.1 - .3 - vCp*.5 || vCp < -.2 && ha < -vCp*.5 - .06) discard; tx = vec4(vec3(.019,.016,.019)*(.5 - vCp*.9)*(.55 + ha*.9), 1.); } diffuseColor *= tx; vec2 e = vec2((vMapUv.x - .631)*2., (vMapUv.y - .6407)*1.4545); if (vMapUv.x > .5) glowE = smoothstep(.0235, .0195, length(e)); else diffuseColor.rgb *= .8 + .4*fract(vT.r*7.31);${false ? ` float bl = smoothstep(1.7, 2.6, tx.r/max(tx.g, .004))*smoothstep(1.5, 2.4, tx.r/max(tx.b, .004)); if (vMapUv.x > .5) diffuseColor.rgb = dot(diffuseColor.rgb, vec3(.34))*vec3(.82,1.3,.72); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.006,.012), bl);` : ''} }`)
       .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); vec3 L = lampAt(vWP.xz)*(1.1*exp(-max(vWP.y - 4., 0.)*.2)) + vec3(.34,.32,.42); float nv = abs(dot(normal, V)); outgoingLight += diffuseColor.rgb*L*(.5 + .3*normal.y + .35*nv);
-        float rim = pow(1. - nv, 3.2); outgoingLight += (vec3(.42,.18,.18) + L*.4)*rim*(cape ? .3 : .42)*(.35 + .65*smoothstep(0., .25, dot(diffuseColor.rgb, vec3(.5))));
-        vec3 md = normalize((viewMatrix*vec4(${MOON_DIR.x.toFixed(3)},${MOON_DIR.y.toFixed(3)},${MOON_DIR.z.toFixed(3)},0.)).xyz); outgoingLight += vec3(1.,.6,.5)*pow(max(dot(normal, normalize(md + V)), 0.), 24.)*.13; ${COMIC ? 'if (!cape) outgoingLight *= 1.9;' : ''} outgoingLight += uEye*glowE*${COMIC && dead ? '5.' : '1.9'}; outgoingLight = mix(outgoingLight, vec3(1.2,.2,.2), vFl*.7); }
+        float rim = pow(1. - nv, 3.2); outgoingLight += (vec3(.42,.18,.18) + L*.4)*rim*(cape ? .3 : ${COMIC ? '.12' : '.42'})*(.35 + .65*smoothstep(0., .25, dot(diffuseColor.rgb, vec3(.5))));
+        vec3 md = normalize((viewMatrix*vec4(${MOON_DIR.x.toFixed(3)},${MOON_DIR.y.toFixed(3)},${MOON_DIR.z.toFixed(3)},0.)).xyz); ${COMIC ? '' : 'outgoingLight += vec3(1.,.6,.5)*pow(max(dot(normal, normalize(md + V)), 0.), 24.)*.13;'} ${COMIC ? 'if (!cape) outgoingLight *= 1.3;' : ''} outgoingLight += uEye*glowE*${COMIC && dead ? '5.' : '1.9'}; outgoingLight = mix(outgoingLight, vec3(1.2,.2,.2), vFl*.7); }
       #include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'people' + (dead ? 1 : 0); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.uniforms.uT = U.t; sh.uniforms.uB = u.uB; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_SKIN).replace('#include <begin_vertex>', 'vec3 transformed = position, pN = vec3(0.,1.,0.); pose(transformed, pN);'); }; d.customProgramCacheKey = () => 'peopleD'; m.userData.d = d; return m;
 }
 async function loadPeople(say) {
+  const flat = COMIC && await fetch('vampire-comic.bin').then(async r => { if (!r.ok) throw 0; const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); return id => new Uint8Array(b, 4 + n + J[id][0], J[id][1]); }).catch(() => null); // clothes and faces in plain colours
   const res = await fetch('vampire-people.bin'); if (!res.ok) throw new Error('people ' + res.status); const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n, get = (T, [o, l]) => new T(buf, base + o, l), NB3 = J.bones.length;
   const v = v3(0, 0, 0), one = v3(1, 1, 1), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), rows = {};
   for (const s of 'mf') { let o = 0; for (const k in J.clips[s]) { const c = J.clips[s][k], up = 2, loop = !/claw|grab|die/.test(k); CLIP[s][k] = { o, n: c.n * up, stride: c.stride, loop }; o += c.n * up; } for (const k in POSES) { CLIP[s][k] = { o, n: POSES[k], stride: 0, loop: !/leap|coil|land/.test(k) }; o += POSES[k]; } rows[s] = o; }
@@ -671,7 +707,7 @@ async function loadPeople(say) {
           const e = new THREE.Matrix4().multiplyMatrices(wm[b], inv[b]).elements, r = ((C.o + f) * W + b * 3) * 4; for (let j = 0; j < 3; j++) { F[r + j * 4] = e[j]; F[r + j * 4 + 1] = e[4 + j]; F[r + j * 4 + 2] = e[8 + j]; F[r + j * 4 + 3] = e[12 + j]; } } } }
     for (const k in POSES) poseRows(J, P, J.clips[s].idle, CLIP[s][k], k, F, W, inv, get);
     const bt = new THREE.DataTexture(F, W, rows[s], THREE.RGBAFormat, THREE.FloatType); bt.needsUpdate = true;
-    const small = level >= 3, pic = new Blob([get(Uint8Array, P.tex)], { type: 'image/webp' }), bm = await createImageBitmap(pic, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(small ? { resizeWidth: 768, resizeHeight: 512, resizeQuality: 'medium' } : {}) }).catch(() => createImageBitmap(pic)); const tx = new THREE.Texture(bm); tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.generateMipmaps = true; tx.needsUpdate = true;
+    const small = level >= 3, pic = new Blob([flat ? flat(id) : get(Uint8Array, P.tex)], { type: 'image/webp' }), bm = await createImageBitmap(pic, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(small ? { resizeWidth: 768, resizeHeight: 512, resizeQuality: 'medium' } : {}) }).catch(() => createImageBitmap(pic)); const tx = new THREE.Texture(bm); tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.generateMipmaps = true; tx.needsUpdate = true;
     // the body, and a cape for the vampires
     if (P.beard) heroBeard(P, heroFace(Float32Array.from(get(Int16Array, P.pos), x => x / 15000), P.n), get(Uint16Array, P.i0)); const pre = P.beard ? heroHead(P, heroFace(Float32Array.from(get(Int16Array, P.pos), x => x / 15000), P.n), Float32Array.from(get(Int8Array, P.nor), x => x / 127), get(Uint16Array, P.i0)) : null, HH = pre ? pre.p.length / 3 : 0, N = P.n, cp = CAPES[id], cape = cp ? makeCape(cp, P.sex) : null, M = N + (cape ? cape.p.length / 3 : 0) + (P.beard ? P.beard.v.length * SHELLS : 0) + HH, pos = new Float32Array(M * 3), nor = new Float32Array(M * 3), uv = new Float32Array(M * 2), bo = new Uint8Array(M * 3), we = new Uint8Array(M * 3), ca = new Float32Array(M); get(Int16Array, P.pos).forEach((x, j) => pos[j] = x / 15000); if (pre) heroFace(pos, N); get(Int8Array, P.nor).forEach((x, j) => nor[j] = x / 127); get(Uint16Array, P.uv).forEach((x, j) => uv[j] = x / 65535); bo.set(get(Uint8Array, P.bone)); we.set(get(Uint8Array, P.wei));
     if (cape) { pos.set(cape.p, N * 3); nor.set(cape.n, N * 3); bo.set(cape.b, N * 3); we.set(cape.w, N * 3); ca.set(cape.c, N); } if (P.beard) { const at = M - HH; growBeard(P.beard, N + (cape ? cape.p.length / 3 : 0), pos, nor, uv, bo, we, ca); pos.set(pre.p, at * 3); nor.set(pre.n, at * 3); ca.set(pre.c, at); for (let k = 0; k < HH; k++) { bo[(at + k) * 3] = J.bones.indexOf('Bip01_Head'); we[(at + k) * 3] = 255; } }
@@ -727,7 +763,7 @@ const MOON_T = new THREE.TextureLoader().load('vampire-moon.webp'); MOON_T.aniso
   void main(){ vec3 v = normalize(d); float y = max(v.y, 0.); vec3 c = mix(F, vec3(.022,.018,.06), smoothstep(0., .55, y)); c = mix(c, vec3(.30,.09,.12), exp(-y*7.)*.45);
     vec2 g = v.xz/(v.y + .35)*70., id = floor(g); float s = h(id); c += vec3(.9,.92,1.)*smoothstep(.2, 0., length(fract(g) - .5 - (vec2(h(id + 3.), h(id + 9.)) - .5)*.5))*step(.968, s)*(.5 + .5*sin(t*2. + s*400.))*smoothstep(.05, .35, y);
     float m = dot(v, M); vec3 a = normalize(cross(M, vec3(0.,1.,0.))), b = cross(a, M); vec2 q = vec2(dot(v, a), dot(v, b))/.135; float r = length(q), disc = smoothstep(1.01, .98, r)*step(0., m); vec4 mp = texture2D(mT, q*.4883 + .5); vec3 mc = mp.rgb*mp.rgb*vec3(1.45,.95,.85) + vec3(.04,.004,.004); ${COMIC ? 'mc = mc*3. + vec3(.12,.02,.02);' : ''} c = mix(c, mc, disc); c += ${COMIC ? 'vec3(.17,.035,.03)' : 'vec3(.75,.16,.12)'}*(pow(max(m, 0.), 60.)*.45 + pow(max(m, 0.), 9.)*.16)*(1. - disc*.86);
-    vec2 w = v.xz/(v.y + .16)*1.5 + t*.006; float k = smoothstep(.42, .78, fb(w))*smoothstep(.0, .2, v.y); c = mix(c, mix(vec3(.06,.035,.075), vec3(.6,.2,.17), pow(max(m, 0.), 14.)), k*.8*(1. - disc*.62));
+    vec2 w = v.xz/(v.y + .16)*1.5 + t*.006; float k = smoothstep(.42, .78, fb(w))*smoothstep(.0, .2, v.y)${COMIC ? '*0.' : ''}; c = mix(c, mix(vec3(.06,.035,.075), vec3(.6,.2,.17), pow(max(m, 0.), 14.)), k*.8*(1. - disc*.62));
     c = mix(c, F*1.45, smoothstep(.012, -.05, v.y)); if (dn > 0.) { float e = max(-dot(normalize(v.xz + 1e-4), normalize(M.xz)), 0.); vec3 k2 = mix(vec3(.95,.5,.26), vec3(.22,.38,.66), smoothstep(-.02, .55, v.y)); k2 += vec3(1.,.55,.22)*pow(e, 5.)*exp(-y*5.)*1.1; vec3 sd = normalize(vec3(-M.x, .13, -M.z)); float sm = dot(v, sd); k2 += vec3(1.,.8,.5)*(smoothstep(.9985, .9992, sm)*6. + pow(max(sm, 0.), 220.)*1.4); k2 = mix(k2, vec3(1.05,.72,.55), k*.55); c = mix(c, k2, dn); } else c = mix(c, c*vec3(2.2,.5,.55) + vec3(.09,.0,.012), -dn); gl_FragColor = vec4(c, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -1677,7 +1713,7 @@ addEventListener('keydown', e => { if (G.mode === 'play') { if (['Space', 'Arrow
 if (isTouch) { stick.classList.remove('hide'); try { screen.orientation?.lock?.('any')?.catch?.(() => {}); } catch {} } else { stick.classList.add('hide'); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => e.preventDefault());
 /* ---------- speed watch: lowers the picture quality until the game runs well ---------- */
-function applyLevel() { const L = LEVELS[level]; U.wet.value = L.wet; moon.castShadow = L.shadow > 0; renderer.shadowMap.autoUpdate = false; setResolution(); }
+function applyLevel() { const L = LEVELS[level]; U.wet.value = COMIC ? 0 : L.wet; moon.castShadow = L.shadow > 0; renderer.shadowMap.autoUpdate = false; setResolution(); }
 let wT = 0, wN = 0, calm = 0, lift = 0, warm = 0; function watch(real) { if (gfx === 'high' || G.mode !== 'play' || real > .5) return; warm += real; if (warm < 2.5) return; wT += real; wN++; if (wT < 1.6) return; const f = wN / wT; wT = wN = 0; if (f < 44 && !(f > 28.5 && f < 31 && level >= 3) && level < 4) { level += f < 24 && level < 3 ? 2 : 1; calm = -8 - lift * 14; applyLevel(); store.set('gfxLevel', level); warm = 1; } else if (f > 57 && gfx !== 'low' && level > (isTouch ? 1 : 0) && ++calm > 9) { calm = 0; lift++; level--; applyLevel(); store.set('gfxLevel', level); warm = 1; } }
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setResolution(); ashU.value = renderer.domElement.height; } addEventListener('resize', resize);
 /* ---------- comic style: the finished picture is drawn once more, in few flat tones and with ink lines ---------- */
@@ -1688,18 +1724,13 @@ const INKPASS = COMIC && (() => {
   float stp(float e, float v, float s){ return smoothstep(e - s, e + s, v); }
   void main(){
     vec3 c = texture2D(t, u).rgb;
-    #ifndef QUICK
-    c = c*2. + texture2D(t, u + px*vec2(1.5,.5)).rgb + texture2D(t, u + px*vec2(-1.5,-.5)).rgb + texture2D(t, u + px*vec2(-.5,1.5)).rgb + texture2D(t, u + px*vec2(.5,-1.5)).rgb; c /= 6.;
-    #endif
     c = min(c, 6.)*ex;
     // brightness in five flat steps; the colour itself stays
     float l = dot(c, vec3(.3,.5,.2)), v = pow(l/(l + .55), .8), s = clamp(fwidth(v)*.7, .004, .03);
     float q = .003 + .017*stp(BA, v, s) + .05*stp(BB, v, s) + .15*stp(BC, v, s) + .42*stp(BD, v, s);
-    float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = (mx - mn)/max(mx, .001); vec3 hue = c/max(l, .001);
-    // black blue and violet; warm light stays yellow, blood and eyes stay red
-    vec3 cold = mix(vec3(.62,.5,2.3), vec3(.92,.96,1.35), smoothstep(.05, .5, q)); float warm = smoothstep(.16, .42, (c.r - c.b)/max(mx, .001))*smoothstep(.004, .02, mx), red = warm*smoothstep(2.1, 3.6, c.r/max(c.g, .001))*smoothstep(.28, .6, c.b/max(c.g, .001)), green = smoothstep(1.04, 1.22, c.g/max(max(c.r, c.b), .001));
-    vec3 col = mix(cold, mix(mix(vec3(2.,.62,.5), vec3(1.65,.95,.28), smoothstep(.05, .5, q)), vec3(3.1,.1,.2), red), warm); float neon = smoothstep(.45, .75, sat)*smoothstep(.12, .4, l)*(1. - warm); col = mix(col, hue*.9, neon); col = mix(col, vec3(.62,1.22,.55), green*(1. - neon));
-    vec3 o = col*q*1.15;
+    
+    // the colours of the things stay; the darkest steps lean to night blue, light from lamps stays warm
+    vec3 hue = c/max(l, .001); float g = dot(hue, vec3(.3,.5,.2)); hue = max(mix(vec3(g), hue, 1.18), 0.); vec3 o = hue*q*1.15 + vec3(.004,.004,.017)*(1. - smoothstep(.0, .2, q));
     // ink: on a flat surface the depth changes evenly, so every bend and every outline shows up
     float d = D(vec2(0.)), k = 1. - d, e = max(abs(D(vec2(1,0)) + D(vec2(-1,0)) - 2.*d), abs(D(vec2(0,1)) + D(vec2(0,-1)) - 2.*d)); 
     #ifndef QUICK
