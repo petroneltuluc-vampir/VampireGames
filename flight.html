@@ -124,7 +124,7 @@
     <h1>Alien Worlds</h1>
     <p id="mDesc">Race a hover bike through an old forest. Fly through every gate and don't hit the trees.</p>
     <div class="row"><span class="small">World</span>
-      <div class="seg" id="trk"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="dust">Ship graveyard</button><button data-t="mushroom">Mushrooms</button><button data-t="megalith">Forgotten Megaliths</button></div>
+      <div class="seg" id="trk"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="dust">Ship graveyard</button><button data-t="mushroom">Mushrooms</button><button data-t="megalith">Forgotten Megaliths</button><button data-t="darkmega">Dark Megaliths</button></div>
     </div>
     <div class="row"><span class="small">Game</span>
       <div class="seg" id="mode"><button data-m="race">Race</button><button data-m="flag">Capture the flag</button></div>
@@ -242,7 +242,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '37';
+const APP_VERSION = '38';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -252,17 +252,17 @@ const store = {
 };
 // a phone or tablet; a laptop with a touch screen counts as a PC, because its main pointer is a mouse or touchpad
 const isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && !matchMedia('(hover: hover) and (pointer: fine)').matches;
-// Five worlds, and in each of them two games: a race along a course with gates, or capture the flag in an open world.
+// Six worlds, and in each of them two games: a race along a course with gates, or capture the flag in an open world.
 // TRACK is both together, for example 'desert-race'. The names from before there were two games everywhere still work.
 const TRACK = (() => {
   const old = { forest: 'forest-flag', open: 'mushroom-flag', desert: 'desert-race', dust: 'dust-race', mushroom: 'mushroom-race' };
-  for (const t of [new URLSearchParams(location.search).get('track'), store.get('track', null)]) { const q = old[t] || t; if (/^(forest|desert|dust|mushroom|megalith)-(race|flag)$/.test(q)) return q; }
+  for (const t of [new URLSearchParams(location.search).get('track'), store.get('track', null)]) { const q = old[t] || t; if (/^(forest|desert|dust|mushroom|megalith|darkmega)-(race|flag)$/.test(q)) return q; }
   return 'forest-flag';
 })();
 const [WORLD, MODE] = TRACK.split('-'), CTF = MODE === 'flag'; // CTF: capture the flag, a wide world without a course
-const FOREST = WORLD === 'forest', SHROOM = WORLD === 'mushroom', DUST = WORLD === 'dust', MEGA = WORLD === 'megalith', DESERT = WORLD === 'desert' || DUST || MEGA, // the ship graveyard and the meadows of the megaliths are built like the desert
+const FOREST = WORLD === 'forest', SHROOM = WORLD === 'mushroom', DUST = WORLD === 'dust', DARKW = WORLD === 'darkmega', MEGA = WORLD === 'megalith' || DARKW, DESERT = WORLD === 'desert' || DUST || MEGA, // the ship graveyard and the meadows of the megaliths are built like the desert
   VALLEY = SHROOM && CTF; // the mushroom world without a road, with ponds, crystals and two giants
-const WORLD_NAMES = { forest: 'Alien forest', desert: 'Alien desert', dust: 'Ship graveyard', mushroom: 'Glowing mushrooms', megalith: 'Forgotten Megaliths' };
+const WORLD_NAMES = { forest: 'Alien forest', desert: 'Alien desert', dust: 'Ship graveyard', mushroom: 'Glowing mushrooms', megalith: 'Forgotten Megaliths', darkmega: 'Dark Megaliths' };
 const trackName = WORLD_NAMES[WORLD] + (CTF ? ', capture the flag' : ', race');
 const KEY = '-' + WORLD + '-laser'; // best times are kept per world; the ones from before the lasers don't compare
 if (!isTouch) { $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide'); }
@@ -332,17 +332,17 @@ renderer.shadowMap.enabled = true; // switched per level through sun.castShadow
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const FOG = new THREE.Color(SHROOM ? '#1c78a4' : DUST ? '#dcc096' : MEGA ? '#d5e2c4' : DESERT ? '#e6a88c' : '#c2efd8');
+const FOG = new THREE.Color(SHROOM ? '#1c78a4' : DUST ? '#dcc096' : DARKW ? '#47203a' : MEGA ? '#d5e2c4' : DESERT ? '#e6a88c' : '#c2efd8');
 const FOG_DENSITY = MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
 scene.fog = new THREE.FogExp2(FOG, FOG_DENSITY);
 const skyScene = new THREE.Scene(); // sky dome, planet and moons: drawn first, then the world on top
 skyScene.background = FOG;
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, CTF || DUST || FOREST || MEGA ? 1100 : DESERT ? 380 : 320);
 
-const SUN_DIR = MEGA ? new THREE.Vector3(-0.62, 0.6, 0.5).normalize() : DUST ? new THREE.Vector3(-0.62, 0.62, 0.34).normalize() : DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : FOREST ? new THREE.Vector3(-0.5, 0.62, 0.5).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
-const hemi = SHROOM ? new THREE.HemisphereLight('#8fc8ff', '#7a5ad0', 1.7) : MEGA ? new THREE.HemisphereLight('#cfeaf0', '#8a9a62', 1.6) : DUST ? new THREE.HemisphereLight('#b9cbdc', '#b0936a', 1.65) : DESERT ? new THREE.HemisphereLight('#a9a8f0', '#c98a78', 1.75) : new THREE.HemisphereLight('#eafff6', '#c6a8f0', 1.7);
+const SUN_DIR = DARKW ? new THREE.Vector3(-0.4, 0.46, 0.79).normalize() : MEGA ? new THREE.Vector3(-0.62, 0.6, 0.5).normalize() : DUST ? new THREE.Vector3(-0.62, 0.62, 0.34).normalize() : DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : FOREST ? new THREE.Vector3(-0.5, 0.62, 0.5).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
+const hemi = SHROOM ? new THREE.HemisphereLight('#8fc8ff', '#7a5ad0', 1.7) : DARKW ? new THREE.HemisphereLight('#a3a4e6', '#3c2e4c', 1.6) : MEGA ? new THREE.HemisphereLight('#cfeaf0', '#8a9a62', 1.6) : DUST ? new THREE.HemisphereLight('#b9cbdc', '#b0936a', 1.65) : DESERT ? new THREE.HemisphereLight('#a9a8f0', '#c98a78', 1.75) : new THREE.HemisphereLight('#eafff6', '#c6a8f0', 1.7);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(SHROOM ? '#b8e4ff' : DUST || MEGA ? '#fff0cc' : DESERT ? '#ffe2b0' : '#fff2cc', SHROOM ? 1.5 : MEGA ? 2.2 : DESERT ? 2.5 : 1.9);
+const sun = new THREE.DirectionalLight(SHROOM ? '#b8e4ff' : DARKW ? '#ffb79a' : DUST || MEGA ? '#fff0cc' : DESERT ? '#ffe2b0' : '#fff2cc', SHROOM ? 1.5 : DARKW ? 2.3 : MEGA ? 2.2 : DESERT ? 2.5 : 1.9);
 sun.castShadow = true;
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('return shadow;', 'vec2 rimQ = abs(shadowCoord.xy - .5)*2.; return mix(' + 'smoothstep(.36, .64, shadow)' + ', 1., smoothstep(.7, .98, max(rimQ.x, rimQ.y)));'); // shadows fade out softly where the shadow map ends
 sun.shadow.mapSize.set(2048, 2048);
@@ -397,6 +397,21 @@ scene.add(sun, sun.target);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
     }`;
+  // the dark megaliths: a black sun with a burning rim, a red horizon, stars, a broken moon, and black needles of rock far away
+  const eclipseFrag = nightFrag.slice(0, nightFrag.indexOf('void main')) + `
+    void main(){ vec3 d = normalize(vP); float h = d.y, az = atan(d.x, d.z), wv = .016*sin(az*3.) + .008*sin(az*7. + 1.);
+      vec3 vio = vec3(.13, .05, .2); vec3 c = mix(mid, mix(mid, vio, .4), st(.08, h + wv)); c = mix(c, mix(mid, vio, .75), st(.16, h - wv)); c = mix(c, vio, st(.26, h + wv)); c = mix(c, mix(vio, top, .55), st(.4, h - wv)); c = mix(c, top, st(.58, h + wv));
+      vec3 bn = normalize(vec3(-.5, .4, .75)); float bd = dot(d, bn), band = exp(-pow(bd*3.4, 2.)), cl = band*(n3(d*4.)*.6 + n3(d*11.)*.4); c += vec3(.02, .1, .07)*(st(.42, cl) + st(.56, cl))*smoothstep(.12, .35, h);
+      c = mix(c, vec3(.86, .92, 1.), min(1., star(d, 95., .986) + star(d, 200., .982)*.6)*smoothstep(.16, .36, h));
+      vec3 ux = normalize(cross(vec3(0., 1., 0.), sun)), uy = cross(sun, ux); float e = dot(d, sun); if (e > .2) { vec2 q = vec2(dot(d, ux), dot(d, uy))/e; float r = length(q), a = atan(q.y, q.x), ray = .05*sin(a*5. + 1.) + .035*sin(a*11.) + .02*sin(a*23. + 2.);
+        c += vec3(.5, .12, .12)*(.2*(1. - st(.62 + ray*2., r)) + .24*(1. - st(.42 + ray*1.6, r))); c = mix(c, vec3(1., .42, .2), .75*(1. - st(.285 + ray*.9, r))); c = mix(c, vec3(1., .86, .6), 1. - st(.215 + ray*.25, r)); c = mix(c, vec3(.012, .006, .03), 1. - st(.19, r)); }
+      vec3 m = normalize(vec3(.72, .4, -.56)); vec3 mx = normalize(cross(vec3(0., 1., 0.), m)), my = cross(m, mx); float f = dot(d, m); if (f > .5) { vec2 q = vec2(dot(d, mx), dot(d, my))/f/.15; float l = length(q), cut = q.x*.8 + q.y*.6 + .16*sin(q.y*7.) + .1*sin(q.y*17.), lit = 1. - st(.95, length(q - vec2(-.35, .3)));
+        vec3 pc = mix(vec3(.16, .14, .26), vec3(.52, .5, .66), lit)*(1. - .2*st(.58, n3(vec3(q*4., 5.)))); c = mix(c, pc, (1. - st(1., l))*(1. - st(.42, cut))); for (int i = 0; i < 7; i++) { float k = float(i); vec2 o = vec2(.75 + .17*k, .62 + .1*k + .24*sin(k*2.6)); vec2 w = q - o; c = mix(c, vec3(.46, .44, .6), 1. - st(.17 - .017*k, abs(w.x)*.9 + abs(w.y + w.x*.4)*.8)); } }
+      float nx = az*7., ni = floor(nx), nf = fract(nx) - .5, nr = h1(vec3(ni - 44.*floor(ni/44.), 3., 5.)), nh = .03 + .13*nr*nr - abs(nf - .3*(nr - .5))*(.3 + .5*nr); c = mix(c, mix(mid, vec3(.09, .04, .13), .55), st(0., nh - h));
+      float g2 = .03 + .016*sin(az*5. + 2.) + .01*sin(az*11.); c = mix(c, mix(mid, vec3(.09, .04, .13), .3), st(0., g2 - h)); c = mix(mid, c, smoothstep(-.03, .03, h)); gl_FragColor = vec4(c, 1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+    }`;
   const wreckFrag = 'uniform float uT; uniform float uQ;\n' + nightFrag.slice(0, nightFrag.indexOf('void main')) + `
     // the ship graveyard: a sky full of dust, a pale sun, a dead planet, and wreckage that still falls down
     void main(){ vec3 d = normalize(vP); float h = d.y, az = atan(d.x, d.z), wv = .014*sin(az*3.) + .007*sin(az*7. + 1.);
@@ -441,8 +456,8 @@ scene.add(sun, sun.target);
     }`;
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(SHROOM ? '#1d1560' : DUST ? '#54808e' : MEGA ? '#2c8a9c' : DESERT ? '#2b2f78' : '#2fb0c0') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR }, uT: GT, uQ: GQ },
-    vertexShader: vert, fragmentShader: SHROOM ? glowFrag : DUST ? wreckFrag : MEGA ? [['vec3(1., .58, .56), vec3(1., .74, .62), vec3(1., .9, .66)', 'vec3(.9, .74, .5), vec3(.97, .86, .62), vec3(.7, .93, .84)'], ['vec3(.62, .52, .92), vec3(.74, .64, .98), vec3(.86, .8, 1.)', 'vec3(.4, .62, .64), vec3(.52, .74, .73), vec3(.85, .97, .92)'], ['vec3(.5, .6, .88)', 'vec3(.4, .62, .6)'], ['vec3(.5, .42, .86)', 'vec3(.28, .48, .44)']].reduce((f, [a, b]) => f.replace(a, b), dayFrag) : DESERT ? nightFrag : dayFrag
+    uniforms: { top: { value: new THREE.Color(SHROOM ? '#1d1560' : DUST ? '#54808e' : DARKW ? '#0d0a20' : MEGA ? '#2c8a9c' : DESERT ? '#2b2f78' : '#2fb0c0') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR }, uT: GT, uQ: GQ },
+    vertexShader: vert, fragmentShader: SHROOM ? glowFrag : DUST ? wreckFrag : DARKW ? eclipseFrag : MEGA ? [['vec3(1., .58, .56), vec3(1., .74, .62), vec3(1., .9, .66)', 'vec3(.9, .74, .5), vec3(.97, .86, .62), vec3(.7, .93, .84)'], ['vec3(.62, .52, .92), vec3(.74, .64, .98), vec3(.86, .8, 1.)', 'vec3(.4, .62, .64), vec3(.52, .74, .73), vec3(.85, .97, .92)'], ['vec3(.5, .6, .88)', 'vec3(.4, .62, .6)'], ['vec3(.5, .42, .86)', 'vec3(.28, .48, .44)']].reduce((f, [a, b]) => f.replace(a, b), dayFrag) : DESERT ? nightFrag : dayFrag
   });
   const sky = new THREE.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = -1;
   skyScene.add(sky);
@@ -466,7 +481,7 @@ nI = mat3(instanceMatrix)*nI;
 gl_Position = projectionMatrix*(mvPosition + vec4(normalize(normalMatrix*nI + 1e-5)*clamp(-mvPosition.z, 1., 110.)*${w.toFixed(5)}, 0.)); }`); };
   m.customProgramCacheKey = () => 'ink' + w; m.visible = inkOn(); INKS.push(m); return m;
 }
-const INK = SHROOM ? inkMat(.0036, '#150c40') : DUST ? inkMat(.0028, '#1f2430') : MEGA ? inkMat(.003, '#22333c') : DESERT ? inkMat(.0036, '#3a1a30') : inkMat(.003, '#3c2468');
+const INK = SHROOM ? inkMat(.0036, '#150c40') : DUST ? inkMat(.0028, '#1f2430') : DARKW ? inkMat(.003, '#07050e') : MEGA ? inkMat(.003, '#22333c') : DESERT ? inkMat(.0036, '#3a1a30') : inkMat(.003, '#3c2468');
 const inked = m => { const o = new THREE.Mesh(m.geometry, INK); o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); return o; };
 // ---------------------------------------------------------------- canvas textures
 function canvasTex(w, h, draw, opts = {}) {
@@ -808,16 +823,19 @@ if (CTF) { for (const T of TEAMS) FLATS.push([T.x, T.z, 25, baseH(T.x, T.z)]); i
 // ---------------- the statues of the lost race. s: metres per unit (a standing figure is 10 units tall), up: how far its feet are above the ground
 // foot: [x, z, half width, half depth] of everything that stands on the ground, in units; R: the radius around it
 const FIGURES = { minotaur: { s: 6.2, up: 1.55, R: 5.6, foot: [[0, 0, 5.35, 3.3]] }, knight: { s: 6.4, up: 1.55, R: 5, foot: [[0, 0, 4.05, 4.05]] }, oracle: { s: 6, up: 1.55, R: 4.8, foot: [[0, 0, 3.95, 3.95]] }, sphinx: { s: 5.6, up: 1.25, R: 8.6, foot: [[0, 0, 4.6, 9.15]] },
-  giant: { s: 5.6, up: .45, R: 8.2, foot: [[0, .3, 7.6, 4.6], [-6.2, 2.4, 1.6, 1.6], [6.4, 3.2, 1.5, 1.5]] }, titan: { s: 6.6, up: .85, R: 6, foot: [[-3.3, .15, 1.65, 2.3], [3.3, .15, 1.65, 2.3]] } };
+  giant: { s: 5.6, up: .45, R: 8.2, foot: [[0, .3, 7.6, 4.6], [-6.2, 2.4, 1.6, 1.6], [6.4, 3.2, 1.5, 1.5]] }, titan: { s: 6.6, up: .85, R: 6, foot: [[-3.3, .15, 1.65, 2.3], [3.3, .15, 1.65, 2.3]] },
+  watcher: { s: 6.4, up: 1.55, R: 5, foot: [[0, 0, 4.6, 3.45]] }, priest: { s: 6, up: 1.55, R: 5.6, foot: [[0, 0, 4.7, 4.45]] }, mantis: { s: 5.8, up: 1.25, R: 8.6, foot: [[0, -1, 5.1, 8.6]] }, eye: { s: 6.2, up: 1.65, R: 5.6, foot: [[0, 0, 4.85, 4.85]] },
+  heads: { s: 5.6, up: .45, R: 8.2, foot: [[0, .3, 7.4, 4.6]] }, worm: { s: 7, up: .35, R: 8.6, foot: [[-4.4, 0, 1.75, 1.75], [6.3, -.2, 3.3, 1.9]] } };
+const CAST = DARKW ? ['watcher', 'priest', 'mantis', 'eye', 'heads'] : ['minotaur', 'knight', 'sphinx', 'oracle', 'giant'], STRIDER = DARKW ? 'worm' : 'titan'; // the last one stands over the road
 const STATUES = [];
 if (MEGA) {
-  const put = (name, x, z, yaw, i = null) => { const F = FIGURES[name], q = { name, x, z, yaw, i, s: F.s, r: F.R * F.s, up: F.up }; q.feet = F.foot.map(([a, b, w, d]) => ({ a: a * F.s, b: b * F.s, w: w * F.s, d: d * F.s })); STATUES.push(q); FLATS.push([x, z, name === 'titan' ? 30 : q.r * .8, baseH(x, z)]); };
-  if (CTF) { put('minotaur', -334, 0, Math.PI / 2); put('knight', 338, 0, -Math.PI / 2); put('titan', 0, 165, -Math.PI / 2); put('titan', 0, -165, Math.PI / 2); put('giant', 24, 306, Math.PI); put('sphinx', -24, -306, Math.PI / 2); put('oracle', -212, 214, 2.3); put('oracle', 212, -214, 2.3 - Math.PI); }
+  const put = (name, x, z, yaw, i = null) => { const F = FIGURES[name], q = { name, x, z, yaw, i, s: F.s, r: F.R * F.s, up: F.up }; q.feet = F.foot.map(([a, b, w, d]) => ({ a: a * F.s, b: b * F.s, w: w * F.s, d: d * F.s })); STATUES.push(q); FLATS.push([x, z, name === STRIDER ? DARKW ? 48 : 30 : q.r * .8, baseH(x, z)]); };
+  if (CTF) { const [A, B, C, O, G] = CAST, t = (DARKW ? 1 : -1) * Math.PI / 2; put(A, -334, 0, Math.PI / 2); put(B, 338, 0, -Math.PI / 2); put(STRIDER, 0, 165, t); put(STRIDER, 0, -165, -t); put(G, 24, 306, Math.PI); put(C, -24, -306, Math.PI / 2); put(O, -212, 214, 2.3); put(O, 212, -214, 2.3 - Math.PI); }
   else {
     const turn = (a, n) => { let m = 0; for (let i = a; i < a + n; i += 6) m = Math.max(m, Math.abs(Math.atan2(PATH_TX[i] * PATH_TZ[i + 20] - PATH_TZ[i] * PATH_TX[i + 20], PATH_TX[i] * PATH_TX[i + 20] + PATH_TZ[i] * PATH_TZ[i + 20]))); return m; };
     let bi = 0, bt = 9; for (let i = 215; i < LOOP - 260; i += 150) { const t = turn(i - 45, 80); if (t < bt) { bt = t; bi = i; } } // the titan stands over the road, on a straight piece between two gates
-    put('titan', PATH_X[bi], PATH_Z[bi], Math.atan2(-PATH_TX[bi], -PATH_TZ[bi]), bi);
-    ['minotaur', 'knight', 'sphinx', 'oracle', 'giant'].forEach((name, k) => { let best = null; for (let d = 0; d < 175 && !best; d += 7) for (const e of [1, -1]) for (const m of [1, -1]) { if (best) break;
+    put(STRIDER, PATH_X[bi], PATH_Z[bi], Math.atan2(-PATH_TX[bi], -PATH_TZ[bi]), bi);
+    CAST.forEach((name, k) => { let best = null; for (let d = 0; d < 175 && !best; d += 7) for (const e of [1, -1]) for (const m of [1, -1]) { if (best) break;
       const i = Math.round((bi + LOOP * (k + 1) / 6 + d * e + LOOP) % LOOP), r = FIGURES[name].R * FIGURES[name].s, o = (r + 13) * m, x = PATH_X[i] - PATH_TZ[i] * o, z = PATH_Z[i] + PATH_TX[i] * o; if (pathDist(x, z) < r + 9 && pathDist(x, z) < 1e8 || STATUES.some(q => Math.hypot(q.x - x, q.z - z) < q.r + r + 50)) continue;
       const w = (i - 95 + LOOP) % LOOP; best = [x, z, Math.atan2(PATH_X[w] - x, PATH_Z[w] - z), i]; } if (best) put(name, ...best); }); // the others look at whoever comes along the road
   }
@@ -890,7 +908,8 @@ function sandy(mat) {
   float ln = abs(fract((p.x*.55 + p.y*.8 + warp)*.42) - .5), on = smoothstep(.42, .62, sn2(p*.05 + 9.) + .12*sn2(p*.8))*(1. - road)*(1. - smoothstep(35., 80., far));
   c = mix(c, c*vec3(.8, .7, .72), (1. - step2(.045*on, ln))*step(.02, on)); diffuseColor.rgb = c; }`);
     if (DUST) for (const [a, b] of [['vec3(.72, .37, .2)', 'vec3(.56, .43, .29)'], ['vec3(.86, .5, .27)', 'vec3(.7, .55, .37)'], ['vec3(.97, .66, .38)', 'vec3(.82, .68, .47)'], ['vec3(.62, .28, .17)', 'vec3(.43, .33, .25)'], ['vec3(.7, .34, .2)', 'vec3(.5, .39, .29)']]) sh.fragmentShader = sh.fragmentShader.replace(a, b); // pale dust
-    if (MEGA) for (const [a, b] of [['vec3(.72, .37, .2)', 'vec3(.22, .4, .3)'], ['vec3(.86, .5, .27)', 'vec3(.34, .54, .31)'], ['vec3(.97, .66, .38)', 'vec3(.52, .68, .36)'], ['vec3(.62, .28, .17)', 'vec3(.55, .56, .48)'], ['vec3(.7, .34, .2)', 'vec3(.68, .67, .56)'], ['c*vec3(.8, .7, .72)', 'c*vec3(.8, .92, .86)']]) sh.fragmentShader = sh.fragmentShader.replace(a, b); // meadows, and old paved roads
+    if (DARKW) for (const [a, b] of [['vec3(.72, .37, .2)', 'vec3(.013, .013, .02)'], ['vec3(.86, .5, .27)', 'vec3(.022, .021, .032)'], ['vec3(.97, .66, .38)', 'vec3(.04, .037, .054)'], ['vec3(.62, .28, .17)', 'vec3(.12, .11, .16)'], ['vec3(.7, .34, .2)', 'vec3(.17, .155, .21)'], ['c*vec3(.8, .7, .72)', 'c*vec3(1.5, 1.4, 1.6)']]) sh.fragmentShader = sh.fragmentShader.replace(a, b); // black sand, and roads of old grey stone
+    else if (MEGA) for (const [a, b] of [['vec3(.72, .37, .2)', 'vec3(.22, .4, .3)'], ['vec3(.86, .5, .27)', 'vec3(.34, .54, .31)'], ['vec3(.97, .66, .38)', 'vec3(.52, .68, .36)'], ['vec3(.62, .28, .17)', 'vec3(.55, .56, .48)'], ['vec3(.7, .34, .2)', 'vec3(.68, .67, .56)'], ['c*vec3(.8, .7, .72)', 'c*vec3(.8, .92, .86)']]) sh.fragmentShader = sh.fragmentShader.replace(a, b); // meadows, and old paved roads
   };
   mat.customProgramCacheKey = () => 'sandy';
 }
@@ -1671,6 +1690,7 @@ const LOG = { style: 'log', hw: 6.5, thick: 6.2, wall: s => 9.7 + 2.6 * Math.exp
 const HULK = paint => ({ style: 'ship', hulk: paint, hw: 7.2, thick: 6.3, wall: s => 9.2 + (s < 7 ? 5.6 : 0), roof: (s, L) => 9 - 2.3 * rise((s - L + 13) / 13) });
 // a small mountain with a road up between its two peaks, and a cliff behind them. peak: how high the rock stands above the road
 const OBELISK = { style: 'obelisk', hw: 6.2, thick: 12.5, skirt: 2.6 };
+const BONES = { style: 'bones', hw: 6.5, thick: 6.8, wall: () => 9.6, roof: () => 10.6 };
 const MOUNT = (H, F) => ({ style: 'rock', hw: 6.5, wall: (s, L) => 8.5 + F * rise(s / L * 1.5), peak: (s, L, side) => rise(s / 12) * (1.6 + H * rise((s / L - .22) / .52) * (1 - .3 * rise((s / L - .84) / .16)) * (side ? .72 + .5 * vnoise(s * .1 + side * 7.3, L) : .9)) });
 if (CTF) {
   const flip = f => { const g = s => { const [x, z] = f(s); return [-x, -z]; }; g.len = f.len; return g; };
@@ -1684,7 +1704,7 @@ if (CTF) {
       HIGH.push([f, M + 2, 32], [f, a + 52, 0]); ROUTES.push({ f, a, b: M + 104, jump: b });
     } else if (!SHROOM) { // through the trunk, or up the mountain, and across the valley to the road down
       const a = M - 104, b = M - 14, L = E - 14 - b - 28;
-      if (FOREST) addDeck(f, a, b, [[0, 0], [14, 2.6], [60, 14], [90, 18]], LOG); else if (MEGA) addDeck(f, a, b, [[0, 0], [10, 1.6], [90, 19]], OBELISK); else addDeck(f, a, b, [[0, 0], [16, 3], [62, 16], [76, 16.5], [90, 19.5]], MOUNT(13, 15));
+      if (FOREST) addDeck(f, a, b, [[0, 0], [14, 2.6], [60, 14], [90, 18]], LOG); else if (DARKW) addDeck(f, a, b, [[0, 0], [12, 2], [62, 14], [90, 18]], BONES); else if (MEGA) addDeck(f, a, b, [[0, 0], [10, 1.6], [90, 19]], OBELISK); else addDeck(f, a, b, [[0, 0], [16, 3], [62, 16], [76, 16.5], [90, 19.5]], MOUNT(13, 15));
       addDeck(f, b + 28, b + 28 + L, [[0, 12.5], [14, 11.5], [40, 11.5], [L - 78, 8.5], [L - 44, 11], [L, 0]]);
       HIGH.push([f, M, 21.5], [f, a + 52, 0], [f, E - 92, 0]); ROUTES.push({ f, a, b: E - 14, jump: b });
     } else {
@@ -1709,9 +1729,9 @@ if (CTF) {
   if (DUST) {
     const G = GATES.map(g => g.i).sort((a, b) => a - b); G.forEach((g, k) => { const e = G[k + 1]; if (!e || e > LOOP - 60 || e - g < 105 || inShip(PATH_X[(g + e) / 2 | 0], PATH_Z[(g + e) / 2 | 0], 6)) return; const n = e - g, L = Math.round(clamp(n * .3, 34, 54) / 2) * 2, a = Math.round(g + clamp(n * .2, 14, 40)); clearway(f, a - 26, a, 4); addDeck(f, a, a + L, [[0, 0], [10, 1.6], [L, L * .27]], k % 3 === 1 && L < 50 ? { hw: 6.6, engines: true } : HULK([ORANGE_P, RED_P, TEAL_P][k % 3])); clearway(f, a + L, Math.min(e, a + L + 80)); HIGH.push([f, a + L + 16, L * .27 + 4]); });
   } else {
-    const L = GATES.map(g => [bend(g.i + 10, 120), g.i]).filter(q => q[1] < LOOP - 190).sort((a, b) => a[0] - b[0]), took = []; for (const [, g] of L) if (took.length < 5 && took.every(t => Math.abs(t - g) > 160) && !STATUES.some(q => q.name === 'titan' && Math.abs(q.i - g - 75) < 110)) took.push(g);
-    took.sort((a, b) => a - b).forEach((g, k) => { const a = g + 14, kind = (FOREST ? ['log', 'pass', 'top', 'gap'] : MEGA ? ['obelisk', 'pass', 'obelisk', 'gap'] : SHROOM ? ['horn', 'pass', 'gap', 'far'] : ['mount', 'pass', 'gap', 'mount'])[k % 4];
-      if (kind === 'log' || kind === 'horn' || kind === 'mount' || kind === 'obelisk') { const L = 60; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, kind === 'mount' ? [[0, 0], [10, 2], [44, 13], [60, 16.5]] : [[0, 0], [10, 1.8], [L, 15]], kind === 'log' ? LOG : kind === 'obelisk' ? OBELISK : kind === 'horn' ? HORN : MOUNT(10, 12)); HIGH.push([f, a + L + 18, 19], [f, a + 30, 0]); clearway(f, a + L, a + 145); }
+    const L = GATES.map(g => [bend(g.i + 10, 120), g.i]).filter(q => q[1] < LOOP - 190).sort((a, b) => a[0] - b[0]), took = []; for (const [, g] of L) if (took.length < 5 && took.every(t => Math.abs(t - g) > 160) && !STATUES.some(q => q.name === STRIDER && Math.abs(q.i - g - 75) < 110)) took.push(g);
+    took.sort((a, b) => a - b).forEach((g, k) => { const a = g + 14, kind = (FOREST ? ['log', 'pass', 'top', 'gap'] : DARKW ? ['bones', 'pass', 'obelisk', 'gap'] : MEGA ? ['obelisk', 'pass', 'obelisk', 'gap'] : SHROOM ? ['horn', 'pass', 'gap', 'far'] : ['mount', 'pass', 'gap', 'mount'])[k % 4];
+      if (kind === 'log' || kind === 'horn' || kind === 'mount' || kind === 'obelisk' || kind === 'bones') { const L = 60; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, kind === 'mount' ? [[0, 0], [10, 2], [44, 13], [60, 16.5]] : [[0, 0], [10, 1.8], [L, 15]], kind === 'log' ? LOG : kind === 'bones' ? BONES : kind === 'obelisk' ? OBELISK : kind === 'horn' ? HORN : MOUNT(10, 12)); HIGH.push([f, a + L + 18, 19], [f, a + 30, 0]); clearway(f, a + L, a + 145); }
       else if (kind === 'top') { addDeck(f, a, a + 50, [[0, 0], [36, 11], [50, 13.4]], TOPLOG); addDeck(f, a + 74, a + 122, [[0, 9], [14, 9], [48, 0]]); HIGH.push([f, a + 62, 16]); }
       else if (kind === 'gap') { addDeck(f, a, a + 48, [[0, 0], [34, 10], [48, 12.4]]); addDeck(f, a + 72, a + 120, DECK_STYLE === 'rock' ? [[0, 0], [8, 8.2], [16, 9], [48, 0]] : [[0, 8.6], [14, 8.8], [48, 0]]); HIGH.push([f, a + 60, 15]); if (SHROOM) CAPS.push({ f, s: a + 60, top: 5.5, r: 5, up: 13 }); }
       else if (kind === 'far') { addDeck(f, a, a + 50, [[0, 0], [12, 2], [50, 13]]); HIGH.push([f, a + 68, 17]); clearway(f, a + 50, a + 130); if (SHROOM) CAPS.push({ f, s: a + 116, top: 1.65, r: 4.2, up: 11 }); }
@@ -1719,7 +1739,7 @@ if (CTF) {
     });
   }
 }
-for (const q of STATUES) if (q.name === 'titan') for (const d of CTF ? [0] : [-24, 0, 24]) CLEARWAY.push([q.x + Math.sin(q.yaw) * d, q.z + Math.cos(q.yaw) * d, 13]);
+for (const q of STATUES) if (q.name === STRIDER) for (const d of CTF ? [0] : [-24, 0, 24]) CLEARWAY.push([q.x + Math.sin(q.yaw) * d, q.z + Math.cos(q.yaw) * d, 13]);
 for (const c of CAPS) { if (c.f) [c.x, c.z] = c.f(c.s); c.y = groundH(c.x, c.z) + c.top; CLEARWAY.push([c.x, c.z, c.r + 2]); addDisc(c.x, c.z, c.y, c.r, c.up); }
 for (const h of HIGH) { const [f, s, up] = h, [x, z] = f(s); h.at = [x, up ? groundH(x, z) + up : topY(x, z) + 1.6, z]; h.idx = CTF ? 0 : Math.round(s); }
 // ---------------- how the decks look
@@ -1729,6 +1749,7 @@ function buildDecks() {
   for (const D of DECKS) {
     const { P, hw } = D, n = P.length - 1, at = (j, w, dy) => { const p = P[j]; return [p.x - p.tz * w, p.y + dy, p.z + p.tx * w]; }, foot = (j, w) => { const p = P[j], x = p.x - p.tz * w, z = p.z + p.tx * w; return [x, groundH(x, z) - 1.2, z]; }, J = v => Math.round(v * n), seed = D.P[0].x * .13;
     if (D.o.hulk) { hulkDeck(D, at, show, steel, road, lamp); continue; }
+    if (D.style === 'bones') { bonesDeck(D, at, show, flat, lamp); continue; }
     if (D.style === 'obelisk') { obeliskDeck(D, at, foot, show, flat, lamp); continue; }
     if (D.style === 'log') { trunkDeck(D, at, show, flat || glow); continue; }
     if (FOREST && D.o.ramp) { leafDeck(D, at, show, flat); continue; }
@@ -1750,7 +1771,7 @@ function buildDecks() {
     for (const e of [0, 1]) { const j0 = e ? n : 0, sg = e ? 1 : -1; if (P[j0].y - P[j0].lo < 3) continue; for (let q = 0; q < 3; q++) for (const s of [-1, 1]) { const j = j0 - sg * (1 + q * 2), z = (a, w) => { const p = P[clamp(j, 0, n)]; const c = at(clamp(j, 0, n), w * s, .1); return [c[0] + p.tx * a * sg, c[1] + p.g * a * sg, c[2] + p.tz * a * sg]; }; T.sheet(1, 1, (u, v) => { if (s * sg < 0) u = 1 - u; return z(lerp(0, 1.1, v) + (1 - u) * 1.5, u * hw * .6); }, () => k === 'glow' ? ['#ffb347', '#ffb347', 1] : k === 'rock' ? ['#ffe2a8', '#fff', 0] : [old ? '#e0a83a' : '#ff5f8e', '#000', 0], false); } }
     // what holds a bridge up: ivory pillars with a ball on top
     if (k === 'ribbon') for (let j = 4; j < n - 1; j += 8) { const p = P[j]; if (p.u < -1e8) continue; for (const s of [-1, 1]) { const w = s * (hw - .9), x = p.x - p.tz * w, z = p.z + p.tx * w, y0 = groundH(x, z) - .5; if (Math.abs(trailDist(x, z)) < (CTF ? LANE_W : -1)) continue; B.sheet(9, 6, (u, v) => { const a = -u * 6.2832, r = .62 + .8 * (1 - v) ** 6 + .5 * v ** 8; return [x + Math.cos(a) * r, lerp(y0, p.u + .3, v), z + Math.sin(a) * r]; }, (u, v) => [mix(SOFT, HARD, v), '#000', 0]); ballTo(T, 10, p.x - p.tz * s * (hw + .1), p.y + .9, p.z + p.tx * s * (hw + .1), old ? .6 : .85, old ? '#c98a2a' : way(p.x), old ? '#ffd97a' : '#ffffff'); collAdd(x, z, .75, p.u - y0); } }
-    const build = Q => k === 'glow' ? Q.build() : bare(Q); show(build(B), glow || flat); show(build(T), glow || flat, k !== 'rock');
+    const build = Q => k === 'glow' ? Q.build() : nightfall(bare(Q)); show(build(B), glow || flat); show(build(T), glow || flat, k !== 'rock');
   }
   return M;
 }
@@ -1771,6 +1792,40 @@ function shipDeck(D, at, foot, show, steel, road, lamp) { // a crashed hull, til
   if (!o.ramp) for (const s of [-1, 1]) { const W = (a, b, c, d, col) => s > 0 ? H.quad(d, c, b, a, col) : H.quad(a, b, c, d, col), j = Math.round(n * (o.nose ? .3 : .78)), k = n > 30 ? 1 : .55; place(H, j, s * (hw + 1.2), -2.6); W([0, 0, 7 * k], [0, 0, -7 * k], [-s * 13 * k, 4 * k, -10 * k], [-s * 13 * k, 4 * k, -5 * k], ORANGE_P); W([0, .5, -7 * k], [0, .5, 7 * k], [-s * 13 * k, 4.4 * k, -5 * k], [-s * 13 * k, 4.4 * k, -10 * k], ORANGE_P); W([0, .5, 7 * k], [0, 0, 7 * k], [-s * 13 * k, 4 * k, -5 * k], [-s * 13 * k, 4.4 * k, -5 * k], DARK); H.at(); }
   const g = H.geo(), q = new THREE.Mesh(g, steel); q.castShadow = q.receiveShadow = true; scene.add(q, new THREE.Mesh(H.geo(true), INK)); show(F.geo(), road, false); if (L.p.length) scene.add(new THREE.Mesh(L.geo(), lamp));
 }
+// in the dark world every stone is black and violet, whatever colour it has in the green one
+function nightfall(g) {
+  if (DARKW) { const c = g.attributes.color, a = c.array; for (let i = 0; i < a.length; i += 3) { const r = a[i], b = a[i + 2], l = clamp((r * .3 + a[i + 1] * .6 + b * .1) * 1.25, 0, 1), gold = r > b * 2.4 && r > a[i + 1] * 1.2; a[i] = gold ? .24 : lerp(.02, .24, l); a[i + 1] = gold ? .09 : lerp(.016, .21, l); a[i + 2] = gold ? .52 : lerp(.035, .36, l); } c.needsUpdate = true; } return g;
+}
+function bonesDeck(D, at, show, mat, lamp) { // a stone giant that lies in the sand: up its spine, between its ribs, and out through its open jaws
+  const { P, hw } = D, n = P.length - 1, B = new SurfaceBuilder(), T = new SurfaceBuilder(), E = new SurfaceBuilder(), G = new Metal(), J = v => Math.round(v * n), seed = P[0].x * .11 + 3, e = P[n], BONE = ['#8d86a8', '#6f688c', '#57506f'], SKIN = ['#3b3552', '#312b47', '#453e5f'];
+  const pt = (x, w, dy) => { const j = clamp(Math.floor(x), 0, n - 1), t = x - j, a = at(j, w, dy), b = at(j + 1, w, dy); return a.map((q, i) => lerp(q, b[i], t)); }; // x may also lie a little beyond the end
+  // the way up: plates of the spine, with a glowing line in the middle
+  for (const [a, b] of [[-1, -.7], [-.7, -.12], [-.12, .12], [.12, .7], [.7, 1]]) T.sheet(1, n, (u, v) => at(J(v), lerp(a, b, u) * hw, .03), (u, v) => { const j = J(v), m = Math.abs(a + b) / 2; return [m > .8 ? j % 4 === 0 ? BONE[0] : BONE[2] : m < .1 ? '#241e38' : j % 4 === 0 ? '#4d4668' : (j >> 2) % 2 ? '#8e88a6' : '#7d7796', '#000', 0]; }, false);
+  for (let j = 2; j < n - 1; j += 2) for (const s of [-1, 1]) { const q = [pt(j, 0, .1), pt(j, s * .62, .1), pt(j - .5, s * .62, .1), pt(j - .5, 0, .1)]; G.quad(pt(j + .35, 0, .1), pt(j - .35, s * .7, .1), pt(j - .75, s * .7, .1), pt(j - .05, 0, .1), j > n - 9 ? '#ff5a7a' : '#a8ff4a'); }
+  // its body, half sunk into the sand
+  const cut = [[hw, 0], [hw + 1.6, -.9], [hw + 2.5, -3], [hw + 1.7, -5.4], [hw - 1.6, -6.9]];
+  for (const s of [-1, 1]) B.sheet(4, n, (u, v) => { const j = J(v), [w, d] = cut[Math.round((s > 0 ? u : 1 - u) * 4)], c = at(j, s * (w - (j % 4 === 2 ? .35 : 0)), d); c[1] = Math.max(c[1], P[j].lo - 1.4); return c; }, (u, v, k) => { const j = J(v); return [j % 4 === 0 ? BONE[1] : SKIN[(k + (j >> 2)) % 3], '#000', 0]; }, false);
+  B.sheet(1, n, (u, v) => { const c = at(J(v), (1 - u * 2) * (hw - 1.6), -6.9); c[1] = Math.max(c[1], P[J(v)].lo - 1.4); return c; }, () => ['#211c33', '#000', 0], false);
+  T.sheet(8, 4, (u, v) => { const i = v * 4, [w, d] = cut[Math.round(i)]; return at(n, (u * 2 - 1) * w, d); }, (u, v) => [vnoise(u * 6, v * 5) > .5 ? '#4a3355' : '#3c2947', '#000', 0], false); // under the tongue
+  // a bone along a curve. c(t): [along the deck, across, up]
+  const bone = (Q, nu, nv, c, rad, from, to) => { const K = t => { const [x, w, y] = c(t), k = clamp(x, 0, n), a = pt(k, w, y), p = P[Math.round(k)], m = (x - k) * 2; return V3(a[0] + p.tx * m, a[1] + p.g * m, a[2] + p.tz * m); };
+    Q.sheet(nu, nv, (u, v) => { const p = K(v), d = K(Math.min(1, v + .01)).sub(K(Math.max(0, v - .01))).normalize(), ref = Math.abs(d.y) > .8 ? V3(P[n].tx, 0, P[n].tz) : V3(0, 1, 0), x = ref.cross(d).normalize(), y = d.clone().cross(x), q = u * 6.2832, r = rad(v); p.addScaledVector(x, Math.cos(q) * r).addScaledVector(y, Math.sin(q) * r); return [p.x, p.y, p.z]; }, (u, v) => [mix(from, to, v), '#000', 0]); };
+  for (let j = 5, k = 0; j < n - 10; j += 4, k++) for (const s of [-1, 1]) { const big = .82 + .18 * Math.sin(j / n * 3.1), br = (k * 7 + (s > 0 ? 3 : 0)) % 9 === 4 ? .52 : 1; // some are broken
+    bone(B, 8, 12, t => { const a = -.35 + 2.0 * t * br; return [j + 1.1 * t, s * (hw + 1.1 + 3.1 * Math.cos(a * .9 - .25) - (t * br > .55 ? (t * br - .55) * 17 : 0)), (1.5 + 10.8 * Math.sin(clamp(a, -1, 1.57))) * big + (1 - big) * 2]; }, t => (1.05 - (br < 1 ? .3 : .78) * t) * (1 + .3 * Math.exp(-t * 14)), BONE[2], BONE[0]); }
+  // the skull: a shell over the last metres, inside and outside
+  const j0 = n - 9, j1 = n + 2.4, shell = (a, v, k) => { const g = Math.sin(clamp(v * 1.15, 0, 1) * Math.PI), W = 9.6 + 2.8 * g - 1.1 * v - k, H = 10.2 + 4.2 * g + .4 * v - k, c = Math.cos(a), x = lerp(j0, j1, v) - (c < 0 ? 1.6 * v : 0) + .5 * Math.sin(a * 6) * (v > .9 ? .3 : 0); return [x, Math.sin(a) * W * (c < 0 ? 1 + .1 * c : 1), .6 + c * (c > 0 ? H : 6.5)]; }, sk = (a, v, k) => { const [x, w, y] = shell(a, v, k), q = clamp(x, 0, n), p = pt(q, w, y), m = (x - q) * 2; return [p[0] + e.tx * m, p[1] + e.g * m, p[2] + e.tz * m]; }, A = 1.95;
+  B.sheet(26, 9, (u, v) => sk((.5 - u) * -2 * A, v, 0), (u, v, k) => { const a = Math.abs(u - .5) * 2 * A; return [a > .75 && a < 1.2 && v > .4 && v < .72 ? '#1b1628' : k % 5 === 0 || vnoise(u * 9 + seed, v * 5) > .62 ? BONE[1] : BONE[0], '#000', 0]; }, false);
+  T.sheet(26, 9, (u, v) => sk((.5 - u) * 2 * A, v, 1), (u, v, k) => [k % 3 === 0 ? '#5b3a62' : '#472e52', '#000', 0], false);
+  for (const v0 of [0, 1]) B.sheet(26, 1, (u, v) => sk((.5 - u) * 2 * A * (v0 ? 1 : -1), v0, 1 - v), () => [BONE[1], '#000', 0], false);
+  const ball = (Q, a, v, k, r, c1, c2) => { const p = sk(a, v, k); ballTo(Q, 12, p[0], p[1], p[2], r, c1, c2); };
+  for (const s of [-1, 1]) { ball(E, s * .98, .56, -.85, 1.75, '#8be02c', '#e6ffa0'); ball(E, s * 1.36, .74, 0, .8, '#8be02c', '#e6ffa0'); ball(E, s * .3, .8, .25, .55, '#8be02c', '#e6ffa0');
+    bone(B, 9, 10, t => [j0 + 5 - 9 * t + 1.5 * t * t, s * (5.5 + 9 * t - 3.5 * t * t), 13 + 7 * t - 1.2 * t * t], t => 1.7 * (1 - t) ** .8 + .06, BONE[1], '#c9c2dd'); // horns
+    for (let i = 0; i < 5; i++) { const [x, w, y] = shell(s * (.16 + .3 * i), .97, .55), L = [4.0, 2.4, 3.6, 2.3, 3.2][i]; bone(T, 7, 5, t => [x + .5 * Math.sin(t * 2.5), w * (1 - .1 * t), y + .3 - L * t], t => .62 * (1 - t) + .04, '#a9a2bd', '#efeaf7'); } // teeth above
+    for (let i = 0; i < 4; i++) { const L = [3.6, 2.2, 3, 2][i]; bone(T, 7, 5, t => [n - .3 - i * 1.7 + .6 * t, s * (hw + .7 + .7 * Math.sin(t * 2)), -.6 + L * t], t => .62 * (1 - t) + .04, '#a9a2bd', '#efeaf7'); } }
+  // what holds the head up: a pile of black blocks
+  { const p = P[n - 6], yaw = Math.atan2(p.tx, p.tz), y0 = groundH(p.x, p.z) - 1.5, top = p.y - 6.4; if (top - y0 > 2.5) { const Q = new SurfaceBuilder(); let y = y0; for (const [w, h] of [[8.6, .4], [7, .35], [5.6, .25]]) { const H = (top - y0) * h; stone(Q, w * 2, H, w * 1.5, p.x, y, p.z, yaw, '#7f9198', '#9fae9f'); y += H; } show(nightfall(bare(Q)), mat); collAdd(p.x, p.z, 6, top - y0); } }
+  show(bare(B), mat); show(bare(T), mat, false); scene.add(new THREE.Mesh(bare(E), lamp), new THREE.Mesh(G.geo(), lamp));
+}
 function obeliskDeck(D, at, foot, show, mat, lamp) { // a gigantic obelisk that has fallen on its broken foot: its tip lies in the ground, its back is the way up
   const { P, hw } = D, n = P.length - 1, B = new SurfaceBuilder(), T = new SurfaceBuilder(), G = new Metal(), W = j => 6.4 + 1.7 * j / n, deep = 12.5, seed = P[0].x * .13 + 5, e = P[n], a0 = P[0], rg = mulberry(400 + Math.round(Math.abs(P[0].x * 3)));
   const crack = j => Math.abs(j - Math.round(n * .46)) < 1, tone = (j, r) => { const m = vnoise(j * .3 + seed, r * 1.7); return crack(j) ? '#4f626c' : j % 15 === 14 ? '#d9a840' : m > .66 ? '#6f9a72' : m > .42 ? '#8fa0a5' : '#7b8d95'; }, jag = (w, d) => 1.2 + 2.6 * vnoise(w * .7 + seed, d * .6) + (Math.round(w + d) % 2 ? .7 : 0), go = (c, k) => [c[0] + e.tx * k, c[1] + e.g * k, c[2] + e.tz * k], J = v => Math.round(v * n);
@@ -1780,11 +1835,11 @@ function obeliskDeck(D, at, foot, show, mat, lamp) { // a gigantic obelisk that 
   T.sheet(8, 7, (u, v) => { const w = (1 - u * 2) * W(n), d = v * deep, r = u === 0 || u === 1 || v === 0 || v === 1, c = at(n, -w * -1, -d); return go(c, r ? jag(w, d) * (v === 0 ? .5 : 1) : 1 + 2.2 * vnoise(u * 9 + seed, v * 8)); }, (u, v) => [vnoise(u * 6 + seed, v * 6) > .5 ? '#c3cbc3' : '#aab5b2', '#000', 0], false); // the broken end
   for (const [w0, w1] of [[-1, 1]]) for (const [A, Bq] of [[[-1, 0], [1, 0]], [[1, 0], [1, -1]], [[-1, -1], [-1, 0]]]) B.sheet(1, 1, (u, v) => { const q = lerp(A[0], Bq[0], u), d = lerp(A[1], Bq[1], u), k = 1 - v, c = at(0, -q * 6.4 * -1 * k, d * 9 * k - 4.4 * v); return [c[0] - a0.tx * 11 * v, c[1], c[2] - a0.tz * 11 * v]; }, () => ['#d9a840', '#000', 0], false); // the tip, covered with gold
   // glowing signs along both sides and down the middle
-  const sign = (o, x, y, h) => { for (let k = 0; k < 4; k++) { const v = rg() < .5, i = Math.floor(rg() * 3), l = rg() < .4 ? .5 : 1, a = v ? [(i - 1) * .38 * h - .07, -.5 * h * l, (i - 1) * .38 * h + .07, .5 * h * l] : [-.42 * h * l, (i - 1) * .42 * h - .07, .42 * h * l, (i - 1) * .42 * h + .07]; G.quad(o(x + a[0], y + a[1]), o(x + a[2], y + a[1]), o(x + a[2], y + a[3]), o(x + a[0], y + a[3]), rg() < .16 ? '#ffd257' : '#59f0e0'); } };
+  const sign = (o, x, y, h) => { for (let k = 0; k < 4; k++) { const v = rg() < .5, i = Math.floor(rg() * 3), l = rg() < .4 ? .5 : 1, a = v ? [(i - 1) * .38 * h - .07, -.5 * h * l, (i - 1) * .38 * h + .07, .5 * h * l] : [-.42 * h * l, (i - 1) * .42 * h - .07, .42 * h * l, (i - 1) * .42 * h + .07]; G.quad(o(x + a[0], y + a[1]), o(x + a[2], y + a[1]), o(x + a[2], y + a[3]), o(x + a[0], y + a[3]), rg() < .16 ? DARKW ? '#c98aff' : '#ffd257' : DARKW ? '#a8ff4a' : '#59f0e0'); } };
   for (let m = 5; m < n * 2 - 4; m += 3.4) { const j = Math.floor(m / 2), f = m / 2 - j, on = (s, dy) => (x, y) => { const k = clamp(j + f + x / 2, 0, n - .01), i = Math.floor(k), t = k - i, A = s ? at(i, s * (W(i) + .06), dy + y) : at(i, y, .06), Z = s ? at(i + 1, s * (W(i + 1) + .06), dy + y) : at(i + 1, y, .06); return A.map((q, h) => lerp(q, Z[h], t)); }; if (crack(j)) continue; sign(on(0, 0), 0, 0, 1.5); for (const s of [-1, 1]) for (const dy of [-3.4, -7.6]) if (P[j].y + dy - 2 > P[j].lo) sign(on(s, dy), 0, 0, 2.6); }
   // the foot it has broken off from
   { const p = P[n - 5], yaw = Math.atan2(p.tx, p.tz), y0 = groundH(p.x, p.z) - 1.5, top = p.y - deep + .6; if (top - y0 > 2.5) { let y = y0; for (const [w, h] of [[11, .4], [9.3, .35], [7.8, .25]]) { const H = (top - y0) * h; stone(B, w * 2, H, w * 1.5, p.x, y, p.z, yaw, '#7f9198', '#8fae86'); y += H; } collAdd(p.x, p.z, 7.5, top - y0); } }
-  show(bare(B), mat); show(bare(T), mat, false); const g = new THREE.Mesh(G.geo(), lamp); scene.add(g);
+  show(nightfall(bare(B)), mat); show(nightfall(bare(T)), mat, false); const g = new THREE.Mesh(G.geo(), lamp); scene.add(g);
 }
 // a block of stone, a little uneven: sides and top. k: how wide it is at the top
 function stone(B, w, h, d, x, y, z, yaw = 0, col = '#8fa0a5', top = '#93b083', k = 1) {
@@ -1796,24 +1851,32 @@ function stone(B, w, h, d, x, y, z, yaw = 0, col = '#8fa0a5', top = '#93b083', k
 function megaTypes() {
   const mat = paint(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), .14), T = {}, S1 = '#9fb0b2', S2 = '#87999f', MOSS = '#8bb07a';
   const drum = (B, n, r, y0, y1, jag = 0, lean = 0) => { B.sheet(n * 2, 3, (u, v) => { const a = -u * 6.2832, q = r * (1 - .1 * v) * (Math.round(u * n * 2) % 2 ? .88 : 1), y = lerp(y0, y1 - jag * vnoise(u * 7, r * 40), v); return [Math.cos(a) * q + lean * y, y, Math.sin(a) * q]; }, (u, v) => [mix(S2, S1, v), '#000', 0]); B.sheet(n * 2, 1, (u, v) => { const a = -u * 6.2832, q = r * .9 * (1 - v), y = y1 - jag * vnoise(u * 7, r * 40) * (1 - v); return [Math.cos(a) * q + lean * y, y, Math.sin(a) * q]; }, () => [MOSS, '#000', 0]); };
-  const make = {
+  const lit = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }), GR = ['#8be02c', '#e6ffa0'], thorn = (B, x, z, h, lean, a, r, c1 = S2, c2 = S1) => tubeTo(B, 7, 7, t => [x + Math.cos(a) * lean * t * t, h * t, z + Math.sin(a) * lean * t * t], t => r * (1 - t) ** .75 + .004, c1, c2);
+  const make = DARKW ? { // what stands in the black sand: nothing grows here
+    menhir: [.19, (B, n, E) => { stone(B, .36, .6, .26, 0, 0, 0, .2, S2, S2, .8); stone(B, .29, .4, .21, 0, .6, 0, .2, S1, S1, .3); for (const y of [.26, .42, .56]) stone(E, .13, .035, .275 - y * .06, 0, y, 0, .2, ...GR); return 1; }],
+    talon: [.2, B => { for (const [x, z, h, l, a, r] of [[-.08, 0, 1, .5, 0, .13], [.06, .14, .66, .4, 1.6, .095], [.02, -.15, .55, .38, -1.9, .085]]) thorn(B, x, z, h, l, a, r); }],
+    crystal: [.24, (B, n, E) => { for (let k = 0; k < 5; k++) thorn(k % 2 ? E : B, .1 * Math.cos(k * 1.9), .1 * Math.sin(k * 1.9), [.95, .6, .75, .42, .5][k], .22, k * 1.9, .085, ...(k % 2 ? GR : [S2, S1])); return 1; }],
+    pod: [.3, (B, n, E) => { for (let k = 0; k < 6; k++) thorn(B, .27 * Math.cos(k * 1.047), .27 * Math.sin(k * 1.047), .8, -.2, k * 1.047, .075); ballTo(E, n, 0, .36, 0, .17, ...GR, 1.35); return 1; }],
+    ring: [.5, (B, n, E) => { B.sheet(6, 22, (u, v) => { const a = -.9 + v * 5.1, q = u * 6.2832, r = .4 + .085 * Math.cos(q); return [Math.cos(a) * r, .42 + Math.sin(a) * r, .1 * Math.sin(q)]; }, (u, v, k) => [k % 2 ? S1 : S2, '#000', 0]); stone(B, .7, .12, .36, 0, 0, 0); for (let k = 0; k < 5; k++) ballTo(E, 5, Math.cos(k * .9) * .3, .42 + Math.sin(k * .9) * .3, 0, .03, ...GR); return 1; }],
+    spike: [.13, (B, n, E) => { stone(B, .34, .1, .34, 0, 0, 0); stone(B, .22, .76, .22, 0, .1, 0, 0, S1, S1, .5); stone(E, .11, .14, .11, 0, .86, 0, 0, ...GR, .04); return 1; }]
+  } : {
     column: [.12, (B, n) => { stone(B, .3, .07, .3, 0, 0, 0); drum(B, n, .1, .07, .9); stone(B, .28, .1, .28, 0, .9, 0, 0, S1, MOSS, 1.15); }], stump: [.24, (B, n) => { stone(B, .62, .14, .62, 0, 0, 0); drum(B, n, .21, .14, .95, .34); }],
     menhir: [.19, B => { stone(B, .36, .6, .26, 0, 0, 0, .2, S2, S2, .88); stone(B, .32, .4, .23, 0, .6, 0, .2, S1, MOSS, .62); }], gate: [.6, B => { stone(B, .26, .78, .3, -.4, 0, 0, 0, S2, S2, .92); stone(B, .26, .78, .3, .4, 0, 0, .06, S2, S2, .92); stone(B, 1.24, .22, .34, 0, .78, 0, .03, S1, MOSS, .96); }],
     spike: [.13, B => { stone(B, .34, .1, .34, 0, 0, 0); stone(B, .22, .76, .22, 0, .1, 0, 0, S1, S1, .72); stone(B, .158, .14, .158, 0, .86, 0, 0, '#e0b04a', '#e0b04a', .04); }], wall: [.62, B => { for (const [x, y, w, h] of [[-.5, 0, .5, .36], [.02, 0, .5, .36], [.52, 0, .46, .36], [-.38, .36, .5, .34], [.14, .36, .48, .34], [-.5, .7, .34, .3]]) stone(B, w, h, .36, x, y, 0, x * .06, y > .3 ? S1 : S2, MOSS); }],
     tree: [.06, (B, n) => { tubeTo(B, 6, 4, t => [.06 * Math.sin(t * 3), t * .62, 0], t => .055 - .025 * t, '#6a5a4a', '#8d7a5e'); for (const [x, y, z, r, c] of [[0, .72, 0, .27, 0], [.21, .6, .08, .18, 1], [-.2, .57, -.06, .17, 1], [.03, .6, -.2, .16, 0]]) ballTo(B, n, x, y, z, r, c ? '#2f7a5c' : '#377f4e', c ? '#8fc86a' : '#a9d672', .82); }]
   };
-  for (const t in make) { const g = n => { const B = new SurfaceBuilder(); make[t][1](B, n); return bare(B); }, near = g(10), far = g(6); T[t] = { rad: make[t][0], near: [[near, mat, 1, true], [near, INK, 1, false]], far: [[far, mat, 1, false], [far, INK, 1, false]] }; } T.tree2 = T.tree && { ...T.tree }; return T;
+  for (const t in make) { const g = n => { const B = new SurfaceBuilder(), E = new SurfaceBuilder(), l = make[t][1](B, n, E); return [nightfall(bare(B)), l === 1 && bare(E)]; }, [near, e1] = g(10), [far, e2] = g(6); T[t] = { rad: make[t][0], near: [[near, mat, 1, true], [near, INK, 1, false]], far: [[far, mat, 1, false], [far, INK, 1, false]] }; if (e1) { T[t].near.push([e1, lit, 1, false]); T[t].far.push([e2, lit, 1, false]); } } if (T.tree) T.tree2 = { ...T.tree }; return T;
 }
 // the statues come from their own file: for each a fine and a coarse shape. Positions in 16 bits, normals, and one byte for the material and for how shaded a place is
 async function buildStatues() {
-  let b; try { const r = await fetch('./megaliths.bin'); if (!r.ok) throw 0; b = await r.arrayBuffer(); } catch (e) { return; }
-  const n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), pad = x => x + (-x & 3), cols = ['#9fb0b5', '#e0aa3e', '#59f0e0', '#26323c'].map(c => new THREE.Color(c));
+  let b; try { const r = await fetch(DARKW ? './darkmegaliths.bin' : './megaliths.bin'); if (!r.ok) throw 0; b = await r.arrayBuffer(); } catch (e) { return; }
+  const n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), pad = x => x + (-x & 3), cols = (DARKW ? ['#5d5876', '#8a5ac8', '#a8ff4a', '#08060f'] : ['#9fb0b5', '#e0aa3e', '#59f0e0', '#26323c']).map(c => new THREE.Color(c));
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aM; varying vec2 vM; varying vec3 vO; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = aM; vO = position*6.; vUp = normal.y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM; varying vec3 vO; varying float vUp;\n' + GLSL_NOISE + '\n' + GLSL_STEP).replace('#include <color_fragment>', `
 { float a = sn2(vO.xy*.16 + vO.z*.11)*.6 + sn2(vO.zy*.34 + vO.x*.2)*.4, st = 1. - step(.5, vM.x); vec3 c = vColor.rgb; c = mix(c, c*vec3(.82, .87, .9), st*(1. - step2(.42, a))); c = mix(c, c*vec3(1.13, 1.11, 1.05), st*step2(.6, a));
   float run = sn2(vec2(vO.x*.9 + vO.z*.8, vO.y*.08)); c = mix(c, c*vec3(.72, .8, .82), st*step2(.72, run)*.6);
-  float moss = step2(.62, vUp + (a - .5)*.9); c = mix(c, mix(vec3(.3, .47, .27), vec3(.45, .62, .34), step2(.52, a)), moss*st);
+  float moss = step2(.62, vUp + (a - .5)*.9); c = mix(c, ${DARKW ? 'mix(vec3(.045, .042, .065), vec3(.075, .07, .1), step2(.52, a))' : 'mix(vec3(.3, .47, .27), vec3(.45, .62, .34), step2(.52, a))'}, moss*st);
   float sh = vM.y; c *= mix(.5, 1., smoothstep(.12, .62, sh)); diffuseColor.rgb = c; }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*(vM.x > 1.5 && vM.x < 2.5 ? 1.5 : vM.x > .5 && vM.x < 1.5 ? .3 : .12);'); }; mat.customProgramCacheKey = () => 'statue';
   const geo = {}; for (const f of H) geo[f.name] = f.lod.map(L => {
     let o = 4 + n + L.o; const v = new Uint16Array(b, o, L.n * 3), p = new Float32Array(L.n * 3), c = new Float32Array(L.n * 3), m = new Float32Array(L.n * 2); o += pad(L.n * 6); const I = new Uint16Array(b, o, L.t * 3); o += pad(L.t * 6); const N = new Int8Array(b, o, L.n * 3); o += pad(L.n * 3); const M = new Uint8Array(b, o, L.n);
@@ -2030,13 +2093,13 @@ if (FOREST) {
     else if (d < HALF_W + 3) prob = nearGate(idx) ? 0 : 0.3;
     else prob = clamp((group - .3) * 1.4, 0.05, 0.75);
     if (CTF) prob = Math.hypot(x, z) > WORLD_R + 12 ? .3 : clamp((group - .42) * 1.1, .022, .26); // room to fly between them
-    if (MEGA) prob *= statueGap(x, z) < 18 ? 0 : d < HALF_W + 3 ? .55 : .42; // an open place around every statue
+    if (MEGA) prob *= statueGap(x, z) < 18 ? 0 : d < HALF_W + 3 ? .55 : DARKW ? .3 : .42; // an open place around every statue
     if (R() > prob || deckGap(x, z) < 4) continue;
     let h = rnd(3.5, 11) * (0.7 + group * .8), w = rnd(.7, 1.35);
     if (R() < (CTF ? .3 : .05) && d > HALF_W + 6) { h = rnd(16, 30); w = rnd(.8, 1.1); }   // a few towers
     if (R() < .12) { h = rnd(1.5, 3.5); w = rnd(1.4, 2.4); }                   // squat boulders
     if (d < HALF_W) { h = Math.min(h, 12); w = Math.min(w, 1.1); }
-    const wood = MEGA && R() < .55, T = TYPES[wood && d > HALF_W + 2 ? 'tree' : pick(names)]; if (MEGA) { w = rnd(.85, 1.2); h = T === TYPES.tree ? Math.max(h, 6) * 1.25 : T.rad > .5 ? clamp(h, 4, 11) : h; if (d < HALF_W + T.rad * h && T.rad > .3) continue; }
+    const wood = MEGA && !DARKW && R() < .55, T = TYPES[wood && d > HALF_W + 2 ? 'tree' : pick(names)]; if (MEGA) { w = rnd(.85, 1.2); h = T === TYPES.tree ? Math.max(h, 6) * 1.25 : T.rad > .5 ? clamp(h, 4, 11) : h; if (d < HALF_W + T.rad * h && T.rad > .3) continue; }
     const y = groundH(x, z) - 0.3;
     q.setFromAxisAngle(Y, R() * Math.PI * 2);
     m4.compose(V3(x, y, z), q, V3(h * w, h, h * w));
@@ -2065,8 +2128,8 @@ const fernStore = makeStore(), rockStore = makeStore(), FLORA = (SHROOM ? shroom
     if (trailDist(x, z) < HALF_W - 1 || (DUST && inShip(x, z, 1)) || deckBlock(x, z) < .5) continue;
     const y = groundH(x, z); if (FOREST && (R() > .1 || trailDist(x, z) < LANE_W + 3)) continue; // smooth pebbles, no ferns
     if (SHROOM && R() < .6) continue;
-    if (DESERT && R() < (MEGA ? .25 : .7)) continue; // the desert is bare
-    if (R() < (FOREST ? 1 : MEGA ? .12 : DESERT ? .45 : .06)) {
+    if (DESERT && R() < (DARKW ? .94 : MEGA ? .25 : .7)) continue; // the desert is bare
+    if (R() < (FOREST || DARKW ? 1 : MEGA ? .12 : DESERT ? .45 : .06)) {
       const s = rnd(.4, 1.5);
       q.setFromEuler(new THREE.Euler(R() * .3, R() * 6, R() * .3));
       m4.compose(V3(x, y - s * .15, z), q, V3(s * rnd(1, 1.6), FOREST ? s * .85 : s, s));
@@ -2106,7 +2169,7 @@ const texFernPale = SHROOM && canvasTex(256, 256, (g, w, h) => { // the same fer
 });
 function fernGlow() { const m = foliageMat(texFernPale, '#000000'); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .3;'); }; return m; }
 const fernPool = makePool([[fern, SHROOM ? fernGlow() : DUST ? foliageMat(texShrub, '#3a3226') : DESERT ? foliageMat(texShrub, '#3a4a34') : foliageMat(texFern, '#1d3a10'), 1, false]], 3000);
-const rockPool = makePool([[rockGeo, FOREST ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DUST ? '#c8b496' : MEGA ? '#a3b2b0' : DESERT ? '#e8a880' : '#8a8ae0', map: DESERT && !DUST && !MEGA ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
+const rockPool = makePool([[rockGeo, FOREST ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DUST ? '#c8b496' : DARKW ? '#4c4664' : MEGA ? '#a3b2b0' : DESERT ? '#e8a880' : '#8a8ae0', map: DESERT && !DUST && !MEGA ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
 for (const F of FLORA) F.pool = makePool([[F.geo, FOREST ? paint(new THREE.MeshLambertMaterial({ vertexColors: true }), .2) : glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', { own: true, sway: SHROOM && F.k !== 1 }), 1, false]], 1500);
 const LOD_FULL = FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST || MEGA ? { near: 85, far: 430, fern: MEGA ? 80 : 60, rock: 110 } : DESERT ? { near: 90, far: CTF ? 340 : 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
 function setLevel(n) {
@@ -2293,7 +2356,7 @@ function mergeGeo(parts) { // [geometry, height of its middle]
 const BIKE_INK = inkMat(.0022, '#1c1420');
 // What shiny paint mirrors: a bright sky, a line of light at the horizon and dark ground
 const texMirror = (() => {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 128), P = FOREST ? ['#f4ffd8', '#8fb890', '#d8efc0', '#1c3010', '#0c1606'] : MEGA ? ['#9fd8e0', '#cfe8d8', '#fff2c8', '#3d5a3a', '#1c3022'] : DESERT ? ['#5a6c9c', '#8c98b8', '#ffd9a0', '#6a3a1c', '#2c1608'] : ['#4a5fc0', '#4fb8d8', '#b0ffe8', '#143a58', '#08142c'];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 128), P = FOREST ? ['#f4ffd8', '#8fb890', '#d8efc0', '#1c3010', '#0c1606'] : DARKW ? ['#5a4c8c', '#8a5a88', '#ff9a78', '#2a1830', '#0c0814'] : MEGA ? ['#9fd8e0', '#cfe8d8', '#fff2c8', '#3d5a3a', '#1c3022'] : DESERT ? ['#5a6c9c', '#8c98b8', '#ffd9a0', '#6a3a1c', '#2c1608'] : ['#4a5fc0', '#4fb8d8', '#b0ffe8', '#143a58', '#08142c'];
   [0, .38, .5, .56, 1].forEach((t, i) => l.addColorStop(t, P[i])); g.fillStyle = l; g.fillRect(0, 0, 256, 128); g.globalAlpha = .5; for (let k = 0; k < 14; k++) { g.fillStyle = k % 2 ? P[3] : P[0]; g.fillRect(k * 19 + 3, 30, 4 + k % 4 * 2, 34); }
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
@@ -2377,7 +2440,7 @@ R = mulberry(5);
 for (let i = 0; i < DUST_N * 3; i++) dustPos[i] = (R() - .5) * 60;
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
 if (SHROOM) { const c = new Float32Array(DUST_N * 3), k = new THREE.Color(); for (let i = 0; i < DUST_N; i++) { k.set(['#7dffe6', '#7dffe6', '#ffb35c', '#ff7ad8', '#8fb8ff'][i % 5]); c.set([k.r, k.g, k.b], i * 3); } dustGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
-const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .19 : .07, vertexColors: SHROOM, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: SHROOM ? '#ffffff' : DUST ? '#fff0d0' : MEGA ? '#f6ffd8' : DESERT ? '#ffd9a8' : '#efffb0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .19 : .07, vertexColors: SHROOM, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: SHROOM ? '#ffffff' : DUST ? '#fff0d0' : DARKW ? '#c9a8d8' : MEGA ? '#f6ffd8' : DESERT ? '#ffd9a8' : '#efffb0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
 dust.frustumCulled = false; scene.add(dust);
 
 // ---------------------------------------------------------------- sound
@@ -2620,7 +2683,7 @@ function putBack(o) { // after a crash: a free place close by, with a free way a
   o.x = x0 - Math.sin(y0) * 10; o.z = z0 - Math.cos(y0) * 10; o.yaw = y0 + Math.PI; o.v = 14; landed(o, topY(o.x, o.z) + 2.1);
 }
 function openStep(dt) { if (edgeStep(S, dt) && S.msgT <= 0) showMsg('The edge of the ' + PLACE, 'You are turned around', .6); }
-const PLACE = FOREST ? 'forest' : SHROOM ? 'valley' : MEGA ? 'meadows' : 'desert', THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : MEGA ? 'stone' : 'rock';
+const PLACE = FOREST ? 'forest' : SHROOM ? 'valley' : DARKW ? 'black sand' : MEGA ? 'meadows' : 'desert', THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : MEGA ? 'stone' : 'rock';
 // The game ends for everybody at the same moment: when a team has enough flags, or when it is ended by hand.
 function flagFinish() {
   S.state = 'done'; S.fin = S.t; $('pause').classList.add('hide');
@@ -3146,6 +3209,8 @@ const DESC = {
   'desert-flag': 'Capture the flag under a ringed planet. Two teams, two flags, and three wide tracks through a field of tall rocks.',
   'dust-race': 'A dead world of dust. After a battle in orbit, five giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.',
   'dust-flag': 'Capture the flag between five crashed spaceships. The three ways to the other base lead right through the wrecks.',
+  'darkmega-race': 'Black sand under a dead sun. Something that was not human has built these statues, and their eyes still glow. Race under the great worm, and up the spine of a stone giant and out through its jaws.',
+  'darkmega-flag': 'Capture the flag in the dark, at the feet of alien statues. The four-armed watcher guards one base, the king on the throne the other.',
   'megalith-race': 'The planet of a lost race. Only its gigantic statues are left. Race past the minotaur and the knight, between the legs of the titan, and up the fallen obelisks.',
   'megalith-flag': 'Capture the flag at the feet of gigantic statues that a lost race has left behind. The minotaur guards one base, the knight the other.',
   'mushroom-race': 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.',
@@ -3473,8 +3538,8 @@ setInterval(() => { if (RACE.on && !$('done').classList.contains('hide')) render
 // Kind 0 gives 25 shield, kind 1 gives 50. They lie on the road in a race, and all over an open world.
 // Everyone gets the same layout from the race number.
 const OPEN_ITEMS = 130, ITEM_SHIELD = [25, 50], ITEM_GAP = 52;
-const ITEM_NAMES = SHROOM ? ['orange spore', 'blue spore'] : MEGA ? ['golden ring', 'crystal'] : DESERT ? ['tumbleweed', 'crystal'] : ['purple seed', 'green seed'];
-const ITEM_COLORS = FOREST ? ['#b765ff', '#3dff9a'] : SHROOM ? ['#ffb02e', '#4a9dff'] : ['#ff8a3a', '#5fe6ff'];
+const ITEM_NAMES = SHROOM ? ['orange spore', 'blue spore'] : DARKW ? ['glowing ring', 'crystal'] : MEGA ? ['golden ring', 'crystal'] : DESERT ? ['tumbleweed', 'crystal'] : ['purple seed', 'green seed'];
+const ITEM_COLORS = FOREST ? ['#b765ff', '#3dff9a'] : SHROOM ? ['#ffb02e', '#4a9dff'] : DARKW ? ['#a8ff4a', '#5fe6ff'] : ['#ff8a3a', '#5fe6ff'];
 const ITEMS = { list: [], seed: 0 };
 function mergeParts(parts) { // [geometry, colour]: one mesh with its colours baked in
   const p = [], n = [], c = [];
@@ -3508,7 +3573,7 @@ const ITEM_GEO = (() => {
     const body = new THREE.CylinderGeometry(w, w * .8, h, 6).translate(0, h / 2, 0), tip = new THREE.ConeGeometry(w, w * 1.7, 6).translate(0, h + w * .85, 0);
     for (const g of [body, tip]) cry.push([put(g, 0, -.65, 0, lean, a, 0), col]);
   }
-  if (MEGA) { const o = [[new THREE.TorusGeometry(.62, .11, 6, 22), '#ffc247'], [new THREE.OctahedronGeometry(.26), '#59f0e0']]; for (let k = 0; k < 8; k++) { const a = k * .7854; o.push([put(new THREE.BoxGeometry(.16, .22, .3), Math.cos(a) * .62, Math.sin(a) * .62, 0, 0, 0, a), k % 2 ? '#fff0a8' : '#e08a2a']); } return [mergeParts(o), mergeParts(cry)]; }
+  if (MEGA) { const o = [[new THREE.TorusGeometry(.62, .11, 6, 22), DARKW ? '#8be02c' : '#ffc247'], [new THREE.OctahedronGeometry(.26), '#59f0e0']]; for (let k = 0; k < 8; k++) { const a = k * .7854; o.push([put(new THREE.BoxGeometry(.16, .22, .3), Math.cos(a) * .62, Math.sin(a) * .62, 0, 0, 0, a), DARKW ? k % 2 ? '#e6ffa0' : '#7a3fc0' : k % 2 ? '#fff0a8' : '#e08a2a']); } return [mergeParts(o), mergeParts(cry)]; }
   return [mergeParts(weed), mergeParts(cry)];
 })();
 const itemMat = k => FOREST ? seedMat(ITEM_COLORS[k]) : SHROOM ? new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 40, emissive: k ? '#1a5ad8' : '#b85a08' }) : new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, shininess: DESERT && k ? 90 : 12, specular: DESERT && k ? '#ffffff' : '#332211', emissive: DESERT && k ? '#2a6f9a' : '#2a1808' });
@@ -3767,7 +3832,7 @@ addEventListener('keydown', e => {
     add(`Your bike has <b>pulse lasers</b>. Hold ${id === 'howTilt' ? 'a red button (left or right)' : 'the mouse button or Space'} to fire. They aim by themselves at the bike with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
-    add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
+    add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
     if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, your bike slides past it. You crash when you hit it head-on.`);
   }
 }
