@@ -105,7 +105,7 @@
 </div>
 
 <div id="film" class="hide"><i id="fVig"></i><i id="fDark"></i><i class="fb"></i><i class="fb b"></i><p id="fTxt" aria-live="polite"></p><b id="fBar"></b><button id="fSkip">Skip</button></div>
-<div class="screen" id="menu"><img id="hero" src="vampire-hero.webp" alt="A pale vampire with red eyes and a black beard in front of a blood moon"><div class="mcol">
+<div class="screen" id="menu"><img id="hero" src="vampire-hero.webp" alt="A pale vampire with red eyes and a black beard in front of a blood moon"><script>try { if (localStorage.getItem('vampire-style') === '"comic"') document.getElementById('hero').src = 'vampire-hero-comic.webp'; } catch {}</script><div class="mcol">
   <h1>Hungry Vampire</h1>
   <p class="best" id="best"></p>
   <div class="twin"><button class="go" id="bStory" disabled><span id="load">Building the city…</span></button><button class="go alt" id="bStart" disabled>Free hunt</button></div>
@@ -143,7 +143,7 @@
 <div class="screen hide" id="err"><div class="card"><h1>Can't start</h1><p>This phone or browser can't show 3D graphics (WebGL).</p><a class="back" href="index.html">‹ Vampire Games</a></div></div>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '16';
+const APP_VERSION = '17';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };

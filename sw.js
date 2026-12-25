@@ -1,7 +1,7 @@
 // Keeps the game's files on the phone so the app opens quickly.
 // The page itself is always fetched fresh when online, so updates arrive straight away.
-const CACHE = 'vampire-games-v88';
-const SHELL = ['./', './index.html', './theme.css', './theme.js', './font-bricolage.woff2', './font-figtree.woff2', './oracle.html', './escoba.html', './septica.html', './schafkopf.html', './chess.html', './flight.html', './vampire.html', './vampire-people.bin', './vampire-city.bin', './vampire-sounds.bin', './vampire-hero.webp', './vampire-moon.webp', './three.module.min.js', './scores.html', './scores.js', './chat.js', './mqtt.min.js', './manifest.webmanifest', './manifest-oracle.webmanifest', './manifest-escoba.webmanifest', './manifest-septica.webmanifest', './manifest-schafkopf.webmanifest', './manifest-chess.webmanifest', './manifest-flight.webmanifest', './manifest-vampire.webmanifest', './icon-192.png', './icon-512.png', './icon-oracle-192.png', './icon-oracle-512.png', './icon-escoba-192.png', './icon-escoba-512.png', './icon-septica-192.png', './icon-septica-512.png', './icon-schafkopf-192.png', './icon-schafkopf-512.png', './icon-chess-192.png', './icon-chess-512.png', './icon-flight-192.png', './icon-flight-512.png', './icon-vampire-192.png', './icon-vampire-512.png', './apple-touch-icon.png'];
+const CACHE = 'vampire-games-v89';
+const SHELL = ['./', './index.html', './theme.css', './theme.js', './font-bricolage.woff2', './font-figtree.woff2', './oracle.html', './escoba.html', './septica.html', './schafkopf.html', './chess.html', './flight.html', './vampire.html', './vampire-people.bin', './vampire-city.bin', './vampire-sounds.bin', './vampire-hero.webp', './vampire-hero-comic.webp', './alien-hero.webp', './vampire-moon.webp', './three.module.min.js', './scores.html', './scores.js', './chat.js', './mqtt.min.js', './manifest.webmanifest', './manifest-oracle.webmanifest', './manifest-escoba.webmanifest', './manifest-septica.webmanifest', './manifest-schafkopf.webmanifest', './manifest-chess.webmanifest', './manifest-flight.webmanifest', './manifest-vampire.webmanifest', './icon-192.png', './icon-512.png', './icon-oracle-192.png', './icon-oracle-512.png', './icon-escoba-192.png', './icon-escoba-512.png', './icon-septica-192.png', './icon-septica-512.png', './icon-schafkopf-192.png', './icon-schafkopf-512.png', './icon-chess-192.png', './icon-chess-512.png', './icon-flight-192.png', './icon-flight-512.png', './icon-vampire-192.png', './icon-vampire-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -13,8 +13,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res; })
-      .catch(() => caches.match('./index.html')));
+    const page = req.url.split(/[?#]/)[0]; // every page is kept under its own address
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(page, copy)); } return res; })
+      .catch(() => caches.match(page).then(hit => hit || caches.match('./index.html'))));
     return;
   }
   const url = new URL(req.url);

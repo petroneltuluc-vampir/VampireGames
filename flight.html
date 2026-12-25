@@ -84,6 +84,16 @@
   table.res { width:100%; border-collapse:collapse; margin:8px 0; font-size:.95rem; font-variant-numeric:tabular-nums; }
   table.res td { padding:5px 6px; border-bottom:1px solid rgba(255,255,255,.08); } table.res tr.me td { color:var(--gold); font-weight:700; }
   .rot { position:fixed; inset:auto 0 0 0; padding:8px; text-align:center; font-size:.8rem; opacity:.8; pointer-events:none; }
+  #menu { background:#111042; padding:0; display:block; }
+  #hero { position:fixed; left:0; top:0; width:100%; height:52vh; object-fit:cover; object-position:42% 100%; -webkit-mask-image:linear-gradient(#000 74%,transparent); mask-image:linear-gradient(#000 74%,transparent); }
+  .mcol { position:relative; max-width:520px; margin:0 auto; padding:calc(50vh - 34px) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
+  .mcol h1 { font-size:2.7rem; text-shadow:0 2px 16px #111042,0 0 36px #111042; }
+  details { margin:10px 0; } summary { cursor:pointer; font-weight:700; padding:10px 0; font-size:.98rem; }
+  @media (min-aspect-ratio:1/1) {
+    #hero { width:54%; height:100%; object-position:40% 50%; -webkit-mask-image:linear-gradient(90deg,#000 80%,transparent); mask-image:linear-gradient(90deg,#000 80%,transparent); }
+    .mcol { margin:0 0 0 53%; max-width:560px; min-height:100%; display:flex; flex-direction:column; justify-content:center; padding:calc(16px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 10px; }
+  }
+  @media (min-aspect-ratio:1/1) and (max-height:560px) { .mcol h1 { font-size:1.9rem; } .mcol p { margin:.25em 0; font-size:.88rem; } .mcol .row { margin:5px 0; } .mcol .go { margin:6px 0; padding:11px; } .mcol .seg button { padding:7px 10px; } details { margin:4px 0; } summary { padding:6px 0; } }
 </style>
 </head>
 <body>
@@ -104,13 +114,15 @@
   <div class="btns r"><button class="rb" id="bCenter">Re-center</button></div>
 </div>
 
-<div class="screen" id="menu">
-  <div class="card">
+<div class="screen" id="menu"><img id="hero" src="alien-hero.webp" alt="A rider on a hover bike between giant glowing mushrooms">
+  <div class="mcol">
     <h1>Alien Worlds</h1>
     <p id="mDesc">Race a hover bike through an old forest. Fly through every gate and don't hit the trees.</p>
     <div class="row"><span class="small">Track</span>
       <div class="seg" id="trk"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="mushroom">Mushrooms</button><button data-t="open">Open mushroom world</button></div>
     </div>
+    <button class="go" id="bStart">Fly</button>
+    <button class="go alt" id="bRoom" style="margin-top:0">Race with others (create or join a room)</button>
     <div class="row"><span class="small">Computer players</span>
       <div class="seg" id="botsSeg"><button data-b="0">None</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button><button data-b="4" class="hide more">4</button><button data-b="5" class="hide more">5</button></div>
     </div>
@@ -118,8 +130,17 @@
       <div class="seg" id="lapSeg"><button data-l="1">1</button><button data-l="2">2</button><button data-l="3">3</button><button data-l="4">4</button><button data-l="5">5</button><button data-l="99" class="hide">No end</button></div>
     </div>
     <div class="best" id="mBest"></div>
-    <button class="go" id="bStart">Fly</button>
-    <button class="go alt" id="bRoom" style="margin-top:0">Race with others (create or join a room)</button>
+    <div class="row"><span class="small">Graphics</span>
+      <div class="seg" id="qual"><button data-q="auto">Automatic</button><button data-q="high">Beautiful</button><button data-q="low">Fast</button></div>
+    </div>
+    <div class="row"><span class="small">Camera</span>
+      <div class="seg camSeg"><button data-c="low">Low</button><button data-c="high">High</button></div>
+    </div>
+    <div class="row"><span class="small">Sound</span>
+      <div class="seg" id="snd"><button data-s="1">On</button><button data-s="0">Off</button></div>
+    </div>
+    <p class="small" id="mSpeed"></p>
+    <details><summary>How to play</summary>
     <ul class="how" id="howTilt">
       <li><b>Tilt the phone like a steering wheel</b> to turn left and right.</li>
       <li><b>Tip the top away from you</b> to go faster, <b>towards you</b> to slow down.</li>
@@ -132,16 +153,7 @@
       <li>You can also use the arrow keys, or W A S D. Press Esc to pause and C to change the camera.</li>
       <li class="rule">Missing a gate costs 5 seconds. A crash costs time too.</li>
     </ul>
-    <div class="row"><span class="small">Graphics</span>
-      <div class="seg" id="qual"><button data-q="auto">Automatic</button><button data-q="high">Beautiful</button><button data-q="low">Fast</button></div>
-    </div>
-    <div class="row"><span class="small">Camera</span>
-      <div class="seg camSeg"><button data-c="low">Low</button><button data-c="high">High</button></div>
-    </div>
-    <div class="row"><span class="small">Sound</span>
-      <div class="seg" id="snd"><button data-s="1">On</button><button data-s="0">Off</button></div>
-    </div>
-    <p class="small" id="mSpeed"></p>
+    </details>
     <table class="times" id="mTimes"></table>
     <div class="row" style="justify-content:space-between"><a class="back" href="index.html">‹ Vampire Games</a><span class="small" id="ver"></span></div>
   </div>
@@ -218,7 +230,7 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const APP_VERSION = '27';
+const APP_VERSION = '28';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
