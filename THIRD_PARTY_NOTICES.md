@@ -23,14 +23,10 @@ Public domain (CC0 1.0) — human base mesh and shape targets from MPFB / MakeHu
 The faces and bodies of the characters start from this mesh. Everything else on them (creature heads, clothes, armour, hair,
 skin, light) and all machines were modelled for these games and rendered with Blender.
 
-## Cars from gazebo_models (`vampire-city.bin`, used by Hungry Vampire)
-Copyright 2012 Nathan Koenig. Creative Commons Attribution 3.0 Unported — https://creativecommons.org/licenses/by/3.0/
-Source: https://github.com/osrf/gazebo_models (hatchback, pickup, ambulance, bus; wheels also from suv).
-Changed for this game: brand marks removed, pictures recoloured and combined, simpler versions added for the distance.
-
-## Building materials from ambientCG (`vampire-city.bin`, used by Hungry Vampire)
+## Building materials from ambientCG (`vampire-city-real.bin`, used by Hungry Vampire)
 Public domain (CC0 1.0) — https://ambientcg.com, taken from https://github.com/tordanik/OSM2World-default-style
-The walls, windows, doors and shops were modelled and rendered for this game with these materials.
+Wood, stone and roofing pictures are the base of some surfaces. The houses, streets, rooms, church, street things and cars were
+modelled, painted and rendered for this game.
 
 ## Sounds (`vampire-sounds.bin`, used by Hungry Vampire)
 Public domain (CC0 1.0). Recordings from OpenGameArt.org, taken from the collections at https://github.com/zuujis-cc0:
@@ -50,6 +46,11 @@ Recoloured for this game. NASA does not endorse this game.
 Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage).
 Figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree).
 Both under the SIL Open Font License 1.1 — https://openfontlicense.org
+
+## Fonts drawn on signs, posters and walls (`vampire-city-real.bin`, `vampire-city-comic.bin`, used by Hungry Vampire)
+Cinzel, Playfair Display SC, Fjalla One, Limelight, Pirata One, UnifrakturCook: SIL Open Font License 1.1 — https://openfontlicense.org
+Special Elite, Permanent Marker: Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+Only pictures of the words are part of the game, not the fonts.
 
 ## NanoHTTPD (Android app only)
 Copyright (c) 2012-2013 by Paul S. Hawke, 2001,2005-2013 by Jarno Elonen, 2010 by Konstantinos Togias.
