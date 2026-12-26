@@ -1,5 +1,6 @@
-// Vampire Racing: who drives and what they drive. All shapes are made here from code, nothing is loaded.
+// Vampire Racing: who drives and what they drive. The vehicles are made here from code; the heads and chests of the drivers come from racing/riders.js.
 // CHARS and CARS are also what the page shows for choosing.
+import { SIGNS, DATA } from './racing/riders.js';
 export const CHARS = [
   { id: 'vlad', kind: 'Classic vampire', name: 'Vlad', sex: 'm', text: 'The hungry vampire himself.' },
   { id: 'nocta', kind: 'Classic vampire', name: 'Nocta', sex: 'f', text: 'She only races after sunset.' },
@@ -31,20 +32,32 @@ export const AMMO = { pulse: null, spike: '#d8f06a', blue: '#3a8cff', ray: '#ff3
 export const charOf = id => CHARS.find(c => c.id === id) || CHARS[0];
 export const carOf = id => CARS.find(c => c.id === id) || CARS[0];
 
-const LOOKS = { // for the small figure in the race
-  vlad: { skin: '#ead6d2', suit: '#26252e', hair: '#1d171b', cape: '#1c1622', lining: '#b01020' },
-  nocta: { skin: '#f0dadc', suit: '#8a1028', hair: '#2a1424', cape: '#1e1424', lining: '#c01430' },
-  krix: { skin: '#5f8a6c', suit: '#355c4c', hair: '#8a2c2c', cape: '#24483e', lining: '#d8a040', eye: '#ff9a20' },
-  vespira: { skin: '#a068c8', suit: '#5c3290', hair: '#fbe6d8', cape: '#7a48b0', lining: '#ff5a90', eye: '#ff4a90' },
-  volt: { skin: '#4c4248', suit: '#4a505e', hair: '#24262e', cape: '#4a505e', lining: '#b01226', lamp: '#4ac8ff', bare: true },
-  nyx: { skin: '#9486a6', suit: '#2c2840', hair: '#24202e', cape: '#161422', lining: '#b81448' },
-  ssar: { skin: '#5a7c34', suit: '#a4482a', hair: '#e6cd96', cape: '#2a1c1a', lining: '#a81820' },
-  zsira: { skin: '#1f7f8c', suit: '#6e143e', hair: '#ffd68c', cape: '#1c2c40', lining: '#eb5a38' },
-  gogmog: { skin: '#7882b4', skin2: '#4a8a90', fur: '#a8927c', suit: '#4a3028', hair: '#1e182c', cape: '#241630', lining: '#b01a30' },
-  idada: { skin: '#c07aa0', skin2: '#8a5cb0', fur: '#9a60b0', suit: '#48206a', hair: '#7a3aa0', hair2: '#ff8040', cape: '#2a1640', lining: '#cc2454' },
-  ramor: { skin: '#3c2c2a', suit: '#5e4032', hair: '#7a4c30', fur: '#b8a48c', cape: '#4a5060', lining: '#a81420', horn: '#cbbd9c', legs: '#2e2628', bare: true },
-  capra: { skin: '#7a4078', suit: '#5e1222', hair: '#f0eaf6', cape: '#241630', lining: '#c01838', horn: '#382a30' }
+const LOOKS = { // suit, hands and cape of the small figure in the race; the head and the chest are light copies of the big sculpted ones (racing/riders.js)
+  vlad: { skin: '#e2d0c6', suit: '#262c3a', plate: '#343c50', gold: '#c9973a', cape: '#1b1522', lining: '#b0101e' },
+  nocta: { skin: '#ecd9d0', suit: '#262c3a', plate: '#343c50', gold: '#c9973a', cape: '#1b1522', lining: '#b0101e' },
+  krix: { skin: '#62704c', suit: '#3c4a3a', plate: '#54684c', gold: '#b8863a', chitin: true },
+  vespira: { skin: '#8a48a0', suit: '#4a2470', plate: '#7a3490', gold: '#c9973a', chitin: true },
+  volt: { skin: '#4a2e24', suit: '#2a3444', plate: '#3e506c', gold: '#8a6a3a', lamp: '#8adcff' },
+  nyx: { skin: '#5a3428', suit: '#342c4a', plate: '#524678', gold: '#8a6a3a', lamp: '#c88aff' },
+  ssar: { skin: '#6a7234', suit: '#7e2e18', plate: '#4a4a50', gold: '#b8863a', cape: '#2a1c1a', lining: '#8a1c18' },
+  zsira: { skin: '#24808a', suit: '#36205e', plate: '#4a3a86', gold: '#c9973a', cape: '#2a1840', lining: '#c04a20' },
+  gogmog: { skin: '#5a78b0', skin2: '#2a8684', suit: '#4a3020', plate: '#5a3c28', gold: '#c9973a' },
+  idada: { skin: '#d078a4', skin2: '#8a5cc0', suit: '#3e2066', plate: '#54308a', gold: '#c9973a' },
+  ramor: { skin: '#3a2820', suit: '#4a3226', plate: '#4a4e58', gold: '#c9973a', legs: '#2e2426', bare: true },
+  capra: { skin: '#5c2c78', suit: '#4c1028', plate: '#3a3444', gold: '#c9973a' }
 };
+
+const SIGN = new Uint8Array(128), LAST = SIGNS.length - 1, BUST = {}; [...SIGNS].forEach((c, i) => { SIGN[c.charCodeAt(0)] = i; });
+// reads the head and the chest of one character: [{ kind, P points, C colours, I triangles }]
+function bustOf(who) {
+  if (BUST[who]) return BUST[who]; const s = DATA[who]; let p = 0; const get = () => SIGN[s.charCodeAt(p++)], num = () => { const a = get(); if (a < 64) return a; const b = get(); if (a < LAST) return 64 + (a - 64) * 64 + b; const c = get(); return b * 4096 + c * 64 + get(); }, zig = () => { const v = num(); return v & 1 ? -(v + 1) / 2 : v / 2; }, lin = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4, out = [];
+  for (let n = num(); n > 0; n--) {
+    const kind = num(), nv = num(), nt = num(), I = new Uint32Array(nt * 3), P = new Float32Array(nv * 3), C = new Float32Array(nv * 3); let top = 0; for (let i = 0; i < I.length; i++) { const d = num(); I[i] = d ? top - d : top++; }
+    for (let a = 0; a < 3; a++) for (let i = 0, q = 0; i < nv; i++) P[i * 3 + a] = (q += zig()) / 100; for (let a = 0; a < 3; a++) for (let i = 0, q = 0; i < nv; i++) C[i * 3 + a] = lin((q += zig()) / 63); out.push({ kind: ['matte', 'gloss', 'metal', 'glow', 'wing', 'rib'][kind >> 1], small: kind & 1, P, C, I });
+  }
+  const seen = new Map(); let n = 0; for (const b of out) { b.same = new Uint32Array(b.P.length / 3); for (let i = 0; i < b.same.length; i++) { const key = b.small + ',' + Math.round(b.P[i * 3] * 100) + ',' + Math.round(b.P[i * 3 + 1] * 100) + ',' + Math.round(b.P[i * 3 + 2] * 100); if (!seen.has(key)) seen.set(key, n++); b.same[i] = seen.get(key); } } out.points = n; // points of two parts that lie on each other
+  return BUST[who] = out;
+}
 
 // THREE: the library; ink: the material for the outlines (or null); glowTex: a soft round spot; mirror: what polished metal reflects; polish: the same for plain silver
 export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
@@ -58,7 +71,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
   function join(list) {
     let nv = 0, ni = 0; for (const [g] of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
     const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), I = new Uint32Array(ni), c = new THREE.Color(); let v = 0, k = 0;
-    for (const [g, col] of list) { const n = g.attributes.position.count; P.set(g.attributes.position.array, v * 3); N.set(g.attributes.normal.array, v * 3); c.set(col || '#ffffff'); for (let i = 0; i < n; i++) { C[(v + i) * 3] = c.r; C[(v + i) * 3 + 1] = c.g; C[(v + i) * 3 + 2] = c.b; } if (g.index) for (let i = 0; i < g.index.count; i++) I[k++] = v + g.index.array[i]; else for (let i = 0; i < n; i++) I[k++] = v + i; v += n; g.dispose(); }
+    for (const [g, col] of list) { const n = g.attributes.position.count; P.set(g.attributes.position.array, v * 3); N.set(g.attributes.normal.array, v * 3); if (g.attributes.color) C.set(g.attributes.color.array, v * 3); else { c.set(col || '#ffffff'); for (let i = 0; i < n; i++) { C[(v + i) * 3] = c.r; C[(v + i) * 3 + 1] = c.g; C[(v + i) * 3 + 2] = c.b; } } if (g.index) for (let i = 0; i < g.index.count; i++) I[k++] = v + g.index.array[i]; else for (let i = 0; i < n; i++) I[k++] = v + i; v += n; g.dispose(); }
     const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.BufferAttribute(N, 3)); o.setAttribute('color', new THREE.BufferAttribute(C, 3)); o.setIndex(new THREE.BufferAttribute(I, 1)); return o;
   }
   // a smooth body through a row of cross sections [z, y, half width, half height, roundness (2 = ellipse, more = boxier), x]
@@ -83,7 +96,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
   class Parts { // collects shapes by material
     constructor(at = null) { this.l = {}; this.at = at; }
     put(m, col, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { if (x || y || z || rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1))); if (this.at) g.applyMatrix4(this.at); (this.l[m] = this.l[m] || []).push([g, col]); return this; }
-    limb(m, col, a, b, r0, r1 = r0) { this.put(m, col, spike(a, b, r0, r1, 10)); this.put(m, col, ball(r0, 1, 1, 1, 10), ...a); this.put(m, col, ball(r1, 1, 1, 1, 10), ...b); }
+    limb(m, col, a, b, r0, r1 = r0, n = 10) { this.put(m, col, spike(a, b, r0, r1, n)); this.put(m, col, ball(r0, 1, 1, 1, n), ...a); this.put(m, col, ball(r1, 1, 1, 1, n), ...b); }
     into(group, outline = true) {
       const solid = ['gloss', 'matte', 'metal', 'chrome', 'silver']; if (outline && ink) { const L = solid.flatMap(k => (this.l[k] || []).filter(e => !e[0].userData.noInk).map(([g]) => [g.clone(), null])); if (L.length) { const o = new THREE.Mesh(join(L), ink); o.userData.ink = true; group.add(o); } }
       for (const k in this.l) { const m = new THREE.Mesh(join(this.l[k]), M[k]); m.castShadow = solid.includes(k); if (k === 'glass') m.renderOrder = 3; group.add(m); } return group;
@@ -92,62 +105,33 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
 
   // ------------------------------------------------------------ the driver
   // hip: where they sit or stand; lean: how far forward; hands and feet: where they are (the right one, the left is mirrored)
-  function rider(B, who, { hip = [0, .5, -.42], lean = .72, hands = [.43, .58, .76], feet = [.36, 0, -.2], knee = .3, scale = 1, yaw = 0, at = [0, 0, 0], legs = true, cape = 1, left = null, leftFoot = null } = {}) { if (!who) return; // an empty vehicle, for its picture
+  function rider(B, who, { hip = [0, .5, -.42], lean = .72, hands = [.43, .58, .76], feet = [.36, 0, -.2], knee = .3, scale = 1, yaw = 0, at = [0, 0, 0], legs = true, cape = 1, left = null, leftFoot = null, wings = true } = {}) { if (!who) return; // an empty vehicle, for its picture
     const L = LOOKS[who] || LOOKS.vlad, fem = charOf(who).sex === 'f', kind = charOf(who).kind, P = new Parts(new THREE.Matrix4().compose(V(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), V(scale, scale, scale))); P.l = B.l;
-    const c = Math.cos(lean), s = Math.sin(lean), T = (x, y, z) => [hip[0] + x, hip[1] + y * c - z * s, hip[2] + y * s + z * c], w = fem ? .84 : 1, armour = /Insect|Cyborg|Lizard/.test(kind) && !(who === 'zsira'), body = armour ? 'gloss' : 'matte';
-    P.put(body, L.suit, loft([[-.1, 0, .12 * w, .1], [0, 0, .2 * w, .155], [.18, 0, (fem ? .145 : .19), .135], [.4, .015, .24 * w, .17], [.57, .015, .245 * w, .15], [.68, .01, .1, .08]].map(a => [...a.slice(0, 4), 2.3]), 14, 2), ...hip, -PI / 2 + lean + 0, 0, 0); // built along z, turned up
+    const c = Math.cos(lean), s = Math.sin(lean), T = (x, y, z) => [hip[0] + x, hip[1] + y * c - z * s, hip[2] + y * s + z * c], w = fem ? .86 : 1, body = L.chitin ? 'gloss' : 'matte', plate = L.chitin ? 'gloss' : 'metal', plain = g => { g.userData.noInk = true; return g; }; // plain: small, without an outline
+    P.put(body, L.suit, loft([[-.1, 0, .12 * w, .1], [0, 0, .2 * w, .155], [.16, 0, (fem ? .15 : .195), .14], [.3, .005, .235 * w, .165], [.42, .01, .2 * w, .13], [.5, .01, .08, .06]].map(a => [...a.slice(0, 4), 2.3]), 14, 2), ...hip, -PI / 2 + lean, 0, 0); // built along z, turned up
+    P.put('metal', L.gold, plain(new THREE.TorusGeometry(.19 * w, .024, 5, 16).scale(1, .8, 1)), ...T(0, .07, 0), PI / 2 + lean); // belt
     for (const sd of [-1, 1]) {
-      const H = sd < 0 && left ? left : hands, F = sd < 0 && leftFoot ? leftFoot : feet, sh = T(sd * .24 * w, .55, 0), hd = [sd < 0 && left ? H[0] : sd * H[0], H[1], H[2]], el = [(sh[0] + hd[0]) / 2 + sd * .09, (sh[1] + hd[1]) / 2 - .09, (sh[2] + hd[2]) / 2 - .02];
-      P.limb(body, L.suit, sh, el, .098 * w, .075); P.limb(body, L.suit, el, hd, .072, .052); P.put('matte', L.skin, ball(.068, 1, 1, 1.1, 10), ...hd); P.put(armour ? 'metal' : 'matte', armour ? '#8a90a0' : L.cape, ball(.13 * w, 1.1, .75, 1, 10), ...T(sd * .25 * w, .59, 0));
-      if (legs) { const ft = [sd < 0 && leftFoot ? F[0] : sd * F[0], F[1], F[2]], th = [hip[0] + sd * .13, hip[1], hip[2]], kn = [(th[0] + ft[0]) / 2 + sd * .06, (th[1] + ft[1]) / 2 + knee * .35, (th[2] + ft[2]) / 2 + knee]; P.limb(body, L.legs || L.suit, th, kn, .13 * w, .1); P.limb(body, L.legs || L.suit, kn, ft, .095, .07); P.put('matte', '#17151c', loft([[.2, -.05, .03, .03], [.1, -.03, .062, .055], [-.08, -.02, .066, .075], [-.14, -.02, .04, .05]], 10, 2), ...ft); }
+      const H = sd < 0 && left ? left : hands, F = sd < 0 && leftFoot ? leftFoot : feet, sh = T(sd * .27 * w, .53, 0), hd = [sd < 0 && left ? H[0] : sd * H[0], H[1], H[2]], el = [(sh[0] + hd[0]) / 2 + sd * .09, (sh[1] + hd[1]) / 2 - .09, (sh[2] + hd[2]) / 2 - .02], mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), bare = L.bare ? L.skin : L.suit;
+      P.limb(body, bare, sh, el, .098 * w, .072, 8); P.limb(body, bare, el, hd, .066, .05, 8); P.put('matte', L.skin, ball(.066, 1, 1, 1.15, 8), ...hd); // arm, hand, arm guard with gold rims
+      P.put(plate, L.plate, spike(mix(el, hd, .22), mix(el, hd, .84), .092, .068, 12)); for (const [t, r] of [[.22, .09], [.84, .067]]) { const q = mix(el, hd, t), d = V(hd[0] - el[0], hd[1] - el[1], hd[2] - el[2]).normalize(); P.put('metal', L.gold, plain(new THREE.TorusGeometry(r, .013, 4, 11).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d))), ...q); }
+      if (legs) { const ft = [sd < 0 && leftFoot ? F[0] : sd * F[0], F[1], F[2]], th = [hip[0] + sd * .13, hip[1], hip[2]], kn = [(th[0] + ft[0]) / 2 + sd * .06, (th[1] + ft[1]) / 2 + knee * .35, (th[2] + ft[2]) / 2 + knee]; P.limb(body, L.legs || L.suit, th, kn, .13 * w, .1, 8); P.limb(body, L.legs || L.suit, kn, ft, .095, .07, 8); P.put(plate, L.plate, spike(mix(kn, ft, .12), mix(kn, ft, .78), .112, .082, 12)); P.put('metal', L.gold, plain(ball(.05, 1.1, 1.1, .8, 8)), kn[0], kn[1] + .02, kn[2] + .075); P.put('matte', '#17151c', loft([[.2, -.05, .03, .03], [.1, -.03, .062, .055], [-.08, -.02, .066, .075], [-.14, -.02, .04, .05]], 10, 2), ...ft); }
     }
-    const nk = T(0, .72, 0), hc = [nk[0], nk[1] + .2, nk[2] + .1]; if (kind !== 'Two-headed vampire') P.limb('matte', L.skin, T(0, .6, 0), [hc[0], hc[1] - .1, hc[2] - .02], .085 * w, .08 * w);
-    // cape and collar: black outside, red inside
-    if (cape && !L.bare) {
-      const rows = []; for (let i = 0; i <= 5; i++) { const t = i / 5, wd = .27 + .2 * t; rows.push(Array.from({ length: 9 }, (_, j) => { const u = j / 4 - 1, a = T(0, .62, -.13); return [a[0] + u * wd * w, a[1] - t * .62 * cape + .05 * Math.cos(u * 6 + 1) * t, a[2] - t * .62 * cape - (1 - u * u) * .07 - .03 * Math.sin(u * 7) * t]; })); }
+    if (cape && L.cape) { // black outside, red inside
+      const rows = []; for (let i = 0; i <= 5; i++) { const t = i / 5, wd = .36 + .16 * t; rows.push(Array.from({ length: 9 }, (_, j) => { const u = j / 4 - 1, a = T(0, .6, -.19); return [a[0] + u * wd * w, a[1] - t * .62 * cape + .05 * Math.cos(u * 6 + 1) * t, a[2] - t * .62 * cape - (1 - u * u) * .07 - .03 * Math.sin(u * 7) * t]; })); }
       const g = cloth(rows); P.put('matte', L.cape, g.clone()); const hem = cloth([4.55, 5].map(q => rows[4].map((p, j) => { const u = q - 4, r = rows[5][j]; return [p[0] + (r[0] - p[0]) * u, p[1] + (r[1] - p[1]) * u - .004, p[2] + (r[2] - p[2]) * u - .012]; }))); hem.userData.noInk = true; P.put('matte', L.lining, hem); const g2 = flip(g); g2.translate(0, 0, .012); g2.userData.noInk = true; P.put('matte', L.lining, g2); g.dispose();
-      const ring = (r, e) => { const R2 = []; for (let i = 0; i <= 2; i++) { const t = i / 2; R2.push(Array.from({ length: 11 }, (_, j) => { const a = (j / 10 - .5) * 3.9, r2 = r + t * .085, b = T(0, .63, 0); return [b[0] + Math.sin(a) * r2 * 1.1, b[1] + t * (.17 + .07 * Math.abs(Math.sin(a))), b[2] - Math.cos(a) * r2 - e]; })); } return cloth(R2); };
-      const c1 = ring(.135, 0); P.put('matte', L.cape, c1.clone()); const c2 = flip(c1); c2.userData.noInk = true; P.put('matte', L.lining, c2); c1.dispose();
     }
-    const h = (m, col, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => P.put(m, col, g, hc[0] + x, hc[1] + y, hc[2] + z, rx, ry, rz);
-    const skull = (x, y, k = 1) => { h('matte', L.skin, ball(.19 * k, .95, 1.06, 1.05, 16), x, y, 0); h('matte', L.skin, ball(.12 * k, .95, .9, 1), x, y - .1 * k, .06); };
-    const ears = (x, y, k = 1, sides = [-1, 1]) => { for (const sd of sides) h('matte', L.skin, spike([sd * .15 * k, -.02, -.01], [sd * .32 * k, .13 * k, -.07], .05 * k, .004, 6), x, y, 0); };
-    const eyes = (x, y, col = '#ff2a1a', r = .032, sides = [-1, 1], dx = .075) => { for (const sd of sides) h('glow', col, ball(r, 1, 1, .6, 8), x + sd * dx, y + .015, .185); };
-    const longHair = (col, x = 0, y = 0) => { h('gloss', col, ball(.212, 1.02, 1.05, 1, 16), x, y + .03, -.03); h('gloss', col, loft([[.05, 0, .2, .1], [-.2, .02, .225, .1, 2.4], [-.45, .06, .2, .08, 2.4], [-.68, .14, .08, .03]], 14, 3), x, y, -.12, -PI / 2, 0, PI); };
-    const fangs = (x = 0, y = 0) => { for (const sd of [-1, 1]) h('matte', '#ffffff', spike([sd * .035, -.12, .175], [sd * .035, -.185, .18], .013, .002, 5), x, y, 0); };
-    const horns = (r, k) => { for (const sd of [-1, 1]) { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16, a = 1.9 - t * 6, q = (.19 - .1 * t) * k; pts.push([sd * (.15 + .16 * t * t + .05 * t), .08 + q * Math.sin(a), -.03 + q * Math.cos(a)]); } h('matte', L.horn, tube(pts, r, .012, 26, 8)); } };
-    if (kind === 'Classic vampire') { skull(0, 0); ears(0, 0); eyes(0, 0); if (fem) longHair(L.hair); else { h('gloss', L.hair, ball(.215, 1, 1.02, 1, 16), 0, .045, -.035); h('gloss', L.hair, ball(.13, 1, .9, .8), .02, .16, .08); h('matte', L.hair, ball(.14, .95, 1, .85), 0, -.13, .07); } fangs(); }
-    else if (kind === 'Insect vampire') {
-      h('gloss', L.skin, ball(.19, 1, 1, 1, 16), 0, .02, 0); h('gloss', L.skin, ball(.1, .9, 1.3, 1), 0, -.14, .09); if (!fem) { h('gloss', L.skin, ball(.17, 1, .95, 1.15, 14), 0, .11, -.02); for (const sd of [-1, 1]) h('gloss', L.skin, tube([[sd * .1, -.08, .13], [sd * .23, -.17, .2], [sd * .15, -.3, .25], [sd * .03, -.34, .27]], .055, .008, 14, 7)); }
-      for (const sd of [-1, 1]) { h(fem ? 'gloss' : 'glow', L.eye, fem ? ball(.115, .85, 1.1, 1, 12) : ball(.05, 1.3, .6, .8, 10), sd * (fem ? .14 : .115), fem ? .05 : .03, fem ? .07 : .15); h('gloss', L.hair, tube([[sd * .06, .18, .02], [sd * .12, .4, .1], [sd * .34, .46, .02]], .02, .007, 10, 6)); if (fem) for (let i = 1; i < 7; i++) { const t = i / 7, x = sd * (.08 + .26 * t), y = .3 + .17 * t, l = .1 * Math.sin(t * 2.8) + .02; h('matte', L.hair, spike([x, y - l, .07], [x, y + l, .07], .009, .009, 4)); } h('matte', '#f4e8c8', spike([sd * .05, -.2, .12], [sd * .02, -.29, .14], .02, .003, 5)); }
-      if (fem) { for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2, b = T(0, .64, 0); P.put('matte', L.hair, ball(.1, 1, .85, 1, 8), b[0] + Math.sin(a) * .15, b[1], b[2] + Math.cos(a) * .13); } } else for (let i = 0; i < 3; i++) h('matte', '#f0dca8', spike([0, .19 - .07 * i, -.05 - .07 * i], [0, .34 - .09 * i, -.13 - .11 * i], .035, .004, 6));
-    } else if (kind === 'Cyborg vampire') {
-      skull(0, 0); ears(0, 0, .9, [1]); eyes(0, 0, '#ff2a1a', .032, [1]); h('metal', '#565c6a', ball(.2, .97, 1.06, 1.05, 16).translate(0, 0, 0), -.012, .004, -.012); h('matte', L.skin, ball(.195, .95, 1.06, 1.05, 14), .022, 0, .01); h('metal', '#555c6e', new THREE.TorusGeometry(.055, .016, 6, 12), -.08, .02, .185); h('glow', L.lamp || '#ff3a3a', ball(.036, 1, 1, .6, 8), -.08, .02, .19); fangs();
-      // bald, with tubes from the back of the jaw and the head into the neck
-      const hose = (p, r) => { h('gloss', '#5a6070', tube(p, r, r, 14, 7)); h('metal', '#8a92a6', ball(r * 1.5, 1, 1, 1, 8), ...p[0]); };
-      for (const sd of [-1, 1]) { hose([[sd * .14, -.08, .1], [sd * .25, -.18, .14], [sd * .22, -.3, .08], [sd * .07, -.34, .02]], .028); hose([[sd * .1, -.04, -.17], [sd * .16, -.14, -.25], [sd * .12, -.27, -.2], [sd * .04, -.32, -.08]], .028); h('matte', '#e02a30', tube([[sd * .1, -.15, .13], [sd * .16, -.25, .17], [sd * .05, -.33, .08]], .011, .011, 10, 5)); h('metal', '#8a92a6', ball(.07, .5, 1, 1, 10), sd * .2, 0, -.02); }
-      const b = T(0, .3, -.17); P.put('metal', '#7a8296', ball(.12, 1, 1.4, .6, 12), ...b); P.put('glow', '#ff3040', ball(.05, 1, 1, .8, 8), b[0], b[1], b[2] - .08);
-    } else if (kind === 'Lizard vampire') {
-      h('matte', L.skin, ball(.18, .95, .95, 1.15, 16)); h('matte', L.skin, loft([[.0, 0, .14, .12], [.18, -.02, .11, .085, 2.4], [.34, -.03, .08, .06, 2.4], [.39, -.03, .03, .03]], 12, 3), 0, -.03, .06); for (const sd of [-1, 1]) { h('glow', '#ffc41e', ball(.034, .7, 1, 1, 8), sd * .125, .075, .11); h('matte', '#ffffff', spike([sd * .06, -.08, .36], [sd * .06, -.16, .37], .014, .002, 5)); }
-      if (fem) { const g = new THREE.CircleGeometry(.4, 22), Q = g.attributes.position; for (let i = 1; i < Q.count; i++) { const k = i % 2 ? 1 : .9; Q.setXYZ(i, Q.getX(i) * k, Q.getY(i) * k, i % 2 ? .02 : -.03); } g.computeVertexNormals(); const g2 = flip(g); g2.translate(0, 0, -.012); h('matte', '#f0643c', g, 0, .03, -.08, -.15); h('matte', '#2a8ab8', g2, 0, .03, -.08, -.15); for (let i = 0; i < 11; i++) { const a = (i / 11) * PI * 2 + PI / 2; h('matte', L.hair, spike([Math.cos(a) * .12, .03 + Math.sin(a) * .12, -.06], [Math.cos(a) * .43, .03 + Math.sin(a) * .43, -.13], .017, .006, 5)); } }
-      else { h('matte', L.skin, ball(.14, 1, 1.05, 1.1, 14), 0, .13, -.03); for (const sd of [-1, 1]) { h('matte', L.skin, tube([[sd * .03, .07, .2], [sd * .17, .15, .08]], .045, .04, 6, 7)); for (const [x, y, z, X, Y, Z] of [[.05, .24, -.04, .08, .4, -.02], [.13, .18, -.08, .26, .32, -.06], [.16, .08, -.1, .33, .14, -.05]]) h('matte', L.hair, spike([sd * x, y, z], [sd * X, Y, Z], .036, .003, 6)); } }
-      for (let i = -3; i < 4; i++) h('matte', '#ffffff', spike([i * .026, -.055, .39 - .012 * i * i], [i * .026, -.1, .395 - .012 * i * i], .013, .002, 4));
-      P.put('matte', L.skin, tube([[hip[0], hip[1] - .02, hip[2] - .1], [hip[0] + .05, hip[1] - .1, hip[2] - .45], [hip[0] + .25, hip[1] + .02, hip[2] - .8], [hip[0] + .3, hip[1] + .25, hip[2] - .98]], .095, .012, 16, 8));
-    } else if (kind === 'Two-headed vampire') {
-      const skin = L.skin; for (const [x, k] of [[-.23, 0], [.23, 1]]) { const y = fem ? .2 - k * .1 : .08 + k * .16; L.skin = k ? L.skin2 : skin; const n = tube([T(x * .3, .55, 0), [hc[0] + x * .9, hc[1] - .16, hc[2] + .05], [hc[0] + x * 1.1, hc[1] + y * .4 - .03, hc[2] - .07], [hc[0] + x, hc[1] + y - .06, hc[2] - .02]], .08, .062, 14, 8); P.put('matte', L.skin, n); for (let i = 0; i < 3; i++) h('matte', '#d69a3a', new THREE.TorusGeometry(.082, .014, 6, 14), x * .72, -.24 + i * .035, .03, PI / 2); skull(x, y, .88); ears(x, y, .95); h('matte', '#ffffff', ball(.08, 1, 1, .7, 10), x, y + .035, .135); h('glow', fem ? '#3ad27a' : '#ffb41e', ball(.038, 1, 1, .5, 8), x, y + .035, .195); h('matte', L.skin, ball(.035, .8, 1.5, 1, 8), x, y - .07, .18); fangs(x, y + .0); }
-      L.skin = skin; for (const sd of [-1, 1]) for (let i = 0; i < 7; i++) { const a = i / 6 * 2.6 - 1.3, q = T(sd * (.2 + .1 * Math.cos(a)), .6, 0), z = Math.sin(a) * .15; P.put('matte', L.fur, spike([q[0], q[1] + .03, q[2] + z], [q[0] + sd * .13, q[1] - .13, q[2] + z * 1.7], .085, .008, 6)); }
-      if (fem) { h('gloss', L.hair, ball(.186, 1.02, 1, 1, 14), -.23, .25, -.035); h('gloss', L.hair, tube([[-.38, .24, -.06], [-.5, .02, -.1], [-.46, -.32, -.14]], .06, .02, 10, 8)); for (let i = 0; i < 6; i++) h('matte', L.hair2, spike([.23, .2 + .05 * Math.sin(i * .6), .1 - .055 * i], [.23, .5 - .02 * Math.abs(i - 2), .12 - .085 * i], .045, .004, 5)); }
-      else { for (let i = 0; i < 5; i++) h('matte', '#e8dcc0', spike([.23 + (i - 2) * .06, .38, .02], [.23 + (i - 2) * .13, .58 - .03 * Math.abs(i - 2), 0], .03, .003, 5)); h('matte', '#e8e4f0', spike([-.23, -.08, .13], [-.23, -.32, .15], .045, .006, 7)); for (let i = 0; i < 3; i++) h('matte', '#e8dcc0', spike([-.23, .26 - .02 * i, .04 - .08 * i], [-.23, .36 - .03 * i, .0 - .11 * i], .03, .003, 5)); }
-    } else if (kind === 'Minotaur vampire') {
-      h('matte', L.skin, ball(.18, 1, 1, 1.1, 16), 0, .04, -.02); h('matte', L.skin, loft([[.02, .02, .15, .14], [.16, -.05, .12, .11, 2.3], [.29, -.11, .1, .085, 2.4], [.34, -.12, .05, .04]], 12, 3), 0, -.02, .04); h('gloss', '#17121a', ball(.085, 1.15, .75, .6, 12), 0, -.12, .36);
-      for (const sd of [-1, 1]) { h('glow', '#ff4a18', ball(.026, 1.2, .8, .8, 8), sd * .105, .06, .15); h('matte', L.skin, tube([[sd * .02, .1, .19], [sd * .16, .13, .12]], .035, .025, 6, 7)); h('matte', '#ffffff', spike([sd * .075, -.15, .33], [sd * .075, -.24, .35], .017, .002, 5)); h('matte', L.skin, spike([sd * .15, .06, -.03], [sd * .36, 0, -.05], .055, .006, 7));
-        h('matte', L.horn, tube([[sd * .1, .17, -.03], [sd * .33, .16, -.05], [sd * .52, .26, 0], [sd * .55, .46, .05], [sd * .45, .64, .08]], .082, .008, 24, 9)); h('matte', '#d69a3a', new THREE.TorusGeometry(.062, .014, 6, 14), sd * .43, .195, -.025, 0, sd * PI / 2 - sd * .3, 0); }
-      h('matte', '#d69a3a', flat([[0, -.16], [.03, -.12], [.075, .05], [.045, .14], [-.045, .14], [-.075, .05], [-.03, -.12]], .03), 0, .1, .2, -.35);
-      for (let i = 0; i < 18; i++) { const a = (i / 18) * PI * 2, z = Math.cos(a), x = Math.sin(a); if (z > .75) continue; h('matte', L.hair, spike([x * .15, .06 + .03 * (i % 2), z * .13 - .05], [x * .27, -.34 - .07 * (i % 3), z * .2 - .04], .085, .01, 6)); } for (let i = -1; i < 2; i++) { h('matte', L.hair, spike([i * .06, -.16, .16], [i * .04, -.44 + .06 * Math.abs(i), .2], .06, .008, 7)); h('matte', L.hair, spike([i * .06, .18, .0], [i * .09, .3, .1], .055, .006, 6)); }
-      const w0 = T(0, .1, 0), hp = T(0, -.02, 0); P.put('matte', '#2e2628', ball(.235, 1.05, .8, .95, 14), ...hp); P.put('matte', '#d69a3a', new THREE.TorusGeometry(.2, .03, 7, 22).scale(1, .82, 1), ...w0, PI / 2 + lean); P.limb('matte', '#241a1c', T(-.2, .6, .1), T(.17, .16, .17), .035, .035); P.limb('matte', '#241a1c', T(-.2, .6, -.14), T(.17, .16, -.15), .035, .035);
-      const q = T(-.27, .6, 0), m = T(.28, .6, 0); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; P.put('matte', L.fur, spike([q[0] + Math.cos(a) * .05, q[1] + .06, q[2] + Math.sin(a) * .06], [q[0] + Math.cos(a) * .2 - .05, q[1] - .16, q[2] + Math.sin(a) * .2], .1, .01, 6)); } // pelt
-      for (let i = 0; i < 3; i++) { P.put('metal', '#59606e', ball(.17 - .015 * i, 1.05, .62, 1.05, 14), m[0] + .055 * i, m[1] + .03 - .075 * i, m[2]); P.put('matte', '#d69a3a', new THREE.TorusGeometry(.17 - .015 * i, .011, 5, 20), m[0] + .055 * i, m[1] + .015 - .075 * i, m[2], PI / 2 - .1, .25, 0); }
-    } else { skull(0, 0); eyes(0, 0, fem ? '#ff3a30' : '#ffc41e'); fangs(); for (const sd of [-1, 1]) h('matte', L.skin, ball(.07, 1.7, .6, .5, 8), sd * .24, -.05, 0, 0, 0, sd * -.4); if (fem) longHair(L.hair); else { for (let i = 0; i < 16; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / 16) * 1.5; const n = [Math.sin(r) * Math.sin(a), Math.cos(r), Math.sin(r) * Math.cos(a) * .8 - .2]; h('matte', L.hair, ball(.07, 1, 1, 1, 8), n[0] * .17, n[1] * .18 + .02, n[2] * .18 - .02); } h('matte', L.hair, spike([0, -.17, .12], [0, -.36, .13], .06, .008, 8)); } horns(fem ? .076 : .084, fem ? 1.3 : 1.45); }
+    // the sculpted head and chest, bent at the neck: the chest leans with the driver, the head looks ahead
+    const k = .178, nk = T(0, .56 + .6 * k, -.1 * k), hp = lean * .16, hcos = Math.cos(hp), hsin = Math.sin(hp);
+    const bust = bustOf(who), N = new Float32Array(bust.points * 3), shapes = bust.filter(b => wings || (b.kind !== 'wing' && b.kind !== 'rib')).map(b => {
+      const A = new Float32Array(b.P.length); for (let i = 0; i < A.length; i += 3) { const x = b.P[i] * k, y = b.P[i + 1], z = b.P[i + 2] * k; let t = clamp((y - 6.1) / 1.1, 0, 1); t = t * t * (3 - 2 * t); const q = T(x, .56 + (y - 5.95) * k, z), hy = (y - 6.55) * k, hz = z + .1 * k; A[i] = nk[0] + x; A[i + 1] = q[1] + (nk[1] + hy * hcos - hz * hsin - q[1]) * t; A[i + 2] = q[2] + (nk[2] + hy * hsin + hz * hcos - q[2]) * t; }
+      for (let i = 0; i < b.I.length; i += 3) { const p = b.I[i] * 3, q = b.I[i + 1] * 3, r = b.I[i + 2] * 3, ax = A[q] - A[p], ay = A[q + 1] - A[p + 1], az = A[q + 2] - A[p + 2], bx = A[r] - A[p], by = A[r + 1] - A[p + 1], bz = A[r + 2] - A[p + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; for (let j = 0; j < 3; j++) { const o = b.same[b.I[i + j]] * 3; N[o] += nx; N[o + 1] += ny; N[o + 2] += nz; } } return [b, A];
+    });
+    for (const [b, A] of shapes) {
+      const M = new Float32Array(A.length); for (let i = 0; i < b.same.length; i++) { const o = b.same[i] * 3, l = Math.hypot(N[o], N[o + 1], N[o + 2]) || 1; M[i * 3] = N[o] / l; M[i * 3 + 1] = N[o + 1] / l; M[i * 3 + 2] = N[o + 2] / l; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(A, 3)); g.setAttribute('normal', new THREE.BufferAttribute(M, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.C, 3)); g.setIndex(new THREE.BufferAttribute(b.I, 1)); g.userData.noInk = !!b.small; P.put(b.kind === 'rib' ? 'gloss' : b.kind, null, g);
+    }
+    if (kind === 'Cyborg vampire') { const b = T(0, .3, -.2); P.put('metal', L.plate, ball(.12, 1, 1.4, .6, 12), ...b); P.put('glow', L.lamp, ball(.05, 1, 1, .8, 8), b[0], b[1], b[2] - .08); } // a lamp on the back
+    if (kind === 'Lizard vampire') P.put('matte', L.skin, tube([[hip[0], hip[1] - .02, hip[2] - .1], [hip[0] + .05, hip[1] - .1, hip[2] - .45], [hip[0] + .25, hip[1] + .02, hip[2] - .8], [hip[0] + .3, hip[1] + .25, hip[2] - .98]], .095, .012, 16, 8)); // tail
   }
 
   // ------------------------------------------------------------ the vehicles. Each gives back its jets [x, y, z, size] and moving parts
@@ -264,7 +248,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       const lathe = (p, n = 44) => { const g = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n); g.computeVertexNormals(); return g; }; B.put('metal', C.paint, lathe([[.001, -.3], [.5, -.27], [.95, -.14], [1.5, 0], [1.56, .04], [1.5, .08], [1, .2], [.72, .27], [.66, .26]])); B.put('gloss', C.trim, new THREE.TorusGeometry(1.53, .055, 8, 44), 0, .04, 0, PI / 2); B.put('matte', '#2a2f3c', new THREE.CircleGeometry(.68, 24), 0, .2, 0, -PI / 2); B.put('metal', '#6a7488', new THREE.TorusGeometry(.7, .05, 8, 32), 0, .27, 0, PI / 2);
       const ring = new THREE.Group(), W = new Parts(); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; W.put('glow', i % 3 ? C.light : '#ffffff', ball(.065, 1, .6, 1, 8), Math.sin(a) * 1.22, .155, Math.cos(a) * 1.22); W.put('glow', '#ffe9a8', ball(.05, 1, .6, 1, 8), Math.sin(a) * .95, -.16, Math.cos(a) * .95); } W.into(ring, false); G.add(ring);
       B.put('glass', null, new THREE.SphereGeometry(.7, 24, 10, 0, PI * 2, 0, PI / 2).scale(1, 1.42, 1), 0, .26, 0); for (const s of [-1, 1]) { B.limb('metal', '#aab2be', [s * .5, .16, 1.1], [s * .5, .2, 1.75], .04, .02); B.put('glow', AMMO.bolt, ball(.055), s * .5, .2, 1.8); } B.limb('metal', '#aab2be', [0, .2, .3], [0, .5, .42], .025); B.put('gloss', '#ff4a5a', ball(.05), 0, .53, .43);
-      rider(B, who, { hip: [0, .28, -.2], lean: .08, hands: [.1, .52, .36], scale: .74, at: [0, .08, -.02], legs: false, cape: 0 }); return { jets: [[0, -.3, -.2, 1.5]], jetCol: '#5affd0', anim: t => { ring.rotation.y = t * .0016; } };
+      rider(B, who, { hip: [0, .28, -.2], lean: .08, hands: [.1, .52, .36], scale: .74, at: [0, .08, -.02], legs: false, cape: 0, wings: false }); return { jets: [[0, -.3, -.2, 1.5]], jetCol: '#5affd0', anim: t => { ring.rotation.y = t * .0016; } };
     },
     skull(B, who, C) {
       const D = '#2a1c18', bone = C.paint, bone2 = new THREE.Color(C.paint).multiplyScalar(.78);

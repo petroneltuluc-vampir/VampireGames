@@ -18,6 +18,11 @@ Copyright (c) 2020 Microsoft. MIT License — https://github.com/microsoft/Micro
 The people and most of their movements come from this library. They were simplified, recoloured
 (vampires, zombies) and given capes and extra movements for this game.
 
+## MakeHuman base mesh (`racing/*.webp`, `racing/riders.js`, used by Vampire Racing)
+Public domain (CC0 1.0) — human base mesh and shape targets from MPFB / MakeHuman (https://github.com/makehumancommunity/mpfb2).
+The human faces of the characters start from this mesh. Everything else on them (creature heads, armour, hair, skin, light)
+was modelled for this game and rendered with Blender.
+
 ## Cars from gazebo_models (`vampire-city.bin`, used by Hungry Vampire)
 Copyright 2012 Nathan Koenig. Creative Commons Attribution 3.0 Unported — https://creativecommons.org/licenses/by/3.0/
 Source: https://github.com/osrf/gazebo_models (hatchback, pickup, ambulance, bus; wheels also from suv).
