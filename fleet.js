@@ -43,7 +43,7 @@ const LOOKS = { // for the small figure in the race
   gogmog: { skin: '#7c88d0', suit: '#382438', hair: '#1e182c', cape: '#241630', lining: '#b01a30' },
   idada: { skin: '#ee9ab4', suit: '#501e70', hair: '#481a5c', hair2: '#ff8040', cape: '#2a1640', lining: '#cc2454' },
   ramor: { skin: '#86141e', suit: '#2a2426', hair: '#8a8692', cape: '#1a1318', lining: '#a81420', horn: '#3a2c28' },
-  capra: { skin: '#d8b0c8', suit: '#481a56', hair: '#f0eaf6', cape: '#241630', lining: '#c01838', horn: '#e0c8a4' }
+  capra: { skin: '#d8b0c8', suit: '#481a56', hair: '#f0eaf6', cape: '#241630', lining: '#c01838', horn: '#382a30' }
 };
 
 // THREE: the library; ink: the material for the outlines (or null); glowTex: a soft round spot; mirror: what polished metal reflects; polish: the same for plain silver
@@ -135,7 +135,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       for (const [x, k] of [[-.2, 0], [.2, 1]]) { P.limb('matte', L.skin, T(x * .4, .58, 0), [hc[0] + x, hc[1] - .08, hc[2] - .02], .075, .07); skull(x, k * .05, .88); ears(x, k * .05, .85, [k ? 1 : -1]); h('matte', '#ffffff', ball(.075, 1, 1, .7, 10), x, k * .05 + .035, .135); h('glow', fem ? '#3ad27a' : '#ffb41e', ball(.036, 1, 1, .5, 8), x, k * .05 + .035, .19); fangs(x, k * .05 + .02); }
       if (fem) { h('gloss', L.hair, ball(.188, 1.02, 1, 1, 14), -.2, .04, -.03); h('gloss', L.hair, tube([[-.34, .05, -.06], [-.44, -.15, -.12], [-.4, -.5, -.2]], .06, .015, 10, 8)); h('gloss', L.hair2, ball(.188, 1.02, 1, 1, 14), .2, .09, -.03); for (const sd of [-1, 1]) h('gloss', L.hair2, ball(.08, 1, 1, 1, 10), .2 + sd * .1, .27, -.05); }
       else { for (let i = -1; i < 2; i++) h('gloss', L.hair, spike([-.2, .16, -.02], [-.2 + i * .07, .32, -.04], .03, .003, 5)); h('gloss', L.hair, ball(.185, 1.02, .95, 1, 14), .2, .1, -.035); }
-    } else { skull(0, 0); eyes(0, 0, fem ? '#ff3a30' : '#ffc41e'); fangs(); for (const sd of [-1, 1]) h('matte', L.skin, ball(.07, 1.7, .6, .5, 8), sd * .24, -.05, 0, 0, 0, sd * -.4); if (fem) longHair(L.hair); else { for (let i = 0; i < 16; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / 16) * 1.5; const n = [Math.sin(r) * Math.sin(a), Math.cos(r), Math.sin(r) * Math.cos(a) * .8 - .2]; h('matte', L.hair, ball(.07, 1, 1, 1, 8), n[0] * .17, n[1] * .18 + .02, n[2] * .18 - .02); } h('matte', L.hair, spike([0, -.17, .12], [0, -.36, .13], .06, .008, 8)); } horns(fem ? .062 : .084, fem ? .9 : 1.45); }
+    } else { skull(0, 0); eyes(0, 0, fem ? '#ff3a30' : '#ffc41e'); fangs(); for (const sd of [-1, 1]) h('matte', L.skin, ball(.07, 1.7, .6, .5, 8), sd * .24, -.05, 0, 0, 0, sd * -.4); if (fem) longHair(L.hair); else { for (let i = 0; i < 16; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / 16) * 1.5; const n = [Math.sin(r) * Math.sin(a), Math.cos(r), Math.sin(r) * Math.cos(a) * .8 - .2]; h('matte', L.hair, ball(.07, 1, 1, 1, 8), n[0] * .17, n[1] * .18 + .02, n[2] * .18 - .02); } h('matte', L.hair, spike([0, -.17, .12], [0, -.36, .13], .06, .008, 8)); } horns(fem ? .076 : .084, fem ? 1.3 : 1.45); }
   }
 
   // ------------------------------------------------------------ the vehicles. Each gives back its jets [x, y, z, size] and moving parts
