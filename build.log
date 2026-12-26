@@ -1,0 +1,177 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preCardsReleaseBuild UP-TO-DATE
+> Task :app:generateCardsReleaseBuildConfig
+> Task :app:javaPreCompileCardsRelease
+> Task :app:checkCardsReleaseAarMetadata
+> Task :app:generateCardsReleaseResValues
+> Task :app:mapCardsReleaseSourceSetPaths
+> Task :app:generateCardsReleaseResources
+> Task :app:packageCardsReleaseResources
+> Task :app:mergeCardsReleaseResources
+> Task :app:createCardsReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksCardsRelease
+> Task :app:parseCardsReleaseLocalResources
+> Task :app:processCardsReleaseMainManifest
+> Task :app:processCardsReleaseManifest
+> Task :app:extractProguardFiles
+> Task :app:mergeCardsReleaseJniLibFolders
+> Task :app:mergeCardsReleaseNativeLibs NO-SOURCE
+> Task :app:stripCardsReleaseDebugSymbols NO-SOURCE
+> Task :app:extractCardsReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeCardsReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:mergeCardsReleaseArtProfile
+> Task :app:desugarCardsReleaseFileDependencies
+> Task :app:processCardsReleaseManifestForPackage
+> Task :app:checkCardsReleaseDuplicateClasses
+> Task :app:mergeCardsReleaseStartupProfile
+> Task :app:mergeCardsReleaseShaders
+> Task :app:compileCardsReleaseShaders NO-SOURCE
+> Task :app:generateCardsReleaseAssets UP-TO-DATE
+> Task :app:mergeCardsReleaseAssets
+> Task :app:processCardsReleaseResources
+> Task :app:compressCardsReleaseAssets
+> Task :app:mergeExtDexCardsRelease
+
+> Task :app:compileCardsReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:generateCardsReleaseLintVitalReportModel
+> Task :app:dexBuilderCardsRelease
+> Task :app:mergeCardsReleaseGlobalSynthetics
+> Task :app:extractCardsReleaseVersionControlInfo
+> Task :app:processCardsReleaseJavaRes NO-SOURCE
+> Task :app:mergeDexCardsRelease
+> Task :app:compileCardsReleaseArtProfile
+> Task :app:collectCardsReleaseDependencies
+> Task :app:mergeCardsReleaseJavaResource
+> Task :app:sdkCardsReleaseDependencyData
+> Task :app:validateSigningCardsRelease
+> Task :app:writeCardsReleaseAppMetadata
+> Task :app:writeCardsReleaseSigningConfigVersions
+> Task :app:preHungryReleaseBuild UP-TO-DATE
+> Task :app:generateHungryReleaseBuildConfig
+> Task :app:javaPreCompileHungryRelease
+> Task :app:optimizeCardsReleaseResources
+> Task :app:checkHungryReleaseAarMetadata
+> Task :app:generateHungryReleaseResValues
+> Task :app:mapHungryReleaseSourceSetPaths
+> Task :app:generateHungryReleaseResources
+> Task :app:packageHungryReleaseResources
+> Task :app:parseHungryReleaseLocalResources
+> Task :app:mergeHungryReleaseResources
+> Task :app:createHungryReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksHungryRelease
+> Task :app:processHungryReleaseMainManifest
+> Task :app:processHungryReleaseManifest
+> Task :app:mergeHungryReleaseJniLibFolders
+> Task :app:mergeHungryReleaseNativeLibs NO-SOURCE
+> Task :app:stripHungryReleaseDebugSymbols NO-SOURCE
+> Task :app:processHungryReleaseManifestForPackage
+> Task :app:extractHungryReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeHungryReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkHungryReleaseDuplicateClasses
+> Task :app:desugarHungryReleaseFileDependencies
+> Task :app:mergeHungryReleaseStartupProfile
+> Task :app:packageCardsRelease
+> Task :app:createCardsReleaseApkListingFileRedirect
+> Task :app:processHungryReleaseResources
+> Task :app:mergeExtDexHungryRelease
+
+> Task :app:compileHungryReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:generateHungryReleaseLintVitalReportModel
+> Task :app:dexBuilderHungryRelease
+> Task :app:mergeHungryReleaseArtProfile
+> Task :app:mergeDexHungryRelease
+> Task :app:mergeHungryReleaseGlobalSynthetics
+> Task :app:mergeHungryReleaseShaders
+> Task :app:compileHungryReleaseArtProfile
+> Task :app:compileHungryReleaseShaders NO-SOURCE
+> Task :app:generateHungryReleaseAssets UP-TO-DATE
+> Task :app:mergeHungryReleaseAssets
+> Task :app:extractHungryReleaseVersionControlInfo
+> Task :app:processHungryReleaseJavaRes NO-SOURCE
+> Task :app:mergeHungryReleaseJavaResource
+> Task :app:optimizeHungryReleaseResources
+> Task :app:collectHungryReleaseDependencies
+> Task :app:sdkHungryReleaseDependencyData
+> Task :app:validateSigningHungryRelease
+> Task :app:writeHungryReleaseAppMetadata
+> Task :app:writeHungryReleaseSigningConfigVersions
+> Task :app:preRacingReleaseBuild UP-TO-DATE
+> Task :app:generateRacingReleaseBuildConfig
+> Task :app:compressHungryReleaseAssets
+> Task :app:javaPreCompileRacingRelease
+> Task :app:checkRacingReleaseAarMetadata
+> Task :app:generateRacingReleaseResValues
+> Task :app:mapRacingReleaseSourceSetPaths
+> Task :app:generateRacingReleaseResources
+> Task :app:packageHungryRelease
+> Task :app:createHungryReleaseApkListingFileRedirect
+> Task :app:mergeRacingReleaseResources
+> Task :app:packageRacingReleaseResources
+> Task :app:createRacingReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRacingRelease
+> Task :app:parseRacingReleaseLocalResources
+> Task :app:processRacingReleaseMainManifest
+> Task :app:processRacingReleaseManifest
+> Task :app:mergeRacingReleaseJniLibFolders
+> Task :app:processRacingReleaseManifestForPackage
+> Task :app:mergeRacingReleaseNativeLibs NO-SOURCE
+> Task :app:stripRacingReleaseDebugSymbols NO-SOURCE
+> Task :app:extractRacingReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeRacingReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkRacingReleaseDuplicateClasses
+> Task :app:desugarRacingReleaseFileDependencies
+> Task :app:mergeRacingReleaseStartupProfile
+> Task :app:mergeExtDexRacingRelease
+> Task :app:processRacingReleaseResources
+> Task :app:mergeRacingReleaseArtProfile
+
+> Task :app:compileRacingReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:generateRacingReleaseLintVitalReportModel
+> Task :app:dexBuilderRacingRelease
+> Task :app:mergeDexRacingRelease
+> Task :app:mergeRacingReleaseGlobalSynthetics
+> Task :app:compileRacingReleaseArtProfile
+> Task :app:mergeRacingReleaseShaders
+> Task :app:compileRacingReleaseShaders NO-SOURCE
+> Task :app:generateRacingReleaseAssets UP-TO-DATE
+> Task :app:mergeRacingReleaseAssets
+> Task :app:compressRacingReleaseAssets
+> Task :app:extractRacingReleaseVersionControlInfo
+> Task :app:processRacingReleaseJavaRes NO-SOURCE
+> Task :app:mergeRacingReleaseJavaResource
+> Task :app:optimizeRacingReleaseResources
+> Task :app:collectRacingReleaseDependencies
+> Task :app:sdkRacingReleaseDependencyData
+> Task :app:validateSigningRacingRelease
+> Task :app:writeRacingReleaseAppMetadata
+> Task :app:writeRacingReleaseSigningConfigVersions
+> Task :app:packageRacingRelease
+> Task :app:createRacingReleaseApkListingFileRedirect
+> Task :app:lintVitalAnalyzeCardsRelease
+> Task :app:lintVitalAnalyzeRacingRelease
+> Task :app:lintVitalAnalyzeHungryRelease
+> Task :app:lintVitalReportCardsRelease
+> Task :app:lintVitalCardsRelease
+> Task :app:assembleCardsRelease
+> Task :app:lintVitalReportRacingRelease
+> Task :app:lintVitalRacingRelease
+> Task :app:assembleRacingRelease
+> Task :app:lintVitalReportHungryRelease
+> Task :app:lintVitalHungryRelease
+> Task :app:assembleHungryRelease
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798326471009.json
+
+BUILD SUCCESSFUL in 21s
+130 actionable tasks: 130 executed
