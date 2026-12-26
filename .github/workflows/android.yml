@@ -68,7 +68,7 @@ jobs:
         run: |
           app() { d=android/app/src/$1/assets/www; mkdir -p $d; shift; cp -r "$@" theme.css theme.js font-bricolage.woff2 font-figtree.woff2 qrcode.js mqtt.min.js $d/; }
           app cards cards.html app.js oracle.html escoba.html septica.html schafkopf.html poker.html chess.html scores.html scores.js chat.js manifest-cards.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-septica.webmanifest manifest-schafkopf.webmanifest manifest-poker.webmanifest manifest-chess.webmanifest icon-cards-*.png icon-oracle-*.png icon-escoba-*.png icon-septica-*.png icon-schafkopf-*.png icon-poker-*.png icon-chess-*.png
-          app hungry vampire.html app.js three.module.min.js vampire-people.bin vampire-comic.bin vampire-city.bin vampire-sounds.bin vampire-hero.webp vampire-hero-comic.webp vampire-moon.webp manifest-vampire.webmanifest icon-vampire-*.png
+          app hungry vampire.html app.js three.module.min.js vampire-people.bin vampire-story.bin vampire-comic.bin vampire-comic2.bin vampire-machines.bin vampire-faces.webp vampire-faces-comic.webp vampire-city.bin vampire-sounds.bin vampire-hero.webp vampire-hero-comic.webp vampire-moon.webp manifest-vampire.webmanifest icon-vampire-*.png
           app racing flight.html app.js fleet.js racing three.module.min.js megaliths.bin darkmegaliths.bin manifest-flight.webmanifest icon-flight-*.png
           # each app starts with its own game
           cp cards.html android/app/src/cards/assets/www/index.html

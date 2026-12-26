@@ -15,13 +15,13 @@ Copyright 2010-2023 three.js authors. MIT License — https://github.com/mrdoob/
 
 ## Microsoft Rocketbox Avatar Library (`vampire-people.bin`, used by Hungry Vampire)
 Copyright (c) 2020 Microsoft. MIT License — https://github.com/microsoft/Microsoft-Rocketbox
-The people and most of their movements come from this library. They were simplified, recoloured
-(vampires, zombies) and given capes and extra movements for this game.
+The skeleton and most of the movements of the people come from this library. The movements were shortened and new ones
+(crawling, jumping, dying) were added for this game. The bodies, clothes and pictures are not from this library.
 
-## MakeHuman base mesh (`racing/*.webp`, `racing/riders.js`, used by Vampire Racing)
+## MakeHuman base mesh (`racing/*.webp`, `racing/riders.js`, used by Vampire Racing; `vampire-people.bin`, `vampire-story.bin`, `vampire-comic*.bin`, `vampire-hero*.webp`, `vampire-faces*.webp`, `icon-vampire-*.png`, used by Hungry Vampire)
 Public domain (CC0 1.0) — human base mesh and shape targets from MPFB / MakeHuman (https://github.com/makehumancommunity/mpfb2).
-The human faces of the characters start from this mesh. Everything else on them (creature heads, armour, hair, skin, light)
-was modelled for this game and rendered with Blender.
+The faces and bodies of the characters start from this mesh. Everything else on them (creature heads, clothes, armour, hair,
+skin, light) and all machines were modelled for these games and rendered with Blender.
 
 ## Cars from gazebo_models (`vampire-city.bin`, used by Hungry Vampire)
 Copyright 2012 Nathan Koenig. Creative Commons Attribution 3.0 Unported — https://creativecommons.org/licenses/by/3.0/
@@ -42,7 +42,7 @@ fantasy sound effects (Tinysized SFX).
 Footsteps: Kenney Impact Sounds (https://kenney.nl, CC0). Cut, mixed and levelled for this game; the vampires' hissing, the motors, propellers and signals
 of the robots were made for it.
 
-## Moon photograph (`vampire-moon.webp`, `vampire-hero.webp`, `icon-vampire-*.png`)
+## Moon photograph (`vampire-moon.webp`, `vampire-hero*.webp`, `icon-vampire-*.png`)
 NASA, "Moon", from NASA 3D Resources (https://github.com/nasa/NASA-3D-Resources), free and without copyright.
 Recoloured for this game. NASA does not endorse this game.
 
