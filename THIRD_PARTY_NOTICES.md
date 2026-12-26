@@ -10,7 +10,7 @@ MIT License — https://github.com/mqttjs/MQTT.js/blob/main/LICENSE.md
 Copyright (c) 2009 Kazuhiko Arase. MIT License.
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
-## three.js (`three.module.min.js`, used by Alien Worlds and Hungry Vampire)
+## three.js (`three.module.min.js`, used by Vampire Racing and Hungry Vampire)
 Copyright 2010-2023 three.js authors. MIT License — https://github.com/mrdoob/three.js/blob/dev/LICENSE
 
 ## Microsoft Rocketbox Avatar Library (`vampire-people.bin`, used by Hungry Vampire)

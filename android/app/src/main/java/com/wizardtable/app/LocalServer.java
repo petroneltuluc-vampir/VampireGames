@@ -42,8 +42,6 @@ public class LocalServer extends NanoWSD {
         InputStream open(String path) throws IOException;
     }
 
-    public static final int PORT = 8080;
-
     private final Files files;
     private final Map<String, Set<Player>> subscribers = new HashMap<>();
     private final Map<String, String> retained = new HashMap<>();
@@ -98,6 +96,7 @@ public class LocalServer extends NanoWSD {
         if (u.endsWith(".js")) return "application/javascript; charset=utf-8";
         if (u.endsWith(".json") || u.endsWith(".webmanifest")) return "application/json";
         if (u.endsWith(".png")) return "image/png";
+        if (u.endsWith(".webp")) return "image/webp";
         if (u.endsWith(".svg")) return "image/svg+xml";
         if (u.endsWith(".css")) return "text/css; charset=utf-8";
         if (u.endsWith(".woff2")) return "font/woff2";

@@ -27,7 +27,7 @@ class Updater {
     private static final String RELEASE_API =
             "https://api.github.com/repos/petroneltuluc-vampir/VampireGames/releases/tags/android";
     static final String APK_URL =
-            "https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/VampireGames.apk";
+            "https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/" + BuildConfig.APK + ".apk";
 
     private final MainActivity act;
     private volatile boolean busy;

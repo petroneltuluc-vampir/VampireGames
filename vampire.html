@@ -113,7 +113,7 @@
   <div class="row"><span>Graphics</span><div class="seg" id="segG"><button data-v="auto">Automatic</button><button data-v="high">Beautiful</button><button data-v="low">Fast</button></div></div>
   <div class="row"><span>Style</span><div class="seg" id="segY"><button data-v="real">Realistic</button><button data-v="comic">Comic</button></div></div>
   <div class="row"><span>Cool phone</span><div class="seg" id="segC" aria-describedby="coolTxt"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
-  <p id="coolTxt" style="margin:0;font-size:.85em;opacity:.75">Less heat and battery use: 30 pictures a second and a simpler picture. Counts for Alien Worlds too.</p>
+  <p id="coolTxt" style="margin:0;font-size:.85em;opacity:.75">Less heat and battery use: 30 pictures a second and a simpler picture. Counts for Vampire Racing too.</p>
   <div class="row"><span>Sound</span><div class="seg" id="segS"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <details><summary>How to play</summary>
   <p>You survived the zombie apocalypse. The city did not.</p>
@@ -129,9 +129,9 @@
     <li><b>Ambulances</b> (crosses) hold 10 blood bags and are refilled every minute. Stand next to one to take bags yourself. Other vampires steal them and get stronger.</li>
   </ul>
   <p id="how"></p></details>
-  <div class="foot"><a class="back" href="index.html">‹ Vampire Games</a><span id="ver"></span></div>
+  <div class="foot"><a class="back home" href="index.html">‹ All games</a><span id="ver"></span></div>
 </div></div>
-<div class="screen hide" id="pause"><div class="card"><h1>Paused</h1><p id="pInfo"></p><button class="go" id="bGoOn">Keep hunting</button><button class="go alt" id="bQuit">End this hunt</button><a class="back" href="index.html">‹ Vampire Games</a></div></div>
+<div class="screen hide" id="pause"><div class="card"><h1>Paused</h1><p id="pInfo"></p><button class="go" id="bGoOn">Keep hunting</button><button class="go alt" id="bQuit">End this hunt</button><a class="back home" href="index.html">‹ All games</a></div></div>
 <div class="screen hide" id="over"><div class="card"><h1 id="oTitle">You are dead. Really dead.</h1><p id="oWhy"></p><table id="oTab"></table><div class="two"><button class="go" id="bAgain">Hunt again</button><button class="go alt" id="bMenu">Menu</button></div></div></div>
 <div class="screen hide" id="tale"><div class="card"><div class="kick" id="tKick"></div><h1 id="tTitle"></h1><div id="tText"></div><div id="tBtns"></div></div></div>
 <div class="screen hide" id="tasks"><div class="card wide"><div class="kick" id="kNight"></div><h1>Task list</h1><p class="ask">Now: <b id="kGoal"></b></p><button class="go" id="kBack">Keep hunting</button><div class="cols2"><div id="kRows"></div><div><p id="kLeft"></p><h2>Clues of this night</h2><ol id="kClues" class="clues"></ol></div></div></div></div>
@@ -142,10 +142,11 @@
   <div><div id="hDogRow"><h2>Your dog</h2><input id="hDog" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Name of your dog"></div>
   <h2 id="hClueN"></h2><ol id="hClues" class="clues"></ol><h2 id="hRecN"></h2><ol id="hRec"></ol></div></div>
   <div class="foot"><button class="lnk" id="hBack">‹ Menu</button><button class="lnk" id="hNew"></button></div></div></div>
-<div class="screen hide" id="err"><div class="card"><h1>Can't start</h1><p>This phone or browser can't show 3D graphics (WebGL).</p><a class="back" href="index.html">‹ Vampire Games</a></div></div>
+<div class="screen hide" id="err"><div class="card"><h1>Can't start</h1><p>This phone or browser can't show 3D graphics (WebGL).</p><a class="back home" href="index.html">‹ All games</a></div></div>
+<script src="app.js" data-apk="HungryVampire"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '19';
+const APP_VERSION = '20';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };

@@ -197,7 +197,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="index.html" aria-label="Escoba, back to all games"><img src="icon-escoba-192.png" alt=""><h1>Escoba</h1></a>
+    <a class="brand" href="cards.html" aria-label="Escoba, back to all games"><img src="icon-escoba-192.png" alt=""><h1>Escoba</h1></a>
     <div class="row" style="gap:10px"><span class="sub" id="conn"></span><button id="snd" class="sndbtn" type="button"></button></div>
   </header>
   <main id="main" class="wrap" style="max-width:none;width:100%"></main>
@@ -1140,7 +1140,7 @@ function installPanel() {
       h('p', { class: 'sub', text: 'iPhone: open this page in Safari, tap the Share button and choose "Add to Home Screen".' }));
   }
   p.append(h('p', { class: 'sub', text: 'No internet where you play? The host can install the Android app: it runs the game on the host\'s phone, and friends join over its hotspot from their browser.' }),
-    h('div', { class: 'row' }, h('a', { class: 'btn', href: 'https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/VampireGames.apk', text: 'Download the Android app (APK)' })));
+    h('div', { class: 'row' }, h('a', { class: 'btn', href: 'https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/VampireCards.apk', text: 'Download the Android app (APK)' })));
   return p;
 }
 function modePanel() {
@@ -1224,7 +1224,7 @@ function renderHome() {
       h('p', { class: 'sub', text: 'Tables you host are saved on this device. You can have several at once. Continue one and your friends can rejoin with the same table name or link.' }), ul));
   }
   const ip = installPanel(); if (ip) $main.append(ip);
-  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'games' }, h('a', { href: 'index.html', text: 'All games' }), h('a', { href: 'scores.html', text: 'Score Boards' }), h('a', { href: 'oracle.html', text: 'Robot Oracle' }), h('a', { href: 'septica.html', text: 'Șeptică' }), h('a', { href: 'schafkopf.html', text: 'Schafkopf' }), h('a', { href: 'poker.html', text: 'Poker' }), h('a', { href: 'chess.html', text: 'Chess' }), h('a', { href: 'flight.html', text: 'Alien Worlds' }), h('a', { href: 'vampire.html', text: 'Hungry Vampire' }))));
+  $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Other games' }), h('div', { class: 'games' }, h('a', { href: 'cards.html', text: 'All games' }), h('a', { href: 'scores.html', text: 'Score Boards' }), h('a', { href: 'oracle.html', text: 'Robot Oracle' }), h('a', { href: 'septica.html', text: 'Șeptică' }), h('a', { href: 'schafkopf.html', text: 'Schafkopf' }), h('a', { href: 'poker.html', text: 'Poker' }), h('a', { href: 'chess.html', text: 'Chess' }))));
   if (linkTable) setTimeout(() => (myName ? joinBtn : nameIn).focus(), 0);
 }
 

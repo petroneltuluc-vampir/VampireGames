@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vampire Cards</title>
+<link rel="manifest" href="manifest-cards.webmanifest">
+<meta name="theme-color" content="#f0f1f3">
+<script src="theme.js"></script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vampire Cards">
+<link rel="icon" href="icon-cards-192.png">
+<link rel="apple-touch-icon" href="icon-cards-192.png">
+<script>
+  // Old invite links pointed here (…/?table=Name): send them on to the Robot Oracle game.
+  if (new URLSearchParams(location.search).has('table')) location.replace('oracle.html' + location.search);
+</script>
+<style>
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-size:16px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;gap:14px;padding-bottom:4px}
+header img{width:56px;height:56px;border-radius:17px;flex:none}
+h1,h2{margin:0}
+header h1{font-size:clamp(1.4rem,7vw,2rem);white-space:nowrap}
+#mode{margin-left:auto;flex:none;width:48px;height:48px;display:grid;place-items:center;background:var(--felt)!important;box-shadow:var(--shadow);padding:0}
+#mode svg{width:24px;height:24px}
+:root[data-theme=dark] #mode .moon,:root:not([data-theme=dark]) #mode .sun{display:none}
+.tag{color:var(--muted);margin:4px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+a.tile img{width:100%;aspect-ratio:1.12;object-fit:cover;display:block}
+@media (min-width:760px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}a.tile img{aspect-ratio:1.6}}
+.tiles a.wide{grid-column:1/-1}.tiles a.wide img{aspect-ratio:1.75;object-position:50% 30%}
+@media (min-width:760px){.tiles a.wide img{aspect-ratio:2.5;object-position:50% 34%}}
+a.tile{display:flex;flex-direction:column;border-radius:24px;overflow:hidden;text-decoration:none;color:#fff;background:var(--c);box-shadow:var(--shadow);transition:transform .15s}
+a.tile:active{transform:scale(.975)}
+@media (hover:hover){a.tile:hover{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){a.tile{transition:none}a.tile:hover,a.tile:active{transform:none}}
+a.tile .t{display:flex;flex-direction:column;gap:3px;padding:12px 14px 16px;flex:1}
+a.tile .name{font-family:var(--display);font-weight:800;font-size:1.28rem;letter-spacing:-.02em;line-height:1.1}
+a.tile .sub{font-size:.9rem;line-height:1.35;color:rgba(255,255,255,.88)}
+a.tile .who{margin-top:auto;padding-top:8px;font-size:.85rem;font-weight:700}
+.panel{display:flex;flex-direction:column;gap:12px}
+.panel p{margin:0;color:var(--muted);font-size:.95rem;max-width:65ch}
+a.scores{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;text-decoration:none;color:var(--ink)}
+a.scores p{margin-top:4px}
+a.scores svg{flex:none;width:24px;height:24px;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,a.btn{cursor:pointer}
+#install{display:flex;flex-direction:column;gap:10px}
+footer{text-align:center;color:var(--muted);font-size:.85rem}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icon-cards-192.png" alt="">
+    <div><h1>Vampire Cards</h1><p class="tag">Card games and chess to play with friends, online or offline.</p></div>
+    <button id="mode" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button>
+  </header>
+
+  <section class="panel" id="rejoin" hidden>
+    <h2>Your last table</h2>
+    <div class="row" id="rejoinRow"></div>
+  </section>
+
+  <section class="tiles" aria-label="Pick a game">
+    <a class="tile" href="oracle.html" style="--c:#4c2fae">
+      <img src="icon-oracle-512.png" alt="">
+      <span class="t"><span class="name">Robot Oracle</span><span class="sub">Predict exactly how many tricks you will win.</span><span class="who">3 to 6 players</span></span>
+    </a>
+    <a class="tile" href="escoba.html" style="--c:#0d6b47">
+      <img src="icon-escoba-512.png" alt="">
+      <span class="t"><span class="name">Escoba</span><span class="sub">Make 15 and sweep the table clean.</span><span class="who">2 to 4 players</span></span>
+    </a>
+    <a class="tile" href="septica.html" style="--c:#1d3f8a">
+      <img src="icon-septica-512.png" alt="">
+      <span class="t"><span class="name">Șeptică</span><span class="sub">Cut with a seven and catch the tens and aces.</span><span class="who">2 to 4 players</span></span>
+    </a>
+    <a class="tile" href="schafkopf.html" style="--c:#97232b">
+      <img src="icon-schafkopf-512.png" alt="">
+      <span class="t"><span class="name">Schafkopf</span><span class="sub">Call an ace and find your secret partner.</span><span class="who">4 players</span></span>
+    </a>
+    <a class="tile" href="chess.html" style="--c:#8a4a1c">
+      <img src="icon-chess-512.png" alt="">
+      <span class="t"><span class="name">Chess</span><span class="sub">Against a friend or the computer.</span><span class="who">2 players</span></span>
+    </a>
+    <a class="tile" href="poker.html" style="--c:#0b5a68">
+      <img src="icon-poker-512.png" alt="">
+      <span class="t"><span class="name">Poker</span><span class="sub">Hold'em, Omaha, Stud, Draw and more. You pick the kind.</span><span class="who">2 to 6 players</span></span>
+    </a>
+  </section>
+
+  <a class="panel scores" href="scores.html">
+    <div><h2>Score Boards</h2><p>Petro against Hannah, and all four of you: who wins the most?</p></div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+  </a>
+
+  <section class="panel" id="more">
+    <h2>More vampire games</h2>
+    <p id="moreTxt">Two more games, each on its own.</p>
+    <div class="row"><a class="btn" data-apk="VampireRacing" href="flight.html">Vampire Racing</a><a class="btn" data-apk="HungryVampire" href="vampire.html">Hungry Vampire</a></div>
+    <div id="move" hidden><p>Did you play them in this app before? Install the new app first. Then tap here, and it takes over your saved story, times and settings.</p><div class="row" id="moveRow" style="margin-top:12px"></div></div>
+  </section>
+
+  <section class="panel" id="update" hidden>
+    <h2>Update</h2>
+    <p id="updVer"></p>
+    <div class="row"><button class="primary" id="updBtn">Update to the newest version</button></div>
+    <p id="updMsg" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="getapp" hidden>
+    <h2>Get the app</h2>
+    <div id="install"></div>
+    <p>No internet where you play? The host can install the Android app: it runs the games on the host's phone, and friends join over its hotspot from their browser.</p>
+    <div class="row"><a class="btn" href="https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/VampireCards.apk">Download the Android app (APK)</a></div>
+  </section>
+
+  <footer><a href="index.html" id="all" style="color:inherit">All vampire games</a></footer>
+</div>
+<script>
+(() => { // light / dark button
+  const b = document.getElementById('mode');
+  const label = () => { const t = VGTheme.dark() ? 'Switch to light mode' : 'Switch to dark mode'; b.setAttribute('aria-label', t); b.title = t; };
+  b.addEventListener('click', () => VGTheme.toggle());
+  window.addEventListener('vg-theme', label); label();
+})();
+</script>
+<script>
+(() => {
+  const inApp = location.protocol === 'http:' && location.port === '8080'; // opened in the Android app, or over its hotspot
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const panel = document.getElementById('getapp'), box = document.getElementById('install');
+  let prompt = null;
+  const show = () => {
+    if (inApp || standalone) { panel.hidden = true; return; }
+    panel.hidden = false;
+    box.replaceChildren();
+    if (prompt) {
+      const p = document.createElement('p'); p.textContent = 'Install Vampire Cards on this phone: it gets its own icon and opens full screen.';
+      const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Install the app';
+      b.addEventListener('click', async () => { const ev = prompt; prompt = null; try { ev.prompt(); await ev.userChoice; } catch {} show(); });
+      const r = document.createElement('div'); r.className = 'row'; r.append(b);
+      box.append(p, r);
+    } else {
+      for (const t of ['Android: open this page in Chrome, tap the ⋮ menu (top right) and choose "Install app" or "Add to Home screen".',
+                       'iPhone: open this page in Safari, tap the Share button and choose "Add to Home Screen".']) {
+        const p = document.createElement('p'); p.textContent = t; box.append(p);
+      }
+    }
+  };
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; show(); });
+  window.addEventListener('appinstalled', () => { prompt = null; show(); });
+  show();
+  // the last table this phone joined, in each game
+  const rj = document.getElementById('rejoin'), row = document.getElementById('rejoinRow');
+  for (const [key, page, game] of [['wizard-lastjoined', 'oracle.html', 'Robot Oracle'], ['escoba-lastjoined', 'escoba.html', 'Escoba'], ['septica-lastjoined', 'septica.html', 'Șeptică'], ['schafkopf-lastjoined', 'schafkopf.html', 'Schafkopf'], ['poker-lastjoined', 'poker.html', 'Poker'], ['chess-lastjoined', 'chess.html', 'Chess']]) {
+    let last = null; try { last = JSON.parse(localStorage.getItem(key)); } catch {}
+    if (!last || !last.name || Date.now() - (last.at || 0) > 24 * 3600 * 1000) continue;
+    const a = document.createElement('a'); a.className = 'btn'; a.href = page + '?table=' + encodeURIComponent(last.name);
+    a.textContent = `Rejoin "${last.name}" (${game})`;
+    row.append(a); rj.hidden = false;
+  }
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // ---- the other two games: on the website their pages, in the Android app their own apps
+  if (inApp) {
+    document.getElementById('all').hidden = true;
+    if (!window.VGApp) document.getElementById('more').hidden = true; // friends on the hotspot: only the card games are here
+    else {
+      document.getElementById('moreTxt').textContent = 'Vampire Racing and Hungry Vampire are now apps of their own. These buttons download them.';
+      for (const a of document.querySelectorAll('[data-apk]')) a.href = 'https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/' + a.dataset.apk + '.apk';
+      const keep = p => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(p) && k !== 'vampire-games') o[k] = localStorage.getItem(k); } return o; };
+      for (const [p, scheme, name] of [['flight-', 'vampireracing', 'Vampire Racing'], ['vampire-', 'hungryvampire', 'Hungry Vampire']]) {
+        const o = keep(p); if (!Object.keys(o).length) continue; const b = document.createElement('a'); b.className = 'btn'; b.textContent = 'Move to ' + name; b.href = scheme + '://take?d=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
+        document.getElementById('moveRow').append(b); document.getElementById('move').hidden = false;
+      }
+    }
+  }
+
+  // ---- Update button
+  // In the Android app: the app downloads the newest APK from GitHub and Android installs it.
+  // On the website or the installed web app: fetch the newest files and reload.
+  // Friends who joined the app's hotspot from a browser get the games from the host, so no button for them.
+  const up = document.getElementById('update'), btn = document.getElementById('updBtn'), msg = document.getElementById('updMsg'), ver = document.getElementById('updVer');
+  const say = t => { msg.textContent = t; };
+  const app = window.VGApp;
+  if (app) {
+    up.hidden = false;
+    let v = ''; try { v = app.version(); } catch {}
+    ver.textContent = 'This is the Android app, version ' + v + '. The update comes from the internet, so you need a connection.';
+    let force = false;
+    window.VGUpdate = {
+      on(o) {
+        const busy = o.state === 'checking';
+        btn.disabled = busy;
+        if (o.state === 'checking') say('Looking for a newer version…');
+        else if (o.state === 'latest') { say('You already have the newest version (' + o.version + '). Tap again to reinstall it anyway.'); force = true; btn.textContent = 'Reinstall the newest version'; }
+        else if (o.state === 'opened') say('The download' + (o.version ? ' of version ' + o.version : '') + ' opened in your browser. When it has finished, tap the downloaded file (in the notification, or in Downloads) and then "Update". Your saved tables and scores stay.');
+        else if (o.state === 'error') say(o.msg || 'The update did not work.');
+      }
+    };
+    btn.addEventListener('click', () => { say('Looking for a newer version…'); btn.disabled = true; try { app.update(force); } catch (e) { btn.disabled = false; say('The update did not work.'); } });
+  } else if (!inApp && 'caches' in window) {
+    up.hidden = false;
+    ver.textContent = 'Games get better now and then. This loads the newest version of all the games.';
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; say('Checking…');
+      try {
+        const r = await fetch('cards.html?fresh=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw new Error();
+      } catch { btn.disabled = false; say('No internet connection. Connect to the internet and try again.'); return; }
+      try {
+        const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.update().catch(() => {});
+        for (const k of await caches.keys()) await caches.delete(k);
+      } catch {}
+      say('Updated. Reloading…');
+      setTimeout(() => location.reload(), 400);
+    });
+  }
+})();
+</script>
+</body>
+</html>

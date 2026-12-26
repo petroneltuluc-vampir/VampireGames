@@ -70,37 +70,17 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   </section>
 
   <section class="tiles" aria-label="Pick a game">
-    <a class="tile" href="oracle.html" style="--c:#4c2fae">
-      <img src="icon-oracle-512.png" alt="">
-      <span class="t"><span class="name">Robot Oracle</span><span class="sub">Predict exactly how many tricks you will win.</span><span class="who">3 to 6 players</span></span>
-    </a>
-    <a class="tile" href="escoba.html" style="--c:#0d6b47">
-      <img src="icon-escoba-512.png" alt="">
-      <span class="t"><span class="name">Escoba</span><span class="sub">Make 15 and sweep the table clean.</span><span class="who">2 to 4 players</span></span>
-    </a>
-    <a class="tile" href="septica.html" style="--c:#1d3f8a">
-      <img src="icon-septica-512.png" alt="">
-      <span class="t"><span class="name">Șeptică</span><span class="sub">Cut with a seven and catch the tens and aces.</span><span class="who">2 to 4 players</span></span>
-    </a>
-    <a class="tile" href="schafkopf.html" style="--c:#97232b">
-      <img src="icon-schafkopf-512.png" alt="">
-      <span class="t"><span class="name">Schafkopf</span><span class="sub">Call an ace and find your secret partner.</span><span class="who">4 players</span></span>
-    </a>
-    <a class="tile" href="chess.html" style="--c:#8a4a1c">
-      <img src="icon-chess-512.png" alt="">
-      <span class="t"><span class="name">Chess</span><span class="sub">Against a friend or the computer.</span><span class="who">2 players</span></span>
-    </a>
-    <a class="tile" href="poker.html" style="--c:#0b5a68">
-      <img src="icon-poker-512.png" alt="">
-      <span class="t"><span class="name">Poker</span><span class="sub">Hold'em, Omaha, Stud, Draw and more. You pick the kind.</span><span class="who">2 to 6 players</span></span>
+    <a class="tile wide" href="flight.html" style="--c:#2b2470">
+      <img src="racing/hero.webp" alt="">
+      <span class="t"><span class="name">Vampire Racing</span><span class="sub">12 vampires, 10 strange vehicles, 6 worlds. Race and shoot, alone or with friends.</span><span class="who">1 to 6 players</span></span>
     </a>
     <a class="tile wide" href="vampire.html" style="--c:#7d1626">
       <img src="vampire-hero.webp" alt="">
       <span class="t"><span class="name">Hungry Vampire</span><span class="sub">Hunt in a dead city full of zombies. Fly when it gets hot.</span><span class="who">1 player</span></span>
     </a>
-    <a class="tile wide flight" href="flight.html" style="--c:#2c5560">
-      <img src="alien-hero.webp" alt="">
-      <span class="t"><span class="name">Alien Worlds</span><span class="sub">Race hover bikes: tilt the phone, or use the mouse on a PC.</span><span class="who">Alone or with friends</span></span>
+    <a class="tile wide" href="cards.html" style="--c:#4c2fae">
+      <img src="cards-hero.webp" alt="">
+      <span class="t"><span class="name">Vampire Cards</span><span class="sub">Robot Oracle, Escoba, Șeptică, Schafkopf, Poker and Chess.</span><span class="who">With friends or the computer</span></span>
     </a>
   </section>
 
@@ -119,8 +99,8 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   <section class="panel" id="getapp" hidden>
     <h2>Get the app</h2>
     <div id="install"></div>
-    <p>No internet where you play? The host can install the Android app: it runs the games on the host's phone, and friends join over its hotspot from their browser.</p>
-    <div class="row"><a class="btn" href="https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/VampireGames.apk">Download the Android app (APK)</a></div>
+    <p>For Android there are three apps, one for each game. They also work without internet: the host needs the app, and friends join over the host's hotspot from their browser.</p>
+    <div class="row"><a class="btn" href="https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/VampireRacing.apk">Vampire Racing (APK)</a><a class="btn" href="https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/HungryVampire.apk">Hungry Vampire (APK)</a><a class="btn" href="https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/VampireCards.apk">Vampire Cards (APK)</a></div>
   </section>
 
   <footer>Vampire Games</footer>
@@ -195,7 +175,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     btn.addEventListener('click', () => { say('Looking for a newer version…'); btn.disabled = true; try { app.update(force); } catch (e) { btn.disabled = false; say('The update did not work.'); } });
   } else if (!inApp && 'caches' in window) {
     up.hidden = false;
-    ver.textContent = 'Games get better now and then. This loads the newest version of all the games.';
+    ver.textContent = 'Games get better now and then. This loads the newest version of all three games.';
     btn.addEventListener('click', async () => {
       btn.disabled = true; say('Checking…');
       try {

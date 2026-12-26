@@ -8,6 +8,10 @@ on:
     paths:
       - 'android/**'
       - 'index.html'
+      - 'cards.html'
+      - 'app.js'
+      - 'fleet.js'
+      - 'racing/**'
       - 'escoba.html'
       - 'septica.html'
       - 'schafkopf.html'
@@ -25,7 +29,6 @@ on:
       - 'vampire-city.bin'
       - 'vampire-sounds.bin'
       - 'vampire-*.webp'
-      - 'alien-*.webp'
       - 'three.module.min.js'
       - 'manifest-*.webmanifest'
       - 'scores.html'
@@ -63,8 +66,14 @@ jobs:
 
       - name: Copy the game into the app
         run: |
-          mkdir -p android/app/src/main/assets/www
-          cp index.html theme.css theme.js font-bricolage.woff2 font-figtree.woff2 oracle.html escoba.html septica.html schafkopf.html poker.html chess.html flight.html megaliths.bin darkmegaliths.bin vampire.html vampire-people.bin vampire-comic.bin vampire-city.bin vampire-sounds.bin vampire-hero.webp vampire-hero-comic.webp alien-hero.webp vampire-moon.webp three.module.min.js scores.html scores.js chat.js mqtt.min.js qrcode.js manifest.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-septica.webmanifest manifest-schafkopf.webmanifest manifest-poker.webmanifest manifest-chess.webmanifest manifest-flight.webmanifest manifest-vampire.webmanifest icon-192.png icon-512.png icon-oracle-192.png icon-oracle-512.png icon-escoba-192.png icon-escoba-512.png icon-septica-192.png icon-septica-512.png icon-schafkopf-192.png icon-schafkopf-512.png icon-poker-192.png icon-poker-512.png icon-chess-192.png icon-chess-512.png icon-flight-192.png icon-flight-512.png icon-vampire-192.png icon-vampire-512.png apple-touch-icon.png android/app/src/main/assets/www/
+          app() { d=android/app/src/$1/assets/www; mkdir -p $d; shift; cp -r "$@" theme.css theme.js font-bricolage.woff2 font-figtree.woff2 qrcode.js mqtt.min.js $d/; }
+          app cards cards.html oracle.html escoba.html septica.html schafkopf.html poker.html chess.html scores.html scores.js chat.js manifest-cards.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-septica.webmanifest manifest-schafkopf.webmanifest manifest-poker.webmanifest manifest-chess.webmanifest icon-cards-*.png icon-oracle-*.png icon-escoba-*.png icon-septica-*.png icon-schafkopf-*.png icon-poker-*.png icon-chess-*.png
+          app hungry vampire.html app.js three.module.min.js vampire-people.bin vampire-comic.bin vampire-city.bin vampire-sounds.bin vampire-hero.webp vampire-hero-comic.webp vampire-moon.webp manifest-vampire.webmanifest icon-vampire-*.png
+          app racing flight.html app.js fleet.js racing three.module.min.js megaliths.bin darkmegaliths.bin manifest-flight.webmanifest icon-flight-*.png
+          # each app starts with its own game
+          cp cards.html android/app/src/cards/assets/www/index.html
+          cp vampire.html android/app/src/hungry/assets/www/index.html
+          cp flight.html android/app/src/racing/assets/www/index.html
 
       - name: Build the APK
         run: |
@@ -75,18 +84,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk VampireGames.apk
+          for x in cards:VampireCards hungry:HungryVampire racing:VampireRacing; do cp android/app/build/outputs/apk/${x%%:*}/release/app-${x%%:*}-release.apk ${x##*:}.apk; done
+          cp VampireCards.apk VampireGames.apk # the name that the first app looks for when it updates itself
           gh release delete android --yes --cleanup-tag || true
-          gh release create android VampireGames.apk --target "$GITHUB_SHA" \
+          gh release create android VampireCards.apk HungryVampire.apk VampireRacing.apk VampireGames.apk --target "$GITHUB_SHA" \
             --title "Vampire Games for Android 1.${GITHUB_RUN_NUMBER}" \
-            --notes "Vampire Games (Robot Oracle, Escoba, Șeptică, Schafkopf, Poker, Chess, Alien Worlds, Hungry Vampire). Install this on the host's phone to play without internet, over the phone's hotspot. Built from ${GITHUB_SHA::7}."
+            --notes "Three apps: VampireCards.apk (Robot Oracle, Escoba, Șeptică, Schafkopf, Poker, Chess), HungryVampire.apk and VampireRacing.apk. VampireGames.apk is Vampire Cards under its old name. Install on the host's phone to play without internet, over the phone's hotspot. Built from ${GITHUB_SHA::7}."
 
       - name: Save the build result
         if: always()
         run: |
           mkdir -p out
           cp build.log out/ 2>/dev/null || true
-          if [ -f VampireGames.apk ]; then cp VampireGames.apk out/; fi
+          ls -l *.apk > out/apks.txt 2>/dev/null || true
           echo "${{ job.status }} ${GITHUB_SHA}" > out/status.txt
           cd out
           git init -q

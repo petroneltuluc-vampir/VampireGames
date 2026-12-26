@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); // the host's screen stays on
 
-        server = new LocalServer(LocalServer.PORT, path -> getAssets().open("www/" + path));
+        server = new LocalServer(BuildConfig.PORT, path -> getAssets().open("www/" + path));
         try {
             server.begin();
         } catch (Exception ignored) {
@@ -53,10 +53,10 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                // Alien Worlds is played with the phone sideways; Hungry Vampire turns with the phone; everything else stays upright.
-                setRequestedOrientation(url != null && url.contains("flight.html")
+                // Vampire Racing is played with the phone sideways; Hungry Vampire turns with the phone; everything else stays upright.
+                setRequestedOrientation("VampireRacing".equals(BuildConfig.APK)
                         ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                        : url != null && url.contains("vampire.html")
+                        : "HungryVampire".equals(BuildConfig.APK)
                         ? ActivityInfo.SCREEN_ORIENTATION_FULL_USER // both ways, as the phone's own rotation setting says
                         : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             }
@@ -74,7 +74,21 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         if (saved != null) web.restoreState(saved);
-        else web.loadUrl("http://127.0.0.1:" + LocalServer.PORT + "/index.html");
+        else web.loadUrl(home(getIntent()));
+    }
+
+    /** The start page; with saved games from the first app when that one has opened us. The page asks before it takes them. */
+    private static String home(Intent i) {
+        String u = "http://127.0.0.1:" + BuildConfig.PORT + "/index.html";
+        Uri d = i != null && Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : null;
+        String take = d != null && "take".equals(d.getHost()) ? d.getQueryParameter("d") : null;
+        return take == null ? u : u + "?t=" + System.currentTimeMillis() + "#take=" + Uri.encode(take);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (web != null && Intent.ACTION_VIEW.equals(i.getAction())) web.loadUrl(home(i));
     }
 
     /** Status bar, navigation bar and page background in the same light or dark colour as theme.css. */
