@@ -11,7 +11,7 @@ export const CHARS = [
   { id: 'zsira', kind: 'Lizard vampire', name: 'Zsira', sex: 'f', text: 'Opens her frill when somebody overtakes.' },
   { id: 'gogmog', kind: 'Two-headed vampire', name: 'Gog and Mog', sex: 'm', text: 'One eye each. They argue about left and right.' },
   { id: 'idada', kind: 'Two-headed vampire', name: 'Ida and Ada', sex: 'f', text: 'Two heads, two eyes, one driving licence.' },
-  { id: 'ramor', kind: 'Horned vampire', name: 'Ramor', sex: 'm', text: 'Goes through walls. Head first.' },
+  { id: 'ramor', kind: 'Horned vampire', name: 'Ramor', sex: 'm', text: 'Goes through walls. Head first. The walls are afraid.' },
   { id: 'capra', kind: 'Horned vampire', name: 'Capra', sex: 'f', text: 'Elegant, until somebody touches her horns.' }
 ];
 // ammo: how a shot looks (see AMMO); col: its colour; hides: the driver is inside and cannot be seen
@@ -36,13 +36,13 @@ const LOOKS = { // for the small figure in the race
   nocta: { skin: '#f0dadc', suit: '#8a1028', hair: '#2a1424', cape: '#1e1424', lining: '#c01430' },
   krix: { skin: '#4fa868', suit: '#2c6a4a', hair: '#2a7a60', cape: '#1f6a54', lining: '#e8bc52', eye: '#ff3030' },
   vespira: { skin: '#a068c8', suit: '#5c3290', hair: '#fbe6d8', cape: '#7a48b0', lining: '#ff5a90', eye: '#ff4a90' },
-  volt: { skin: '#d2ccda', suit: '#3e4660', hair: '#3cd0f0', cape: '#1c1e2c', lining: '#b01226' },
-  nyx: { skin: '#eadae4', suit: '#403c5e', hair: '#eceffc', cape: '#201e30', lining: '#b81448' },
+  volt: { skin: '#8a8698', suit: '#262b38', hair: '#24262e', cape: '#14151e', lining: '#b01226' },
+  nyx: { skin: '#9486a6', suit: '#2c2840', hair: '#24202e', cape: '#161422', lining: '#b81448' },
   ssar: { skin: '#5f9a40', suit: '#4a3c34', hair: '#e6cd96', cape: '#2a1c1a', lining: '#a81820' },
   zsira: { skin: '#249aa2', suit: '#6e143e', hair: '#ffd68c', cape: '#1c2c40', lining: '#eb5a38' },
   gogmog: { skin: '#7c88d0', suit: '#382438', hair: '#1e182c', cape: '#241630', lining: '#b01a30' },
   idada: { skin: '#ee9ab4', suit: '#501e70', hair: '#481a5c', hair2: '#ff8040', cape: '#2a1640', lining: '#cc2454' },
-  ramor: { skin: '#b86658', suit: '#322a2c', hair: '#e8e0d2', cape: '#1e161a', lining: '#a81420', horn: '#c8ae86' },
+  ramor: { skin: '#86141e', suit: '#2a2426', hair: '#8a8692', cape: '#1a1318', lining: '#a81420', horn: '#3a2c28' },
   capra: { skin: '#d8b0c8', suit: '#481a56', hair: '#f0eaf6', cape: '#241630', lining: '#c01838', horn: '#e0c8a4' }
 };
 
@@ -121,8 +121,10 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       h('gloss', L.skin, ball(.19, 1, 1, 1, 16), 0, .02, 0); h('gloss', L.skin, ball(.1, .9, 1.3, 1), 0, -.14, .09); for (const sd of [-1, 1]) { h('gloss', L.eye, ball(.115, .85, 1.1, 1, 12), sd * .14, .05, .07); h('gloss', L.hair, tube([[sd * .06, .18, .02], [sd * .12, .4, .1], [sd * .34, .46, .02]], .02, .007, 10, 6)); if (fem) for (let i = 1; i < 7; i++) { const t = i / 7, x = sd * (.08 + .26 * t), y = .3 + .17 * t, l = .1 * Math.sin(t * 2.8) + .02; h('matte', L.hair, spike([x, y - l, .07], [x, y + l, .07], .009, .009, 4)); } h('matte', '#f4e8c8', spike([sd * .05, -.2, .12], [sd * .02, -.29, .14], .02, .003, 5)); }
       if (fem) { for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2, b = T(0, .64, 0); P.put('matte', L.hair, ball(.1, 1, .85, 1, 8), b[0] + Math.sin(a) * .15, b[1], b[2] + Math.cos(a) * .13); } } else for (let i = 0; i < 3; i++) h('matte', '#f0dca8', spike([0, .19 - .07 * i, -.05 - .07 * i], [0, .34 - .09 * i, -.13 - .11 * i], .035, .004, 6));
     } else if (kind === 'Cyborg vampire') {
-      skull(0, 0); ears(0, 0, .9, [1]); eyes(0, 0, '#ff2a1a', .032, [1]); h('metal', '#8a92a6', ball(.2, .97, 1.06, 1.05, 16).translate(0, 0, 0), -.012, .004, -.012); h('matte', L.skin, ball(.195, .95, 1.06, 1.05, 14), .022, 0, .01); h('metal', '#555c6e', new THREE.TorusGeometry(.055, .016, 6, 12), -.08, .02, .185); h('glow', '#ff3a3a', ball(.036, 1, 1, .6, 8), -.08, .02, .19); fangs();
-      if (fem) { h('gloss', L.hair, ball(.228, 1.02, 1.02, 1.02, 18), 0, .035, -.03); h('gloss', L.hair, loft([[.06, 0, .2, .17], [-.12, 0, .235, .19, 2.6], [-.22, 0, .225, .18, 2.8]], 16, 3), 0, 0, -.045, -PI / 2, 0, PI); h('glow', '#5af0ff', new THREE.TorusGeometry(.222, .012, 6, 26), 0, .1, -.03, PI / 2); } else for (let i = 0; i < 6; i++) { const a = -.7 + i * .45; h('glow', L.hair, spike([0, Math.cos(a) * .18, -Math.sin(a) * .18], [0, Math.cos(a) * .4, -Math.sin(a) * .4 - .05], .05, .006, 4)); }
+      skull(0, 0); ears(0, 0, .9, [1]); eyes(0, 0, '#ff2a1a', .032, [1]); h('metal', '#565c6a', ball(.2, .97, 1.06, 1.05, 16).translate(0, 0, 0), -.012, .004, -.012); h('matte', L.skin, ball(.195, .95, 1.06, 1.05, 14), .022, 0, .01); h('metal', '#555c6e', new THREE.TorusGeometry(.055, .016, 6, 12), -.08, .02, .185); h('glow', '#ff3a3a', ball(.036, 1, 1, .6, 8), -.08, .02, .19); fangs();
+      // bald, with tubes from the back of the jaw and the head into the neck
+      const hose = (p, r) => { h('gloss', '#5a6070', tube(p, r, r, 14, 7)); h('metal', '#8a92a6', ball(r * 1.5, 1, 1, 1, 8), ...p[0]); };
+      for (const sd of [-1, 1]) { hose([[sd * .14, -.08, .1], [sd * .25, -.18, .14], [sd * .22, -.3, .08], [sd * .07, -.34, .02]], .028); hose([[sd * .1, -.04, -.17], [sd * .16, -.14, -.25], [sd * .12, -.27, -.2], [sd * .04, -.32, -.08]], .028); h('matte', '#e02a30', tube([[sd * .1, -.15, .13], [sd * .16, -.25, .17], [sd * .05, -.33, .08]], .011, .011, 10, 5)); h('metal', '#8a92a6', ball(.07, .5, 1, 1, 10), sd * .2, 0, -.02); }
       const b = T(0, .3, -.17); P.put('metal', '#7a8296', ball(.12, 1, 1.4, .6, 12), ...b); P.put('glow', '#ff3040', ball(.05, 1, 1, .8, 8), b[0], b[1], b[2] - .08);
     } else if (kind === 'Lizard vampire') {
       h('matte', L.skin, ball(.18, .95, .95, 1.15, 16)); h('matte', L.skin, loft([[.0, 0, .14, .12], [.18, -.02, .11, .085, 2.4], [.34, -.03, .08, .06, 2.4], [.39, -.03, .03, .03]], 12, 3), 0, -.03, .06); for (const sd of [-1, 1]) { h('glow', '#ffc41e', ball(.034, .7, 1, 1, 8), sd * .125, .075, .11); h('matte', '#ffffff', spike([sd * .06, -.08, .36], [sd * .06, -.16, .37], .014, .002, 5)); }
@@ -133,7 +135,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       for (const [x, k] of [[-.2, 0], [.2, 1]]) { P.limb('matte', L.skin, T(x * .4, .58, 0), [hc[0] + x, hc[1] - .08, hc[2] - .02], .075, .07); skull(x, k * .05, .88); ears(x, k * .05, .85, [k ? 1 : -1]); h('matte', '#ffffff', ball(.075, 1, 1, .7, 10), x, k * .05 + .035, .135); h('glow', fem ? '#3ad27a' : '#ffb41e', ball(.036, 1, 1, .5, 8), x, k * .05 + .035, .19); fangs(x, k * .05 + .02); }
       if (fem) { h('gloss', L.hair, ball(.188, 1.02, 1, 1, 14), -.2, .04, -.03); h('gloss', L.hair, tube([[-.34, .05, -.06], [-.44, -.15, -.12], [-.4, -.5, -.2]], .06, .015, 10, 8)); h('gloss', L.hair2, ball(.188, 1.02, 1, 1, 14), .2, .09, -.03); for (const sd of [-1, 1]) h('gloss', L.hair2, ball(.08, 1, 1, 1, 10), .2 + sd * .1, .27, -.05); }
       else { for (let i = -1; i < 2; i++) h('gloss', L.hair, spike([-.2, .16, -.02], [-.2 + i * .07, .32, -.04], .03, .003, 5)); h('gloss', L.hair, ball(.185, 1.02, .95, 1, 14), .2, .1, -.035); }
-    } else { skull(0, 0); eyes(0, 0, fem ? '#ff3a30' : '#ffc41e'); fangs(); for (const sd of [-1, 1]) h('matte', L.skin, ball(.07, 1.7, .6, .5, 8), sd * .24, -.05, 0, 0, 0, sd * -.4); if (fem) longHair(L.hair); else { for (let i = 0; i < 16; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / 16) * 1.5; const n = [Math.sin(r) * Math.sin(a), Math.cos(r), Math.sin(r) * Math.cos(a) * .8 - .2]; h('matte', L.hair, ball(.07, 1, 1, 1, 8), n[0] * .17, n[1] * .18 + .02, n[2] * .18 - .02); } h('matte', L.hair, spike([0, -.17, .12], [0, -.36, .13], .06, .008, 8)); } horns(.062, fem ? .9 : 1.05); }
+    } else { skull(0, 0); eyes(0, 0, fem ? '#ff3a30' : '#ffc41e'); fangs(); for (const sd of [-1, 1]) h('matte', L.skin, ball(.07, 1.7, .6, .5, 8), sd * .24, -.05, 0, 0, 0, sd * -.4); if (fem) longHair(L.hair); else { for (let i = 0; i < 16; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / 16) * 1.5; const n = [Math.sin(r) * Math.sin(a), Math.cos(r), Math.sin(r) * Math.cos(a) * .8 - .2]; h('matte', L.hair, ball(.07, 1, 1, 1, 8), n[0] * .17, n[1] * .18 + .02, n[2] * .18 - .02); } h('matte', L.hair, spike([0, -.17, .12], [0, -.36, .13], .06, .008, 8)); } horns(fem ? .062 : .084, fem ? .9 : 1.45); }
   }
 
   // ------------------------------------------------------------ the vehicles. Each gives back its jets [x, y, z, size] and moving parts
