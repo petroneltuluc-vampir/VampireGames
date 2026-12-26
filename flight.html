@@ -93,20 +93,20 @@
   .stage { position:fixed; left:0; top:0; width:100%; height:52vh; overflow:hidden; cursor:pointer; border:0; padding:0; background:none; color:inherit; font:inherit; text-align:left; -webkit-mask-image:linear-gradient(#000 80%,transparent); mask-image:linear-gradient(#000 80%,transparent); }
   .stage .bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 40%; }
   .stage .who { position:absolute; left:50%; bottom:-6%; height:104%; transform:translateX(-62%); filter:drop-shadow(0 0 26px rgba(10,6,40,.6)); }
-  .stage .car { position:absolute; right:1%; bottom:9%; width:min(50%,46vh); filter:drop-shadow(0 10px 14px rgba(6,4,30,.65)); }
+  .stage .car { position:absolute; right:0; bottom:13%; width:min(62%,56vh); filter:drop-shadow(0 10px 14px rgba(6,4,30,.65)); }
   .stage .cap { position:absolute; left:16px; bottom:15%; text-shadow:0 1px 8px #0a0628,0 0 3px #0a0628; line-height:1.25; } .stage .cap b { display:block; font-family:"Bricolage Grotesque",system-ui,sans-serif; font-weight:800; font-size:1.35rem; } .stage .cap span { font-size:.88rem; display:block; }
   .stage .chg { position:absolute; right:12px; top:max(12px,env(safe-area-inset-top)); background:#fff; color:#17181b; border-radius:999px; padding:9px 15px; font-weight:700; font-size:.9rem; }
   #garage { background:#111042; padding:0; display:block; z-index:5; } #garage.hide { display:none; } #garage .stage { cursor:default; } #garage h2 { font-size:1rem; margin:0 0 5px; }
   #garage .mcol { padding-top:calc(50vh - 22px); } .grid { display:grid; gap:6px; } #gWho { grid-template-columns:repeat(6,minmax(0,1fr)); } #gCar { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .grid button { position:relative; border:2px solid transparent; border-radius:13px; padding:0; overflow:hidden; background:#2a2468; aspect-ratio:1; cursor:pointer; } #gCar button { aspect-ratio:1.42; } .grid button.on { border-color:#fff; background:#5a3fc8; box-shadow:0 0 0 2px #ff5a7a; }
-  .face { background-image:url(racing/faces.webp); background-size:1200% 100%; } .grid .face { position:absolute; inset:0; } .grid img { position:absolute; inset:3%; width:94%; height:94%; object-fit:contain; }
+  .face { background-image:url(racing/faces.webp); background-size:1200% 100%; } .veh { background-image:url(racing/cars.webp); background-size:1000% 100%; } .grid .face, .grid .veh { position:absolute; inset:0; }
   #garage p { margin:5px 0 12px; font-size:.9rem; min-height:2.7em; line-height:1.35; } #garage p b { color:#fff; } ul.pl li .face { width:30px; height:30px; border-radius:50%; flex:none; background-color:#2a2468; margin:-3px 0; }
   .mcol { position:relative; max-width:520px; margin:0 auto; padding:calc(50vh - 34px) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
   .mcol h1 { font-size:2.7rem; text-shadow:0 2px 16px #111042,0 0 36px #111042; }
   details { margin:10px 0; } summary { cursor:pointer; font-weight:700; padding:10px 0; font-size:.98rem; }
   @media (min-aspect-ratio:1/1) {
     #hero { width:54%; height:100%; object-position:40% 50%; -webkit-mask-image:linear-gradient(90deg,#000 80%,transparent); mask-image:linear-gradient(90deg,#000 80%,transparent); }
-    .stage { width:54%; height:100%; -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent); mask-image:linear-gradient(90deg,#000 84%,transparent); } .stage .who { height:100%; bottom:0; transform:translateX(-66%); } .stage .car { width:min(48%,62vh); right:5%; bottom:4%; } .stage .cap { left:max(16px,env(safe-area-inset-left)); bottom:16px; } .stage .chg { right:auto; left:max(16px,env(safe-area-inset-left)); }
+    .stage { width:54%; height:100%; -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent); mask-image:linear-gradient(90deg,#000 84%,transparent); } .stage .who { height:100%; bottom:0; transform:translateX(-66%); } .stage .car { width:min(60%,78vh); right:3%; bottom:2%; } .stage .cap { left:max(16px,env(safe-area-inset-left)); bottom:16px; } .stage .chg { right:auto; left:max(16px,env(safe-area-inset-left)); }
     #garage .mcol { padding-top:calc(12px + env(safe-area-inset-top)); }
     .mcol { margin:0 0 0 53%; max-width:560px; min-height:100%; display:flex; flex-direction:column; justify-content:center; padding:calc(16px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 10px; }
   }
@@ -266,7 +266,7 @@
 import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 
-const APP_VERSION = '44';
+const APP_VERSION = '45';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -3290,13 +3290,13 @@ const garage = (() => {
     const c = charOf(ME.who), k = carOf(ME.car);
     for (const s of document.querySelectorAll('.stage')) { const set = (q, src, alt) => { const i = s.querySelector(q); if (i.getAttribute('src') !== src) i.src = src; i.alt = alt; }; set('.who', 'racing/' + c.id + '.webp', c.name + ', ' + c.kind.toLowerCase()); set('.car', 'racing/car-' + k.id + '.webp', k.name); s.querySelector('.cap b').textContent = c.name; s.querySelector('.cap span').textContent = k.name; }
     const line = (p, b, t) => { p.replaceChildren(Object.assign(document.createElement('b'), { textContent: b }), ' ' + t); };
-    line($('gWhoP'), c.name + ', ' + c.kind.toLowerCase() + '.', c.text); line($('gCarP'), k.name + ': shoots ' + k.shoots + '.', k.text + (k.hides ? ' The driver sits inside, so nobody sees you during the race.' : ''));
+    line($('gWhoP'), c.name + ', ' + c.kind.toLowerCase() + '.', c.text); line($('gCarP'), k.name + ': shoots ' + k.shoots + '.', k.text + (k.hides ? ' Nobody sees the driver.' : ''));
     for (const [g, id] of [['gWho', c.id], ['gCar', k.id]]) for (const b of $(g).children) { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   };
   let back = 'menu', then = null, built = false;
   const build = () => { if (built) return; built = true;
     for (const x of ['m', 'f']) for (const c of CHARS) if (c.sex === x) { const b = document.createElement('button'); b.dataset.id = c.id; b.setAttribute('aria-label', c.name + ', ' + c.kind.toLowerCase() + (x === 'f' ? ', female' : ', male')); b.append(face(c.id)); $('gWho').append(b); }
-    for (const k of CARS) { const b = document.createElement('button'), i = document.createElement('img'); b.dataset.id = k.id; b.setAttribute('aria-label', k.name + ', shoots ' + k.shoots); i.src = 'racing/car-' + k.id + '.webp'; i.alt = ''; b.append(i); $('gCar').append(b); }
+    for (const k of CARS) { const b = document.createElement('button'), i = document.createElement('span'); b.dataset.id = k.id; b.setAttribute('aria-label', k.name + ', shoots ' + k.shoots); i.className = 'veh'; i.style.backgroundPosition = CARS.indexOf(k) / (CARS.length - 1) * 100 + '% 0'; b.append(i); $('gCar').append(b); }
     for (const [g, key] of [['gWho', 'who'], ['gCar', 'car']]) $(g).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ME[key] = b.dataset.id; store.set(key, ME[key]); show(); });
   };
   const open = (from, next = null) => { back = from; then = next; build(); show(); $(from).classList.add('hide'); $('garage').classList.remove('hide'); $('garage').scrollTop = 0; $('gDone').textContent = next ? 'Race' : 'Done'; };

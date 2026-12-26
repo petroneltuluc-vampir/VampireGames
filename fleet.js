@@ -17,16 +17,16 @@ export const CHARS = [
 ];
 // ammo: how a shot looks (see AMMO); col: its colour; hides: the driver is inside and cannot be seen
 export const CARS = [
-  { id: 'bike', name: 'Hover bike', ammo: 'pulse', shoots: 'pulse lasers', text: 'The classic.', paint: '#7d8a5a', trim: '#d8492c' },
-  { id: 'insect', name: 'Insectoid', ammo: 'spike', shoots: 'spikes', text: 'Half beetle, half engine.', paint: '#3f8f3a', trim: '#c8e04a' },
-  { id: 'egg', name: 'Silver egg', ammo: 'blue', shoots: 'blue plasma balls', text: 'Solid silver, perfectly smooth. Nobody knows who is inside.', paint: '#dfe4ec', trim: '#58b8ff', hides: true },
-  { id: 'surf', name: 'Flying surfboard', ammo: 'ray', shoots: 'one long laser beam', text: 'For everyone who likes to stand. Hold the button and keep the beam on the target.', paint: '#ff7a3a', trim: '#ffe04a' },
+  { id: 'bike', name: 'Hover bike', ammo: 'pulse', shoots: 'pulse lasers', text: 'The classic.', paint: '#4e682c', trim: '#de4012' },
+  { id: 'insect', name: 'Insectoid', ammo: 'spike', shoots: 'spikes', text: 'Half beetle, half engine.', paint: '#127022', trim: '#e2be14', light: '#d8f06a' },
+  { id: 'egg', name: 'Silver egg', ammo: 'blue', shoots: 'blue plasma balls', text: 'Solid silver, perfectly smooth.', paint: '#dfe4ec', trim: '#58b8ff', hides: true },
+  { id: 'surf', name: 'Flying surfboard', ammo: 'ray', shoots: 'one long laser beam', text: 'Hold the button and keep the beam on the target.', paint: '#ff7a3a', trim: '#ffe04a', light: '#ff3ad0' },
   { id: 'trex', name: 'T-rex skull', ammo: 'green', shoots: 'green plasma balls', text: '66 million years old, and still hungry.', paint: '#bd9668', trim: '#4aff7a' },
-  { id: 'cube', name: 'Perfect cube', ammo: 'red', shoots: 'red plasma balls', text: 'Every side is the front. Do not spill anything on it.', paint: '#1d2a24', trim: '#ff3a3a', hides: true },
-  { id: 'bat', name: 'Bat glider', ammo: 'ring', shoots: 'sound rings', text: 'Screams so high that only the target hears it.', paint: '#5a2a7a', trim: '#ff5a9a' },
-  { id: 'squid', name: 'Flying squid', ammo: 'ink', shoots: 'ink blobs', text: 'Ten arms, no brakes, very good eyes.', paint: '#e0506e', trim: '#ffc2a8' },
-  { id: 'saucer', name: 'Flying saucer', ammo: 'bolt', shoots: 'lightning', text: 'Borrowed. The owner does not know yet.', paint: '#8f9db4', trim: '#5affd0' },
-  { id: 'skull', name: 'Dragon skull', ammo: 'fire', shoots: 'fireballs', text: 'The dragon is gone. The fire is not.', paint: '#d8cba8', trim: '#ff7a1a' }
+  { id: 'cube', name: 'Perfect cube', ammo: 'red', shoots: 'red plasma balls', text: 'Do not spill anything on it.', paint: '#1d2a24', trim: '#ff3a3a', hides: true },
+  { id: 'bat', name: 'Bat glider', ammo: 'ring', shoots: 'sound rings', text: 'Screams so high that only the target hears it.', paint: '#441b62', trim: '#d64e84', light: '#ff5a9a' },
+  { id: 'squid', name: 'Flying squid', ammo: 'ink', shoots: 'ink blobs', text: 'Ten arms, no brakes, very good eyes.', paint: '#ba0e2e', trim: '#ff9660', light: '#28beff' },
+  { id: 'saucer', name: 'Flying saucer', ammo: 'bolt', shoots: 'lightning', text: 'Borrowed. The owner does not know yet.', paint: '#8f9db4', trim: '#45c29e', light: '#5affd0' },
+  { id: 'skull', name: 'Dragon skull', ammo: 'fire', shoots: 'fireballs', text: 'The dragon is gone. The fire is not.', paint: '#decca6', trim: '#ff7a1a' }
 ];
 export const AMMO = { pulse: null, spike: '#d8f06a', blue: '#3a8cff', ray: '#ff3ad0', green: '#3dff6a', red: '#ff2f2f', ring: '#d08aff', ink: '#9a6aff', bolt: '#7ae8ff', fire: '#ff8a1e' };
 export const charOf = id => CHARS.find(c => c.id === id) || CHARS[0];
@@ -88,9 +88,10 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
   const spike = (a, b, r0, r1 = .004, n = 8) => { const A = V(...a), D = V(...b).sub(A), l = D.length(); return new THREE.CylinderGeometry(r1, r0, l, n).applyMatrix4(new THREE.Matrix4().compose(A.clone().addScaledVector(D, .5), new THREE.Quaternion().setFromUnitVectors(UP, D.normalize()), V(1, 1, 1))); };
   // a bent tube through points that gets thinner: r0 at the start, r1 at the end
   const tube = (pts, r0, r1 = r0, seg = 14, n = 8) => { const cu = new THREE.CatmullRomCurve3(pts.map(p => V(...p))), g = new THREE.TubeGeometry(cu, seg, 1, n), P = g.attributes.position, c = V(0, 0, 0), v = V(0, 0, 0); for (let i = 0; i <= seg; i++) { cu.getPointAt(i / seg, c); const r = r0 + (r1 - r0) * i / seg; for (let j = 0; j <= n; j++) { const k = i * (n + 1) + j; v.fromBufferAttribute(P, k).sub(c).multiplyScalar(r).add(c); P.setXYZ(k, v.x, v.y, v.z); } } return g; };
-  const flat = (pts, th = .035, bevel = .015) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), { depth: th, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1 }); g.translate(0, 0, -th / 2); return g; };
   // a sheet of cloth between rows of points, with two sides
   const cloth = rows => { const pos = [], idx = [], m = rows[0].length; for (const r of rows) for (const p of r) pos.push(...p); for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + 1, c = a + m, d = c + 1; idx.push(a, b, c, b, d, c); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+  // a clear screen: the front of an egg-shaped ball with the middle c and the radii r, from cut (0 the middle, 1 the tip) on
+  const pane = (c, r, cut, n = 16, m = 8) => { const t0 = Math.asin(cut); return cloth(Array.from({ length: m + 1 }, (_, i) => { const t = t0 + (PI / 2 - t0) * i / m, s = Math.sin(t), w = Math.acos(Math.min(1, cut / s)); return Array.from({ length: n + 1 }, (_, j) => { const f = w * (j / n * 2 - 1); return [c[0] + r[0] * s * Math.sin(f), c[1] + r[1] * Math.cos(t), c[2] + r[2] * s * Math.cos(f)]; }); })); };
   const flip = g => { const h = g.clone(), I = h.index.array, N = h.attributes.normal.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } for (let i = 0; i < N.length; i++) N[i] = -N[i]; return h; };
 
   class Parts { // collects shapes by material
@@ -134,146 +135,105 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     if (kind === 'Lizard vampire') P.put('matte', L.skin, tube([[hip[0], hip[1] - .02, hip[2] - .1], [hip[0] + .05, hip[1] - .1, hip[2] - .45], [hip[0] + .25, hip[1] + .02, hip[2] - .8], [hip[0] + .3, hip[1] + .25, hip[2] - .98]], .095, .012, 16, 8)); // tail
   }
 
+  // ------------------------------------------------------------ the vehicles: light copies of big sculpted ones with a painted skin (racing/vehicles.js, skin-*.webp, mask-*.webp). They load in the background
+  const SKIN = {}, SHAPE = {}, waiting = []; let pack = null; const when = f => { if (pack) f(); else waiting.push(f); }, loaded = import('./racing/vehicles.js').then(m => { pack = m; for (const f of waiting.splice(0)) f(); });
+  // reads one vehicle: a list of its parts, each { P points, A the point of each corner, U where the corner is in the picture, I triangles }. Of a symmetric vehicle only the right half is stored
+  function partsOf(id) {
+    const sign = new Uint8Array(128), last = pack.SIGNS.length - 1, s = pack.DATA[id]; [...pack.SIGNS].forEach((c, i) => { sign[c.charCodeAt(0)] = i; }); let p = 0;
+    const get = () => sign[s.charCodeAt(p++)], num = () => { const a = get(); if (a < 64) return a; const b = get(); if (a < last) return 64 + (a - 64) * 64 + b; const c = get(); return b * 4096 + c * 64 + get(); }, zig = () => { const v = num(); return v & 1 ? -(v + 1) / 2 : v / 2; }, run = n => { const I = new Uint32Array(n); let top = 0; for (let i = 0; i < n; i++) { const d = num(); I[i] = d ? top - d : top++; } return I; }, row = (n, k, q) => { const F = new Float32Array(n * k); for (let a = 0; a < k; a++) for (let i = 0, v = 0; i < n; i++) F[i * k + a] = (v += zig()) / q; return F; };
+    const n = num(), half = !!num(), hard = Math.cos(num() * PI / 180); return Array.from({ length: n }, () => { const nv = num(), np = num(), nt = num(), I = run(nt * 3), A = run(nv); return { half, hard, I, A, P: row(np, 3, 400), U: row(nv, 2, 2048) }; });
+  }
+  // a part as a shape for drawing: soft surfaces, but hard edges stay hard; and the same with soft edges for the outline. side: 0 the whole, 1 only the right one, -1 only the left one of a pair
+  function shapeOf({ half, hard, I, A, P, U }, side) {
+    const nt = I.length / 3, np = P.length / 3, F = new Float32Array(nt * 3), E = new Float32Array(nt * 3), S = new Float32Array(np * 3), at = Array.from({ length: np }, () => []), seam = i => half && !side && Math.abs(P[i * 3]) < 1e-4;
+    for (let t = 0; t < nt; t++) { const a = A[I[t * 3]] * 3, b = A[I[t * 3 + 1]] * 3, c = A[I[t * 3 + 2]] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], l = Math.hypot(...n) || 1; for (let k = 0; k < 3; k++) { F[t * 3 + k] = n[k]; E[t * 3 + k] = n[k] / l; const i = A[I[t * 3 + k]]; at[i].push(t); S[i * 3] += n[0]; S[i * 3 + 1] += n[1]; S[i * 3 + 2] += n[2]; } }
+    const seen = new Map(), pos = [], nor = [], uv = [], idx = [], put = (i, j, k, x, y, z) => { pos.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); nor.push(x, y, z); uv.push(U[j * 2], U[j * 2 + 1]); seen.set(k, seen.size); };
+    for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) {
+      const j = I[t * 3 + k], i = A[j], ex = E[t * 3], ey = E[t * 3 + 1], ez = E[t * 3 + 2]; let x = 0, y = 0, z = 0; for (const q of at[i]) if (E[q * 3] * ex + E[q * 3 + 1] * ey + E[q * 3 + 2] * ez > hard) { x += F[q * 3]; y += F[q * 3 + 1]; z += F[q * 3 + 2]; }
+      if (seam(i) && ey * ey + ez * ez - ex * ex > hard) x = 0; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const key = ((j * 32 + Math.round(x * 15 + 16)) * 32 + Math.round(y * 15 + 16)) * 32 + Math.round(z * 15 + 16); if (!seen.has(key)) put(i, j, key, x, y, z); idx.push(seen.get(key));
+    }
+    for (let i = 0; i < np; i++) { if (seam(i)) S[i * 3] = 0; const l = Math.hypot(S[i * 3], S[i * 3 + 1], S[i * 3 + 2]) || 1; S[i * 3] /= l; S[i * 3 + 1] /= l; S[i * 3 + 2] /= l; }
+    const mirror = (a, k) => { const b = Float32Array.from(a); for (let i = 0; i < b.length; i += k) b[i] = -b[i]; return b; }, turn = (a, f) => { const b = new Uint32Array(a.length); for (let i = 0; i < a.length; i += 3) { b[i] = f(a[i + 1]); b[i + 1] = f(a[i]); b[i + 2] = f(a[i + 2]); } return b; }, two = (a, b) => { const c = new a.constructor(a.length + b.length); c.set(a); c.set(b, a.length); return c; };
+    const make = (p, n, u, i, f) => { if (side < 0) { p = mirror(p, 3); n = mirror(n, 3); i = turn(i, k => k); } else if (half && !side) { const m = p.length / 3; i = two(i, turn(i, k => f(k) ? k : k + m)); p = two(p, mirror(p, 3)); n = two(n, mirror(n, 3)); if (u) u = two(u, u); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); if (u) g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setIndex(new THREE.BufferAttribute(i, 1)); g.userData.keep = true; return g; };
+    return { skin: make(new Float32Array(pos), new Float32Array(nor), new Float32Array(uv), new Uint32Array(idx), () => false), ink: make(P, S, null, I.map(j => A[j]), seam) };
+  }
+  // a clear wing of the insect: a net of points, the veins are in the picture
+  const WINGS = {}; let clearSkin = null; const clear = () => { if (!clearSkin) { const map = Object.assign(new THREE.TextureLoader().load('racing/wing.webp'), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 }); clearSkin = new THREE.MeshPhongMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .55, transparent: true, side: THREE.DoubleSide, depthWrite: false, shininess: 90, specular: '#667788' }); } return clearSkin; }; // light shines through them
+  function wingOf(s) {
+    if (WINGS[s]) return WINGS[s]; const [n, m, ...D] = pack.WING, P = new Float32Array(D.map((v, i) => v / 400 * (i % 3 ? 1 : s))), U = new Float32Array(n * m * 2), I = []; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { U[(i * m + j) * 2] = i / (n - 1); U[(i * m + j) * 2 + 1] = j / (m - 1); if (i && j) { const a = i * m + j, b = a - m; I.push(a, a - 1, b, b, a - 1, b - 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); g.userData.keep = true; return WINGS[s] = g;
+  }
+  // the skin of one vehicle in the colours of its racer. The mask picture says what mirrors (red), what has the main colour (green) and the second colour (blue); where green and blue meet, a lamp shines
+  const skinOf = id => SKIN[id] = SKIN[id] || ['skin', 'mask'].map((k, i) => { const t = new THREE.TextureLoader().load('racing/' + k + '-' + id + '.webp'); if (!i) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
+  loaded.then(() => setTimeout(() => CARS.forEach(k => pack?.DATA[k.id] && skinOf(k.id)), 2500)); // the pictures of the others come while the player is still in the menu
+  function coat(id, C) {
+    const T = skinOf(id);
+    const m = new THREE.MeshPhongMaterial({ map: T[0], specularMap: T[1], shininess: 70, specular: '#9a9a9a', envMap: mirror || null, combine: THREE.MixOperation, reflectivity: .55 }), K = carOf(id), lum = c => .2126 * c.r + .7152 * c.g + .0722 * c.b, A = new THREE.Color(K.paint), B = new THREE.Color(K.trim), a = new THREE.Color(C.a || K.paint), b = new THREE.Color(C.b || K.trim), l = new THREE.Color(C.light);
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, { uA: { value: new THREE.Vector4(a.r, a.g, a.b, C.a ? 1 / lum(A) : 0) }, uB: { value: new THREE.Vector4(b.r, b.g, b.b, C.b ? 1 / lum(B) : 0) }, uL: { value: l } });
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uA, uB; uniform vec3 uL;').replace('#include <specularmap_fragment>', `vec3 mk = texture2D(specularMap, vSpecularMapUv).rgb; float lamp = smoothstep(.5, .85, min(mk.g, mk.b)), shade = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
+        if (uA.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, uA.rgb*min(shade*uA.w, 1.6), smoothstep(.3, .7, mk.g)*(1. - lamp)); if (uB.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, uB.rgb*min(shade*uB.w, 1.6), smoothstep(.3, .7, mk.b)*(1. - lamp));
+        float specularStrength = (.16 + mk.r)*(1. - lamp); diffuseColor.rgb *= 1. - lamp; totalEmissiveRadiance += uL*lamp*1.15 + diffuseColor.rgb*.24; // the last part: a little light of its own, so that nobody disappears in a dark world`);
+    }; m.customProgramCacheKey = () => 'coat'; return m;
+  }
+
   // ------------------------------------------------------------ the vehicles. Each gives back its jets [x, y, z, size] and moving parts
-  const jet = (B, x, y, z, r, metal = '#aab2be', dark = '#23282c') => { B.put('metal', metal, new THREE.CylinderGeometry(r * 1.05, r * .85, r * 1.5, 16, 1, true), x, y, z, PI / 2); B.put('metal', metal, new THREE.TorusGeometry(r * .86, r * .12, 6, 16), x, y, z - r * .75); B.put('glow', '#ffc27a', new THREE.CircleGeometry(r * .8, 14), x, y, z - r * .55, 0, PI); B.put('matte', dark, ball(r * .9, 1, 1, .5, 12), x, y, z + r * .6); };
   const BUILD = {
-    bike(B, who, C) {
-      const D = '#23282c', T = '#f2efe6';
-      B.put('gloss', C.paint, loft([[2.45, -.06, .02, .02], [2.2, -.03, .13, .08], [1.6, .04, .27, .19, 2.3], [.9, .1, .36, .29, 2.5], [.2, .05, .36, .25, 2.6], [-.6, .06, .33, .25, 2.5], [-1.2, .14, .25, .2, 2.3], [-1.75, .22, .1, .1]], 20)); B.put('matte', D, loft([[1.5, -.14, .1, .06], [.9, -.2, .36, .13, 3], [-.4, -.22, .4, .14, 3], [-1.2, -.16, .3, .1, 3], [-1.5, -.1, .1, .05]])); B.put('gloss', C.trim, loft([[2.3, .03, .015, .02], [1.7, .2, .05, .04], [1, .37, .065, .035], [.7, .39, .05, .03]], 10));
-      for (const s of [-1, 1]) {
-        B.put('glow', '#ffe2a8', ball(.05, 1, 1, 1, 8), s * .15, -.02, 2.02); B.put('matte', D, loft([[1.35, .06, .02, .08, 2, s * .34], [1.1, .06, .07, .14, 3, s * .37], [.5, .04, .07, .13, 3, s * .4], [.1, .02, .02, .06, 2, s * .37]], 10, 2));
-        B.put('gloss', C.paint, loft([[-.35, -.04, .13, .13, 2, s * .5], [-.6, -.04, .205, .205, 2, s * .5], [-1.15, -.04, .225, .225, 2, s * .5], [-1.62, -.04, .19, .19, 2, s * .5]])); B.put('metal', '#b4bcc4', new THREE.TorusGeometry(.135, .032, 6, 18), s * .5, -.04, -.36); jet(B, s * .5, -.04, -1.74, .18);
-        B.put('gloss', C.paint, flat([[0, .35], [.92, -.35], [.98, -.78], [.3, -.62], [0, -.55]].map(p => [p[0] * s, p[1]])), s * .62, 0, -.95, PI / 2); B.put('gloss', C.trim, flat([[-.34, 0], [.1, 0], [-.1, .42], [-.42, .5]], .02), s * 1.58, .02, -1.36, 0, -PI / 2, 0); B.put('glow', C.light, new THREE.BoxGeometry(.03, .025, .34), s * 1.6, .03, -1.38);
-        B.limb('metal', '#b4bcc4', [s * .06, .48, 1], [s * .36, .56, .86], .022); B.limb('matte', D, [s * .36, .56, .86], [s * .5, .55, .76], .035);
-        B.put('metal', '#b4bcc4', new THREE.BoxGeometry(.2, .05, .3), s * .32, -.03, 1.12); B.put('matte', D, new THREE.CylinderGeometry(.062, .085, .72, 12), s * .42, -.03, 1.2, PI / 2); B.put('metal', '#b4bcc4', new THREE.CylinderGeometry(.034, .034, .56, 10), s * .42, -.03, 1.8, PI / 2); for (const z of [1.62, 1.78]) B.put('glow', C.light, new THREE.TorusGeometry(.05, .014, 6, 12), s * .42, -.03, z);
-      }
-      B.put('gloss', C.paint, flat([[-.5, 0], [.25, 0], [-.35, .42], [-.6, .46]], .03), 0, .2, -1.35, 0, -PI / 2, 0); B.put('matte', D, loft([[.05, .32, .1, .05, 2.6], [-.3, .35, .2, .09, 2.6], [-.75, .4, .21, .1, 2.6], [-1.05, .47, .13, .09, 2.4]], 14)); B.put('glass', null, loft([[1.35, .3, .1, .03], [1.15, .42, .24, .14], [.95, .5, .3, .24], [.86, .52, .31, .27]], 16)); void T;
-      rider(B, who); return { jets: [[-.5, -.04, -2.02], [.5, -.04, -2.02]] };
+    bike(B, who) {
+      B.put('glass', null, pane([0, .3, .6], [.262, .5, .715], .51)); rider(B, who); return { parts: [{}], jets: [[-.5, -.04, -2.02], [.5, -.04, -2.02]] };
     },
-    insect(B, who, C, G) {
-      const D = '#1c2618', sh = C.paint;
-      // abdomen in rings, middle, head
-      for (let i = 0; i < 6; i++) { const t = i / 5; B.put('gloss', i % 2 ? sh : C.trim, ball(.36 - .19 * t * t, 1, .82, .72, 16), 0, .02 - .1 * t + .12 * t * t, -.62 - .29 * i); } B.put('matte', '#e8dcae', spike([0, .02, -2.1], [0, .1, -2.62], .07, .004));
-      B.put('gloss', sh, loft([[1, .04, .16, .14], [.7, .08, .36, .28], [.1, .06, .42, .31], [-.5, .04, .3, .24], [-.8, .04, .14, .12]], 18)); B.put('gloss', C.trim, loft([[.95, .24, .02, .02], [.5, .355, .06, .03], [0, .365, .06, .03]], 8));
-      B.put('gloss', sh, ball(.34, 1.05, .8, .95, 16), 0, .1, 1.42); B.put('gloss', D, ball(.16, 1.2, .7, .8), 0, -.02, 1.74);
-      const wings = [];
-      for (const s of [-1, 1]) {
-        B.put('gloss', '#ff3a2a', ball(.2, .75, .95, 1.1, 14), s * .28, .2, 1.52); B.put('gloss', C.trim, tube([[s * .12, .34, 1.6], [s * .25, .72, 1.95], [s * .62, .8, 2.3]], .03, .01, 12, 6)); B.put('matte', '#e8dcae', tube([[s * .16, -.05, 1.75], [s * .3, -.1, 2.12], [s * .06, -.12, 2.4]], .065, .008, 10, 8)); // eyes, feelers, jaws
-        for (let i = 0; i < 3; i++) { const z = .55 - i * .5; B.limb('gloss', D, [s * .34, -.05, z], [s * .82, .16 - .04 * i, z - .12], .05, .042); B.limb('gloss', sh, [s * .82, .16 - .04 * i, z - .12], [s * .98, -.38, z - .45], .045, .014); }
-        B.put('metal', '#9aa28a', new THREE.CylinderGeometry(.045, .07, .6, 10), s * .3, -.12, 1.2, PI / 2); jet(B, s * .32, -.12, -.95, .13); B.put('glow', C.light, ball(.05, 1, 1, 1.6, 8), s * .4, .16, .3);
-        for (let i = 0; i < 4; i++) B.put('matte', '#e8dcae', spike([s * .2, .24 - .02 * i, -.62 - .29 * i], [s * .34, .46 - .05 * i, -.76 - .29 * i], .045, .004, 6));
-        const w = new THREE.Group(), W = new Parts(); w.position.set(s * .26, .3, -.12); W.put('wing', '#d8f4c8', flat([[0, 0], [.5, .22], [1.5, .1], [1.72, -.18], [1.4, -.42], [.5, -.3]].map(p => [p[0] * s, p[1]]), .012, 0), 0, 0, 0, PI / 2 + .1, 0, s * .18); W.put('wing', '#c8e8b8', flat([[0, 0], [.4, -.1], [1.1, -.45], [1.12, -.72], [.8, -.8], [.3, -.45]].map(p => [p[0] * s, p[1]]), .012, 0), 0, -.03, 0, PI / 2 + .1, 0, s * .1); W.into(w, false); G.add(w); wings.push([w, s]);
-      }
-      rider(B, who, { hip: [0, .52, -.35], hands: [.3, .5, .85], feet: [.46, -.05, -.05] }); return { jets: [[-.32, -.12, -1.12, .75], [.32, -.12, -1.12, .75]], anim: t => { for (const [w, s] of wings) w.rotation.z = s * (.22 + Math.sin(t * .055) * .3); } };
+    insect(B, who, C, G) { // the clear wings beat so fast that they shimmer
+      const W = [1, -1].map(s => { const g = new THREE.Group(); g.position.set(s * .26, .3, -.46); G.add(g); when(() => { const w = new THREE.Mesh(wingOf(s), clear()); w.position.copy(g.position).negate(); g.add(w); }); return g; });
+      rider(B, who, { hip: [0, .52, -.35], hands: [.3, .5, .85], feet: [.46, -.05, -.05] }); return { parts: [{}], jets: [[-.36, -.165, -1.34, .8], [.36, -.165, -1.34, .8]], anim: t => { const a = .06 + Math.sin(t * .055) * .26; W[0].rotation.z = a; W[1].rotation.z = -a; } };
     },
-    egg(B, who, C) { // lies on its side, the round end behind
-      const pts = []; for (let i = 0; i <= 36; i++) { const a = i / 36 * PI, y = -Math.cos(a), r = Math.sin(a) * (y > 0 ? 1 - .16 * y * y : 1); pts.push(new THREE.Vector2(Math.max(.0005, r * .92), y * (y > 0 ? 1.56 : 1.18))); }
-      const g = new THREE.LatheGeometry(pts, 48); g.computeVertexNormals(); B.put('silver', C.paint, g, 0, .36, -.1, PI / 2); return { jets: [[0, -.42, -.2, 1.2]], jetCol: '#58a8ff' };
+    egg(B, who, C) { // lies on its side, the round end behind. All silver, nothing else on it
+      const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * PI, y = -Math.cos(a), r = Math.sin(a) * (y > 0 ? 1 - .16 * y * y : 1); pts.push(new THREE.Vector2(Math.max(.0005, r * .92), y * (y > 0 ? 1.56 : 1.18))); }
+      const g = new THREE.LatheGeometry(pts, 56); g.computeVertexNormals(); B.put('silver', C.paint, g, 0, .36, -.1, PI / 2); return { jets: [[0, -.42, -.2, 1.2]], jetCol: '#58a8ff' };
     },
-    surf(B, who, C) {
-      B.put('gloss', C.paint, loft([[2.35, .16, .03, .02], [2.1, .08, .24, .035], [1.4, 0, .44, .055], [.3, -.03, .52, .06], [-.9, -.02, .47, .058], [-1.65, .03, .32, .045], [-1.95, .06, .12, .03]], 20, 4)); B.put('gloss', C.trim, loft([[2, .11, .02, .02], [1.3, .055, .07, .02], [-.9, .035, .07, .02], [-1.7, .075, .03, .015]], 8, 3));
-      for (const s of [-1, 1]) { B.put('gloss', C.trim, loft([[1.7, .045, .02, .02, 2, s * .26], [.6, .02, .05, .025, 2, s * .38], [-.9, .02, .05, .025, 2, s * .36], [-1.5, .05, .02, .015, 2, s * .28]], 8, 3)); B.put('glow', C.light, loft([[2, .06, .012, .012, 2, s * .3], [1.4, -.01, .014, .014, 2, s * .47], [.3, -.04, .014, .014, 2, s * .55], [-.9, -.03, .014, .014, 2, s * .5], [-1.7, .02, .012, .012, 2, s * .31]], 6, 4)); B.put('gloss', '#22242e', flat([[0, 0], [.42, 0], [.05, -.42], [-.12, -.45]], .03), s * .28, -.02, -1.35, 0, PI / 2, 0); jet(B, s * .2, -.14, -1.35, .11); }
-      B.put('gloss', '#22242e', flat([[0, 0], [.5, 0], [.05, -.36], [-.14, -.4]], .03), 0, -.02, -1.55, 0, PI / 2, 0); B.put('metal', '#b4bcc4', ball(.1, 1, .6, 1.6), 0, .16, 1.75); B.put('glow', AMMO.ray, ball(.05), 0, .17, 1.92); for (const z of [.45, -.55]) B.put('matte', '#2a2c36', new THREE.BoxGeometry(.7, .025, .34), 0, .04, z);
-      rider(B, who, { hip: [0, .72, 0], lean: .2, hands: [.72, 1.18, .16], feet: [.5, .13, 0], knee: .3, yaw: 1.15, at: [0, 0, -.05] }); return { jets: [[-.2, -.14, -1.56, .6], [.2, -.14, -1.56, .6]], jetCol: '#ff6ad8' };
+    surf(B, who) {
+      B.put('glow', AMMO.ray, ball(.05, 1, 1, 2.3, 8), 0, .205, 1.88); rider(B, who, { hip: [0, .72, 0], lean: .2, hands: [.72, 1.18, .16], feet: [.5, .13, 0], knee: .3, yaw: 1.15, at: [0, 0, -.05] }); return { parts: [{}], jets: [[-.205, -.17, -1.64, .6], [.205, -.17, -1.64, .6]], jetCol: '#ff6ad8' };
     },
-    trex(B, who, C, G) { // the old skull of a tyrannosaur: deep and blunt, with banana teeth and a jaw that snaps
-      const bone = C.paint, b2 = new THREE.Color(C.paint).multiplyScalar(.7), dark = '#1a0f0a', tooth = '#f6ead0', D = '#2a2620';
-      B.put('matte', bone, loft([[2.12, .4, .12, .16], [2.0, .42, .25, .33, 2.8], [1.6, .47, .29, .4, 3], [1.15, .53, .33, .45, 3], [.8, .58, .45, .49, 2.8], [.4, .58, .62, .5, 2.7], [.02, .55, .64, .46, 2.7], [-.22, .5, .44, .34, 2.4]], 22));
-      const jaw = new THREE.Group(), J = new Parts(); jaw.position.set(0, .16, .15); J.put('matte', b2, loft([[1.8, .0, .1, .08], [1.66, -.03, .22, .15, 2.7], [1.1, -.07, .28, .17, 2.8], [.5, -.02, .4, .2, 2.7], [.05, .02, .42, .16, 2.6], [-.12, .04, .3, .08]], 18)); 
-      for (const s of [-1, 1]) {
-        const hole = (x, y, z, p, q, r) => B.put('matte', dark, ball(1, p, q, r, 12), s * x, y, z); hole(.35, .56, 1.08, .07, .27, .27); hole(.3, .5, 1.52, .05, .12, .12); hole(.19, .62, 1.94, .09, .1, .13); hole(.54, .72, .5, .12, .19, .15); hole(.61, .52, .06, .09, .32, .17); hole(.56, .36, .5, .1, .1, .13); // windows of the skull, nose, eye
-        B.put('glow', C.light, ball(.1, .7, 1, 1, 10), s * .61, .72, .54); B.put('matte', b2, tube([[s * .22, .96, 1.25], [s * .42, 1.06, .85], [s * .62, 1.0, .5], [s * .64, .84, .24]], .06, .1, 10, 8)); B.put('matte', b2, tube([[s * .36, .2, 1.1], [s * .55, .18, .6], [s * .66, .24, .1]], .05, .09, 8, 8));
-        for (let i = 0; i < 9; i++) { const z = 1.98 - .15 * i, x = s * (.17 + .02 * i), l = [.14, .2, .28, .34, .3, .24, .26, .18, .12][i]; B.put('matte', tooth, tube([[x, .14, z], [x * 1.02, .14 - l * .6, z + .01], [x * .98, .14 - l, z - .05]], .05, .005, 5, 7)); }
-        for (let i = 0; i < 8; i++) { const z = 1.66 - .15 * i, x = s * (.13 + .022 * i); J.put('matte', tooth, tube([[x, .05, z], [x, .14, z + .01], [x, .2 + .05 * (i % 2), z - .04]], .04, .005, 4, 6)); }
-        J.put('matte', dark, ball(1, .05, .06, .14, 10), s * .4, .0, .45);
-        B.put('metal', D, loft([[-.35, .06, .1, .1, 2, s * .56], [-.6, .06, .18, .18, 2, s * .56], [-1.3, .06, .17, .17, 2, s * .56]], 14, 2)); jet(B, s * .56, .06, -1.45, .16); B.put('glow', C.light, new THREE.BoxGeometry(.03, .03, .7), s * .72, .16, -.9); B.limb('metal', D, [s * .3, .25, -.1], [s * .5, .1, -.55], .06);
-      }
-      J.into(jaw); G.add(jaw);
-      for (let i = 0; i < 6; i++) { const z = -.38 - .27 * i, k = 1.15 - .1 * i, y = .3 - .02 * i * i; B.put('matte', bone, ball(.16 * k, 1.2, 1, .8, 10), 0, y, z); B.put('matte', b2, spike([0, y + .08, z], [0, y + .3 * k, z - .1], .07, .02, 6)); } B.put('matte', '#3a241a', loft([[-.4, .58, .28, .06, 3], [-.8, .58, .32, .07, 3], [-1.25, .64, .26, .07, 3]], 14, 2));
-      rider(B, who, { hip: [0, .8, -.82], lean: .3, hands: [.24, 1.1, -.05], feet: [.46, .2, -.7], knee: .2, cape: 1.05 }); return { jets: [[-.56, .06, -1.7, .9], [.56, .06, -1.7, .9]], jetCol: '#5aff8a', anim: t => { const k = Math.sin(t * .0042), q = Math.max(0, Math.sin(t * .0011)) > .93 ? Math.abs(Math.sin(t * .02)) : .55 + .12 * k; jaw.rotation.x = .1 + .26 * q; } };
+    trex(B, who) { // the jaw snaps
+      rider(B, who, { hip: [0, .8, -.82], lean: .3, hands: [.24, 1.1, -.05], feet: [.46, .2, -.7], knee: .2, cape: 1.05 }); return { parts: [{}, { at: [0, .12, -.12] }], jets: [[-.6, .085, -1.78, .9], [.6, .085, -1.78, .9]], jetCol: '#5aff8a', anim: (t, v, n) => { const k = Math.sin(t * .0042), q = Math.max(0, Math.sin(t * .0011)) > .93 ? Math.abs(Math.sin(t * .02)) : .55 + .12 * k; n[1][0].rotation.x = .1 + .26 * q - .36; } };
     },
-    cube(B, who, C) { // black edges and a different circuit board on every side
-      const a = .86, BLACK = '#0b0c0e'; B.put('matte', BLACK, new THREE.BoxGeometry(a * 2 - .06, a * 2 - .06, a * 2 - .06), 0, .42, 0); const e = (x, y, z, sx, sy, sz) => B.put('gloss', BLACK, new THREE.BoxGeometry(sx, sy, sz), x, y + .42, z), w = .07;
-      for (const s of [-1, 1]) for (const t of [-1, 1]) { e(s * a, t * a, 0, w, w, a * 2 + w); e(s * a, 0, t * a, w, a * 2 + w, w); e(0, s * a, t * a, a * 2 + w, w, w); }
-      const N = 39, U = .04, GREENS = ['#2fe874', '#22b45c', '#1c9a4e'], DIR = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-      [[0, 0], [0, PI / 2], [0, PI], [0, -PI / 2], [PI / 2, 0], [-PI / 2, 0]].forEach(([rx, ry], side) => {
-        let sd = 9176 + side * 7331; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ri = (p, q) => p + Math.floor(rnd() * (q - p + 1)), turn = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, 0));
-        const add = (m, c, g, x, y, z) => B.put(m, c, g.translate(x * U, y * U, a - .03 + z).applyMatrix4(turn), 0, .42, 0), H = (N - 1) / 2, used = new Uint8Array(N * N), free = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !used[y * N + x], take = (x, y) => { used[y * N + x] = 1; };
-        add('matte', '#0f5a30', new THREE.BoxGeometry(1.64, 1.64, .03), 0, 0, 0);
-        // chips and small parts wherever there is room
-        const parts = [], place = (p, q, gap) => { for (let k = 0; k < 40; k++) { const x = ri(2, N - p - 2), y = ri(2, N - q - 2); let ok = true; for (let i = -gap; i < p + gap && ok; i++) for (let j = -gap; j < q + gap; j++) if (x + i >= 0 && y + j >= 0 && x + i < N && y + j < N && used[(y + j) * N + x + i]) { ok = false; break; } if (!ok) continue; for (let i = 0; i < p; i++) for (let j = 0; j < q; j++) take(x + i, y + j); parts.push([x, y, p, q]); return [x + (p - 1) / 2 - H, y + (q - 1) / 2 - H]; } return null; };
-        const box = (p, q, gap, col, h, m = 'matte') => { const o = place(p, q, gap); if (o) add(m, col, new THREE.BoxGeometry(p * U, q * U, h), o[0], o[1], h / 2 + .01); return o; };
-        const big = box(ri(11, 14), ri(9, 13), 0, '#15171a', .05); if (big) add('glow', C.light, new THREE.CircleGeometry(.05, 12), big[0] - 2.6, big[1] + 2.4, .066);
-        box(ri(5, 7), ri(9, 12), 3, '#1c1f24', .045); box(ri(7, 10), ri(4, 5), 3, '#1c1f24', .045); if (side % 2) box(5, 5, 2, '#c9ced6', .06, 'metal'); const nChips = parts.length;
-        for (let i = 0; i < 2 + side % 3; i++) { const o = place(3, 3, 1); if (o) add('gloss', ['#2c4a9a', '#1a1c20', '#c9a24a'][ri(0, 2)], new THREE.CylinderGeometry(.056, .056, .07, 12).rotateX(PI / 2), o[0], o[1], .045); } for (let i = 0; i < 6; i++) { const v = rnd() < .5; box(v ? 1 : 3, v ? 3 : 1, 1, ['#d8c9a0', '#3a3f46', '#a86a3a'][ri(0, 2)], .03); }
-        // copper lines walk over the free squares, bend by 45 degrees and end in a ring
-        const walk = (x, y, d, len, home) => { if (!free(x, y)) return; const P = [[x, y]]; take(x, y); let since = 0; while (len-- > 0) { const cand = since > 2 && rnd() < .3 ? [d + (rnd() < .5 ? 1 : 7), d, d + 1, d + 7] : [d, d + 1, d + 7]; let go = -1; for (const c of cand) { const [u, v] = DIR[c % 8]; if (free(x + u, y + v) && !(u && v && !free(x + u, y) && !free(x, y + v))) { go = c % 8; break; } } if (go < 0) break; if (go !== d) { P.push([x, y]); since = 0; } d = go; x += DIR[d][0]; y += DIR[d][1]; take(x, y); since++; } P.push([x, y]);
-          const c = GREENS[ri(0, 2)], th = rnd() < .12 ? .034 : .02; for (let i = 0; i + 1 < P.length; i++) { const [x0, y0] = P[i], [x1, y1] = P[i + 1], l = Math.hypot(x1 - x0, y1 - y0) * U; if (l) add('glow', c, new THREE.PlaneGeometry(l + th * .6, th).rotateZ(Math.atan2(y1 - y0, x1 - x0)), (x0 + x1) / 2 - H, (y0 + y1) / 2 - H, .02); }
-          const ring = q => add('glow', '#ffd67a', new THREE.RingGeometry(.013, .03, 8), q[0] - H, q[1] - H, .024); ring(P[P.length - 1]); if (!home) ring(P[0]); };
-        const pins = []; for (const [x, y, p, q] of parts.slice(0, nChips)) { for (let i = 0; i < p; i += 2) pins.push([x + i, y - 1, 6], [x + i, y + q, 2]); for (let j = 0; j < q; j += 2) pins.push([x - 1, y + j, 4], [x + p, y + j, 0]); }
-        for (const [x, y, d] of pins) if (free(x, y)) { add('glow', '#c4cacc', new THREE.PlaneGeometry(.03, .03), x - H - DIR[d][0] * .4, y - H - DIR[d][1] * .4, .022); if (rnd() < .85) walk(x, y, d, ri(4, 22), true); }
-        for (let i = 0; i < 45; i++) walk(ri(0, N - 1), ri(0, N - 1), ri(0, 7), ri(5, 16), false);
-        if (C.team) for (const o of [-1, 1]) { add('glow', C.team, new THREE.PlaneGeometry(1.5, .05), 0, o * 19.2, .03); add('glow', C.team, new THREE.PlaneGeometry(.05, 1.5), o * 19.2, 0, .03); } // capture the flag: a thin line in the colour of the team, inside the black edge
-      });
-      return { jets: [[0, -.5, 0, 1.4]], jetCol: C.team || '#ff4a3a' };
+    cube(B, who, C) { // black edges and a different circuit board on every side; in capture the flag a thin line in the colour of the team
+      if (C.team) for (const [x, y] of [[0, 0], [0, PI / 2], [0, PI], [0, -PI / 2], [PI / 2, 0], [-PI / 2, 0]]) for (let k = 0; k < 4; k++) B.put('glow', C.team, new THREE.PlaneGeometry(1.5, .045).translate(0, .745, .82).rotateZ(k * PI / 2).applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, 0))), 0, .42, 0);
+      return { parts: [{}], jets: [[0, -.5, 0, 1.4]], jetCol: C.team || '#ff4a3a' };
     },
-    bat(B, who, C, G) {
-      const D = '#1d1226'; B.put('matte', C.paint, loft([[1.3, .1, .1, .1], [.8, .1, .28, .26], [0, .05, .36, .3], [-.8, .06, .22, .2], [-1.4, .12, .06, .06]], 16)); B.put('matte', C.paint, ball(.32, 1, .92, 1, 18), 0, .24, 1.35); B.put('matte', '#c88aa0', ball(.13, 1.1, .8, .8, 12), 0, .16, 1.62);
-      const wings = []; for (const s of [-1, 1]) {
-        B.put('matte', C.paint, spike([s * .16, .42, 1.3], [s * .34, .96, 1.16], .15, .01, 10)); B.put('matte', C.trim, spike([s * .17, .44, 1.35], [s * .33, .88, 1.23], .085, .006, 8)); B.put('glow', '#ff3a3a', ball(.06, 1, .8, .7, 8), s * .13, .3, 1.62); B.put('matte', '#ffffff', spike([s * .05, .1, 1.68], [s * .05, -.03, 1.69], .022, .003, 6)); B.limb('matte', D, [s * .15, -.2, -.3], [s * .2, -.42, -.45], .035, .02); jet(B, s * .22, -.1, -.9, .12);
-        const w = new THREE.Group(), W = new Parts(); w.position.set(s * .28, .2, .25); const tips = [[1.9, .1], [1.75, -.95], [1.05, -1.2], [.3, -1.12]], arm = [.85, .42], rows = []; for (let i = 0; i <= 12; i++) { const t = i / 12 * 3, k = Math.min(2, Math.floor(t)), u = t - k, q = 1 - .2 * Math.sin(u * PI), x = (tips[k][0] + (tips[k + 1][0] - tips[k][0]) * u) * q, z = (tips[k][1] + (tips[k + 1][1] - tips[k][1]) * u) * q; rows.push([0, .5, 1].map(r => [s * x * r, .06 * Math.sin(r * PI) - .04 * r * Math.sin(u * PI), z * r])); }
-        const arc = cloth(rows); W.put('matte', C.trim, s > 0 ? arc : flip(arc)); const un = s > 0 ? flip(arc) : arc.clone(); un.translate(0, -.012, 0); W.put('matte', D, un); { const g = cloth([[[0, 0, .15], [s * arm[0] * .5, .05, .32], [s * arm[0], .06, arm[1]]], [[0, .01, 0], [s * .9, .05, .06], [s * 1.9, 0, .1]]]); W.put('matte', C.trim, s > 0 ? g : flip(g)); const g2 = s > 0 ? flip(g) : g.clone(); g2.translate(0, -.012, 0); W.put('matte', D, g2); }
-        W.limb('matte', C.paint, [0, .02, .12], [s * arm[0], .06, arm[1]], .055, .04); for (const [x, z] of tips) W.put('matte', C.paint, tube([[s * arm[0] * .98, .06, arm[1]], [s * (arm[0] * .4 + x * .6), .08, z * .55 + .14], [s * x, 0, z]], .032, .008, 8, 6)); W.put('matte', '#f0e6d8', spike([s * arm[0], .06, arm[1]], [s * (arm[0] + .04), .1, arm[1] + .2], .03, .003, 6)); W.put('glow', C.light, ball(.045, 1, 1, 1, 8), s * 1.9, .02, .1); W.into(w); G.add(w); wings.push([w, s]);
-      }
-      rider(B, who, { hip: [0, .48, -.3], hands: [.26, .56, .78], feet: [.4, -.05, -.2] }); return { jets: [[-.22, -.1, -1.08, .65], [.22, -.1, -1.08, .65]], jetCol: '#c86aff', anim: (t, v) => { for (const [w, s] of wings) w.rotation.z = s * (.1 + Math.sin(t * .0065) * .26); } };
+    bat(B, who) {
+      rider(B, who, { hip: [0, .48, -.3], hands: [.26, .56, .78], feet: [.4, -.05, -.2] }); return { parts: [{}, { at: [.28, .17, 0], pair: true }], jets: [[-.225, -.275, -1.2, .65], [.225, -.275, -1.2, .65]], jetCol: '#c86aff', anim: (t, v, n) => { const a = .1 + Math.sin(t * .0065) * .26; n[1][0].rotation.z = a; n[1][1].rotation.z = -a; } };
     },
-    squid(B, who, C, G) { // swims through the air with its tip first, the arms trail behind
-      const sk = C.paint, lt = C.trim, dk = new THREE.Color(C.paint).multiplyScalar(.62);
-      B.put('gloss', sk, loft([[2.5, .22, .02, .02], [2.2, .2, .15, .14], [1.6, .16, .33, .3], [.8, .12, .46, .4], [0, .1, .49, .42], [-.5, .1, .44, .38], [-.62, .1, .38, .33]], 22, 4)); B.put('gloss', dk, new THREE.TorusGeometry(.4, .05, 8, 22), 0, .1, -.6); B.put('gloss', lt, loft([[-.45, .08, .34, .3], [-.8, .08, .4, .33], [-1.08, .08, .33, .28], [-1.25, .08, .2, .18]], 18));
-      const wave = []; // the two fins and the arms move
-      for (const s of [-1, 1]) {
-        const f = new THREE.Group(), W = new Parts(); f.position.set(s * .12, .22, 1.75); W.put('gloss', sk, loft([[.62, 0, .02, .015, 2, 0], [.35, 0, .2, .035, 2, s * .2], [-.1, 0, .42, .045, 2, s * .42], [-.5, 0, .3, .035, 2, s * .34], [-.8, 0, .04, .015, 2, s * .1]], 12, 3)); W.put('gloss', lt, loft([[.3, .03, .02, .012, 2, s * .3], [-.1, .035, .03, .02, 2, s * .7], [-.45, .03, .02, .012, 2, s * .52]], 8, 2)); W.into(f); G.add(f); wave.push(t => { f.rotation.z = s * (.12 + .28 * Math.sin(t * .009)); });
-        B.put('gloss', '#fff8ea', ball(.24, .7, 1, 1, 16), s * .36, .2, -.86); B.put('gloss', '#ffb82a', ball(.17, .5, 1, 1, 14), s * .47, .21, -.84); B.put('gloss', '#120a18', ball(.1, .5, 1.25, .7, 12), s * .53, .21, -.83); B.put('glow', '#ffffff', ball(.03, 1, 1, 1, 6), s * .57, .28, -.8);
-        for (let i = 0; i < 5; i++) B.put('gloss', dk, ball(.06 + .02 * (i % 3), 1, .35, 1.2, 8), s * (.2 + .05 * (i % 2)), .5 - .015 * i * i + (i % 2 ? -.02 : 0), .95 - .36 * i * .8);
-        B.put('glow', C.light, loft([[1.7, .12, .012, .012, 2, s * .33], [.8, .08, .016, .016, 2, s * .475], [0, .06, .016, .016, 2, s * .505], [-.5, .06, .012, .012, 2, s * .45]], 6, 3));
-      }
-      for (let g = 0; g < 4; g++) { const o = new THREE.Group(), W = new Parts(), sx = g % 2 ? 1 : -1, up = g > 1 ? 1 : -1; o.position.set(0, .08, -1.1);
-        for (let i = 0; i < 2; i++) { const x = sx * (.09 + .11 * i), y = up * (.13 - .07 * i), l = 1.15 + .25 * i, c = i ? sk : dk, P = [[x * .8, y * .8, .05], [x * 1.9, y * 1.7, -.35], [x * 2.3, y * 1.2 - .05, -l * .7], [x * 3.1, y * 2.4, -l], [x * 2.7, y * 3.4, -l - .18]]; W.put('gloss', c, tube(P, .085, .014, 18, 8)); for (let k = 1; k < 6; k++) { const q = k / 6, a = P[Math.floor(q * 4)], b = P[Math.floor(q * 4) + 1], u = q * 4 % 1; W.put('gloss', lt, ball(.034 * (1.2 - q), 1, 1, 1, 6), a[0] + (b[0] - a[0]) * u - sx * .04, a[1] + (b[1] - a[1]) * u - up * .05, a[2] + (b[2] - a[2]) * u); } }
-        if (up < 0) { W.put('gloss', lt, tube([[sx * .12, 0, 0], [sx * .42, -.12, -.6], [sx * .4, .02, -1.2], [sx * .62, .0, -1.75]], .045, .03, 16, 6)); W.put('gloss', sk, ball(.12, .8, .45, 1.9, 10), sx * .66, .0, -1.88); } // the two long ones
-        W.into(o); G.add(o); wave.push(t => { o.rotation.x = .1 * Math.sin(t * .006 + g * 1.3); o.rotation.y = .13 * Math.sin(t * .0072 + g * 1.7); }); }
-      B.put('metal', '#8a92a6', new THREE.CylinderGeometry(.12, .16, .4, 14, 1, true), 0, -.26, -.85, PI / 2); B.put('matte', '#3a2230', loft([[.35, .5, .22, .06, 3], [-.1, .52, .28, .07, 3], [-.5, .5, .22, .07, 3]], 14, 2)); for (const s of [-1, 1]) B.put('matte', '#3a2230', tube([[s * .28, .72, .62], [s * .36, .55, .8], [s * .2, .5, 1.15]], .018, .018, 8, 5));
-      rider(B, who, { hip: [0, .7, -.12], lean: .5, hands: [.28, .74, .66], feet: [.52, .06, -.05], knee: .28 }); return { jets: [[0, -.26, -1.1, .9]], jetCol: '#a88aff', anim: t => wave.forEach(f => f(t)) };
+    squid(B, who) { // swims through the air with its tip first, the arms trail behind
+      rider(B, who, { hip: [0, .7, -.12], lean: .5, hands: [.28, .74, .66], feet: [.52, .06, -.05], knee: .28 });
+      return { parts: [{}, { at: [.16, .1, 1.45], pair: true }, { at: [.12, .12, -1.2], pair: true }, { at: [.12, -.02, -1.2], pair: true }], jets: [[0, -.3, -1.16, .9]], jetCol: '#a88aff', anim: (t, v, n) => [1, -1].forEach((s, i) => { n[1][i].rotation.z = s * .24 * Math.sin(t * .008); for (const k of [2, 3]) { n[k][i].rotation.x = .1 * Math.sin(t * .006 + k * 2 + i); n[k][i].rotation.y = .12 * Math.sin(t * .0072 + k * 1.7 + i * 2.1); } }) };
     },
-    saucer(B, who, C, G) {
-      const lathe = (p, n = 44) => { const g = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n); g.computeVertexNormals(); return g; }; B.put('metal', C.paint, lathe([[.001, -.3], [.5, -.27], [.95, -.14], [1.5, 0], [1.56, .04], [1.5, .08], [1, .2], [.72, .27], [.66, .26]])); B.put('gloss', C.trim, new THREE.TorusGeometry(1.53, .055, 8, 44), 0, .04, 0, PI / 2); B.put('matte', '#2a2f3c', new THREE.CircleGeometry(.68, 24), 0, .2, 0, -PI / 2); B.put('metal', '#6a7488', new THREE.TorusGeometry(.7, .05, 8, 32), 0, .27, 0, PI / 2);
-      const ring = new THREE.Group(), W = new Parts(); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; W.put('glow', i % 3 ? C.light : '#ffffff', ball(.065, 1, .6, 1, 8), Math.sin(a) * 1.22, .155, Math.cos(a) * 1.22); W.put('glow', '#ffe9a8', ball(.05, 1, .6, 1, 8), Math.sin(a) * .95, -.16, Math.cos(a) * .95); } W.into(ring, false); G.add(ring);
-      B.put('glass', null, new THREE.SphereGeometry(.7, 24, 10, 0, PI * 2, 0, PI / 2).scale(1, 1.42, 1), 0, .26, 0); for (const s of [-1, 1]) { B.limb('metal', '#aab2be', [s * .5, .16, 1.1], [s * .5, .2, 1.75], .04, .02); B.put('glow', AMMO.bolt, ball(.055), s * .5, .2, 1.8); } B.limb('metal', '#aab2be', [0, .2, .3], [0, .5, .42], .025); B.put('gloss', '#ff4a5a', ball(.05), 0, .53, .43);
-      rider(B, who, { hip: [0, .28, -.2], lean: .08, hands: [.1, .52, .36], scale: .74, at: [0, .08, -.02], legs: false, cape: 0, wings: false }); return { jets: [[0, -.3, -.2, 1.5]], jetCol: '#5affd0', anim: t => { ring.rotation.y = t * .0016; } };
+    saucer(B, who) { // the ring of lamps turns
+      B.put('chrome', '#dfe6ee', tube([[.58, .17, -.85], [.605, .43, -.91], [.63, .69, -.97]], .016, .009, 4, 6)); B.put('glow', '#8affdc', ball(.034, 1, 1, 1, 8), .63, .7, -.97); // the aerial
+      B.put('glass', null, new THREE.SphereGeometry(.69, 28, 10, 0, PI * 2, 0, PI / 2).scale(1, 1.3, 1), 0, .345, 0); rider(B, who, { hip: [0, .28, -.2], lean: .08, hands: [.1, .52, .36], scale: .74, at: [0, .08, -.02], legs: false, cape: 0, wings: false });
+      return { parts: [{}, {}], jets: [[0, -.3, -.2, 1.5]], jetCol: '#5affd0', anim: (t, v, n) => { n[1][0].rotation.y = t * .0016; } };
     },
-    skull(B, who, C) {
-      const D = '#2a1c18', bone = C.paint, bone2 = new THREE.Color(C.paint).multiplyScalar(.78);
-      B.put('matte', bone, loft([[2.3, .02, .08, .05], [2.15, .06, .2, .13, 2.4], [1.6, .12, .25, .15, 2.4], [1.05, .22, .33, .22, 2.4], [.65, .3, .46, .3, 2.3], [.2, .26, .44, .3], [-.12, .16, .24, .2]], 18)); B.put('matte', bone2, loft([[2.1, -.2, .12, .04], [1.5, -.24, .2, .055, 2.6], [.7, -.22, .32, .08, 2.6], [.25, -.08, .36, .12, 2.6]], 12)); // skull and lower jaw
-      for (const s of [-1, 1]) {
-        B.put('matte', '#120806', ball(.17, .7, .85, 1.1, 12), s * .36, .3, .78); B.put('glow', '#ff7a1a', ball(.085, .8, 1, 1, 10), s * .42, .3, .82); B.put('matte', '#120806', ball(.07, .7, .6, 1.2, 8), s * .13, .17, 2.05); B.put('matte', bone, tube([[s * .3, .52, .95], [s * .46, .5, .66], [s * .46, .38, .4]], .07, .06, 8, 8)); // eye hole, nose, brow
-        B.put('matte', '#8a6a44', tube([[s * .32, .46, .25], [s * .56, .72, -.1], [s * .76, .86, -.65], [s * .7, .74, -1.15]], .12, .012, 16, 8)); B.put('matte', '#8a6a44', tube([[s * .42, .2, .15], [s * .72, .2, -.1], [s * .92, .3, -.45]], .075, .008, 10, 8));
-        for (let i = 0; i < 7; i++) { const z = 2.12 - .2 * i, x = s * (.17 + .02 * i), l = i === 1 ? .2 : .11; B.put('matte', '#fff6e0', spike([x, .0, z], [x, -l, z + .01], .034, .003, 6)); if (i) B.put('matte', '#fff6e0', spike([x * .92, -.21, z], [x * .92, -.1, z + .01], .03, .003, 6)); }
-        B.limb('matte', bone2, [s * .3, -.08, .1], [s * .42, -.2, -.75], .07, .055); B.put('gloss', D, loft([[-.5, -.06, .1, .1, 2, s * .5], [-.75, -.06, .17, .17, 2, s * .5], [-1.35, -.06, .16, .16, 2, s * .5]], 14, 2)); jet(B, s * .5, -.06, -1.5, .15); B.put('glow', C.light, new THREE.BoxGeometry(.03, .03, .8), s * .62, .1, -.9);
-      }
-      B.put('glow', '#ff9a2a', ball(.11, 1.1, .5, 1.6, 10), 0, -.08, 1.65); // fire in the mouth
-      for (let i = 0; i < 6; i++) { const z = -.3 - .26 * i, k = 1 - .08 * i; B.put('matte', bone, ball(.13 * k, 1.2, 1, .85, 10), 0, .0 + .015 * i * i * .3, z); B.put('matte', bone2, spike([0, .06, z], [0, .3 * k + .0, z - .12], .05, .006, 6)); if (i > 1) for (const s of [-1, 1]) B.put('matte', bone, tube([[s * .1, 0, z], [s * .34, .02, z - .05], [s * .36, -.24, z + .02]], .035, .01, 8, 6)); } B.put('matte', '#3a2a24', loft([[-.35, .1, .36, .05, 4], [-1.35, .12, .3, .05, 4]], 14, 1));
-      rider(B, who, { hip: [0, .92, -.85], lean: .28, hands: [.2, .92, .12], feet: [.2, .22, -.88], knee: .12, cape: 1.1 }); for (const s of [-1, 1]) B.put('matte', '#4a2414', tube([[s * .2, .92, .12], [s * .3, .66, .4], [s * .3, .3, 1.02]], .016, .016, 8, 5)); return { jets: [[-.5, -.06, -1.75, .9], [.5, -.06, -1.75, .9]], jetCol: '#ff7a1a' };
+    skull(B, who) { // fire in the mouth, chains for reins
+      B.put('glow', '#ff9a2a', ball(.1, 1, .7, 2.4, 10), 0, .08, 1.3); rider(B, who, { hip: [0, .92, -.85], lean: .28, hands: [.2, .92, .12], feet: [.2, .22, -.88], knee: .12, cape: 1.1 });
+      return { parts: [{}, { at: [0, .105, .02] }], jets: [[-.5, -.05, -1.7, .9], [.5, -.05, -1.7, .9]], jetCol: '#ff7a1a', anim: (t, v, n) => { n[1][0].rotation.x = -.17 + .07 * Math.sin(t * .0031) + .04 * Math.sin(t * .0083); } };
     }
   };
 
   // car, who: from the lists above; team: the colour of the team (paints the whole vehicle) or null; light: the colour of the racer, for the lights
   function make({ car = 'bike', who = 'vlad', team = null, light = null, paint = null, trim = null } = {}) {
-    const K = carOf(car), veh = new THREE.Group(), body = new THREE.Group(); veh.add(body); const col = new THREE.Color(light || team || K.trim), C = { paint: paint || K.paint, trim: trim || K.trim, light: col.clone().lerp(new THREE.Color('#ffffff'), K.id === 'cube' ? .06 : .3) };
-    if (team) { const T = new THREE.Color(team); if (K.id === 'egg') C.paint = T.clone().lerp(new THREE.Color('#e8ecf4'), .55); else if (K.id === 'cube') C.paint = T; else if (K.id === 'skull' || K.id === 'trex') C.trim = T, C.paint = new THREE.Color(K.paint).lerp(T, .45); else C.paint = T; if (!trim && !['egg', 'cube', 'skull', 'trex'].includes(K.id)) C.trim = '#f4f4f0'; if (K.id === 'bat' || K.id === 'surf') { C.trim = K.id === 'bat' ? T : '#f4f4f0'; if (K.id === 'bat') C.paint = '#3a2a4a'; } }
+    const K = carOf(car), veh = new THREE.Group(), body = new THREE.Group(); veh.add(body); const col = new THREE.Color(light || team || K.light || K.trim), C = { paint: paint || K.paint, trim: trim || K.trim, light: col.clone().lerp(new THREE.Color('#ffffff'), K.id === 'cube' ? .06 : .3) };
+    if (team) { const T = new THREE.Color(team); if (K.id === 'egg') C.paint = T.clone().lerp(new THREE.Color('#e8ecf4'), .55); else if (K.id === 'cube') C.paint = T; else if (K.id === 'skull' || K.id === 'trex') C.trim = T, C.paint = new THREE.Color(K.paint).lerp(T, .62); else C.paint = T; if (!trim && !['egg', 'cube', 'skull', 'trex'].includes(K.id)) C.trim = '#f4f4f0'; if (K.id === 'bat' || K.id === 'surf') { C.trim = K.id === 'bat' ? T : '#f4f4f0'; if (K.id === 'bat') C.paint = '#3a2a4a'; } }
+    C.skin = { a: paint || team ? C.paint : null, b: trim || team ? C.trim : null, light: C.light };
     C.team = team; const B = new Parts(), r = BUILD[K.id](B, who && charOf(who).id, C, body); B.into(body);
+    if (r.parts) { // the light copy of the sculpted vehicle; it comes as soon as it is loaded
+      const nodes = r.parts.map(o => (o.pair ? [1, -1] : [0]).map(side => { const g = new THREE.Group(), [x, y, z] = o.at || [0, 0, 0]; g.position.set(side < 0 ? -x : x, y, z); g.userData.side = side; body.add(g); return g; })); r.nodes = nodes;
+      const fill = () => { if (veh.userData.gone) return; const m = coat(K.id, C.skin || {}); veh.userData.coat = m; const S = SHAPE[K.id] = SHAPE[K.id] || (L => r.parts.map((o, i) => (o.pair ? [1, -1] : [0]).map(side => shapeOf(L[i], side))))(partsOf(K.id));
+        nodes.forEach((N, i) => N.forEach((g, j) => { const h = new THREE.Mesh(S[i][j].skin, m); h.castShadow = true; h.position.copy(g.position).negate(); g.add(h); if (ink) { const o = new THREE.Mesh(S[i][j].ink, ink); o.position.copy(h.position); o.userData.ink = true; g.add(o); } })); };
+      when(fill);
+    }
     const under = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 3.6), new THREE.MeshBasicMaterial({ map: glowTex, color: '#7fd8ff', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false })); under.rotation.x = -PI / 2; veh.add(under); // glow on the ground
     const flames = r.jets.map(([x, y, z, k = 1]) => { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: r.jetCol || '#ffa040', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.set(x, y, z); f.scale.setScalar(.7 * k); f.userData.k = k; body.add(f); return f; });
-    veh.userData = { body, under, flames, anim: r.anim || null, car: K.id }; return veh;
+    Object.assign(veh.userData, { body, under, flames, anim: r.anim ? (t, v) => r.anim(t, v, r.nodes) : null, car: K.id }); return veh;
   }
-  const free = veh => veh.traverse(o => { if (o.isMesh) o.geometry.dispose(); if (o.isSprite) o.material.dispose(); });
-  return { make, free, materials: M };
+  const free = veh => { veh.userData.gone = true; veh.userData.coat?.dispose(); veh.traverse(o => { if (o.isMesh && !o.geometry.userData.keep) o.geometry.dispose(); if (o.isSprite) o.material.dispose(); }); };
+  return { make, free, loaded, materials: M };
 }
