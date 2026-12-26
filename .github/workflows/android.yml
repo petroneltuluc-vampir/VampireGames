@@ -67,7 +67,7 @@ jobs:
       - name: Copy the game into the app
         run: |
           app() { d=android/app/src/$1/assets/www; mkdir -p $d; shift; cp -r "$@" theme.css theme.js font-bricolage.woff2 font-figtree.woff2 qrcode.js mqtt.min.js $d/; }
-          app cards cards.html oracle.html escoba.html septica.html schafkopf.html poker.html chess.html scores.html scores.js chat.js manifest-cards.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-septica.webmanifest manifest-schafkopf.webmanifest manifest-poker.webmanifest manifest-chess.webmanifest icon-cards-*.png icon-oracle-*.png icon-escoba-*.png icon-septica-*.png icon-schafkopf-*.png icon-poker-*.png icon-chess-*.png
+          app cards cards.html app.js oracle.html escoba.html septica.html schafkopf.html poker.html chess.html scores.html scores.js chat.js manifest-cards.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-septica.webmanifest manifest-schafkopf.webmanifest manifest-poker.webmanifest manifest-chess.webmanifest icon-cards-*.png icon-oracle-*.png icon-escoba-*.png icon-septica-*.png icon-schafkopf-*.png icon-poker-*.png icon-chess-*.png
           app hungry vampire.html app.js three.module.min.js vampire-people.bin vampire-comic.bin vampire-city.bin vampire-sounds.bin vampire-hero.webp vampire-hero-comic.webp vampire-moon.webp manifest-vampire.webmanifest icon-vampire-*.png
           app racing flight.html app.js fleet.js racing three.module.min.js megaliths.bin darkmegaliths.bin manifest-flight.webmanifest icon-flight-*.png
           # each app starts with its own game
@@ -84,7 +84,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for x in cards:VampireCards hungry:HungryVampire racing:VampireRacing; do cp android/app/build/outputs/apk/${x%%:*}/release/app-${x%%:*}-release.apk ${x##*:}.apk; done
+          # Every app has its own release and its own version. An app whose files are the same as last time keeps its release.
+          publish() { # folder, name of the file and the release, title
+            cp android/app/build/outputs/apk/$1/release/app-$1-release.apk $2.apk
+            H=$(find android/app/src/$1 android/app/src/main android/app/build.gradle -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-20)
+            if gh release view $2 --json body --jq .body 2>/dev/null | grep -q "$H"; then echo "$3 has not changed"; gh release download $2 -p $2.apk --clobber; return; fi
+            gh release delete $2 --yes --cleanup-tag || true
+            gh release create $2 $2.apk --target "$GITHUB_SHA" --latest=false --title "$3 for Android 1.${GITHUB_RUN_NUMBER}" --notes "$3 for Android. Files: $H"
+          }
+          publish cards VampireCards "Vampire Cards"
+          publish hungry HungryVampire "Hungry Vampire"
+          publish racing VampireRacing "Vampire Racing"
+          # all three together: for the links on the website, and for older versions of the apps, which look here for updates
           cp VampireCards.apk VampireGames.apk # the name that the first app looks for when it updates itself
           gh release delete android --yes --cleanup-tag || true
           gh release create android VampireCards.apk HungryVampire.apk VampireRacing.apk VampireGames.apk --target "$GITHUB_SHA" \

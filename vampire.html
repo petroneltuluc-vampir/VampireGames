@@ -113,7 +113,7 @@
   <div class="row"><span>Graphics</span><div class="seg" id="segG"><button data-v="auto">Automatic</button><button data-v="high">Beautiful</button><button data-v="low">Fast</button></div></div>
   <div class="row"><span>Style</span><div class="seg" id="segY"><button data-v="real">Realistic</button><button data-v="comic">Comic</button></div></div>
   <div class="row"><span>Cool phone</span><div class="seg" id="segC" aria-describedby="coolTxt"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
-  <p id="coolTxt" style="margin:0;font-size:.85em;opacity:.75">Less heat and battery use: 30 pictures a second and a simpler picture. Counts for Vampire Racing too.</p>
+  <p id="coolTxt" style="margin:0;font-size:.85em;opacity:.75">Less heat and battery use: 30 pictures a second and a simpler picture.</p>
   <div class="row"><span>Sound</span><div class="seg" id="segS"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <details><summary>How to play</summary>
   <p>You survived the zombie apocalypse. The city did not.</p>
@@ -146,7 +146,7 @@
 <script src="app.js" data-apk="HungryVampire"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '20';
+const APP_VERSION = '21';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };
@@ -161,8 +161,8 @@ const LEVELS = [ // 0 = everything, 4 = the bare minimum; "Automatic" moves betw
   { scale: .8, px: 1.05e6, shadow: 0, far: 165, wet: 1, npc: 1 }, { scale: .65, px: 6.2e5, shadow: 0, far: 135, wet: 0, npc: .85 }, { scale: .5, px: 2.6e5, shadow: 0, far: 110, wet: 0, npc: .7 }];
 const gfx = store.get('gfx', 'auto'), COMIC = store.get('style', 'real') === 'comic'; // comic: flat light, few colours and ink lines, see INKPASS
 const NO_GPU = (() => { try { const g = document.createElement('canvas').getContext('webgl'), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n); } catch { return false; } })();
-// "Cool phone": 30 pictures a second and a simpler picture. One switch for both 3D games, because it belongs to the phone.
-const COOL = (() => { try { return localStorage.getItem('vg-cool') === '1'; } catch { return false; } })(), setCool = on => { try { localStorage.setItem('vg-cool', on ? '1' : '0'); } catch {} location.reload(); };
+// "Cool phone": 30 pictures a second and a simpler picture. (vg-cool: from the time when two games shared the switch.)
+const COOL = (() => { try { return (localStorage.getItem('vampire-cool') ?? localStorage.getItem('vg-cool')) === '1'; } catch { return false; } })(), setCool = on => { try { localStorage.setItem('vampire-cool', on ? '1' : '0'); } catch {} location.reload(); };
 let level = clamp((COOL ? Math.max(gfx === 'low' ? 3 : 2, store.get('coolLevel', 2)) : gfx === 'high' ? 0 : gfx === 'low' ? Math.max(2, store.get('gfxLevel', 3)) : store.get('gfxLevel', NO_GPU ? 4 : isTouch ? 1 : 0)) | 0, 0, 4);
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: level < 2, powerPreference: COOL ? 'low-power' : 'high-performance' }); } catch (e) { $('menu').classList.add('hide'); $('err').classList.remove('hide'); throw e; }

@@ -157,7 +157,7 @@
     <div class="row"><span class="small">Cool phone</span>
       <div class="seg" id="cool" aria-describedby="coolTxt"><button data-v="0">Off</button><button data-v="1">On</button></div>
     </div>
-    <p class="small" id="coolTxt" style="margin-top:0">Less heat and battery use: 30 pictures a second and a simpler picture. Counts for Hungry Vampire too.</p>
+    <p class="small" id="coolTxt" style="margin-top:0">Less heat and battery use: 30 pictures a second and a simpler picture.</p>
     <div class="row"><span class="small">Camera</span>
       <div class="seg camSeg"><button data-c="low">Low</button><button data-c="high">High</button></div>
     </div>
@@ -266,7 +266,7 @@
 import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 
-const APP_VERSION = '41';
+const APP_VERSION = '42';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -334,8 +334,8 @@ const GPU = (() => { // the graphics card's name, to spot browsers that draw wit
   } catch { return ''; }
 })();
 const NO_GPU = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(GPU);
-// "Cool phone": 30 pictures a second and a simpler picture. One switch for both 3D games, because it belongs to the phone.
-const COOL = (() => { try { return localStorage.getItem('vg-cool') === '1'; } catch { return false; } })(), setCool = on => { try { localStorage.setItem('vg-cool', on ? '1' : '0'); } catch {} location.reload(); };
+// "Cool phone": 30 pictures a second and a simpler picture. (vg-cool: from the time when two games shared the switch.)
+const COOL = (() => { try { return (localStorage.getItem('flight-cool') ?? localStorage.getItem('vg-cool')) === '1'; } catch { return false; } })(), setCool = on => { try { localStorage.setItem('flight-cool', on ? '1' : '0'); } catch {} location.reload(); };
 let level = COOL ? Math.max(gfx === 'low' ? 3 : 2, store.get('coolLevel', 2)) : gfx === 'high' ? 0 : gfx === 'low' ? Math.max(2, store.get('gfxLevel', 2)) : store.get('gfxLevel', NO_GPU ? 4 : 0);
 level = Math.min(LEVELS.length - 1, Math.max(0, level | 0));
 const DETAILED = level < 2; // how finely the ground and the undergrowth are built (fixed while the page is open)
@@ -2495,6 +2495,11 @@ const sfx = {
     else if (kind === 'fire') { noiseBurst(.26, 900, 200, .5 * k, .6); v('sine', 150, 60, .2, .16); }
     else { const f = kind === 'red' ? 260 : kind === 'green' ? 420 : 640; v('sine', f, f * 2.1, .06, .16); v('sine', f * 2, f * .6, .17, .13, .05); }
   },
+  beam(k) { // hums as long as it is called again and again
+    if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime; let B = AU.beam;
+    if (!B || B.ctx !== C) { const g = C.createGain(); g.gain.value = 0; g.connect(AU.master); for (const [type, f, a] of [['sawtooth', 880, .22], ['sawtooth', 887, .22], ['sine', 1760, .4], ['sine', 220, .5]]) { const o = C.createOscillator(), h = C.createGain(); o.type = type; o.frequency.value = f; h.gain.value = a; o.connect(h); h.connect(g); o.start(); } B = AU.beam = { ctx: C, g, k: 0, at: 0 }; }
+    if (t - B.at > .02 || k > B.k) { B.k = k; B.at = t; B.g.gain.cancelScheduledValues(t); B.g.gain.setTargetAtTime(.075 * k, t, .025); B.g.gain.setTargetAtTime(0, t + .12, .05); }
+  },
   hitmark() { tone(1650, .06, 'triangle', .2); },
   zap(soft) { noiseBurst(.16, soft ? 2400 : 1300, soft ? 900 : 260, soft ? .4 : .7, .9); tone(soft ? 520 : 130, .16, soft ? 'sine' : 'square', soft ? .16 : .12); },
   boom(k) { noiseBurst(.8, 900, 60, 1.1 * k, .5); tone(60, .7, 'sine', .5 * k); tone(41, 1, 'triangle', .4 * k); },
@@ -3615,7 +3620,7 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
 }
 function clearItems() {
   for (const o of ITEMS.list) if (o.mesh) scene.remove(o.mesh); ITEMS.list.length = 0;
-  S.sh = 0; GUN.bolts.length = GUN.sparks.length = GUN.flashes.length = GUN.out.length = 0; GUN.tap = false; lasersDraw(); if (S.bubble) S.bubble.visible = false; aimRing.visible = false;
+  S.sh = 0; GUN.bolts.length = GUN.sparks.length = GUN.flashes.length = GUN.out.length = 0; for (const r of RACE.list) r.beam = null; GUN.tap = false; lasersDraw(); if (S.bubble) S.bubble.visible = false; aimRing.visible = false;
 }
 const itemAhead = (it, idx) => { const d = (((it.idx - idx) % LOOP) + LOOP) % LOOP; return d > LOOP / 2 ? d - LOOP : d; }; // metres along the loop, whatever the lap
 function setupItems(raceId) {
@@ -3687,15 +3692,35 @@ function laserTarget(r) { // the bike the guns turn to: in front, close enough, 
   L.sort((a, b) => a[0] - b[0]); r.tg = null; for (const [, o, q] of L) if (clearLine(p.x, p.z, q.x, q.z, p.y, q.y)) { r.tg = o; break; }
   return r.tg;
 }
+// The surfboard has no single shots but one long beam. It burns as long as the button is held, grows from the board, and ends at the first thing it meets.
+// What it touches loses as much energy per second as from any other gun. The shooter's device decides, the others only see it.
+const BEAM = { on: .34, far: .6, speed: 360 };
+function beamOn(r, target, err = 0) { const b = r.beam ||= { t: 0, len: 0, off: 0, wait: 0, x: 0, y: 0, z: 0, hit: null, spark: 0 }; if (b.t <= 0) { b.len = b.wait = b.age = 0; b.off = clamp(err, -.2, .2); } b.t = ownBike(r) ? BEAM.on : BEAM.far; b.err = err; b.target = target; }
+const beamGun = p => { const s = Math.sin(p.yaw), c = Math.cos(p.yaw); return [p.x + s * 1.1 - c * .95, p.y - .25, p.z + c * 1.1 + s * .95]; }; // beside the board, so that the rider does not hide it
+function beamStep(r, dt) {
+  const b = r.beam; if (!b || b.t <= 0) return; b.t -= dt; b.wait -= dt; b.age += dt; const o = r.me ? S : r; if (r.me && !GUN.hold.size && b.age > BEAM.on) b.t = 0;
+  if (b.t <= 0 || r.gone || o.dead || (r.me ? S.state !== 'fly' : r.crash)) { b.t = 0; return; }
+  const p = posOf(r), [x, y, z] = beamGun(p), own = ownBike(r), t = own ? laserTarget(r) : b.target != null ? racerById(b.target) : null, q = t && !t.gone && posOf(t);
+  let want = b.err, dy = 0; if (q) { const d = Math.hypot(q.x - x, q.z - z); want += clamp(wrapA(Math.atan2(q.x - x, q.z - z) - p.yaw), -.42, .42); dy = clamp((q.y + .3 - y) / Math.max(4, d), -.5, .5); }
+  const k = 1 - Math.exp(-dt * 16); b.off += (want - b.off) * k; b.dy = (b.dy || 0) + (dy - (b.dy || 0)) * k;
+  const fx = Math.sin(p.yaw + b.off), fz = Math.cos(p.yaw + b.off), max = Math.min(LASER.range, b.len + BEAM.speed * dt); let len = max, hit = null, wall = false;
+  for (const c of RACE.list) { if (c === r || c.gone || (c.me ? S : c).dead || (c.me && !['fly', 'crash'].includes(S.state)) || (CTF && c.team === r.team)) continue; const e = posOf(c), X = e.x - x, Z = e.z - z, a = X * fx + Z * fz; if (a > 0 && a < len && Math.abs(X * fz - Z * fx) < 1.8 && Math.abs(e.y - y - b.dy * a) < 3.2) { len = a; hit = c; } }
+  for (let a = 1.5; a < len; a += 2) { const X = x + fx * a, Y = y + b.dy * a, Z = z + fz * a; if (Y < floorY(X, Z, Y) + .1 || wallAt(X, Z, Y)) { len = a; hit = null; wall = true; break; } }
+  b.len = len; b.x = x + fx * len; b.y = y + b.dy * len; b.z = z + fz * len; b.hit = hit;
+  if ((b.spark -= dt) <= 0 && (hit || wall)) { b.spark = .07; const sh = hit && (hit.me ? S : hit).sh > 0, col = sh ? shieldCol(hit) : r.col; sparks(b.x, b.y, b.z, col, 3, 9); flash(b.x, b.y, b.z, col, 2.6, .1); }
+  if (hit && own && b.wait <= 0 && canHit(hit)) { b.wait = LASER.gap; boltHit(hit, r.id); }
+  const d = Math.min(Math.hypot(x - S.x, z - S.z), Math.hypot(b.x - S.x, b.z - S.z)); sfx.beam(r.me ? 1 : .5 * (1 - d / 90));
+}
 function shoot(r, spread = .008) {
   const o = r.me ? S : r, p = posOf(r), t = laserTarget(r), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), v = LASER.speed + p.v; o.gunT = LASER.gap; o.gunSide = -(o.gunSide || 1);
   if (r.me && S.invuln > 0) S.invuln = 0; // whoever shoots is no longer protected
+  if (carOf(r.car).ammo === 'ray') { r.col ||= boltColor(r); const e = r.me ? 0 : (Math.random() - .5) * 2 * spread, [x, y, z] = beamGun(p); beamOn(r, null, e); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push([r.id, t ? t.id : null, x, z, y, p.yaw + e, v].map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n)); return; }
   const x = p.x + fx * 2.1 - fz * .4 * o.gunSide, z = p.z + fz * 2.1 + fx * .4 * o.gunSide; let yaw = p.yaw;
   if (t) { const q = posOf(t); let X = q.x, Z = q.z; for (let k = 0; k < 2; k++) { const s = Math.hypot(X - x, Z - z) / v; X = q.x + Math.sin(q.yaw) * q.v * s; Z = q.z + Math.cos(q.yaw) * q.v * s; } yaw += clamp(wrapA(Math.atan2(X - x, Z - z) - yaw), -.42, .42); } // aim where it will be
   yaw += (Math.random() - .5) * 2 * spread; const d = [r.id, t ? t.id : null, x, z, p.y, yaw, v]; addBolt(d); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push(d.map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n));
 }
 function addBolt([by, target, x, z, y, yaw, v]) {
-  const r = racerById(by); if (!r || GUN.bolts.length >= 90) return; r.col ||= boltColor(r);
+  const r = racerById(by); if (!r || GUN.bolts.length >= 90) return; r.col ||= boltColor(r); if (carOf(r.car).ammo === 'ray') return beamOn(r, target, 0);
   GUN.bolts.push({ by, target, x, z, y, yaw, v, life: LASER.life, col: r.col, own: ownBike(r), ammo: carOf(r.car).ammo, age: 0 }); flash(x, y, z, r.col, 1.5, .09);
   const d = Math.hypot(x - S.x, z - S.z); if (r.me) sfx.shot(carOf(r.car).ammo, 1); else if (d < 100) sfx.shot(carOf(r.car).ammo, .45 * (1 - d / 100));
 }
@@ -3732,6 +3757,7 @@ function lasersStep(dt) {
     if ((r.useT = (r.useT ?? 4) - dt) > 0) continue; r.useT = .25; const t = laserTarget(r); if (!t) continue; const q = posOf(t);
     if (Math.hypot(q.x - r.x, q.z - r.z) < 100) { r.burst = 2 + Math.floor(Math.random() * 3); r.useT = rnd2(1.6, 3.4) - r.skill; }
   }
+  for (const r of RACE.list) beamStep(r, dt);
   for (let i = GUN.bolts.length - 1; i >= 0; i--) {
     const b = GUN.bolts[i], n = Math.max(1, Math.ceil(b.v * dt / 2.5)), h = dt / n, t = b.target != null && racerById(b.target); b.life -= dt; b.age += dt; let gone = b.life <= 0;
     for (let k = 0; k < n && !gone; k++) {
@@ -3757,6 +3783,8 @@ const GUN_MESH = (() => {
   return { glow: inst(rod(.34), mat(.3), 90, 6), body: inst(rod(.16), mat(.92), 90, 7), core: inst(rod(.07), mat(1), 90, 8), spark: inst(new THREE.BoxGeometry(.13, .13, .13), mat(1), 160, 7),
     flash: Array.from({ length: 24 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: itemGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.visible = false; s.renderOrder = 8; scene.add(s); return s; }) };
 })();
+// the beam: a cone that gets a little wider far away, so that it stays visible there
+const BEAM_MESH = [[.42, .3, 6], [.17, .9, 7], [.075, 1, 8]].map(([r, op, order]) => { const g = new THREE.CylinderGeometry(r * 2.6, r, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), o = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: op, depthWrite: false, toneMapped: false, fog: false, ...(order === 6 ? { blending: THREE.AdditiveBlending } : {}) }), 8); o.setColorAt(0, WHITE); o.count = 0; o.visible = false; o.frustumCulled = false; o.renderOrder = order; scene.add(o); return o; });
 const gM = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(), gP = new THREE.Vector3(), gS = new THREE.Vector3();
 // What the other vehicles shoot. Everything flies equally fast and takes the same energy: only the look and the sound are different.
 const SHOTS = (() => {
@@ -3782,10 +3810,12 @@ function lasersDraw() {
   for (const k in SHOTS) SHOTS[k].n = 0; let nr = 0;
   const t = performance.now() / 1000;
   GUN.bolts.forEach((b, i) => {
-    const w = Math.max(1, Math.hypot(b.x - camera.position.x, b.z - camera.position.z) * .045), rod = b.ammo === 'pulse' ? 4.2 : b.ammo === 'ray' ? 13 : 0; gQ.setFromEuler(gE.set(0, b.yaw, 0));
-    if (rod) { const k = b.ammo === 'ray' ? w * .62 : w, l = Math.min(rod, 1 + b.age * b.v); gP.set(b.x - Math.sin(b.yaw) * l * .4, b.y, b.z - Math.cos(b.yaw) * l * .4); gM.compose(gP, gQ, gS.set(k, k, l)); for (const m of [glow, body, core]) m.setMatrixAt(nr, gM); glow.setColorAt(nr, b.col); body.setColorAt(nr, b.col); core.setColorAt(nr, WHITE); nr++; return; }
+    const w = Math.max(1, Math.hypot(b.x - camera.position.x, b.z - camera.position.z) * .045), rod = b.ammo === 'pulse' ? 4.2 : 0; gQ.setFromEuler(gE.set(0, b.yaw, 0));
+    if (rod) { const k = w, l = Math.min(rod, 1 + b.age * b.v); gP.set(b.x - Math.sin(b.yaw) * l * .4, b.y, b.z - Math.cos(b.yaw) * l * .4); gM.compose(gP, gQ, gS.set(k, k, l)); for (const m of [glow, body, core]) m.setMatrixAt(nr, gM); glow.setColorAt(nr, b.col); body.setColorAt(nr, b.col); core.setColorAt(nr, WHITE); nr++; return; }
     (SHOTS[b.ammo] || SHOTS.blue).draw(b, i, w, t);
   });
+  let nb = 0; for (const r of RACE.list) { const b = r.beam; if (!b || b.t <= 0 || b.len < .5 || nb >= 8) continue; const [x, y, z] = beamGun(posOf(r)), X = b.x - x, Y = b.y - y, Z = b.z - z, h = Math.hypot(X, Z), l = Math.hypot(h, Y), q = 1 + .14 * Math.sin(t * 47) + .08 * Math.sin(t * 83); gP.set(x, y, z); gQ.setFromEuler(gE.set(-Math.atan2(Y, h), Math.atan2(X, Z), 0, 'YXZ')); BEAM_MESH.forEach((m, i) => { const w = i ? 1 + (q - 1) * .5 : q; gM.compose(gP, gQ, gS.set(w, w, l)); m.setMatrixAt(nb, gM); m.setColorAt(nb, i === 2 ? WHITE : r.col); }); nb++; }
+  for (const m of BEAM_MESH) { m.count = nb; m.visible = nb > 0; if (nb) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
   for (const m of [glow, body, core]) { m.count = nr; m.visible = nr > 0; if (nr) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
   for (const k in SHOTS) { const s = SHOTS[k]; for (const m of s.meshes) { m.count = s.n * (m.userData.per || 1); m.visible = s.n > 0; if (s.n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
   GUN.sparks.forEach((s, i) => { const k = Math.min(1, s.life * 4); gP.set(s.x, s.y, s.z); gQ.setFromEuler(gE.set(s.life * 9, s.life * 7, 0)); gM.compose(gP, gQ, gS.set(k, k, k * 1.8)); spark.setMatrixAt(i, gM); spark.setColorAt(i, s.col); });
@@ -3850,7 +3880,7 @@ addEventListener('keydown', e => {
   const [slow, fast] = ITEM_NAMES, s = w => w + 's';
   for (const id of ['howTilt', 'howKeys']) {
     const add = h => { const l = document.createElement('li'); l.innerHTML = h; $(id).append(l); };
-    add(`<b>Your vehicle shoots.</b> Each one has its own kind of ammo, but all are equally fast and equally strong. Hold ${id === 'howTilt' ? 'a red button (left or right)' : 'the mouse button or Space'} to fire. The shots aim by themselves at the vehicle with the white ring.`);
+    add(`<b>Your vehicle shoots.</b> Each one has its own kind of ammo, but all are equally strong. Hold ${id === 'howTilt' ? 'a red button (left or right)' : 'the mouse button or Space'} to fire. The shots aim by themselves at the vehicle with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
     add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
@@ -4191,7 +4221,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
+window.__FLIGHT = { ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

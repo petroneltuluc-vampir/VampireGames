@@ -19,15 +19,15 @@ import java.util.regex.Pattern;
  * browser. The user then taps the downloaded file to install it, so the app itself never needs
  * the permission to install apps.
  *
- * The release title ends with the version ("Vampire Games for Android 1.57").
+ * Every app has its own release, which only changes when that app changes. Its title ends with the version ("Vampire Racing for Android 1.57").
  * Progress goes to the page as window.VGUpdate.on({state, ...}).
  */
 class Updater {
 
     private static final String RELEASE_API =
-            "https://api.github.com/repos/petroneltuluc-vampir/VampireGames/releases/tags/android";
+            "https://api.github.com/repos/petroneltuluc-vampir/VampireGames/releases/tags/" + BuildConfig.APK;
     static final String APK_URL =
-            "https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/" + BuildConfig.APK + ".apk";
+            "https://github.com/petroneltuluc-vampir/VampireGames/releases/download/" + BuildConfig.APK + "/" + BuildConfig.APK + ".apk";
 
     private final MainActivity act;
     private volatile boolean busy;

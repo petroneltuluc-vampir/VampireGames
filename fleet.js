@@ -19,7 +19,7 @@ export const CARS = [
   { id: 'bike', name: 'Hover bike', ammo: 'pulse', shoots: 'pulse lasers', text: 'The classic.', paint: '#7d8a5a', trim: '#d8492c' },
   { id: 'insect', name: 'Insectoid', ammo: 'spike', shoots: 'spikes', text: 'Half beetle, half engine.', paint: '#3f8f3a', trim: '#c8e04a' },
   { id: 'egg', name: 'Silver egg', ammo: 'blue', shoots: 'blue plasma balls', text: 'Solid silver, perfectly smooth. Nobody knows who is inside.', paint: '#dfe4ec', trim: '#58b8ff', hides: true },
-  { id: 'surf', name: 'Flying surfboard', ammo: 'ray', shoots: 'laser rays', text: 'For everyone who likes to stand.', paint: '#ff7a3a', trim: '#ffe04a' },
+  { id: 'surf', name: 'Flying surfboard', ammo: 'ray', shoots: 'one long laser beam', text: 'For everyone who likes to stand. Hold the button and keep the beam on the target.', paint: '#ff7a3a', trim: '#ffe04a' },
   { id: 'trex', name: 'T-rex skull', ammo: 'green', shoots: 'green plasma balls', text: '66 million years old, and still hungry.', paint: '#bd9668', trim: '#4aff7a' },
   { id: 'cube', name: 'Perfect cube', ammo: 'red', shoots: 'red plasma balls', text: 'Every side is the front. Do not spill anything on it.', paint: '#1d2a24', trim: '#ff3a3a', hides: true },
   { id: 'bat', name: 'Bat glider', ammo: 'ring', shoots: 'sound rings', text: 'Screams so high that only the target hears it.', paint: '#5a2a7a', trim: '#ff5a9a' },
@@ -43,7 +43,7 @@ const LOOKS = { // for the small figure in the race
   gogmog: { skin: '#7c88d0', suit: '#382438', hair: '#1e182c', cape: '#241630', lining: '#b01a30' },
   idada: { skin: '#ee9ab4', suit: '#501e70', hair: '#481a5c', hair2: '#ff8040', cape: '#2a1640', lining: '#cc2454' },
   ramor: { skin: '#86141e', suit: '#2a2426', hair: '#8a8692', cape: '#1a1318', lining: '#a81420', horn: '#3a2c28' },
-  capra: { skin: '#d8b0c8', suit: '#481a56', hair: '#f0eaf6', cape: '#241630', lining: '#c01838', horn: '#382a30' }
+  capra: { skin: '#7a4078', suit: '#5e1222', hair: '#f0eaf6', cape: '#241630', lining: '#c01838', horn: '#382a30' }
 };
 
 // THREE: the library; ink: the material for the outlines (or null); glowTex: a soft round spot; mirror: what polished metal reflects; polish: the same for plain silver

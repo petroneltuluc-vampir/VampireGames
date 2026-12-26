@@ -109,7 +109,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   </section>
 
   <section class="panel" id="update" hidden>
-    <h2>Update</h2>
+    <h2>Update Vampire Cards</h2>
     <p id="updVer"></p>
     <div class="row"><button class="primary" id="updBtn">Update to the newest version</button></div>
     <p id="updMsg" aria-live="polite"></p>
@@ -132,6 +132,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   window.addEventListener('vg-theme', label); label();
 })();
 </script>
+<script src="app.js" data-apk="VampireCards"></script>
 <script>
 (() => {
   const inApp = location.protocol === 'http:' && location.port === '8080'; // opened in the Android app, or over its hotspot
@@ -209,7 +210,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     btn.addEventListener('click', () => { say('Looking for a newer version…'); btn.disabled = true; try { app.update(force); } catch (e) { btn.disabled = false; say('The update did not work.'); } });
   } else if (!inApp && 'caches' in window) {
     up.hidden = false;
-    ver.textContent = 'Games get better now and then. This loads the newest version of all the games.';
+    ver.textContent = 'Games get better now and then. This loads the newest version of the card games and chess.';
     btn.addEventListener('click', async () => {
       btn.disabled = true; say('Checking…');
       try {
@@ -217,9 +218,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
         if (!r.ok) throw new Error();
       } catch { btn.disabled = false; say('No internet connection. Connect to the internet and try again.'); return; }
       try {
-        const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-        if (reg) await reg.update().catch(() => {});
-        for (const k of await caches.keys()) await caches.delete(k);
+        await VGRefresh('cards');
       } catch {}
       say('Updated. Reloading…');
       setTimeout(() => location.reload(), 400);
