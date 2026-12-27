@@ -38,6 +38,10 @@ fantasy sound effects (Tinysized SFX).
 Footsteps: Kenney Impact Sounds (https://kenney.nl, CC0). Cut, mixed and levelled for this game; the vampires' hissing, the motors, propellers and signals
 of the robots were made for it.
 
+## Voice in the film (`vampire-film.mp3`, used by Hungry Vampire)
+Spoken by a computer voice: Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+Made lower and louder for this game. It is not the voice of a real person. The music and the noises of the film were calculated for it.
+
 ## Moon photograph (`vampire-moon.webp`, `vampire-hero*.webp`, `icon-vampire-*.png`)
 NASA, "Moon", from NASA 3D Resources (https://github.com/nasa/NASA-3D-Resources), free and without copyright.
 Recoloured for this game. NASA does not endorse this game.
