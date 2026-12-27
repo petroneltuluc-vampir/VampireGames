@@ -18,12 +18,12 @@ Copyright (c) 2020 Microsoft. MIT License — https://github.com/microsoft/Micro
 The skeleton and most of the movements of the people come from this library. The movements were shortened and new ones
 (crawling, jumping, dying) were added for this game. The bodies, clothes and pictures are not from this library.
 
-## MakeHuman base mesh (`racing/*.webp`, `racing/riders.js`, used by Vampire Racing; `vampire-people.bin`, `vampire-story.bin`, `vampire-comic*.bin`, `vampire-hero*.webp`, `vampire-faces*.webp`, `icon-vampire-*.png`, used by Hungry Vampire)
+## MakeHuman base mesh (`racing/*.webp`, `racing/riders.js`, used by Vampire Racing; `vampire-people.bin`, `vampire-story.bin`, `vampire-comic*.bin`, `vampire-keeper*`, `vampire-film*`, `vampire-hero*.webp`, `vampire-faces*.webp`, `icon-vampire-*.png`, used by Hungry Vampire)
 Public domain (CC0 1.0) — human base mesh and shape targets from MPFB / MakeHuman (https://github.com/makehumancommunity/mpfb2).
 The faces and bodies of the characters start from this mesh. Everything else on them (creature heads, clothes, armour, hair,
 skin, light) and all machines were modelled for these games and rendered with Blender.
 
-## Building materials from ambientCG (`vampire-city-real.bin`, used by Hungry Vampire)
+## Building materials from ambientCG (`vampire-city-real.bin`, `vampire-house-real.bin`, `vampire-house-comic.bin`, used by Hungry Vampire)
 Public domain (CC0 1.0) — https://ambientcg.com, taken from https://github.com/tordanik/OSM2World-default-style
 Wood, stone and roofing pictures are the base of some surfaces. The houses, streets, rooms, church, street things and cars were
 modelled, painted and rendered for this game.
@@ -51,7 +51,7 @@ Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (htt
 Figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree).
 Both under the SIL Open Font License 1.1 — https://openfontlicense.org
 
-## Fonts drawn on signs, posters and walls (`vampire-city-real.bin`, `vampire-city-comic.bin`, used by Hungry Vampire)
+## Fonts drawn on signs, posters and walls (`vampire-city-real.bin`, `vampire-city-comic.bin`, `vampire-house-real.bin`, `vampire-house-comic.bin`, used by Hungry Vampire)
 Cinzel, Playfair Display SC, Fjalla One, Limelight, Pirata One, UnifrakturCook: SIL Open Font License 1.1 — https://openfontlicense.org
 Special Elite, Permanent Marker: Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
 Only pictures of the words are part of the game, not the fonts.
