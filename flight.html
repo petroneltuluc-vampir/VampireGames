@@ -261,12 +261,13 @@
 </div>
 
 <script>if (location.protocol === 'http:' && /^808\d$/.test(location.port)) document.write('<script src="local.js"><\/script>');</script>
+<script src="store.js"></script>
 <script src="app.js" data-apk="VampireRacing"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 
-const APP_VERSION = '47';
+const APP_VERSION = '48';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -337,7 +338,8 @@ const NO_GPU = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(GPU);
 // "Cool phone": 30 pictures a second and a simpler picture. (vg-cool: from the time when two games shared the switch.)
 const COOL = (() => { try { return (localStorage.getItem('flight-cool') ?? localStorage.getItem('vg-cool')) === '1'; } catch { return false; } })(), setCool = on => { try { localStorage.setItem('flight-cool', on ? '1' : '0'); } catch {} location.reload(); };
 let level = COOL ? Math.max(gfx === 'low' ? 3 : 2, store.get('coolLevel', 2)) : gfx === 'high' ? 0 : gfx === 'low' ? Math.max(2, store.get('gfxLevel', 2)) : store.get('gfxLevel', NO_GPU ? 4 : 0);
-level = Math.min(LEVELS.length - 1, Math.max(0, level | 0));
+const BEST = isTouch && gfx === 'auto' ? 1 : 0; // on the small screen of a phone the last step can hardly be seen, but it costs warmth: only with "High"
+level = Math.min(LEVELS.length - 1, Math.max(BEST, level | 0));
 const DETAILED = level < 2; // how finely the ground and the undergrowth are built (fixed while the page is open)
 let renderer;
 try {
@@ -359,8 +361,9 @@ const scene = new THREE.Scene();
 const FOG = new THREE.Color(SHROOM ? '#1c78a4' : DUST ? '#dcc096' : DARKW ? '#47203a' : MEGA ? '#d5e2c4' : DESERT ? '#e6a88c' : '#c2efd8');
 const FOG_DENSITY = MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
 scene.fog = new THREE.FogExp2(FOG, FOG_DENSITY);
-const skyScene = new THREE.Scene(); // sky dome, planet and moons: drawn first, then the world on top
-skyScene.background = FOG;
+// Sky dome, planet and moons lie behind everything (at the far end of the depth) and come after all solid things: so they are only worked
+// out where they can be seen. SKY_AT puts a material there.
+const SKY_Z = 'gl_Position.z = gl_Position.w*0.99999;', skyMat = (m, more) => { m.depthWrite = false; m.fog = false; m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + SKY_Z); more?.(sh); }; const id = 'sky' + (more ? ++skyMat.n : 0); m.customProgramCacheKey = () => id; return m; }; skyMat.n = 0;
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, CTF || DUST || FOREST || MEGA ? 1100 : DESERT ? 380 : 320);
 
 const SUN_DIR = DARKW ? new THREE.Vector3(-0.4, 0.46, 0.79).normalize() : MEGA ? new THREE.Vector3(-0.62, 0.6, 0.5).normalize() : DUST ? new THREE.Vector3(-0.62, 0.62, 0.34).normalize() : DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : FOREST ? new THREE.Vector3(-0.5, 0.62, 0.5).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
@@ -368,12 +371,27 @@ const hemi = SHROOM ? new THREE.HemisphereLight('#8fc8ff', '#7a5ad0', 1.7) : DAR
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(SHROOM ? '#b8e4ff' : DARKW ? '#ffb79a' : DUST || MEGA ? '#fff0cc' : DESERT ? '#ffe2b0' : '#fff2cc', SHROOM ? 1.5 : DARKW ? 2.3 : MEGA ? 2.2 : DESERT ? 2.5 : 1.9);
 sun.castShadow = true;
-THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('return shadow;', 'vec2 rimQ = abs(shadowCoord.xy - .5)*2.; return mix(' + 'smoothstep(.36, .64, shadow)' + ', 1., smoothstep(.7, .98, max(rimQ.x, rimQ.y)));'); // shadows fade out softly where the shadow map ends
 sun.shadow.mapSize.set(2048, 2048);
 const SUN_D = MEGA ? 230 : 120, SC = sun.shadow.camera; // far enough away that the statues cast their whole shadow
  { const w = FOREST ? 95 : DUST || MEGA ? 80 : 60; SC.left = SC.bottom = -w; SC.right = SC.top = w; } SC.near = 1; SC.far = MEGA ? 520 : FOREST ? 340 : 260;
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
 scene.add(sun, sun.target);
+/* Shadows. The graphics chip itself compares and mixes the points of the shadow picture, so four looks give what sixteen gave before.
+   Nothing is looked up where a surface turns its back to the sun. */
+{ const C = THREE.ShaderChunk, z = new THREE.DepthTexture(2048, 2048); z.compareFunction = THREE.LessEqualCompare; z.minFilter = z.magFilter = THREE.LinearFilter; z.clone = () => z; for (const k of ['lambert', 'phong']) THREE.ShaderLib[k].uniforms.uShade = { value: z };
+  C.shadowmap_pars_fragment = `#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+  uniform highp sampler2DShadow uShade; varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];
+  struct DirectionalLightShadow { float shadowBias; float shadowNormalBias; float shadowRadius; vec2 shadowMapSize; };
+  uniform DirectionalLightShadow directionalLightShadows[ NUM_DIR_LIGHT_SHADOWS ];
+  float sunAt(vec3 q, vec2 n){ vec2 e = abs(q.xy - .5)*2.; float rim = max(e.x, e.y); if (rim > .98 || q.z > 1.) return 1.; // shadows fade out softly where the shadow map ends
+    vec2 p = q.xy*n + .5, f = fract(p), k = p - f, a = (2. - f)/3., b = (1. + f)/3., s = (k - 1.5 + 1./(2. - f))/n, t = (k + .5 + f/(1. + f))/n;
+    float v = a.y*(a.x*textureLod(uShade, vec3(s, q.z), 0.) + b.x*textureLod(uShade, vec3(t.x, s.y, q.z), 0.)) + b.y*(a.x*textureLod(uShade, vec3(s.x, t.y, q.z), 0.) + b.x*textureLod(uShade, vec3(t, q.z), 0.));
+    return mix(smoothstep(.36, .64, v), 1., smoothstep(.7, .98, rim)); }
+#endif`;
+  const old = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
+  if (!C.lights_fragment_begin.includes(old)) throw new Error('shadow code'); C.lights_fragment_begin = C.lights_fragment_begin.replace(old, 'if (receiveShadow && dot(geometryNormal, directLight.direction) > 0.) directLight.color *= sunAt(vDirectionalShadowCoord[ i ].xyz + vec3(0., 0., directionalLightShadow.shadowBias), directionalLightShadow.shadowMapSize);');
+  const m = sun.shadow.map = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: z }), gl = renderer.getContext(); SC.updateProjectionMatrix(); renderer.setRenderTarget(m); // only the depth is kept: no colour is written, and its memory is given back
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); renderer.clear(); renderer.setRenderTarget(null); gl.deleteTexture(renderer.properties.get(m.texture).__webglTexture); renderer.resetState(); }
 
 // sky dome
 {
@@ -483,8 +501,8 @@ scene.add(sun, sun.target);
     uniforms: { top: { value: new THREE.Color(SHROOM ? '#1d1560' : DUST ? '#54808e' : DARKW ? '#0d0a20' : MEGA ? '#2c8a9c' : DESERT ? '#2b2f78' : '#2fb0c0') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR }, uT: GT, uQ: GQ },
     vertexShader: vert, fragmentShader: SHROOM ? glowFrag : DUST ? wreckFrag : DARKW ? eclipseFrag : MEGA ? [['vec3(1., .58, .56), vec3(1., .74, .62), vec3(1., .9, .66)', 'vec3(.9, .74, .5), vec3(.97, .86, .62), vec3(.7, .93, .84)'], ['vec3(.62, .52, .92), vec3(.74, .64, .98), vec3(.86, .8, 1.)', 'vec3(.4, .62, .64), vec3(.52, .74, .73), vec3(.85, .97, .92)'], ['vec3(.5, .6, .88)', 'vec3(.4, .62, .6)'], ['vec3(.5, .42, .86)', 'vec3(.28, .48, .44)']].reduce((f, [a, b]) => f.replace(a, b), dayFrag) : DESERT ? nightFrag : dayFrag
   });
-  const sky = new THREE.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = -1;
-  skyScene.add(sky);
+  const sky = new THREE.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = 900;
+  scene.add(sky);
   scene.userData.sky = sky;
 }
 
@@ -650,7 +668,10 @@ const texShrub = canvasTex(512, 512, (g, w, h) => { // a round desert bush: spik
 });
 
 // ---------------------------------------------------------------- alien sky: a ringed planet and two moons
-const SKY_OBJECTS = new THREE.Group();
+const SKY_OBJECTS = new THREE.Group(); scene.add(SKY_OBJECTS);
+// their own sunlight: a warm sun and a violet glow, in the flat steps of celStep
+const skyLit = (map, glow) => skyMat(new THREE.MeshBasicMaterial({ map }), sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSN = mat3(modelMatrix)*normal;'); const c = (h, k) => { const q = new THREE.Color(h); return `vec3(${[q.r, q.g, q.b].map(v => (v * k).toFixed(5))})`; };
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSN;\nfloat celStep(float d){ float w = max(fwidth(d), .004); return smoothstep(.14 - w, .14 + w, d)*.74 + smoothstep(.66 - w, .66 + w, d)*.26; }').replace('#include <opaque_fragment>', `outgoingLight = diffuseColor.rgb*RECIPROCAL_PI*(${c('#ffe2b8', 2.6)}*celStep(dot(normalize(vSN), vec3(${SUN_DIR.toArray().map(v => v.toFixed(5))}))) + ${c('#a0a0e8', 1.1)}) + ${c(glow, 1)};\n#include <opaque_fragment>`); });
 if (DESERT && !DUST && !MEGA) {
   R = mulberry(808);
   const planetTex = canvasTex(512, 256, (g, w, h) => { // flat bands with wavy edges and one big storm
@@ -672,18 +693,18 @@ if (DESERT && !DUST && !MEGA) {
     for (let i = 0; i < 16; i++) { g.fillStyle = '#93a2bc'; g.beginPath(); g.arc(R() * w, R() * h, 2 + R() * 6, 0, 7); g.fill(); }
   });
   const planet = new THREE.Group();
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 32), new THREE.MeshLambertMaterial({ map: planetTex, fog: false, emissive: new THREE.Color('#2a2a6a') }));
-  ball.rotation.z = .35; planet.add(ball);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(80, 137, 128, 1), new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false, toneMapped: false, opacity: .95 }));
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 32), skyLit(planetTex, '#2a2a6a'));
+  ball.rotation.z = .35; ball.renderOrder = 902; planet.add(ball);
+  const PC = new THREE.Vector3(.36, .15, -.92).normalize().multiplyScalar(230); // the far half of the ring is hidden behind the planet
+  const ring = new THREE.Mesh(new THREE.RingGeometry(80, 137, 128, 1), skyMat(new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, side: THREE.DoubleSide, toneMapped: false, opacity: .95 }), sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSP = (modelMatrix*vec4(position, 1.)).xyz - cameraPosition;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;').replace('#include <map_fragment>', `{ vec3 b = vec3(${PC.toArray().map(v => v.toFixed(4))}); float l = length(vSP), q = dot(vSP/l, b), h = q*q - dot(b, b) + 3600.; if (h > 0. && q - sqrt(h) < l) discard; }\n#include <map_fragment>`); })); ring.renderOrder = -900;
   ring.rotation.set(-Math.PI / 2 + .32, .12, .5); planet.add(ring);
-  planet.position.copy(new THREE.Vector3(.36, .15, -.92).normalize().multiplyScalar(230));
+  planet.position.copy(PC);
   SKY_OBJECTS.add(planet);
   for (const [dir, rad] of [[[-.9, .18, -.38], 7], [[.55, .62, .55], 4]]) {
-    const mo = new THREE.Mesh(new THREE.SphereGeometry(rad, 24, 16), new THREE.MeshLambertMaterial({ map: moonTex, fog: false, emissive: new THREE.Color('#2a3440') }));
+    const mo = new THREE.Mesh(new THREE.SphereGeometry(rad, 24, 16), skyLit(moonTex, '#2a3440')); mo.renderOrder = 901;
     mo.position.copy(new THREE.Vector3(...dir).normalize().multiplyScalar(300)); SKY_OBJECTS.add(mo);
   }
-  skyScene.add(SKY_OBJECTS);
-  const skySun = new THREE.DirectionalLight('#ffe2b8', 2.6); skySun.position.copy(SUN_DIR); skyScene.add(skySun, new THREE.AmbientLight('#a0a0e8', 1.1));
 }
 
 // ---------------------------------------------------------------- the course
@@ -742,11 +763,11 @@ if (DUST) {
     if (R() < .5) { const a = rnd(-w, w * .6); quad(at(a, h * .8), at(a + .5, h * .8), at(a + .5, h * 1.12 + 9), at(a, h * 1.12 + 9), dark); } // bare steel
     for (let y = 12; y < h * .72; y += 3.4) for (let u = -w + 1; u < w - 1.4; u += 2.2) if (R() < .55) quad(at(u, y), at(u + 1.2, y), at(u + 1.2, y + 1.7), at(u, y + 1.7), win);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; CITY.add(m);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const m = new THREE.Mesh(g, skyMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))); m.renderOrder = 902; m.frustumCulled = false; CITY.add(m); // built from the farthest row to the nearest, so later things cover earlier ones
   // smoke over the city
   const st = canvasTex(128, 256, (q, w, h) => { for (let i = 0; i < 60; i++) { const t = i / 60, x = w / 2 + Math.sin(t * 5) * 12 + (R() - .5) * 26 * t, r = 5 + 24 * t; q.globalAlpha = .5 * (1 - t); q.fillStyle = i % 3 ? '#8a8076' : '#6b655f'; q.beginPath(); q.arc(x, h - t * (h - 30) - 8, r, 0, 7); q.fill(); } });
-  for (const [o, s] of [[-.5, 60], [.15, 85], [.62, 55]]) { const a = CITY_AZ + o, p = new THREE.Mesh(new THREE.PlaneGeometry(s * .5, s), new THREE.MeshBasicMaterial({ map: st, transparent: true, opacity: .6, fog: false, depthWrite: false, side: THREE.DoubleSide })); p.position.set(Math.cos(a) * 218, s * .5 + 8, Math.sin(a) * 218); p.rotation.y = -a - Math.PI / 2; CITY.add(p); }
-  SKY_OBJECTS.add(CITY); skyScene.add(SKY_OBJECTS);
+  for (const [o, s] of [[-.5, 60], [.15, 85], [.62, 55]]) { const a = CITY_AZ + o, p = new THREE.Mesh(new THREE.PlaneGeometry(s * .5, s), skyMat(new THREE.MeshBasicMaterial({ map: st, transparent: true, opacity: .6, side: THREE.DoubleSide }))); p.renderOrder = -900; p.position.set(Math.cos(a) * 218, s * .5 + 8, Math.sin(a) * 218); p.rotation.y = -a - Math.PI / 2; CITY.add(p); }
+  SKY_OBJECTS.add(CITY);
 }
 const PATH_X = [], PATH_Z = [], PATH_TX = [], PATH_TZ = [];
 let LOOP = 0; // samples (1 m each) in one lap
@@ -2387,6 +2408,9 @@ const makeMirror = plain => {
 const FLEET = makeFleet({ THREE, ink: BIKE_INK, glowTex: texGlow, mirror: makeMirror(), polish: makeMirror(true) });
 // my own choice: the character and the vehicle
 const ME = { who: charOf(store.get('who', 'vlad')).id, car: carOf(store.get('car', 'bike')).id };
+/* The world stands still: where its things are is worked out once, here, and not anew for every picture. Only the things in "moves" do move. */
+{ const moves = new Set([sun, sun.target, scene.userData.sky, SKY_OBJECTS, ...FLAGS.flatMap(f => [f.mesh, f.sign])]), still = o => { o.updateMatrix(); o.matrixAutoUpdate = false; };
+  scene.matrixAutoUpdate = false; for (const o of [...scene.children, ...SKY_OBJECTS.children]) if (!moves.has(o)) o.traverse(still); }
 let bike = FLEET.make(ME); scene.add(bike);
 function setMyVehicle(look) { const k = JSON.stringify(look); if (bike.userData.key === k) return; scene.remove(bike); FLEET.free(bike); bike = FLEET.make(look); bike.userData.key = k; scene.add(bike); }
 // what everybody else drives, picked at random, and as different as possible
@@ -2411,6 +2435,11 @@ const AU = { on: store.get('sound', 1) === 1 };
 // gears, and a soft whine on top that comes forward when speeding up or braking. Quiet at a steady speed.
 const EN = { lastV: 0, lastT: 0, acc: 0, load: 0, f: 0 };
 const motorHz = v => 58 + 9.2 * Math.max(0, v) - .018 * v * v; // 58 Hz standing still, about 440 at full speed, 750 at double speed
+// The sound system keeps a part of the phone awake even when all is quiet: outside a race it sleeps soon after the last tone.
+function hush(tone) {
+  clearTimeout(AU.nap); const C = AU.ctx; if (!C) return; if (!AU.on || document.hidden) { C.suspend?.(); return; }
+  if (tone && C.state !== 'running') C.resume?.(); if (!playing()) AU.nap = setTimeout(() => { if (!playing()) C.suspend?.(); }, 2500);
+}
 function audioInit() {
   if (AU.ctx || !AU.on) return;
   try {
@@ -2436,7 +2465,7 @@ function audioInit() {
   } catch (e) { AU.ctx = null; }
 }
 function audioUpdate(v, active) {
-  if (!AU.ctx) return;
+  if (!AU.ctx || AU.ctx.state !== 'running') return;
   const t = AU.ctx.currentTime, dt = clamp(t - EN.lastT, .001, .2), on = active ? 1 : 0;
   EN.lastT = t;
   EN.acc += ((v - EN.lastV) / dt - EN.acc) * Math.min(1, dt * 6); EN.lastV = v;
@@ -2455,13 +2484,13 @@ function noiseBurst(dur, f0, f1, gain, q = 1) {
   const C = AU.ctx, t = C.currentTime, s = C.createBufferSource(); s.buffer = AU.noise;
   const bp = C.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
   const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + dur * .25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(bp); bp.connect(g); g.connect(AU.master); s.start(t, Math.random()); s.stop(t + dur + .05);
+  s.connect(bp); bp.connect(g); g.connect(AU.master); s.start(t, Math.random()); s.stop(t + dur + .05); if (!playing()) hush(true);
 }
 function tone(f, dur, type = 'sine', gain = .2, at = 0) {
   if (!AU.ctx) return;
   const C = AU.ctx, t = C.currentTime + at, o = C.createOscillator(), g = C.createGain();
   o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(AU.master); o.start(t); o.stop(t + dur + .05);
+  o.connect(g); g.connect(AU.master); o.start(t); o.stop(t + dur + .05); if (!playing()) hush(true);
 }
 const sfx = {
   // another electric racer going past: its tone falls as it moves away (Doppler)
@@ -2516,11 +2545,12 @@ function upFromOrientation(b, g) {
   const B = b * Math.PI / 180, G = g * Math.PI / 180;
   return [-Math.sin(G) * Math.cos(B), Math.sin(B), Math.cos(G) * Math.cos(B)];
 }
-window.addEventListener('deviceorientation', e => {
+const tilted = e => {
   if (e.beta == null || e.gamma == null) return;
   IN.up = upFromOrientation(e.beta, e.gamma); IN.tiltOK = true; IN.lastTilt = performance.now();
   if (IN.mode === 'touch' && isTouch && !IN.noTilt) IN.mode = 'tilt';
-});
+};
+let sensing = false; function sense(on) { if (!isTouch || on === sensing) return; sensing = on; if (on) addEventListener('deviceorientation', tilted); else { removeEventListener('deviceorientation', tilted); IN.up = IN.neutral = null; } } // after a pause, the way the phone is held then counts as straight
 function recenter() {
   if (!IN.up) return;
   IN.neutral = [IN.up[0], IN.up[1]];
@@ -2573,6 +2603,7 @@ $('c').addEventListener('pointerdown', e => { if (e.pointerType === 'touch') tou
 $('c').addEventListener('pointermove', e => { if (touches.has(e.pointerId)) touches.set(e.pointerId, e.clientX); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('c').addEventListener(ev, e => touches.delete(e.pointerId));
 
+const tiltMark = k => { const x = Math.round(k * 60); if (tiltMark.x !== x) $('tiltDot').firstElementChild.style.transform = `translateX(${tiltMark.x = x}px)`; };
 function readInput(dt) {
   let st = 0, sp = 0;
   const K = IN.keys;
@@ -2587,7 +2618,7 @@ function readInput(dt) {
     st += Math.sign(r) * Math.pow(clamp((ar - dead) / (full - dead), 0, 1), 1.25);
     const p = tilt.pitch, ap = Math.abs(p);
     sp += Math.sign(p) * clamp((ap - 4) / 18, 0, 1); // top of the phone away from you = faster
-    $('tiltDot').firstElementChild.style.left = (50 + clamp(r / full, -1, 1) * 50) + '%';
+    tiltMark(clamp(r / full, -1, 1));
   } else if (touches.size) {
     for (const x of touches.values()) st += x < innerWidth / 2 ? -1 : 1;
   } else if (IN.useMouse) {
@@ -2595,12 +2626,25 @@ function readInput(dt) {
   }
   st = clamp(st, -1, 1); sp = clamp(sp, -1, 1);
   const k = 1 - Math.exp(-dt * 14);
-  if (IN.mode === 'mouse') $('tiltDot').firstElementChild.style.left = (50 + st * 50) + '%';
+  if (IN.mode === 'mouse') tiltMark(st);
   IN.steer += (st - IN.steer) * k; IN.speed += (sp - IN.speed) * (1 - Math.exp(-dt * 6));
 }
 
 // ---------------------------------------------------------------- game state
 const S = { hits: 0, state: 'menu', t: 0, penalty: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, idx: 0, gate: 0, crashes: 0, misses: 0, crashT: 0, invuln: 0, bank: 0, vy: 0, count: 0, lastNear: 0, msgT: 0, best: null, lapT: 0, lap: 0, bestLap: null };
+/* When nothing moves, nothing is worked out: the loop sleeps in the menus and in the pause. Every change of S.state wakes it.
+   PLAY: the states in which somebody is flying. Only then the tilt sensor runs and the screen is kept on. */
+let asleep = false, shown = 0, restS = 0, drawn = 0; // pictures and seconds since it woke up, pictures since the start
+const PLAY = ['count', 'fly', 'crash'], playing = () => PLAY.includes(S.state);
+{ let v = S.state; Object.defineProperty(S, 'state', { enumerable: true, get: () => v, set: n => { v = n; wake(); } }); }
+function wake() { restS = shown = 0; const on = playing(); sense(on); screenOn(on || !!NET.role); hush(on); if (asleep) { asleep = false; last = performance.now() - 17; requestAnimationFrame(frame); } }
+let scrLock = null, scrWant = false, scrT = 0; // a race is steered by tilting: without a touch the phone would switch its screen off. In a room the screen stays on too (a sleeping phone would leave it), but not for hours
+async function screenOn(on) {
+  clearTimeout(scrT); if (on && !playing()) scrT = setTimeout(() => { if (!playing()) screenOn(false); }, 600000);
+  if (on !== scrWant) { scrWant = on; try { window.VGApp?.screen?.(on); } catch {} } else if (!on || scrLock) return;
+  if (!on) { scrLock?.release().catch(() => {}); scrLock = null; return; } if (!navigator.wakeLock || document.hidden) return;
+  try { const l = await navigator.wakeLock.request('screen'); if (!scrWant || scrLock) { l.release(); return; } scrLock = l; l.addEventListener('release', () => { if (scrLock === l) scrLock = null; }); } catch {}
+}
 const NO_END = 99, CTFLAPS = n => n === NO_END || n === 1e6 ? 'no end' : n === 1 ? 'the first flag wins' : 'first to ' + n + ' flags'; let ENDLESS = false; // capture the flag only: play until somebody ends it
 let TKEY = KEY; // best times are kept per track and number of laps
 function setLaps(n) {
@@ -2787,11 +2831,11 @@ function ctfAim() {
 }
 function ctfHud(now) {
   const my = myTeam(), sc = `<b style="color:${TEAMS[my].col}">${TEAMS[my].name} ${CT.score[my]}</b> : <b style="color:${TEAMS[1 - my].col}">${CT.score[1 - my]} ${TEAMS[1 - my].name}</b>`; if (CT.html !== sc) $('tBest').innerHTML = CT.html = sc;
-  $('tLap').textContent = ENDLESS ? '' : LAPS === 1 ? 'The first flag wins' : 'First to ' + LAPS; $('tPlace').textContent = 'You fly for ' + TEAMS[my].name; $('tGates').textContent = ''; drawRadar(now);
+  put('tLap', ENDLESS ? '' : LAPS === 1 ? 'The first flag wins' : 'First to ' + LAPS); put('tPlace', 'You fly for ' + TEAMS[my].name); put('tGates', ''); if (now - (PUT.radar || 0) > 60 || now < PUT.radar) { PUT.radar = now; drawRadar(now); }
   const [x, z, t, c] = ctfAim(), d = Math.hypot(x - S.x, z - S.z), s = t + ' · ' + Math.round(d / 10) * 10 + ' m';
   if (now > (S.aimT || 0) || now < S.aimT - 500) { S.aimT = now + 160; S.way = NAV.to(S.x, S.z, x, z, 66); } const [wx, wz] = S.way; // the arrow shows the way around the trees
-  $('arrow').style.transform = 'rotate(' + (-(Math.atan2(wx - S.x, wz - S.z) - S.yaw) * 180 / Math.PI).toFixed(1) + 'deg)'; $('arrow').firstElementChild.setAttribute('fill', c);
-  if ($('aim').textContent !== s) { $('aim').textContent = s; $('aim').style.color = c; }
+  turnArrow(-(Math.atan2(wx - S.x, wz - S.z) - S.yaw)); if (PUT.col !== c) { PUT.col = c; $('arrow').firstElementChild.setAttribute('fill', c); $('aim').style.color = c; }
+  put('aim', s);
 }
 function ctfRadar(g, edge, now) {
   TEAMS.forEach((T, k) => { const [a, b] = edge(T.x, T.z); g.strokeStyle = T.col; g.lineWidth = 3; g.beginPath(); g.arc(a, b, 9, 0, 7); g.stroke(); });
@@ -3015,7 +3059,7 @@ const BLOOM = (() => {
 function renderAll() {
   GT.value = performance.now() / 1000 % 3600;
   if (LEVELS[level].shadow === 2 && (++frameNo & 1)) renderer.shadowMap.needsUpdate = true; // shadows every second frame
-  const world = () => { renderer.clear(); renderer.render(skyScene, camera); renderer.clearDepth(); renderer.render(scene, camera); };
+  const world = () => { renderer.clear(); renderer.render(scene, camera); };
   const soft = BLOOM && level < 2; if (scene.userData.halos) scene.userData.halos.material.uniforms.k.value = soft ? .22 : 1; // light adds up differently off-screen
   if (soft) BLOOM.draw(world); else world();
 }
@@ -3040,6 +3084,7 @@ function camClear(dt) { // a stone or a stem between the camera and the bike: th
   camK = k < camK ? lerp(camK, k, 1 - Math.exp(-dt * 11)) : lerp(camK, k, 1 - Math.exp(-dt * 3)); if (camK > .995) return; c.x = lerp(S.x, c.x, camK); c.z = lerp(S.z, c.z, camK); c.y = Math.max(lerp(y0, c.y, camK) + (1 - camK) * .9, floorY(c.x, c.z, S.y + 1) + .9);
 }
 const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
+const PUT = {}, put = (id, t) => { if (PUT[id] !== t) $(id).textContent = PUT[id] = t; };
 function visuals(dt, now) {
   // bike
   bike.position.set(S.x, S.y, S.z);
@@ -3085,21 +3130,21 @@ function visuals(dt, now) {
   curtainMat.opacity = .07 + .05 * Math.sin(now / 200);
   // HUD
   if (S.state !== 'menu') {
-    $('tTime').textContent = fmt(S.t + S.penalty);
-    $('tSpeed').textContent = Math.round(S.v * 3.6);
-    $('tLap').textContent = LAPS > 1 ? 'Lap ' + (lapOf(S.idx) + 1) + ' of ' + LAPS : '';
-    $('tGates').textContent = 'Gate ' + (S.gate >= GATES.length ? LAP_GATES.length : S.gate % LAP_GATES.length + 1) + ' of ' + LAP_GATES.length + (S.crashes ? ' · ' + S.crashes + ' crash' + (S.crashes > 1 ? 'es' : '') : '');
-    $('tPlace').textContent = RACE.on && RACE.list.length > 1 ? placeText(myPlace(), RACE.list.length) : '';
+    if (now - (PUT.at || 0) > 48 || now < PUT.at) { PUT.at = now; put('tTime', fmt(S.t + S.penalty)); put('tSpeed', '' + Math.round(S.v * 3.6)); } // the numbers of the clock: 20 times a second
+    if (!CTF) put('tLap', LAPS > 1 ? 'Lap ' + (lapOf(S.idx) + 1) + ' of ' + LAPS : '');
+    if (!CTF) put('tGates', 'Gate ' + (S.gate >= GATES.length ? LAP_GATES.length : S.gate % LAP_GATES.length + 1) + ' of ' + LAP_GATES.length + (S.crashes ? ' · ' + S.crashes + ' crash' + (S.crashes > 1 ? 'es' : '') : ''));
+    if (!CTF) put('tPlace', RACE.on && RACE.list.length > 1 ? placeText(myPlace(), RACE.list.length) : '');
     barsHud(dt);
     if (CTF) { ctfHud(now); return; }
-    $('prog').firstElementChild.style.width = (clamp(S.idx / FINISH_I, 0, 1) * 100).toFixed(1) + '%';
+    { const w = (clamp(S.idx / FINISH_I, 0, 1) * 100).toFixed(1); if (PUT.prog !== w) $('prog').firstElementChild.style.width = (PUT.prog = w) + '%'; }
     // arrow to the next gate (or the finish)
     const ti = S.gate < GATES.length ? GATES[S.gate].i : FINISH_I;
     const ang = Math.atan2(PATH_X[ti] - S.x, PATH_Z[ti] - S.z) - S.yaw;
-    $('arrow').style.transform = 'rotate(' + (-ang * 180 / Math.PI) + 'deg)';
+    turnArrow(-ang);
   }
 }
 
+function turnArrow(a) { const g = Math.round(a * 180 / Math.PI); if (PUT.arrow !== g) $('arrow').style.transform = 'rotate(' + (PUT.arrow = g) + 'deg)'; }
 // ---------------------------------------------------------------- loop, FPS watch
 // The world always moves in real time: a slow computer shows fewer pictures, never slow motion.
 function menuFlight(dt) { // behind the menu: a slow tour through the forest
@@ -3109,16 +3154,20 @@ function menuFlight(dt) { // behind the menu: a slow tour through the forest
 }
 let last = performance.now();
 const MAX_STEP = 1 / 30;
-let menuT = 0, drawn = 0; // seconds in the menu, pictures so far
+let menuT = 0; // seconds in the menu
+const shut = id => $(id).classList.contains('hide'), MEASURE = !COOL && gfx !== 'high' && store.get('gfxLevel') == null; // the first time here: how fast is this phone? Measured behind the menu
+const allIn = () => CTF || RACE.list.every(r => r.me || r.gone || r.fin != null); // everybody has arrived
+// Is this picture good enough to stay? The menu and the vehicle selection cover it. Behind the room screens and the results the world glides on for a while and comes to a rest.
+const RESTS = 7, enough = () => S.state === 'menu' ? shut('menu') && shut('garage') ? restS > RESTS : drawn > 3 && !(MEASURE && menuT < 9) : S.state === 'paused' ? shown > 0 && !NET.role : S.state === 'done' && restS > RESTS && allIn();
 function frame(now) {
-  requestAnimationFrame(frame);
-  const menu = S.state === 'menu' && !$('menu').classList.contains('hide'); // the menu covers the whole picture
-  const slow = menu && (COOL || menuT > 12) && drawn > 3 || COOL && S.state === 'paused' && !NET.role;
-  if (now - last < (slow ? 480 : COOL ? 30 : 0)) return;
-  const real = (now - last) / 1000; last = now; drawn++; menuT = menu ? menuT + Math.min(real, .5) : 0;
-  if (real <= 0) return;
-  const dt = Math.min(real, .25);
-  if (S.state === 'menu') {
+  const held = window.__FLIGHT?.hold; if (!held && enough()) { asleep = true; if (MEASURE && menuT) store.set('gfxLevel', level); return; }
+  const quiet = S.state === 'done' && restS > RESTS; // the results stand, only the others are still on their way: no pictures, ten steps a second
+  if (quiet) setTimeout(() => frame(performance.now()), 100); else requestAnimationFrame(frame);
+  if (now - last < (COOL ? 30 : 9.5)) return; // never more than about 60 pictures a second on a quick screen (90 on one with 90)
+  const real = (now - last) / 1000; last = now; if (held || real <= 0) return;
+  const menu = S.state === 'menu', glide = (menu || S.state === 'done') && !(menu && !shut('menu')); if (glide) restS += Math.min(real, .5); if (menu) menuT += Math.min(real, .5);
+  const dt = Math.min(real, .25) * (glide && !quiet && !NET.role ? clamp((RESTS - restS) / 2, .001, 1) : 1);
+  if (menu) {
     // slow fly-by behind the menu
     if (CTF) menuFlight(dt); else {
     S.t += dt; const i = Math.floor((S.t * 9) % (LOOP - 20)); placeAt(i, 9); S.v = 9; }
@@ -3129,20 +3178,26 @@ function frame(now) {
       if (S.state !== 'paused' || NET.role) { step(h); if (RACE.on) racersStep(h, now); }
     }
   }
+  if (quiet) return;
+  drawn++; shown++;
   visuals(dt, now);
   racersDraw(dt, now);
-  audioUpdate(S.v, S.state === 'fly' || S.state === 'count' || S.state === 'crash');
+  audioUpdate(S.v, playing());
   renderAll();
-  if (slow) { FPS.t = FPS.n = 0; FPS.skip = 1; } else watchSpeed(real);
+  if (playing() || menu && MEASURE) watchSpeed(real);
 }
+addEventListener('click', () => { if (S.state === 'menu') wake(); }); // another screen may be open now
 // frame-rate watch
-const FPS = { t: 0, n: 0, skip: 1.5, now: 0, good: 0, before: 0, floor: 0, locked: false };
+const FPS = { late: 0, all: [], t: 0, n: 0, skip: 1.5, now: 0, good: 0, before: 0, floor: 0, locked: false };
 function watchSpeed(real) {
   if (document.hidden || real > 1) { FPS.t = FPS.n = 0; FPS.skip = 1; return; }     // tab was away
   if (FPS.skip > 0) { FPS.skip -= real; return; }                                     // loading or just changed: let it settle
-  FPS.t += real; FPS.n++;
+  FPS.t += real; FPS.all[FPS.n++] = real;
   if (FPS.t < 1.2 || (FPS.n < 8 && FPS.t < 2.5)) return;
+  const T = FPS.all.slice(0, FPS.n).sort((a, b) => a - b), beat = T[FPS.n >> 2], miss = T.filter(t => t > beat * 1.5).length / FPS.n;
   const fps = FPS.now = FPS.n / FPS.t; FPS.t = FPS.n = 0;
+  // every tenth picture too late, four times running: the chip works at its limit, which is where a phone gets hot. One step simpler, and it has room again. (A screen that is slower by itself misses nothing.)
+  FPS.late = miss > .1 && fps < 56 ? FPS.late + 1 : 0;
   if (S.state === 'menu') showSpeed();
   if (COOL) { if (fps < 25 && level < LEVELS.length - 1) { setLevel(level + 1); store.set('coolLevel', level); FPS.skip = .7; } return; }
   if (gfx === 'high') return;
@@ -3152,16 +3207,17 @@ function watchSpeed(real) {
     FPS.locked = true; FPS.floor = 0; go(level - 1); FPS.before = 0; return;
   }
   FPS.before = 0;
+  if (FPS.late > 3 && level < 3 && !FPS.locked) { FPS.late = 0; FPS.floor = level + 1; go(level + 1); return; }
   if (fps < (level > 2 ? 36 : level > 1 ? 42 : 48) && !(FPS.locked && fps > 27) && level < LEVELS.length - 1) {
     FPS.before = fps; FPS.floor = level + 1;           // this level was too heavy: don't come back to it
     go(level + (fps < 22 ? 2 : 1));
-  } else if (fps > 57 && level > Math.max(FPS.floor, gfx === 'low' ? 2 : 0)) {
+  } else if (fps > 57 && level > Math.max(FPS.floor, gfx === 'low' ? 2 : BEST)) {
     if (++FPS.good >= 6) go(level - 1);                // smooth for a while: try more detail
   } else FPS.good = 0;
 }
 requestAnimationFrame(frame);
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setResolution(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && !NET.role && (S.state === 'fly' || S.state === 'count')) togglePause(); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setResolution(); wake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !NET.role && (S.state === 'fly' || S.state === 'count')) togglePause(); if (document.hidden) hush(); else wake(); });
 
 // ---------------------------------------------------------------- menus
 function showSpeed() {
@@ -3227,20 +3283,20 @@ $('mode').addEventListener('click', e => { const m = e.target.dataset && e.targe
 $('snd').addEventListener('click', e => {
   const s = e.target.dataset && e.target.dataset.s; if (s == null) return;
   AU.on = s === '1'; store.set('sound', AU.on ? 1 : 0);
-  if (AU.ctx) AU.master.gain.value = AU.on ? .7 : 0;
+  if (AU.ctx) AU.master.gain.value = AU.on ? .7 : 0; hush();
   refreshMenu();
 });
 // Things that need a tap on the screen (motion sensors on iPhone, full screen, sound).
 async function prepareControls() {
   if (isTouch && IN.mode !== 'mouse') {
-    const ok = await askMotion();
+    const ok = await askMotion(); sense(true); setTimeout(() => sense(playing()), 6000);
     IN.mode = ok || IN.tiltOK ? 'tilt' : 'touch';
     try {
       if (document.documentElement.requestFullscreen && !document.fullscreenElement)
         document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
     } catch (e) {}
   }
-  audioInit(); if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume();
+  audioInit(); hush(true);
 }
 // Fly alone, with the computer players chosen in the menu.
 async function start() {
@@ -3303,7 +3359,7 @@ const garage = (() => {
   const close = () => {
     if ($('garage').classList.contains('hide')) return; $('garage').classList.add('hide'); store.set('who', ME.who); store.set('car', ME.car);
     if (back === 'lobby') { if (!NET.role || RACE.on) return; const p = NET.players.get(NET.id); if (NET.role === 'host' && p) { Object.assign(p, ME); publishRoom(); } else netSend({ t: 'join', id: NET.id, name: NET.name, ...ME }); showLobby(); return; }
-    $(back).classList.remove('hide'); if (!then) setMyVehicle(ME); then?.();
+    $(back).classList.remove('hide'); if (!then) { setMyVehicle(ME); drawn = 1; wake(); } then?.(); // a few pictures behind the menu, so the new vehicle is ready when the race begins
   };
   $('gDone').onclick = close; const st = $('stage'); st.onclick = () => open('menu'); $('menu').querySelector('.mcol').addEventListener('click', e => { if (e.target === e.currentTarget) open('menu'); }); /* on an upright phone the empty top of the column lies over the picture */ st.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open('menu'); } }; $('lLook').onclick = () => open('lobby'); show();
   return { open, close, face, show, get chosen() { return store.get('who', null) != null; } };
@@ -3527,14 +3583,14 @@ function renderResults() {
 }
 function showDone() {
   $('done').classList.remove('hide'); $('hud').classList.add('hide'); $('pause').classList.add('hide');
-  if (CTF) $('dTitle').textContent = CT.title; else if (RACE.list.length > 1) $('dTitle').textContent = placeText(myPlace(), RACE.list.length).replace(/ of \d+$/, ' place') + (S.fin === S.best ? ' · new best time!' : '');
+  resultsClock(); if (CTF) $('dTitle').textContent = CT.title; else if (RACE.list.length > 1) $('dTitle').textContent = placeText(myPlace(), RACE.list.length).replace(/ of \d+$/, ' place') + (S.fin === S.best ? ' · new best time!' : '');
   renderResults();
   $('bAgain').classList.toggle('hide', NET.role === 'guest');
   $('bAgain').textContent = NET.role === 'host' ? 'Back to the room' : 'Fly again';
   $('bMenu2').classList.toggle('hide', !!NET.role); $('bLeave2').classList.toggle('hide', !NET.role);
   $('dWait').textContent = NET.role === 'guest' ? CTF ? 'The host starts the next game.' : 'The host starts the next race.' : '';
 }
-setInterval(() => { if (RACE.on && !$('done').classList.contains('hide')) renderResults(); }, 700);
+let resT = 0; function resultsClock() { clearInterval(resT); resT = setInterval(() => { if (!RACE.on || $('done').classList.contains('hide')) return clearInterval(resT); renderResults(); if (allIn() && !NET.role) clearInterval(resT); }, 700); }
 
 // ================================================================ things to collect
 // Forest: purple and green seeds. Alien desert and ship graveyard: tumbleweeds and crystals. Mushrooms: orange and blue spores.
@@ -3830,7 +3886,7 @@ function barsHud(dt) {
     e.firstElementChild.style.width = hp + '%'; s.firstElementChild.style.width = sh + '%'; s.firstElementChild.style.background = CTF && myTeam() === 0 ? '#f07a18' : ''; e.classList.toggle('low', hp <= 30);
   }
   if (S.hurtHud > 0 && (S.hurtHud -= dt) <= 0) $('hurt').className = '';
-  const n = S.hits + ' shot down'; if ($('tItems').textContent !== n) $('tItems').textContent = n;
+  put('tItems', S.hits + ' shot down');
 }
 // the shield: a bubble around the bike, in the colour of the team; in a race, without teams, all are blue
 const bubbleMat = (deep, light) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide, uniforms: { uT: GT, deep: { value: V3(...deep) }, light: { value: V3(...light) } },
@@ -3970,7 +4026,7 @@ function publishRoom() {
   if (!$('lobby').classList.contains('hide')) renderLobby();
 }
 async function netOpen(room, role) {
-  NET.role = role; NET.room = room; NET.id = NET.id || rid(12); NET.joined = false; NET.info = null; NET.tries = 0;
+  netClocks(true); NET.role = role; NET.room = room; NET.id = NET.id || rid(12); NET.joined = false; NET.info = null; NET.tries = 0;
   NET.local = !!LOCALINFO && (!IN_APP || store.get('net', 'hotspot') === 'hotspot');
   NET.players = new Map(); NET.phase = 'lobby'; NET.bots = myBots(); NET.laps = myLaps(); NET.side = store.get('side', 'mix');
   if (role === 'host') NET.players.set(NET.id, { id: NET.id, name: NET.name, ...ME, seen: Date.now() });
@@ -4060,20 +4116,21 @@ function applyState(id, d) {
   r.recv = performance.now(); r.gone = false;
 }
 function markGone(id) { const r = RACE.list.find(x => x.id === id); if (r && r.fin == null) r.gone = true; }
-// a few times a second: where am I (and, on the host, where are the computer players)
-setInterval(() => {
-  if (!NET.role || !RACE.on || !NET.mq) return;
-  if (S.state === 'fly' || S.state === 'crash' || S.state === 'done' || S.state === 'count') {
+// a few times a second: where am I (and, on the host, where are the computer players). Who has arrived says it once a second.
+let netT = [], netN = 0; function netClocks(on) { netT.forEach(clearInterval); netT = on ? [setInterval(tellPlace, 125), setInterval(keepAlive, 4000)] : []; }
+function tellPlace() {
+  if (!NET.role || !RACE.on || !NET.mq) return; netN++;
+  if (S.state === 'fly' || S.state === 'crash' || S.state === 'done' && (restS < 4 || netN % 8 === 0) || S.state === 'count') {
     const f = n => Math.round(n * 100) / 100;
     netSend({ t: 's', id: NET.id, raceId: RACE.id, d: [f(S.x), f(S.z), f(S.y), f(S.yaw), f(S.bank), f(S.v), S.idx, S.gate, S.state === 'crash' ? S.dead ? 2 : 1 : 0, S.fin, S.hits, S.sh, S.hp, S.invuln > 0 ? 1 : 0], ...(GUN.out.length ? { q: GUN.out.splice(0, 20) } : {}) }, 0);
   }
-  if (NET.role === 'host') {
+  if (NET.role === 'host' && (!(S.state === 'done' && restS > 4 && allIn()) || netN % 8 === 0)) {
     const bots = RACE.list.filter(r => r.bot).map(r => { const f = n => Math.round(n * 100) / 100; return [r.id, f(r.x), f(r.z), f(r.y), f(r.yaw), f(r.bank), f(r.v), r.idx, r.gate, r.crash ? r.dead ? 2 : 1 : 0, r.fin, r.hits || 0, r.sh, r.hp, r.invuln > 0 ? 1 : 0]; });
     if (bots.length) netSend({ t: 'b', raceId: RACE.id, bots }, 0);
   }
-}, 125);
+}
 // keep-alive, and noticing when someone (or the host) is gone
-setInterval(() => {
+function keepAlive() {
   if (!NET.role || !NET.mq) return;
   if (NET.role === 'guest') {
     if (NET.info) netSend({ t: 'hi', id: NET.id });
@@ -4084,14 +4141,14 @@ setInterval(() => {
     for (const [id, p] of NET.players) if (id !== NET.id && Date.now() - (p.seen || 0) > 16000) { NET.players.delete(id); markGone(id); changed = true; }
     if (changed) publishRoom();
   }
-}, 4000);
+}
 function netClose(quiet) {
   const m = NET.mq;
   if (m) {
     try { if (NET.role === 'host' && !NET.checking) m.publish(NET.base + '/r', '', { qos: 1, retain: true }); else if (!quiet) netSend({ t: 'leave', id: NET.id }); } catch (e) {}
     setTimeout(() => { try { m.end(); } catch (e) {} }, 400);
   }
-  NET.mq = null; NET.role = null; NET.info = null; NET.checking = false;
+  NET.mq = null; NET.role = null; NET.info = null; NET.checking = false; netClocks(false);
 }
 function hostGone() {
   netClose(true); clearRacers();
@@ -4128,7 +4185,7 @@ function savedName() {
 }
 function showRoomEntry() {
   ['menu', 'lobby', 'done', 'hud', 'pause', 'garage'].forEach(id => $(id).classList.add('hide'));
-  $('roomEntry').classList.remove('hide');
+  $('roomEntry').classList.remove('hide'); wake();
   if (!$('rName').value) $('rName').value = savedName();
   $('rTrack').textContent = 'A new room plays ' + trackName + ' (choose the world and the game in the menu first). When you join, you get what the room plays.';
   $('rNetRow').classList.toggle('hide', !IN_APP);
@@ -4136,7 +4193,7 @@ function showRoomEntry() {
 }
 function showLobby() {
   ['menu', 'roomEntry', 'done', 'hud', 'pause'].forEach(id => $(id).classList.add('hide'));
-  $('lobby').classList.remove('hide'); $('lErr').textContent = ''; renderLobby();
+  $('lobby').classList.remove('hide'); wake(); $('lErr').textContent = ''; renderLobby();
 }
 function renderLobby() {
   const host = NET.role === 'host', info = NET.info;
@@ -4223,9 +4280,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
 
 window.__FLIGHT = { ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
 
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+VGStore.keep('racing');
 </script>
 </body>
 </html>

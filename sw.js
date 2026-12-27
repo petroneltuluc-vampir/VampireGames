@@ -1,45 +1,94 @@
-// Keeps the games' files on the phone so they open quickly and work offline.
-// The page itself is always fetched fresh when online, so updates arrive straight away.
-// Every game has its own store with its own number. When one game changes, only its number goes up, and the others are left alone.
-// A second list names files that are not fetched at the start.
-const STORES = {
-  shared: ['vg-shared-1', ['./', './index.html', './theme.css', './theme.js', './font-bricolage.woff2', './font-figtree.woff2', './app.js', './three.module.min.js', './mqtt.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './qrcode.js']],
-  cards: ['vg-cards-1', ['./oracle.html', './cards.html', './cards-hero.webp', './manifest-cards.webmanifest', './icon-cards-192.png', './icon-cards-512.png', './escoba.html', './septica.html', './schafkopf.html', './poker.html', './chess.html', './scores.html', './scores.js', './chat.js', './manifest-oracle.webmanifest', './manifest-escoba.webmanifest', './manifest-septica.webmanifest', './manifest-schafkopf.webmanifest', './manifest-poker.webmanifest', './manifest-chess.webmanifest', './icon-oracle-192.png', './icon-oracle-512.png', './icon-escoba-192.png', './icon-escoba-512.png', './icon-septica-192.png', './icon-septica-512.png', './icon-schafkopf-192.png', './icon-schafkopf-512.png', './icon-poker-192.png', './icon-poker-512.png', './icon-chess-192.png', './icon-chess-512.png']],
-  racing: ['vg-racing-6', ['./fleet.js', './racing/bg.webp', './racing/capra.webp', './racing/car-bat.webp', './racing/car-bike.webp', './racing/car-cube.webp', './racing/car-egg.webp', './racing/car-insect.webp', './racing/car-saucer.webp', './racing/car-skull.webp', './racing/car-squid.webp', './racing/car-surf.webp', './racing/car-trex.webp', './racing/cars.webp', './racing/faces.webp', './racing/gogmog.webp', './racing/hero.webp', './racing/idada.webp', './racing/krix.webp', './racing/mask-bat.webp', './racing/mask-bike.webp', './racing/mask-cube.webp', './racing/mask-insect.webp', './racing/mask-saucer.webp', './racing/mask-skull.webp', './racing/mask-squid.webp', './racing/mask-surf.webp', './racing/mask-trex.webp', './racing/nocta.webp', './racing/nyx.webp', './racing/ramor.webp', './racing/riders.js', './racing/skin-bat.webp', './racing/skin-bike.webp', './racing/skin-cube.webp', './racing/skin-insect.webp', './racing/skin-saucer.webp', './racing/skin-skull.webp', './racing/skin-squid.webp', './racing/skin-surf.webp', './racing/skin-trex.webp', './racing/ssar.webp', './racing/vehicles.js', './racing/vespira.webp', './racing/vlad.webp', './racing/volt.webp', './racing/wing.webp', './racing/zsira.webp', './flight.html', './megaliths.bin', './darkmegaliths.bin', './manifest-flight.webmanifest', './icon-flight-192.png', './icon-flight-512.png']],
-  hungry: ['vg-hungry-3', ['./vampire.html', './vampire-people.bin', './vampire-story.bin', './vampire-comic.bin', './vampire-comic2.bin', './vampire-machines.bin', './vampire-faces.webp', './vampire-faces-comic.webp', './vampire-city.bin', './vampire-city-real.bin', './vampire-city-comic.bin', './vampire-sounds.bin', './vampire-hero.webp', './vampire-hero-comic.webp', './vampire-moon.webp', './manifest-vampire.webmanifest', './icon-vampire-192.png', './icon-vampire-512.png'],
-    ['./vampire-film.webm', './vampire-film.mp4', './vampire-film-comic.webm', './vampire-film-comic.mp4', './vampire-film.mp3', './vampire-house-1.bin', './vampire-house-2.bin', './vampire-house-3.bin', './vampire-house-real.bin', './vampire-house-comic.bin', './vampire-keeper.bin', './vampire-keeper-comic.bin', './vampire-keeper.webp', './vampire-keeper-comic.webp']] // these are big: kept only after they were needed for the first time
-};
-const NAMES = Object.values(STORES).map(s => s[0]), full = f => new URL(f, self.registration.scope).href;
-const storeOf = url => { const u = url.split(/[?#]/)[0]; return (Object.values(STORES).find(([, L, later = []]) => [...L, ...later].some(f => full(f) === u)) || STORES.shared)[0]; };
+// Keeps the games' files on the phone: every file is loaded once, then the games open quickly and without the internet.
+// files.json names every file with a fingerprint of its contents. A file is loaded again only when its fingerprint has changed,
+// so after every change of a file run tools/files.py, which writes files.json.
+// The page itself is always asked for first when there is a connection, so updates arrive straight away.
+// A game's files are loaded when that game is opened, not before: store.js in the page sends the names of its lists.
+const STORE = 'vg-files', ROOT = self.registration.scope, LIST = 'files.json', NONE = { lists: {}, files: {} };
+const full = n => new URL(n, ROOT).href, nameOf = url => { const u = url.split(/[?#]/)[0]; return u.startsWith(ROOT) ? u.slice(ROOT.length) || 'index.html' : null; };
+const kept = async n => (await caches.open(STORE)).match(full(n)), markOf = r => r ? r.headers.get('x-mark') : null;
+const print = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].slice(0, 5).map(b => b.toString(16).padStart(2, '0')).join('');
+let list = null; // what belongs to the games right now
+let asIs = false; // no connection, or hardly any: the page came from the store, so its files do too
 
-self.addEventListener('install', e => {
-  e.waitUntil((async () => {
-    const have = await caches.keys();
-    for (const [name, L] of Object.values(STORES)) {
-      if (have.includes(name)) { const c = await caches.open(name), k = new Set((await c.keys()).map(r => r.url)); if (L.every(f => k.has(full(f)))) continue; } // this game has not changed
-      await (await caches.open(name)).addAll(L.map(f => new Request(f, { cache: 'no-cache' })));
-    }
-    await self.skipWaiting();
-  })());
-});
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => !NAMES.includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+async function ask(name, cache, ms) { // ms: how long to wait for the beginning of an answer (0: as long as it takes)
+  const a = new AbortController(), t = ms ? setTimeout(() => a.abort(), ms) : 0;
+  try { return await fetch(full(name), { cache, credentials: 'same-origin', signal: a.signal }); } finally { clearTimeout(t); }
+}
+async function keep(name, r) { // the copy says which contents it has; gives back the fingerprint
+  const copy = r.clone(), type = copy.headers.get('content-type'), buf = await copy.arrayBuffer(), mark = await print(buf);
+  if (markOf(await kept(name)) !== mark) await (await caches.open(STORE)).put(full(name), new Response(buf, { headers: { 'x-mark': mark, ...(type && { 'content-type': type }) } }));
+  return mark;
+}
+async function oldList() { const r = await kept(LIST); return r ? r.json() : NONE; }
+async function newList(ms, sure) { // sure: not a copy that is on its way somewhere
+  try {
+    const r = await ask(sure ? LIST + '?fresh=' + Date.now() : LIST, sure ? 'no-store' : 'no-cache', ms);
+    if (r.ok) { const L = await r.clone().json(); await keep(LIST, r); return L; }
+  } catch (x) {}
+  return oldList();
+}
+const coming = new Map(); // one request for a file, however many ask for it
+function load(name, cache, ms) {
+  let p = coming.get(name);
+  if (!p) {
+    p = ask(name, cache, ms).then(r => ({ r, done: r.ok ? keep(name, r) : Promise.resolve() })); coming.set(name, p);
+    p.then(x => x.done).catch(() => {}).then(() => coming.delete(name));
+  }
+  return p;
+}
+
+async function page(e, name) {
+  const mine = await kept(name), ms = mine ? 5000 : 0, L = newList(ms);
+  try {
+    const r = await ask(name, 'no-cache', ms); if (r.status >= 500 && mine) throw r;
+    list = L; asIs = false;
+    // page and list come from the same moment? If not, the list is asked for once more
+    if (r.ok) e.waitUntil(Promise.all([keep(name, r), L]).then(([mark, l]) => { if (l.files[name] && l.files[name] !== mark) return list = newList(0, true); }).catch(() => {}));
+    return r;
+  } catch (x) { asIs = true; list ||= oldList(); return mine || await kept('index.html') || Response.error(); }
+}
+async function file(e, name) {
+  const mark = (await (list ||= oldList())).files[name], mine = await kept(name);
+  if (mine && (asIs || markOf(mine) === mark)) return mine;
+  if (!mark) return fetch(e.request).catch(x => { if (mine) return mine; throw x; }); // nothing that belongs to the games
+  try {
+    const { r, done } = await load(name, 'no-cache', mine ? 8000 : 0); if (!r.ok && mine) return mine;
+    e.waitUntil(done.catch(() => {})); return r.clone();
+  } catch (x) { if (mine) return mine; throw x; }
+}
+async function fill(lists, look) { // loads what is missing or old in these lists, one file after the other. look: checks the contents too
+  const L = await (list ||= oldList()), c = await caches.open(STORE);
+  for (const n of new Set(['start', ...lists].flatMap(l => L.lists[l] || []))) {
+    const r = await c.match(full(n)); if (markOf(r) === L.files[n]) { if (!look || await print(await r.arrayBuffer()) === L.files[n]) continue; await c.delete(full(n)); } // damaged
+    await (await load(n, look ? 'reload' : 'no-cache')).done;
+  }
+  if (Object.keys(L.files).length) for (const q of await c.keys()) { const n = nameOf(q.url); if (n !== LIST && !L.files[n]) await c.delete(q); } // no game has this file any more
+}
+const earlier = async () => (await caches.keys()).filter(n => /^vg-/.test(n) && n !== STORE); // the stores of earlier versions
+
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const L = await (list = newList()); if (!L.lists.start) throw new Error('no list of the files');
+  // what is still right in the stores of earlier versions is copied, so nothing is loaded twice
+  const had = new Set(), before = await earlier(); // had: every file that was on this phone, also an old copy
+  for (const s of before) {
+    const o = await caches.open(s);
+    for (const q of await o.keys()) { const n = nameOf(q.url), r = n && L.files[n] ? await o.match(q) : null; had.add(n); if (r && await print(await r.clone().arrayBuffer()) === L.files[n]) await keep(n, r); }
+  }
+  // the start page, and the games that are on this phone already
+  for (const q of await (await caches.open(STORE)).keys()) had.add(nameOf(q.url));
+  await fill(Object.keys(L.lists).filter(l => L.lists[l].filter(n => had.has(n)).length > L.lists[l].length / 2)).catch(x => { if (before.length) throw x; }); // the connection broke: the earlier version stays, complete, until this one is complete
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate', e => e.waitUntil(earlier().then(l => Promise.all(l.map(s => caches.delete(s)))).then(() => self.clients.claim())));
+self.addEventListener('message', e => {
+  const m = e.data; if (!m || !m.keep) return;
+  if (m.look) { list = newList(0, true); asIs = false; } // the Update button
+  else if (asIs || (navigator.connection && navigator.connection.saveData)) return; // the phone saves data: only what is really used
+  e.waitUntil(fill(m.keep, m.look).catch(() => {}).then(() => { if (e.ports[0]) e.ports[0].postMessage('done'); }));
 });
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  if (req.mode === 'navigate') {
-    const page = req.url.split(/[?#]/)[0]; // every page is kept under its own address
-    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { if (res.ok) { const copy = res.clone(); caches.open(storeOf(page)).then(c => c.put(page, copy)); } return res; })
-      .catch(() => caches.match(page).then(hit => hit || caches.match('./index.html'))));
-    return;
-  }
-  const url = new URL(req.url);
-  if (url.origin === location.origin || url.hostname === 'unpkg.com' || url.hostname.endsWith('gstatic.com') || url.hostname === 'fonts.googleapis.com') {
-    if (req.cache === 'reload') { e.respondWith(fetch(req).catch(() => caches.match(req).then(hit => hit || Response.error()))); return; } // the Update button must get the new file, not the kept one
-    e.respondWith(caches.match(req).then(hit => {
-      const net = fetch(req).then(res => { if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(storeOf(req.url)).then(c => c.put(req, copy)); } return res; }).catch(() => hit);
-      return hit || net;
-    }));
-  }
+  const q = e.request, name = q.method === 'GET' ? nameOf(q.url) : null; if (name === null) return;
+  if (q.mode === 'navigate') { e.respondWith(page(e, name)); return; }
+  if (name === LIST || q.cache === 'no-store' || q.cache === 'reload' || q.headers.has('range')) return; // somebody wants it fresh
+  e.respondWith(file(e, name));
 });

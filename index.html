@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f0f1f3">
 <script src="theme.js"></script>
+<script src="store.js"></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vampire Games">
@@ -141,7 +142,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
     a.textContent = `Rejoin "${last.name}" (${game})`;
     row.append(a); rj.hidden = false;
   }
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  VGStore.keep(); // the start page itself. A game is loaded when it is opened
 
 })();
 </script>

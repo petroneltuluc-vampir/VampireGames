@@ -31,7 +31,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); // the host's screen stays on
 
         server = new LocalServer(BuildConfig.PORT, path -> getAssets().open("www/" + path));
         try {
@@ -53,6 +52,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                keepScreenOn(false); // until the new page asks for it
                 // Vampire Racing is played with the phone sideways; Hungry Vampire turns with the phone; everything else stays upright.
                 setRequestedOrientation("VampireRacing".equals(BuildConfig.APK)
                         ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -89,6 +89,12 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (web != null && Intent.ACTION_VIEW.equals(i.getAction())) web.loadUrl(home(i));
+    }
+
+    /** The screen goes dark as the phone's own settings say, except while somebody plays: then the page keeps it on. */
+    private void keepScreenOn(boolean on) {
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     /** Status bar, navigation bar and page background in the same light or dark colour as theme.css. */
@@ -130,6 +136,11 @@ public class MainActivity extends Activity {
                 getPreferences(MODE_PRIVATE).edit().putBoolean("dark", dark).apply();
                 if (web != null) applyBarColors();
             });
+        }
+
+        @JavascriptInterface
+        public void screen(boolean on) {
+            runOnUiThread(() -> keepScreenOn(on));
         }
 
         @JavascriptInterface

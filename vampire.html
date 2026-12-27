@@ -128,6 +128,7 @@
   <div class="row"><span>Zombies</span><div class="seg" id="segD"><button data-v="easy">Slow</button><button data-v="normal">Fast</button><button data-v="hard">Very fast</button></div></div>
   <div class="row"><span>Graphics</span><div class="seg" id="segG"><button data-v="auto">Automatic</button><button data-v="high">Beautiful</button><button data-v="low">Fast</button></div></div>
   <div class="row"><span>Style</span><div class="seg" id="segY"><button data-v="real">Realistic</button><button data-v="comic">Comic</button></div></div>
+  <p id="styTxt" role="status" style="margin:0;font-size:.85em;opacity:.75" hidden></p>
   <div class="row"><span>Cool phone</span><div class="seg" id="segC" aria-describedby="coolTxt"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
   <p id="coolTxt" style="margin:0;font-size:.85em;opacity:.75">Less heat and battery use: 30 pictures a second and a simpler picture.</p>
   <div class="row"><span>Sound</span><div class="seg" id="segS"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
@@ -170,10 +171,11 @@
   <h2 id="hClueN"></h2><ol id="hClues" class="clues"></ol><h2 id="hRecN"></h2><ol id="hRec"></ol></div></div>
   <div class="foot"><button class="lnk" id="hBack">‹ Menu</button><button class="lnk" id="hNew"></button></div></div></div>
 <div class="screen hide" id="err"><div class="card"><h1>Can't start</h1><p>This phone or browser can't show 3D graphics (WebGL).</p><a class="back home" href="index.html">‹ All games</a></div></div>
+<script src="store.js"></script>
 <script src="app.js" data-apk="HungryVampire"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '26';
+const APP_VERSION = '27';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };
@@ -199,17 +201,31 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 if (COMIC) { // light in flat steps
   const C = THREE.ShaderChunk, NL = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
   C.lights_lambert_pars_fragment = 'float celStep(float d){ float w = max(fwidth(d), .01); return smoothstep(.1 - w, .1 + w, d)*.7 + smoothstep(.6 - w, .6 + w, d)*.3; }\n' + C.lights_lambert_pars_fragment.replace(NL, 'float dotNL = celStep(dot(geometryNormal, directLight.direction));');
-  // moon shadows: the same sixteen looks as before, weighed so that the edge has no teeth
-  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(/shadow = \(\s*texture2DCompare\( shadowMap, uv, shadowCoord\.z \)[\s\S]*?\) \* \( 1\.0 \/ 9\.0 \);/, 'vec2 g = 1. - f, a = g*g*g/6., b = (4. - 6.*f*f + 3.*f*f*f)/6., c = (4. - 6.*g*g + 3.*g*g*g)/6., d = f*f*f/6.; vec4 kx = vec4(a.x, b.x, c.x, d.x), ky = vec4(a.y, b.y, c.y, d.y); shadow = 0.; for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) shadow += kx[i]*ky[j]*texture2DCompare( shadowMap, uv + vec2(float(i) - 1., float(j) - 1.)*texelSize, shadowCoord.z );');
 }
-const FOG = new THREE.Color('#2a1a2e'), scene = new THREE.Scene(), skyScene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(FOG, .0118);
+const FOG = new THREE.Color('#2a1a2e'), scene = new THREE.Scene(); let SKY = null;
+scene.fog = new THREE.FogExp2(FOG, .0118); scene.matrixAutoUpdate = false; const fixed = m => { m.matrixAutoUpdate = false; return m; }; // fixed: never moves, so its place is not worked out again for every picture
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, .25, 420);
 const MOON_DIR = new THREE.Vector3(-.52, .5, -.69).normalize();
 const HEMI = new THREE.HemisphereLight('#8f95d6', '#5a3a4c', 1.75); scene.add(HEMI);
 const moon = new THREE.DirectionalLight('#ffb0a0', 1.75); moon.shadow.mapSize.set(2048, 2048);
 { const c = moon.shadow.camera; c.left = c.bottom = -46; c.right = c.top = 46; c.near = 1; c.far = 190; moon.shadow.bias = -.0008; moon.shadow.normalBias = .12; }
 scene.add(moon, moon.target);
+/* Moon shadows. The graphics chip itself compares and mixes the points of the shadow picture, so four looks give what sixteen gave before.
+   Nothing is looked up where a surface turns its back to the moon, nor indoors, where the moon does not shine. */
+{ const C = THREE.ShaderChunk, z = new THREE.DepthTexture(2048, 2048); z.compareFunction = THREE.LessEqualCompare; z.minFilter = z.magFilter = THREE.LinearFilter; z.clone = () => z; THREE.ShaderLib.lambert.uniforms.uShade = { value: z };
+  C.shadowmap_pars_fragment = `#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+  uniform highp sampler2DShadow uShade; varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];
+  struct DirectionalLightShadow { float shadowBias; float shadowNormalBias; float shadowRadius; vec2 shadowMapSize; };
+  uniform DirectionalLightShadow directionalLightShadows[ NUM_DIR_LIGHT_SHADOWS ];
+  float moonAt(vec3 q, vec2 n){
+    if (max(abs(q.x - .5), abs(q.y - .5)) > .5 || q.z > 1.) return 1.; vec2 p = q.xy*n + .5, f = fract(p), k = p - f;
+    ${COMIC ? 'vec2 g = 1. - f, w1 = (4. - 6.*f*f + 3.*f*f*f)/6., w3 = f*f*f/6., a = g*g*g/6. + w1, b = 1. - a, s = (k - 1.5 + w1/a)/n, t = (k + .5 + w3/b)/n; // weighed so that the edge has no teeth' : 'vec2 a = (2. - f)/3., b = (1. + f)/3., s = (k - 1.5 + 1./(2. - f))/n, t = (k + .5 + f/(1. + f))/n;'}
+    return a.y*(a.x*textureLod(uShade, vec3(s, q.z), 0.) + b.x*textureLod(uShade, vec3(t.x, s.y, q.z), 0.)) + b.y*(a.x*textureLod(uShade, vec3(s.x, t.y, q.z), 0.) + b.x*textureLod(uShade, vec3(t, q.z), 0.)); }
+#endif`;
+  const old = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
+  if (!C.lights_fragment_begin.includes(old)) throw new Error('shadow code'); C.lights_fragment_begin = C.lights_fragment_begin.replace(old, 'if (receiveShadow && directLight.color.r > 0. && dot(geometryNormal, directLight.direction) > 0.) directLight.color *= moonAt(vDirectionalShadowCoord[ i ].xyz + vec3(0., 0., directionalLightShadow.shadowBias), directionalLightShadow.shadowMapSize);');
+  const m = moon.shadow.map = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: z }), gl = renderer.getContext(); moon.shadow.camera.updateProjectionMatrix(); renderer.setRenderTarget(m); // only the depth is kept: no colour is written, and its memory is given back
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); renderer.clear(); renderer.setRenderTarget(null); gl.deleteTexture(renderer.properties.get(m.texture).__webglTexture); renderer.resetState(); }
 const U = { dawn: { value: 0 }, t: { value: 0 }, fire: { value: 1 }, wet: { value: 1 }, lm: { value: null }, half: { value: 1 }, ls: { value: 1024 }, ld: { value: null }, inn: { value: 0 }, amb: { value: 1 } }; // ls: points of the light map, ld: from where the light comes (only indoors), inn: 1 indoors, amb: light of the night sky
 
 /* ================= the pictures of the city =================
@@ -269,23 +285,26 @@ const carTex = new THREE.Texture(); carTex.colorSpace = THREE.SRGBColorSpace; ca
 /* The light map: how much lamp, neon and fire light reaches every spot of the city, seen from above.
    Walls block it. Every material looks it up, so hundreds of lights cost next to nothing. */
 const LM = 1024;
+const DICE = (() => { const n = 256, d = new Uint8Array(n * n), F = Math.fround, fr = x => x - Math.floor(x), A = F(.1031), B = F(.1130), C = F(33.33); // the dice of h21 (with the short numbers of a graphics chip), thrown once: looking them up costs a fraction of throwing them for every point
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let x = fr(F((i < 128 ? i : i - n) * A)), y = fr(F((j < 128 ? j : j - n) * B)); const q = F(F(x * F(y + C)) + F(y * F(x + C))); x = F(x + q); y = F(y + q); d[j * n + i] = Math.round(fr(F(F(F(x + y) * x) * 37)) * 255); }
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return { value: t }; })();
 const GL_LM = `#define MOON vec3(${MOON_DIR.x.toFixed(3)},${MOON_DIR.y.toFixed(3)},${MOON_DIR.z.toFixed(3)})
-uniform sampler2D uLm, uLd; uniform float uHalf, uFire, uWet, uT, uLs, uIn, uAmb; varying vec3 vWP; varying vec3 vWN;
+uniform sampler2D uLm, uLd, uDice; uniform float uHalf, uFire, uWet, uT, uLs, uIn, uAmb; varying vec3 vWP; varying vec3 vWN;
 ${COMIC && level < 3 ? `vec4 lmAt(vec2 p){ // the flat light steps of the comic need a round light edge: four looks instead of one
   vec2 q = (p/(2.*uHalf) + .5)*uLs - .5, f = fract(q), i = q - f, g = 1. - f, w0 = g*g*g/6., w1 = (4. - 3.*f*f*(2. - f))/6., w3 = f*f*f/6., a = w0 + w1, b = 1. - a, h0 = (i - .5 + w1/a)/uLs, h1 = (i + 1.5 + w3/b)/uLs;
   vec4 c = mix(mix(texture2D(uLm, h1), texture2D(uLm, vec2(h0.x, h1.y)), a.x), mix(texture2D(uLm, vec2(h1.x, h0.y)), texture2D(uLm, h0), a.x), a.y); return c*c; }` : 'vec4 lmAt(vec2 p){ vec4 a = texture2D(uLm, p/(2.*uHalf) + .5); return a*a; }'}
 vec3 lampAt(vec2 p){ vec4 a = lmAt(p); return a.rgb*2.6 + vec3(1.,.42,.12)*a.a*2.8*uFire; }
 vec3 sideAt(vec2 p){ return texture2D(uLd, p/(2.*uHalf) + .5).rgb*2. - 1.; }
 float sideL(vec2 p, vec3 n){ return uIn < .5 ? 1. : 1.45*max(1. + dot(n*abs(n), sideAt(p))*1.25, .12); } // indoors: brighter on the side where the lamp is
-float h21(vec2 p){ p = fract(p*vec2(.1031,.1130)); p += dot(p, p.yx + 33.33); return fract((p.x+p.y)*p.x*37.); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+float h21(vec2 p){ p = fract(p*vec2(.1031,.1130)); p += dot(p, p.yx + 33.33); return fract((p.x+p.y)*p.x*37.); } float vn(vec2 p){ vec2 i = floor(p), f = p - i; return textureLod(uDice, (i + f*f*(3. - 2.*f) + .5)/256., 0.).r; }
 // what a shiny surface shows: the night sky, black roofs, and the lamps down in the street
-vec3 around(vec3 p, vec3 Q){ float sky = smoothstep(.12, .3, Q.y + (vn(vec2(atan(Q.x, Q.z)*9., 1.)) - .5)*.16); vec3 c = mix(vec3(.018,.014,.022), mix(vec3(.42,.17,.2), vec3(.1,.08,.17), smoothstep(.1, .75, Q.y)), sky);
+vec3 around(vec3 p, vec3 Q){ float sky = Q.y > .04 && Q.y < .38 ? smoothstep(.12, .3, Q.y + (vn(vec2(atan(Q.x, Q.z)*9., 1.)) - .5)*.16) : step(.2, Q.y); vec3 c = mix(vec3(.018,.014,.022), mix(vec3(.42,.17,.2), vec3(.1,.08,.17), smoothstep(.1, .75, Q.y)), sky);
   c += vec3(1.,.5,.4)*pow(max(dot(Q, MOON), 0.), 90.)*2.2; float low = 1. - smoothstep(-.1, .35, Q.y); if (low > 0.) { float d = clamp((p.y + .4)/max(-Q.y, .16), 2., 9.); c += lampAt(p.xz + Q.xz*d)*low*.3; } return c; }
 // from which side the lamplight comes: the light map is brighter there
 float lum1(vec3 c){ return dot(c, vec3(.4,.45,.15)); }
 float lampSide(vec2 p, vec2 d){ float a = lum1(lampAt(p + d)), b = lum1(lampAt(p - d)); return (a - b)/(a + b + .03); }`;
 function cityShader(sh, ground) {
-  Object.assign(sh.uniforms, { uLm: U.lm, uHalf: U.half, uFire: U.fire, uWet: U.wet, uT: U.t, uLs: U.ls, uLd: U.ld, uIn: U.inn, uAmb: U.amb });
+  Object.assign(sh.uniforms, { uDice: DICE, uLm: U.lm, uHalf: U.half, uFire: U.fire, uWet: U.wet, uT: U.t, uLs: U.ls, uLd: U.ld, uIn: U.inn, uAmb: U.amb });
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;' + (ground ? '\nattribute vec2 aU; attribute vec4 aC, aS; varying vec2 vTx; varying vec4 vC; flat varying vec4 vS;' : ''));
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GL_LM + (ground ? '\nvarying vec2 vTx; varying vec4 vC; flat varying vec4 vS;' : ''));
 }
@@ -336,10 +355,10 @@ function cityMat(cut) {
         outgoingLight += diffuseColor.rgb*L*up*(1. - glassW*.7);
         outgoingLight += tx.rgb*vC.rgb*vC.a*2.6*(vS.x < ${SHEET.win.toFixed(1)} ? 0. : ax.a);
         float sm = glassW > .01 ? shineW : ax.b*ax.b*.55; outgoingLight += emitW;
-        if (sm > (uWet > .9 ? .04 : .6) && uWet > .5 && (rel > 0. || glassW > .01 || !wallN)) { vec3 g = normalize(mix(nW, N0 + (vec3(vn(vWP.xy*.9), vn(vWP.yz*.9 + 7.), vn(vWP.zx*.9 + 3.)) - .5)*.07, glassW)), Q = reflect(V, g); float fr = mix(.035, .07, glassW) + .85*pow(1. - max(dot(-V, g), 0.), 4.); outgoingLight = mix(outgoingLight, around(vWP, Q)*1.5, fr*sm); }
+        if (sm > (uWet > .9 ? .04 : .6) && uWet > .5 && (rel > 0. || glassW > .01 || !wallN)) { vec3 g = nW; if (glassW > 0.) g = normalize(mix(nW, N0 + (vec3(vn(vWP.xy*.9), vn(vWP.yz*.9 + 7.), vn(vWP.zx*.9 + 3.)) - .5)*.07, glassW)); vec3 Q = reflect(V, g); float fr = 1. - max(dot(-V, g), 0.); fr *= fr; fr = mix(.035, .07, glassW) + .85*fr*fr; outgoingLight = mix(outgoingLight, around(vWP, Q)*1.5, fr*sm); }
         if (uWet > .5 && vWN.y > .9 && vWP.y < .6) { // wet ground: the lamps and the moon shine back from the puddles
           vec3 Q = reflect(V, vec3(0.,1.,0.)); float n = vn(vWP.xz*.23), pud = smoothstep(.5, .68, n), rough = vn(vWP.xz*3.1) - .5;
-          vec2 at = vWP.xz + Q.xz/max(Q.y, .12)*4.6 + rough*1.6*(1. - pud*.7) + (nW.xz)*2.5*(1. - pud); float fr = .06 + .8*pow(1. - max(-V.y, 0.), 4.);
+          vec2 at = vWP.xz + Q.xz/max(Q.y, .12)*4.6 + rough*1.6*(1. - pud*.7) + (nW.xz)*2.5*(1. - pud); float fr = 1. - max(-V.y, 0.); fr *= fr; fr = .06 + .8*fr*fr;
           vec3 l2 = lampAt(at); outgoingLight = mix(outgoingLight, outgoingLight*.55, pud*.6) + (l2*l2*.55 + vec3(.05,.03,.055) + vec3(1.,.36,.26)*pow(max(dot(Q, MOON), 0.), 40.)*.5)*fr*(.22 + pud*1.3); } }
       #include <opaque_fragment>`);
   };
@@ -558,7 +577,7 @@ const MODELS = { hatchback: ['city', 'sedan', .38], pickup: ['pickup', 'hearse',
 function buildCars(J, get) {
   const dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), S = J.sheet, sh = { value: new THREE.Vector4(S[2], S[3], S[4], S[5]) };
   dep.onBeforeCompile = s => { s.uniforms.uSh = sh; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + GL_CAR_V).replace('#include <begin_vertex>', 'vec3 transformed = position - normal*.035, pN = vec3(0.,1.,0.); place(transformed, pN);'); }; dep.customProgramCacheKey = () => 'carsD';
-  for (const kind in MODELS) for (const id of MODELS[kind].filter(k => typeof k === 'string')) { const M = { ...J[id], sh }, shapes = [0, 1, 2].map(l => carShape(M, S, l, get)); const make = (s, mat, max) => { const g = new THREE.InstancedBufferGeometry(); for (const a in s.at) g.setAttribute(a, s.at[a]); g.setIndex(s.index); const a = ['iP', 'iT'].map(n => { const q = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, q); return q; }); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; scene.add(m); return { g, m, a, max, n: 0 }; };
+  for (const kind in MODELS) for (const id of MODELS[kind].filter(k => typeof k === 'string')) { const M = { ...J[id], sh }, shapes = [0, 1, 2].map(l => carShape(M, S, l, get)); const make = (s, mat, max) => { const g = new THREE.InstancedBufferGeometry(); for (const a in s.at) g.setAttribute(a, s.at[a]); g.setIndex(s.index); const a = ['iP', 'iT'].map(n => { const q = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, q); return q; }); g.instanceCount = 0; const m = fixed(new THREE.Mesh(g, mat)); m.frustumCulled = false; m.visible = false; scene.add(m); return { g, m, a, max, n: 0 }; };
     const lod = shapes.map((s, l) => { const L = make(s, carMat(M, l), l === 2 ? 170 : 40); L.m.receiveShadow = true; return L; }), dark = make(shapes[2], none, 90); dark.m.castShadow = true; dark.m.customDepthMaterial = dep; dark.m.onBeforeRender = () => { dark.g.instanceCount = 0; }; dark.m.onAfterRender = () => { dark.g.instanceCount = dark.n; };
     FLEET.push({ kind, id, list: null, r: CARS[kind].L, lod, dark }); }
 }
@@ -748,7 +767,7 @@ function buildBlock(I, J) {
    together (one field per picture at most) and take the place of the light ones. The shadows always use the light copy. */
 const NEAR = [20, 14, 10, 7, 0], SMALL = [130, 95, 80, 62, 46], FULL = [];
 function finish(B, C, x, z) {
-  const g = new THREE.Group(), u = g.userData = { x, z, q: [], key: 0 }, M = B.build(x, z), geo = M.geometry(x, 30, z), m = unQ(new THREE.Mesh(geo, matCity), x, 30, z); m.castShadow = m.receiveShadow = true; g.add(m); m.onBeforeRender = () => { if (u.key) geo.setDrawRange(0, 0); else if (u.off) geo.setDrawRange(0, B.big); }; m.onAfterRender = () => { geo.setDrawRange(0, Infinity); };
+  const g = fixed(new THREE.Group()), u = g.userData = { x, z, q: [], key: 0 }, M = B.build(x, z), geo = M.geometry(x, 30, z), m = unQ(new THREE.Mesh(geo, matCity), x, 30, z); m.castShadow = m.receiveShadow = true; g.add(m); m.onBeforeRender = () => { if (u.key) geo.setDrawRange(0, 0); else if (u.off) geo.setDrawRange(0, B.big); }; m.onAfterRender = () => { geo.setDrawRange(0, Infinity); };
   const h = new THREE.BufferGeometry(); for (const n in geo.attributes) h.setAttribute(n, geo.attributes[n]); h.setIndex(new THREE.BufferAttribute(geo.index.array.slice(), 1)); h.index.setUsage(THREE.DynamicDrawUsage); h.boundingSphere = geo.boundingSphere; const f = u.rest = unQ(new THREE.Mesh(h, matCity), x, 30, z); f.receiveShadow = true; f.visible = false; g.add(f); u.all = geo.index.array; // the light copy without the fields that are drawn in full
   B.cuts.forEach(([a, b, a2, b2], k) => { if (b || b2) u.q.push({ B, k, x, z, g, a, b, a2, b2, box: B.box[k], near: null, job: null, on: false, t: 0 }); });
   if (C && C.q.n) { const c = new THREE.Mesh(C.q.geometry(), matCut); c.receiveShadow = true; c.matrixAutoUpdate = false; g.add(c); }
@@ -871,7 +890,7 @@ matBody.onBeforeCompile = sh => {
 const matBodyDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
 matBodyDepth.onBeforeCompile = sh => { sh.uniforms.uT = U.t; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_POSE).replace('#include <begin_vertex>', 'vec3 transformed = position, pN = vec3(0.,1.,0.); pose(transformed, pN);'); };
 const KINDS = {};
-function kind(name, body, max) { const g = body.build(max), m = new THREE.Mesh(g, matBody); m.customDepthMaterial = matBodyDepth; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); KINDS[name] = { g, m, max, n: 0, a: ['iP', 'iA', 'iB', 'iT'].map(k => g.attributes[k]) }; }
+function kind(name, body, max) { const g = body.build(max), m = fixed(new THREE.Mesh(g, matBody)); m.customDepthMaterial = matBodyDepth; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); KINDS[name] = { g, m, max, n: 0, a: ['iP', 'iA', 'iB', 'iT'].map(k => g.attributes[k]) }; }
 kind('bat', batBody(), 40);
 const drawReset = () => { for (const k in KINDS) KINDS[k].n = 0; };
 function draw(name, x, y, z, yaw, ph, run, zo, act, fall, flash, seed, scale, tint, pitch = 0) { let K = KINDS[name]; const far = KINDS[name + '~']; if (far && Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z) > scale * (level > 1 ? 6 : 11)) K = far; const i = K.n; if (i >= K.max) return; K.n++; const [P, A, B, T] = K.a, j = i * 4; P.array[j] = x; P.array[j + 1] = y; P.array[j + 2] = z; P.array[j + 3] = yaw; A.array[j] = ph; A.array[j + 1] = run; A.array[j + 2] = zo; A.array[j + 3] = act; B.array[j] = fall; B.array[j + 1] = flash; B.array[j + 2] = seed; B.array[j + 3] = scale; T.array[j] = tint[0]; T.array[j + 1] = tint[1]; T.array[j + 2] = tint[2]; T.array[j + 3] = pitch; }
@@ -912,6 +931,7 @@ function bodyMat(id, tex, bones, eye) { // one picture per person: colour, and i
       #include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'people' + (dead ? 1 : 0); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = sh => { sh.uniforms.uT = U.t; sh.uniforms.uB = u.uB; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_SKIN).replace('#include <begin_vertex>', 'vec3 transformed = position, pN = vec3(0.,1.,0.); pose(transformed, pN);'); }; d.customProgramCacheKey = () => 'peopleD'; m.userData.d = d; return m;
 }
+const NOBODY = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // for things that only throw a shadow
 let PBASE = null; // the first file has the skeleton and the movements, the second one only bodies
 async function loadPeople(say, file = 'vampire-people.bin', plain = 'vampire-comic.bin') {
   const flat = COMIC && await fetch(plain).then(async r => { if (!r.ok) throw 0; const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); return id => new Uint8Array(b, 4 + n + J[id][0], J[id][1]); }).catch(() => null); // clothes and faces in plain colours
@@ -931,20 +951,31 @@ async function loadPeople(say, file = 'vampire-people.bin', plain = 'vampire-com
     const bt = new THREE.DataTexture(F, W, rows[s], THREE.RGBAFormat, THREE.FloatType); bt.needsUpdate = true;
     const small = level >= 3, pic = new Blob([flat ? flat(id) : get(Uint8Array, P.tex)], { type: 'image/webp' }), bm = await createImageBitmap(pic, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(small ? { resizeWidth: 640, resizeHeight: 640, resizeQuality: 'medium' } : {}) }).catch(() => createImageBitmap(pic, { premultiplyAlpha: 'none' })); const tx = new THREE.Texture(bm); tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.generateMipmaps = true; tx.needsUpdate = true;
     const at = { position: [Float32Array.from(get(Int16Array, P.pos), x => x / 15000), 3], normal: [Int8Array.from(get(Int8Array, P.nor)), 3, true], uv: [Uint16Array.from(get(Uint16Array, P.uv)), 2, true], aB: [bo, 3], aW: [Uint8Array.from(get(Uint8Array, P.wei)), 3, true], aC: [Float32Array.from(wav, x => x / 200), 1] }, attrs = {}; for (const k in at) attrs[k] = new THREE.BufferAttribute(at[k][0], at[k][1], !!at[k][2]);
-    const mat = bodyMat(id, tx, bt, P.eye), max = id === 'me' ? 1 : /^vamp/.test(id) ? 18 : /^(hum|zom)/.test(id) ? 14 : 2; PEOPLE[id] = { sex: s, lod: [P.i0, P.i1].map(ix => { const g = new THREE.InstancedBufferGeometry(); for (const k in attrs) g.setAttribute(k, attrs[k]); g.setIndex(new THREE.BufferAttribute(Uint16Array.from(get(Uint16Array, ix)), 1)); const a = ['iP', 'iF', 'iG', 'iT'].map(k => { const q = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, q); return q; }); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.customDepthMaterial = mat.userData.d; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.visible = false; scene.add(m); return { g, m, a, max, n: 0 }; }) };
+    const mat = bodyMat(id, tx, bt, P.eye), max = id === 'me' ? 1 : /^vamp/.test(id) ? 18 : /^(hum|zom)/.test(id) ? 14 : 2, body = (ix, dark) => { const g = new THREE.InstancedBufferGeometry(); for (const k in attrs) g.setAttribute(k, attrs[k]); g.setIndex(ix); const a = ['iP', 'iF', 'iG', 'iT'].map(k => { const q = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, q); return q; }); g.instanceCount = 0; const m = fixed(new THREE.Mesh(g, dark ? NOBODY : mat)), L = { g, m, a, max, n: 0 }; if (dark) { m.customDepthMaterial = mat.userData.d; m.castShadow = true; m.onBeforeRender = () => { g.instanceCount = 0; }; m.onAfterRender = () => { g.instanceCount = L.n; }; } else m.receiveShadow = true; m.frustumCulled = false; m.visible = false; scene.add(m); return L; }, ix = [P.i0, P.i1].map(x => new THREE.BufferAttribute(Uint16Array.from(get(Uint16Array, x)), 1)); PEOPLE[id] = { sex: s, lod: ix.map(x => body(x)), dark: body(ix[1], true) };
     say(++i / all); await new Promise(r => setTimeout(r));
   }
 }
 const FIGS = { 'Lord Vesper': 'vesper', 'Lord Grigore': 'grigore', 'Lord Varga': 'varga', 'Lord Drăculea': 'drac' }, figOf = e => PEOPLE[e.fig] ? e.fig : e.k === 'z' ? 'zom' + Math.floor(e.seed * 3.999) : e.k === 'h' ? 'hum' + Math.floor(e.seed * 3.999) : e.type ? 'vampF' : 'vampM'; // the body that belongs to a person
 const fr = (s, k, t) => { const C = CLIP[s][k]; return C.o + (C.loop ? Math.floor((t - Math.floor(t)) * C.n) : Math.min(C.n - 1, Math.floor(clamp(t, 0, 1) * C.n))); };
 function drawPerson(id, e, dt, o = {}) { // chooses the movement that fits what the person does
-  const P = PEOPLE[id]; if (!P) return; const d = o.near ? 0 : Math.hypot(e.p.x - camera.position.x, e.p.z - camera.position.z), K = P.lod[d < (level > 2 ? 7 : 12.5) ? 0 : 1]; if (K.n >= K.max) return; const s = P.sex, z = e.k === 'z', v = Math.min(e.run * 6, 9), T = U.t.value + e.seed * 20, i = K.n++ * 4, [A, F, Gx, Tt] = K.a; let a, b, m;
+  const P = PEOPLE[id]; if (!P) return; const s = P.sex, z = e.k === 'z', v = Math.min(e.run * 6, 9), T = U.t.value + e.seed * 20; let a, b, m;
   const wk = CLIP[s][z ? 'zwalk' : 'walk'], rn = CLIP[s][z ? 'zrun' : 'run'], q = z ? clamp((v - 1.8) / 2.4, 0, 1) : clamp((v - 1.9) / 2.6, 0, 1); e.cyc = (e.cyc ?? e.seed) + v * dt / lerp(wk.stride * (z ? .9 : 1), rn.stride * (z ? 1.75 : 1.12), q);
   if (e.fall > 0) { a = b = fr(s, 'die', (e.dieT ?? 1) / 1.05); m = 0; } else if (e.held) { a = b = fr(s, 'held', T); m = 0; } else if (v < 1.5 && !z || v < .8) { a = fr(s, 'idle', T / 2.7); b = fr(s, z ? 'zwalk' : 'walk', e.cyc); m = z ? clamp(.35 + v, 0, 1) : v / 1.5; } else { a = fr(s, z ? 'zwalk' : 'walk', e.cyc); b = fr(s, z ? 'zrun' : 'run', e.cyc); m = q; }
   let ac = 0, w = 0, full = 0; if (e.fall > 0 || e.held) e.fade = e.lastF = 0; else { if (e.pose) { [a, b, m] = poseFrames(s, e, T); e.lastA = 0; } if ((e.pose || '') !== (e.pk || '')) { if (e.pk !== undefined && !(e.fade > 0)) { e.fade = e.pose === 'leap' ? .16 : .3; e.fadeC = 0; } e.pk = e.pose || ''; } if (e.fade > 0) { e.fade -= dt; full = soft(e.fade / .3); ac = e.fadeC ? fr(s, e.fadeC, 0) : e.lastF || a; } else { e.lastF = m > .5 ? b : a; if (e.pose === 'climb' && e.dash > .01) { ac = fr(s, 'dash', e.pph); full = e.dash; if (full > .5) e.lastF = ac; } } } if (!full && !(e.fall > 0) && !e.held && !e.pose) { if (o.bite) { ac = fr(s, 'bite', T * 1.4); w = 1; } else if (o.lunge) { ac = fr(s, 'grab', .4); w = 1; } else if (e.wind > 0) { ac = fr(s, z ? 'grab' : 'claw', (.3 - e.wind) * 1.3); w = 1; } else if (e.act > 0) { ac = fr(s, z ? 'grab' : 'claw', (z ? .4 : .12) + (1 - e.act) * (z ? .6 : .88)); w = clamp(e.act * 3.5, 0, 1); } else if (e.lastA) { ac = e.lastA; } } if (w) e.lastA = ac; e.aw = (e.aw || 0) + (w - (e.aw || 0)) * (1 - Math.exp(-dt * 20)); if (!ac) e.aw = 0;
-  A.array[i] = e.p.x; A.array[i + 1] = e.p.y; A.array[i + 2] = e.p.z; A.array[i + 3] = e.yaw; F.array[i] = a; F.array[i + 1] = b; F.array[i + 2] = m; F.array[i + 3] = ac || a; Gx.array[i] = full > .004 ? 2 + Math.min(1, full) : e.aw < .02 ? 0 : e.aw; Gx.array[i + 1] = e.flash; Gx.array[i + 2] = e.sc; Gx.array[i + 3] = e.fall > 0 ? 0 : clamp(e.run + (o.air || 0), 0, 1.5); const c = e.tint || WHITE; Tt.array[i] = c[0]; Tt.array[i + 1] = c[1]; Tt.array[i + 2] = c[2]; Tt.array[i + 3] = e.fall > 0 ? e.seed : e.tilt ?? e.seed;
+  const w4 = CROWD[crowdN] ||= { P: null, near: 0, v: new Float32Array(16) }, V = w4.v, c = e.tint || WHITE; crowdN++; w4.P = P; w4.near = !!o.near; V[0] = e.p.x; V[1] = e.p.y; V[2] = e.p.z; V[3] = e.yaw; V[4] = a; V[5] = b; V[6] = m; V[7] = ac || a; V[8] = full > .004 ? 2 + Math.min(1, full) : e.aw < .02 ? 0 : e.aw; V[9] = e.flash; V[10] = e.sc; V[11] = e.fall > 0 ? 0 : clamp(e.run + (o.air || 0), 0, 1.5); V[12] = c[0]; V[13] = c[1]; V[14] = c[2]; V[15] = e.fall > 0 ? e.seed : e.tilt ?? e.seed;
 }
-const peopleReset = () => { for (const k in PEOPLE) for (const l of PEOPLE[k].lod) l.n = 0; }, peopleDone = () => { for (const k in PEOPLE) for (const l of PEOPLE[k].lod) { l.g.instanceCount = l.n; l.m.visible = l.n > 0; if (l.n) for (const a of l.a) a.needsUpdate = true; } };
+/* Everybody of this picture waits in CROWD. When the camera stands, crowd() sorts them: near or far copy for those in the picture, and a
+   light copy for the shadow of those whose shadow falls into the picture. */
+const CROWD = [], VIEW = new THREE.Frustum(), VIEWM = new THREE.Matrix4(), BALL = new THREE.Sphere(); let crowdN = 0;
+const peopleReset = () => { crowdN = 0; }, lineUp = (K, v) => { if (K.n >= K.max) return; const i = K.n++ * 4; for (let q = 0; q < 4; q++) { const A = K.a[q].array; A[i] = v[q * 4]; A[i + 1] = v[q * 4 + 1]; A[i + 2] = v[q * 4 + 2]; A[i + 3] = v[q * 4 + 3]; } };
+function crowd() {
+  const c = camera.position, o = moon.target.position, D = MOON_DIR, near = level > 2 ? 7 : 12.5, fl = Math.hypot(D.x, D.z), rx = D.z / fl, rz = -D.x / fl, ux = D.y * rz, uy = D.z * rx - D.x * rz, uz = -D.y * rx, dark = moon.castShadow && !HO, C = BALL.center;
+  camera.updateMatrixWorld(); VIEW.setFromProjectionMatrix(VIEWM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const k in PEOPLE) { const P = PEOPLE[k]; P.lod[0].n = P.lod[1].n = P.dark.n = 0; }
+  for (let i = 0; i < crowdN; i++) { const { P, near: me, v } = CROWD[i], x = v[0], y = v[1], z = v[2], k = v[10]; C.set(x, y + .95 * k, z); BALL.radius = 2.4 * k; if (VIEW.intersectsSphere(BALL)) lineUp(P.lod[me || Math.hypot(x - c.x, z - c.z) < near ? 0 : 1], v);
+    if (!dark) continue; const dx = x - o.x, dz = z - o.z; if (Math.abs(dx * rx + dz * rz) > 48 || Math.abs(dx * ux + y * uy + dz * uz) > 49) continue; // outside the shadow picture
+    const l = (Math.max(y, 0) + 1.9 * k) / D.y / 2; C.set(x - D.x * l, y + 1.9 * k - D.y * l, z - D.z * l); BALL.radius = l + 1.4 * k; if (VIEW.intersectsSphere(BALL)) lineUp(P.dark, v); } // the way of the shadow from the head down to the street
+  for (const k in PEOPLE) { const P = PEOPLE[k]; for (const l of [P.lod[0], P.lod[1], P.dark]) { l.g.instanceCount = l.n; l.m.visible = l.n > 0; if (l.n) for (const a of l.a) a.needsUpdate = true; } }
+}
 
 /* ---------- soft shadows under the feet, dust, smoke, sparks ---------- */
 const quadGeo = n => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const k of ['iA', 'iB']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } g.instanceCount = 0; return g; };
@@ -968,16 +999,16 @@ const rand = (a, b) => a + (b - a) * Math.random();
 }
 /* ---------- the sky ---------- */
 const MOON_T = new THREE.TextureLoader().load('vampire-moon.webp'); MOON_T.anisotropy = 4;
-{ const m = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { t: U.t, M: { value: MOON_DIR }, F: { value: FOG }, mT: { value: MOON_T }, dn: U.dawn }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*position, 1.); }', fragmentShader: `varying vec3 d; uniform float t; uniform vec3 M, F; uniform sampler2D mT; uniform float dn;
-  float h(vec2 p){ p = fract(p*vec2(.1031,.1130)); p += dot(p, p.yx + 33.33); return fract((p.x+p.y)*p.x*37.); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } float fb(vec2 p){ return n(p)*.5 + n(p*2.1+7.)*.27 + n(p*4.3+3.)*.15 + n(p*9.)*.08; }
+{ const m = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: U.t, M: { value: MOON_DIR }, F: { value: FOG }, mT: { value: MOON_T }, uDice: DICE, dn: U.dawn }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*position, 1.); gl_Position.z = gl_Position.w*.99999; }', fragmentShader: `varying vec3 d; uniform float t; uniform vec3 M, F; uniform sampler2D mT, uDice; uniform float dn;
+  float h(vec2 p){ p = fract(p*vec2(.1031,.1130)); p += dot(p, p.yx + 33.33); return fract((p.x+p.y)*p.x*37.); } float n(vec2 p){ vec2 i = floor(p), f = p - i; return textureLod(uDice, (i + f*f*(3. - 2.*f) + .5)/256., 0.).r; } float fb(vec2 p){ return n(p)*.5 + n(p*2.1+7.)*.27 + n(p*4.3+3.)*.15 + n(p*9.)*.08; }
   void main(){ vec3 v = normalize(d); float y = max(v.y, 0.); vec3 c = mix(F, vec3(.022,.018,.06), smoothstep(0., .55, y)); c = mix(c, vec3(.30,.09,.12), exp(-y*7.)*.45);
     vec2 g = v.xz/(v.y + .35)*70., id = floor(g); float s = h(id); c += vec3(.9,.92,1.)*smoothstep(.2, 0., length(fract(g) - .5 - (vec2(h(id + 3.), h(id + 9.)) - .5)*.5))*step(.968, s)*(.5 + .5*sin(t*2. + s*400.))*smoothstep(.05, .35, y);
     float m = dot(v, M); vec3 a = normalize(cross(M, vec3(0.,1.,0.))), b = cross(a, M); vec2 q = vec2(dot(v, a), dot(v, b))/.135; float r = length(q), disc = smoothstep(1.01, .98, r)*step(0., m); vec4 mp = texture2D(mT, q*.4883 + .5); vec3 mc = mp.rgb*mp.rgb*vec3(1.45,.95,.85) + vec3(.04,.004,.004); ${COMIC ? 'mc = mc*3. + vec3(.12,.02,.02);' : ''} c = mix(c, mc, disc); c += ${COMIC ? 'vec3(.17,.035,.03)' : 'vec3(.75,.16,.12)'}*(pow(max(m, 0.), 60.)*.45 + pow(max(m, 0.), 9.)*.16)*(1. - disc*.86);
-    vec2 w = v.xz/(v.y + .16)*1.5 + t*.006; float k = smoothstep(.42, .78, fb(w))*smoothstep(.0, .2, v.y)${COMIC ? '*0.' : ''}; c = mix(c, mix(vec3(.06,.035,.075), vec3(.6,.2,.17), pow(max(m, 0.), 14.)), k*.8*(1. - disc*.62));
+    vec2 w = v.xz/(v.y + .16)*1.5 + t*.006; float k = ${COMIC ? '0.' : 'smoothstep(.42, .78, fb(w))*smoothstep(.0, .2, v.y)'}; c = mix(c, mix(vec3(.06,.035,.075), vec3(.6,.2,.17), pow(max(m, 0.), 14.)), k*.8*(1. - disc*.62));
     c = mix(c, F*1.45, smoothstep(.012, -.05, v.y)); if (dn > 0.) { float e = max(-dot(normalize(v.xz + 1e-4), normalize(M.xz)), 0.); vec3 k2 = mix(vec3(.95,.5,.26), vec3(.22,.38,.66), smoothstep(-.02, .55, v.y)); k2 += vec3(1.,.55,.22)*pow(e, 5.)*exp(-y*5.)*1.1; vec3 sd = normalize(vec3(-M.x, .13, -M.z)); float sm = dot(v, sd); k2 += vec3(1.,.8,.5)*(smoothstep(.9985, .9992, sm)*6. + pow(max(sm, 0.), 220.)*1.4); k2 = mix(k2, vec3(1.05,.72,.55), k*.55); c = mix(c, k2, dn); } else c = mix(c, c*vec3(2.2,.5,.55) + vec3(.09,.0,.012), -dn); gl_FragColor = vec4(c, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-  }` })); m.frustumCulled = false; skyScene.add(m); }
+  }` })); m.frustumCulled = false; m.renderOrder = 900; SKY = m; scene.add(m); } // behind everything, so it is drawn after all solid things and before the glowing ones
 
 /* ================= robot dogs, drones and ambulances =================
    Both machines are designed and built here, plate by plate. Parts: 9 fixed, 10-13 legs, 14 trunk, 15 head, 16 drone, 20-23 rotors, 25 blur of a rotor. */
@@ -1323,7 +1354,7 @@ async function cinema(end) {
   G.mode = 'cine'; use = null; hum(0, 1); IN.x = IN.y = IN.hit = IN.fly = 0; IN.keys = {}; $('radio').classList.remove('on'); document.exitPointerLock?.(); showOnly('cine'); const el = $('cine'), v = $('cVid'), tx = $('cTxt'); el.classList.remove('hide', 'on'); tx.textContent = ''; let src = null, q = null, done = 0, li = -2;
   const quiet = () => { try { src?.stop(); } catch { } src = null; }, sound = () => { quiet(); if (!q || !soundOn || v.paused) return; src = AC.createBufferSource(); src.buffer = q; src.connect(MG); src.start(0, Math.max(0, v.currentTime + (AC.outputLatency || 0))); };
   const close = f => { if (done) return; done = 1; CN = null; quiet(); v.onplaying = v.onpause = v.onwaiting = v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); el.classList.add('hide'); f(); }, out = () => close(end), fail = () => close(() => { if (!G.me) { end(); if ($('hFilm')) $('hFilm').textContent = 'No film without internet. Try again'; return; } talk({ k: 'The same night', face: 'Lord Drăculea', title: 'In the old church', text: ['An old vampire king walks between hundreds of candles. He stops and looks slowly over his shoulder.', '"Where is he? WHERE IS HE? I want him dead! NOW!"'], btns: [['Continue', end]] }); });
-  CN = { out, v }; const lt = setTimeout(() => { tx.className = 'place'; tx.textContent = 'Loading the film ...'; }, 900), F = await Promise.race([cineLoad(), new Promise(r => setTimeout(r, 15000))]); clearTimeout(lt); tx.textContent = ''; if (done) return; if (!F) return fail(); if (AC && soundOn) { AC.resume?.(); q = await (F.q ||= AC.decodeAudioData(F.a.slice(0))).catch(() => null); if (done) return; }
+  CN = { out, v }; const lt = setTimeout(() => { tx.className = 'place'; tx.textContent = 'Loading the film ...'; }, 900), F = await Promise.race([cineLoad(), new Promise(r => setTimeout(r, 15000))]); clearTimeout(lt); tx.textContent = ''; if (done) return; if (!F) return fail(); if (AC && soundOn) { unlull(); q = await (F.q ||= AC.decodeAudioData(F.a.slice(0))).catch(() => null); if (done) return; }
   v.muted = true; v.src = F.v; v.onplaying = sound; v.onpause = v.onwaiting = quiet; v.onended = out; v.onerror = fail; const tick = () => { if (done) return; const t = v.currentTime; v.style.objectPosition = `50% ${46 + 17 * soft(clamp((t - 6) / 2.3, 0, 1))}%`; /* on a wide screen the picture follows him, so that the words do not cover his mouth */ const i = CINE.findIndex(c => t >= c[0] && t < c[1]); if (i !== li) { li = i; tx.textContent = i < 0 ? '' : CINE[i][2]; tx.className = CINE[i]?.[3] || ''; } requestAnimationFrame(tick); };
   try { await v.play(); } catch { if (!document.hidden) return fail(); } if (!done) { el.classList.add('on'); tick(); }
 }
@@ -1972,7 +2003,7 @@ async function houseOpen(no) { // builds one storey
     const g = clamp((.005 / (J.rooms[W.room].b || .005)) ** .45, .85, 1.75), t = U.t.value; W.ex = W.ex ? W.ex + (g - W.ex) * clamp((t - W.et) * 1.1, 0, 1) : g; W.et = t; renderer.toneMappingExposure = (COMIC ? 2.1 : 2.2) * W.ex; /* the eyes get used to dark and bright rooms */ }; return W;
 }
 let cityOff = null, cityWas = null; function houseIn(W) { // the city sleeps while we are in the house
-  if (HO) houseLeave(1); HO = W; scene.add(W.group); if (!cityWas) { cityWas = { lm: U.lm.value, half: U.half.value, moon: MOON_DIR.clone(), hemi: HEMI.intensity, sun: moon.intensity, fog: scene.fog.density, ex: renderer.toneMappingExposure }; const keep = new Set([HEMI, moon, moon.target, W.group]); for (const o of scene.children) if ([blobs, pAdd, pSoft].includes(o.geometry)) keep.add(o); cityOff = scene.children.filter(o => o.visible && !keep.has(o)); for (const o of cityOff) o.visible = false; }
+  if (HO) houseLeave(1); HO = W; scene.add(W.group); if (!cityWas) { cityWas = { lm: U.lm.value, half: U.half.value, moon: MOON_DIR.clone(), hemi: HEMI.intensity, sun: moon.intensity, fog: scene.fog.density, ex: renderer.toneMappingExposure }; const keep = new Set([HEMI, moon, moon.target, W.group, SKY]); for (const o of scene.children) if ([blobs, pAdd, pSoft].includes(o.geometry)) keep.add(o); cityOff = scene.children.filter(o => o.visible && !keep.has(o)); for (const o of cityOff) o.visible = false; }
   U.lm.value = W.lm; U.ld.value = W.ld; U.half.value = 20; U.ls.value = 160; U.inn.value = 1; U.amb.value = .16; HEMI.intensity = .16; moon.intensity = 0; MOON_DIR.set(...W.J.moon).normalize(); scene.fog.density = .02; renderer.toneMappingExposure = COMIC ? 2.1 : 2.2; camera.near = .1; camera.far = 160; camera.updateProjectionMatrix();
 }
 function houseLeave(next) { // next: another storey follows at once
@@ -1984,7 +2015,10 @@ function houseLeave(next) { // next: another storey follows at once
 /* ================= the hunt ================= */
 const SEED = +(/seed=(\d+)/.exec(location.hash) || [0, 7400])[1], TOUCHKEY = 0, D = { easy: { z: 9, zs: 6.1, hp: 1, dmg: 8 }, normal: { z: 13, zs: 7.9, hp: 2, dmg: 11 }, hard: { z: 19, zs: 8.7, hp: 2, dmg: 15 } };
 const SPEED = 7.4, WALKING = 3.1, FLY_START = 2.5, FLY_COST = 3, RANKS = [[0, 'Thirsty stray'], [80, 'Night hunter'], [150, 'Shadow of the city'], [300, 'Count of the ruins'], [600, 'Lord of the night'], [1000, 'Ruler of the dead city']];
-const G = { mode: 'load', diff: store.get('diff', 'normal'), t: 0, z: [], h: [], v: [], r: [], f: [], dead: [], me: null, energy: 50, life: 100, stats: {}, cam: { yaw: 0, pitch: .2, d: 5.4, idle: 9 }, shake: 0 };
+/* What the game does right now. Every change wakes the loop (see frame): behind a card, in the pause and in the menus the picture stands,
+   and then nothing is worked out at all. */
+let MODE = 'load', asleep = false, still = 0, overS = 0;
+const G = { get mode() { return MODE; }, set mode(v) { MODE = v; wake(); }, diff: store.get('diff', 'normal'), t: 0, z: [], h: [], v: [], r: [], f: [], dead: [], me: null, energy: 50, life: 100, stats: {}, cam: { yaw: 0, pitch: .2, d: 5.4, idle: 9 }, shake: 0 };
 const IN = { x: 0, y: 0, hit: 0, fly: 0, run: 0, keys: {}, hold: 0 }, running = () => !!IN.run !== !!(IN.keys.ShiftLeft || IN.keys.ShiftRight); // Shift turns it round for as long as it is held
 /* ---------- finding the way: a map of steps to the player ---------- */
 const NS = 1.5, NW = Math.ceil(2 * EDGE / NS), FREE = new Uint8Array(NW * NW), WALK = 84, FD = new Int16Array(WALK * WALK), FQ = new Int32Array(WALK * WALK); let fx0 = 0, fz0 = 0, fNext = 0;
@@ -2248,7 +2282,7 @@ function show(dt) {
   for (const e of FM ? [] : [...G.z, ...G.h, ...G.v, ...G.dead]) { if ((e.d || 0) > 120 || e.gone || HO && !HO.near(e.p)) continue; if (e.wing) { draw('bat', e.p.x, e.p.y, e.p.z, e.yaw, e.wph, 1, e.st === 'dive' ? 1 : 0, 0, 0, e.flash, 0, 3.4, WHITE); blob(e.p.x, floorAt(e.p.x, e.p.z, e.p.y), e.p.z, 3, .5); continue; } drawPerson(figOf(e), e, dt); if (!e.wall && !e.rest) blob(e.p.x, e.leap ? floorAt(e.p.x, e.p.z, 1) : e.p.y, e.p.z, 1.25, e.fall ? .4 : .62); } showRobots(dt); if (!HO) showChurch(dt); showStory();
   if (!HO) for (const b of flock) { b.a += dt * b.s * 7 / b.r; draw('bat', Math.cos(b.a) * b.r, b.y + Math.sin(U.t.value * 1.3 + b.k * 20) * 2, 14 + Math.sin(b.a) * b.r, b.s > 0 ? -b.a : Math.PI - b.a, U.t.value * 15 + b.k * 30, 1, 0, .3 * Math.sign(-b.s), 0, 0, 0, .75, WHITE); }
   if (slash.visible = !!m && G.mode === 'play' && slashT > 0) { slashT -= dt * 2.7; const q = 1 - Math.max(0, slashT); slash.position.set(m.p.x, m.p.y + 1.2, m.p.z); slash.rotation.set(0, m.yaw, slashS * .3); slash.scale.x = slashS; slashM.uniforms.h.value = 1 - Math.pow(1 - Math.min(1, q * 1.7), 2.2); slashM.uniforms.o.value = clamp((1 - q) * 2.6, 0, 1); }
-  drawDone(); peopleDone(); blobs.instanceCount = blobN; blobs.attributes.iA.needsUpdate = blobs.attributes.iB.needsUpdate = true;
+  drawDone(); blobs.instanceCount = blobN; blobs.attributes.iA.needsUpdate = blobs.attributes.iB.needsUpdate = true;
   const E = Math.floor(G.energy); for (const e of G.v) { const t = e.tag; if (!t) continue; if (HO) { houseTag(e, t, E, dt); continue; } const d = camera.position.distanceTo(e.p); t.s.visible = !FM && d < 75 && !e.held && !e.gone && !e.wing && (e.see || d < 30); if (!t.s.visible) continue; drawTag(t, Math.round(e.e), e.e < E); e.tagP = Math.max(0, (e.tagP || 0) - dt * 4); const s = clamp(d * .085, .75, 4.2) * (innerWidth < innerHeight ? 1.25 : 1) * (1 + .4 * (e.tagP || 0)); t.s.position.set(e.p.x, e.p.y + 2.12 + s * .22, e.p.z); t.s.scale.set(s * 1.2, s * .5, 1); }
 }
 /* ---------- camera ---------- */
@@ -2300,7 +2334,13 @@ function voices(dt) { // what the others say while they do what they do, and the
     else { e.say = on ? rand(2, 4.5) : rand(8, 16); if (on || e.d < 20) sfx.hiss(e, on ? 1 : .6); } }
 }
 let AC = null, MG, soundOn = store.get('sound', 1) === 1, NB2; const vol = d => d == null ? 1 : clamp(1.2 - d / 28, .08, 1);
-function audioInit() { if (AC || !soundOn) { AC?.resume?.(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } MG = AC.createGain(); MG.gain.value = .75; const cp = AC.createDynamicsCompressor(); MG.connect(cp); cp.connect(AC.destination); NB2 = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = NB2.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+/* The sound system keeps a part of the phone awake, also when all is quiet. It sleeps at once when the page is covered, and softly after
+   20 seconds on a screen without movement; the next touch wakes it. */
+let hushT = 0; const lull = s => { clearTimeout(hushT); hushT = setTimeout(() => { if (AC?.state !== 'running' || !asleep || MODE === 'cine') return; const g = MG.gain, t = AC.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(.75, t); g.linearRampToValueAtTime(.0001, t + 1.5); hushT = setTimeout(() => AC.suspend(), 1700); }, s * 1000); };
+const unlull = () => { clearTimeout(hushT); if (!AC || !soundOn || document.hidden || MODE === 'pause') return; const g = MG.gain, t = AC.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(g.value, .0001), t); g.linearRampToValueAtTime(.75, t + .2); AC.resume?.(); };
+for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (asleep) { unlull(); lull(20); } }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(hushT); AC?.suspend?.(); } else { wake(); if (asleep) lull(20); } });
+function audioInit() { if (AC || !soundOn) { unlull(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } MG = AC.createGain(); MG.gain.value = .75; const cp = AC.createDynamicsCompressor(); MG.connect(cp); cp.connect(AC.destination); NB2 = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = NB2.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   sounds(); }
 function noise(dur, f0, f1, gain, q = 1, at = 0) { if (!AC || !soundOn) return; const t = AC.currentTime + at, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB2; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(gain, t + Math.min(.03, dur * .2)); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(f); f.connect(g); g.connect(MG); s.start(t, Math.random()); s.stop(t + dur + .05); }
 function tone(f0, f1, dur, type, gain, at = 0, lp = 0, vib = 0) { if (!AC || !soundOn) return; const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); if (vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = vib; lg.gain.value = f0 * .18; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur); } g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(gain, t + Math.min(.04, dur * .2)); g.gain.exponentialRampToValueAtTime(.0008, t + dur); let n = o; if (lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); n = f; } n.connect(g); g.connect(MG); o.start(t); o.stop(t + dur + .05); }
@@ -2371,7 +2411,11 @@ function best() { const b = store.get('best', 0); $('best').innerHTML = b ? `You
 $('bStart').onclick = () => start(); $('bAgain').onclick = () => G.story ? storyGo() : start(); $('bPause').onclick = pause; $('bGoOn').onclick = resume; $('bQuit').onclick = () => { G.mode = 'play'; AC?.resume?.(); over('end'); }; $('bMenu').onclick = () => { if (G.story) return hideout(); G.mode = 'menu'; clearAll(); showOnly('menu'); storyMenu(); };
 $('how').innerHTML = isTouch ? 'Left thumb: walk. Right thumb: look around. <b>Run</b> switches running on and off. <b>Claw</b> turns into <b>Bite</b> when you can bite somebody. <b>Hack</b> appears when a robot is near.' : '<b>W A S D</b> or arrows: walk. <b>Shift</b>: run while you hold it. <b>R</b>: run on and off. <b>Mouse</b>: look. <b>Click</b>: bite or claw. <b>Space</b>: fly and land. <b>E</b>: hack a robot, take a blood bag. <b>T</b>: task list in the story. <b>C</b>: creep while you hold it, in the quiet house. <b>Esc</b>: pause.';
 const seg = (id, val, f) => { const b = [...$(id).children], on = v => b.forEach(x => { x.classList.toggle('on', x.dataset.v === String(v)); x.setAttribute('aria-pressed', x.dataset.v === String(v)); }); on(val); b.forEach(x => x.onclick = () => { on(x.dataset.v); f(x.dataset.v); }); };
-seg('segD', G.diff, v => { G.diff = v; store.set('diff', v); }); seg('segG', gfx, v => { store.set('gfx', v); if (v !== 'high') store.set('gfxLevel', v === 'low' ? 3 : isTouch ? 1 : 0); location.reload(); }); seg('segC', COOL ? 1 : 0, v => setCool(v === '1')); seg('segY', COMIC ? 'comic' : 'real', v => { store.set('style', v); location.reload(); }); seg('segS', soundOn ? 1 : 0, v => { soundOn = v === '1'; store.set('sound', +v); if (soundOn) { audioInit(); AC?.resume?.(); } else AC?.suspend?.(); });
+seg('segD', G.diff, v => { G.diff = v; store.set('diff', v); }); seg('segG', gfx, v => { store.set('gfx', v); if (v !== 'high') store.set('gfxLevel', v === 'low' ? 3 : isTouch ? 1 : 0); location.reload(); }); seg('segC', COOL ? 1 : 0, v => setCool(v === '1')); seg('segY', COMIC ? 'comic' : 'real', async v => {
+  // without the internet a style can only be chosen when its files are on this phone
+  if (!navigator.onLine && !window.VGApp && window.caches && !await caches.match(`vampire-city-${v}.bin`)) { $('styTxt').hidden = false; $('styTxt').textContent = `The ${v === 'comic' ? 'comic' : 'realistic'} style is not on this phone yet. It needs the internet once.`; for (const b of $('segY').children) { const on = (b.dataset.v === 'comic') === COMIC; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } return; }
+  store.set('style', v); location.reload();
+}); seg('segS', soundOn ? 1 : 0, v => { soundOn = v === '1'; store.set('sound', +v); if (soundOn) { audioInit(); if (asleep) lull(20); } else AC?.suspend?.(); });
 /* ---------- fingers, mouse, keys ---------- */
 let locked = false; const lock = () => { if (!isTouch) try { $('c').requestPointerLock?.()?.catch?.(() => {}); } catch {} }; document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === $('c'); if (was && !locked && G.mode === 'play') pause(); });
 const look = (dx, dy, k) => { const c = G.cam; c.yaw -= dx * k; c.pitch = clamp(c.pitch + dy * k * .7, -.35, 1.1); c.idle = 0; }; let st = null, lk = null; const stick = $('stick'), knob = stick.firstElementChild;
@@ -2385,8 +2429,16 @@ if (isTouch) { stick.classList.remove('hide'); try { screen.orientation?.lock?.(
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => e.preventDefault());
 /* ---------- speed watch: lowers the picture quality until the game runs well ---------- */
 function applyLevel() { const L = LEVELS[level]; U.wet.value = COMIC ? 0 : L.wet; moon.castShadow = L.shadow > 0; renderer.shadowMap.autoUpdate = false; setResolution(); }
-let wT = 0, wN = 0, calm = 0, lift = 0, warm = 0; function watch(real) { if (gfx === 'high' && !COOL || G.mode !== 'play' || real > .5) return; warm += real; if (warm < 2.5) return; wT += real; wN++; if (wT < 1.6) return; const f = wN / wT; wT = wN = 0; if (COOL) { if (f < 25 && level < 4) { level++; applyLevel(); store.set('coolLevel', level); warm = 1; } return; } if (f < 44 && !(f > 28.5 && f < 31 && level >= 3) && level < 4) { level += f < 24 && level < 3 ? 2 : 1; calm = -8 - lift * 14; applyLevel(); store.set('gfxLevel', level); warm = 1; } else if (f > 57 && gfx !== 'low' && level > (isTouch ? 1 : 0) && ++calm > 9) { calm = 0; lift++; level--; applyLevel(); store.set('gfxLevel', level); warm = 1; } }
-function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setResolution(); ashU.value = renderer.domElement.height; } addEventListener('resize', resize);
+let wT = 0, wN = 0, calm = 0, lift = 0, warm = 0, late = 0; const RT = [];
+function watch(real) {
+  if (gfx === 'high' && !COOL || G.mode !== 'play' || real > .5) return; warm += real; if (warm < 2.5) return; wT += real; RT[wN++] = real; if (wT < 1.6) return; const f = wN / wT, T = RT.slice(0, wN).sort((a, b) => a - b), beat = T[wN >> 2], miss = T.filter(t => t > beat * 1.5).length / wN; wT = wN = 0;
+  const to = l => { level = l; applyLevel(); store.set(COOL ? 'coolLevel' : 'gfxLevel', l); warm = 1; }; if (COOL) { if (f < 25 && level < 4) to(level + 1); return; }
+  // every tenth picture comes too late, three times running: the chip works at its limit, which is where a phone gets hot. One step simpler, and it has room again. (A screen that is slower by itself misses nothing.)
+  late = miss > .1 && f < 56 ? late + 1 : 0;
+  if (f < 44 && !(f > 28.5 && f < 31 && level >= 3) && level < 4 || late > 2 && level < 3) { calm = -8 - lift * 14; to(Math.min(level + (f < 24 && level < 3 ? 2 : 1), 4)); late = 0; }
+  else if (f > 57 && gfx !== 'low' && level > (isTouch ? 1 : 0) && ++calm > 9) { calm = 0; lift++; to(level - 1); }
+}
+function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setResolution(); ashU.value = renderer.domElement.height; wake(); } addEventListener('resize', resize);
 /* ---------- comic style: the finished picture is drawn once more, in few flat tones and with ink lines ---------- */
 const INKPASS = COMIC && (() => {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), size = new THREE.Vector2(), fine = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'); let rt = null;
@@ -2423,19 +2475,31 @@ let last = performance.now(), fN = 0;
 function update(dt) { U.t.value += dt; if (G.mode === 'play') { G.t += dt; player(dt); if (G.mode === 'play') world(dt); ambience(dt); hud(dt); } else if (G.mode === 'film') filmStep(dt); else if (G.mode === 'over') { G.overT += dt; world0(dt); hud(dt); } }
 function world0(dt) { if (HO) { for (const e of G.v) { e.act = Math.max(0, e.act - dt * 2); e.run *= .9; } return; } for (const e of G.z) { e.act = Math.max(0, e.act - dt * 2); wander(e, .8, dt); } for (const e of G.v) wander(e, 1, dt); for (const e of G.h) e.roof ? roofHuman(e, dt, G.me) : wander(e, 1, dt); }
 function render() {
-  const L = LEVELS[level], c = camera.position; U.fire.value = .9 + .12 * Math.sin(U.t.value * 11) + .08 * Math.sin(U.t.value * 23.7); if (HO) HO.see(c); else { showCars(L.far); for (const g of CHUNKS) g.visible = Math.hypot(g.userData.x - c.x, g.userData.z - c.z) < L.far + 40; fullShapes(c, FM || G.mode === 'menu' ? 4 : 1); const o = FM ? FM.o : G.me && G.mode !== 'menu' ? G.me.p : { x: 0, y: 0, z: 10 }; const q = 92 / 2048 * 8, mx = Math.round(o.x / q) * q, mz = Math.round(o.z / q) * q; moon.target.position.set(mx, 0, mz); moon.position.set(mx, 0, mz).addScaledVector(MOON_DIR, 95); if (L.shadow && fN % L.shadow === 0) renderer.shadowMap.needsUpdate = true; }
-  const all = () => { renderer.clear(); renderer.render(skyScene, camera); renderer.render(scene, camera); }; if (COMIC) INKPASS.draw(all); else all(); fN++;
+  const L = LEVELS[level], c = camera.position; U.fire.value = .9 + .12 * Math.sin(U.t.value * 11) + .08 * Math.sin(U.t.value * 23.7); if (HO) HO.see(c); else { showCars(L.far); for (const g of CHUNKS) g.visible = Math.hypot(g.userData.x - c.x, g.userData.z - c.z) < L.far + 40; fullShapes(c, FM || G.mode === 'menu' ? 4 : 1); const o = FM ? FM.o : G.me && G.mode !== 'menu' ? G.me.p : { x: 0, y: 0, z: 10 }; const q = 92 / 2048 * 8, mx = Math.round(o.x / q) * q, mz = Math.round(o.z / q) * q; moon.target.position.set(mx, 0, mz); moon.position.set(mx, 0, mz).addScaledVector(MOON_DIR, 95); if (L.shadow && fN % L.shadow === 0) renderer.shadowMap.needsUpdate = true; } crowd();
+  const all = () => { renderer.clear(); renderer.render(scene, camera); }; if (COMIC) INKPASS.draw(all); else all(); fN++;
 }
-function frame(now) { requestAnimationFrame(frame); if (COOL && now - last < 30) return; const real = (now - last) / 1000; last = now; let dt = Math.min(real, .1); if (G.mode === 'pause') { return; } if (window.__VAMP?.hold || G.mode === 'cine' || G.mode === 'menu' && fN > 4) return; const n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) update(dt / n); show(dt); particles(dt); cameraStep(dt); render(); watch(real); }
+// is this picture good enough to stay? menu and film cover it, behind a card it stands, and at the end only until everything lies still
+const enough = () => MODE === 'menu' ? fN > 4 : MODE === 'cine' || MODE === 'pause' && still > 0 || MODE === 'talk' && still > 8 || MODE === 'over' && overS > 8;
+function frame(now) {
+  const held = window.__VAMP?.hold; if (!held && enough()) { asleep = true; lull(20); if (MODE === 'over') $('msg').classList.remove('on'); return; } requestAnimationFrame(frame); if (now - last < (COOL ? 30 : 9.5)) return; // never more than about 60 pictures a second on a quick screen (90 on one with 90)
+  const real = (now - last) / 1000; last = now; if (held) return; overS = MODE === 'over' ? overS + real : 0; const dt = MODE === 'pause' ? 0 : Math.min(real, .1) * (overS > 6 ? Math.max(0, 8 - overS) / 2 : 1), n = Math.ceil(dt / .034); still++; /* after the end the night slows down and stands still */ for (let i = 0; i < n; i++) update(dt / n); show(dt); particles(dt); cameraStep(dt); render(); watch(real);
+}
+/* While somebody hunts or a film runs the screen stays on; behind menus, cards and in the pause the phone may switch it off as usual. */
+let scrLock = null, scrWant = false;
+async function screenOn(on) {
+  if (on !== scrWant) { scrWant = on; try { window.VGApp?.screen?.(on); } catch {} } else if (!on || scrLock) return;
+  if (!on) { scrLock?.release().catch(() => {}); scrLock = null; return; } if (!navigator.wakeLock || document.hidden) return;
+  try { const l = await navigator.wakeLock.request('screen'); if (!scrWant || scrLock) { l.release(); return; } scrLock = l; l.addEventListener('release', () => { if (scrLock === l) scrLock = null; }); } catch {}
+}
+function wake() { still = 0; screenOn(MODE === 'play' || MODE === 'film' || MODE === 'cine'); unlull(); if (asleep) { asleep = false; last = performance.now() - 17; requestAnimationFrame(frame); } }
 (async () => {
   applyLevel(); resize(); const town = openCity(); town.catch(() => {}); const people = loadPeople(k => { $('load').textContent = 'Waking up the dead… ' + Math.round(k * 100) + '%'; }); people.catch(() => {}); const tick = () => new Promise(r => setTimeout(r)); let sheet; try { sheet = (await town).pictures(); sheet.catch(() => {}); } catch (e) { console.error(e); $('load').textContent = 'Loading failed. Check the internet and reload.'; return; } matCity = cityMat(false); matCut = cityMat(true); seeded(SEED, buildEdge); let n = 0; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { seeded(SEED + 101 + j * NB + i, () => buildBlock(i, j)); if (++n % 3 === 0) { $('load').textContent = 'Building the city… ' + Math.round(n / (NB * NB) * 90) + '%'; await tick(); } }
   buildLightMap(); await tick(); buildGlows(); for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) FREE[j * NW + i] = blocked(nx(i), nx(j)) ? 0 : 1;
   { // only places that can be reached from the streets count
     const seen = new Uint8Array(NW * NW), q = []; let s = nc(-HALF + 4 * PITCH); for (let k = 0; k < 40 && !q.length; k++) if (free(s, s + k)) { q.push((s + k) * NW + s); seen[(s + k) * NW + s] = 1; } while (q.length) { const k = q.pop(), i = k % NW, j = (k / NW) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (free(i + a, j + b)) { const u = (j + b) * NW + i + a; if (!seen[u]) { seen[u] = 1; q.push(u); } } } FREE.set(seen); }
-  buildMap(); await document.fonts?.ready; try { await people; await sheet; } catch (e) { console.error(e); $('load').textContent = 'Loading failed. Check the internet and reload.'; return; } G.mode = 'menu'; storyMenu(); boardHash(); last = performance.now(); requestAnimationFrame(frame); loadMachines().catch(() => {}); loadPeople(() => {}, 'vampire-story.bin', 'vampire-comic2.bin').catch(() => {}).then(() => { PBASE = null; });
+  buildMap(); await document.fonts?.ready; try { await people; await sheet; } catch (e) { console.error(e); $('load').textContent = 'Loading failed. Check the internet and reload.'; return; } G.mode = 'menu'; storyMenu(); boardHash(); last = performance.now(); requestAnimationFrame(frame); loadMachines().catch(() => {}); loadPeople(() => {}, 'vampire-story.bin', 'vampire-comic2.bin').catch(() => {}).then(() => { PBASE = null; VGStore.keep('hungry', COMIC ? 'hungry-comic' : 'hungry-real'); });
 })();
 if (location.hash.startsWith('#test')) window.__VAMP = { HH, SN, houseFolk, houseNoise, houseAlarm, houseHunt, houseCalm, houseUse, storey, storeyIn, keeperIn, HN, TASK8, prey, strike, houseOpen, houseIn, houseLeave, houseSoon, HS, HLIFT, get HO() { return HO; }, HEMI, MOON_DIR, cinema, cineLoad, get CN() { return CN; }, full: () => fullShapes(camera.position, 99), film, filmEnd, FILMS, get FM() { return FM; }, stage, onWall, faceNear, findWall, wallSpawn, wallN, leapTo, S, CH, CAND, hisDogs, inChurch, floorAt, pushOut, get ST() { return ST; }, set ST(v) { ST = v; }, NIGHTS, places: () => PL, storyGo, storyOpen, hideout, field, ahead, steps2, RQ, NEED, openT, tasksOpen, G, SND, snd: () => ({ AC, MG }), audioInit, edge: EDGE, IN, U, start, update, show, particles, cameraStep, render, spawn, being, renderer, scene, camera, AMB, sees, loot, robots, dogs, drone, hacked, roofFolk, wild, flat, pickUse, HUM, use: () => use, KINDS, draw, radio, radioStep, nurseTalk, talk, say2, LIGHTS, FIRES, GLOWS, FREE, NW, CHUNKS, FULL, fullShapes, PARTS, SHEET, FLEET, carModel, CARLIT, hAt, groundAt, takeOff, THREE, setLevel: l => { level = l; applyLevel(); }, hold: 0, free, nc, nearest, dist, drawPerson, PEOPLE, CLIP, CARPARK };
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>

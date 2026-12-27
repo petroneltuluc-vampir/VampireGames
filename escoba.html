@@ -13,8 +13,6 @@
 <meta name="apple-mobile-web-app-title" content="Escoba">
 <link rel="icon" href="icon-escoba-192.png">
 <link rel="apple-touch-icon" href="icon-escoba-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&display=swap">
 <style>
 :root{
   --card:#f6f0e1; --card-ink:#1e1a12; --card-edge:#cbbf9f;
@@ -207,11 +205,13 @@ details summary{cursor:pointer;color:var(--muted)}
 <script src="mqtt.min.js"></script>
 <script src="scores.js"></script>
 <script src="chat.js"></script>
+<script src="table.js"></script>
+<script src="store.js"></script>
 <script>if (location.protocol === 'http:' && location.port === '8080') document.write('<script src="local.js"><\/script>');</script>
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '26';
+const APP_VERSION = '27';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -382,13 +382,15 @@ async function unseal(key, str) {
 // The same calls as the online relay library, over a WebSocket to the app's own server.
 function localConnect(url, will) {
   const handlers = {};
-  let ws = null, up = false, stopped = false;
+  let ws = null, up = false, stopped = false, heard = [];
   const emit = (ev, ...args) => (handlers[ev] || []).forEach(fn => { try { fn(...args); } catch {} });
   const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
   const client = {
     on(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); return client; },
     subscribe(topics, opts, cb) { send({ op: 'sub', topics: [].concat(topics) }); const done = typeof opts === 'function' ? opts : cb; if (done) setTimeout(done, 0); },
-    publish(topic, payload, opts) { send({ op: 'pub', topic, payload: String(payload), retain: !!(opts && opts.retain) }); },
+    publish(topic, payload, opts, cb) { send({ op: 'pub', topic, payload: String(payload), retain: !!(opts && opts.retain) }); if (cb) heard.push(cb); }, // cb: as soon as anything comes back
+    get connected() { return up; },
+    again() { if (ws) ws.close(); },
     end(force) {
       stopped = true;
       if (ws && ws.readyState === 1) { if (!force) send({ op: 'bye' }); ws.close(); }
@@ -398,7 +400,7 @@ function localConnect(url, will) {
     if (stopped) return;
     ws = new WebSocket(url);
     ws.onopen = () => { up = true; if (will) send({ op: 'will', topic: will.topic, payload: String(will.payload || ''), retain: !!will.retain }); emit('connect'); };
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.op === 'msg') emit('message', m.topic, { toString: () => m.payload }); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } heard.splice(0).forEach(f => f()); if (m.op === 'msg') emit('message', m.topic, { toString: () => m.payload }); };
     ws.onerror = () => emit('error', new Error('connection'));
     ws.onclose = () => { const was = up; up = false; if (was) emit('offline'); emit('close'); if (!stopped) setTimeout(open, 2000); };
   };
@@ -407,7 +409,14 @@ function localConnect(url, will) {
 }
 function mqttConnect(url, will) {
   if (LOCAL) return localConnect(url, will);
-  return mqtt.connect(url, { clientId: 'wiz_' + newToken().slice(0, 16), clean: true, keepalive: 20, reconnectPeriod: 2500, connectTimeout: 8000, will });
+  return mqtt.connect(url, { clientId: 'wiz_' + newToken().slice(0, 16), clean: true, keepalive: 60, reconnectPeriod: 2500, connectTimeout: 8000, will });
+}
+// After the phone slept, a connection can be dead without anybody noticing: ask the server, and connect again when it does not answer.
+// Hosts hear this question too, and answer with their key.
+function checkLine(m) {
+  if (!m || !m.connected) return; let ok = false;
+  m.publish(base + '/q', '1', { qos: 1 }, e => { ok = ok || !e; });
+  setTimeout(() => { if (!ok && (m === mq || hostMqs.includes(m))) try { m.again ? m.again() : m.stream.destroy(); } catch {} }, 4000);
 }
 
 /* ================= app state ================= */
@@ -421,7 +430,7 @@ const clientConns = new Map(); // host only: player's encrypted key -> connectio
 let hostMqs = [], hostKeys = null, hostPub = null, hostSid = null, freshTable = false, hostQueue = Promise.resolve();
 let connState = '';       // text in the header
 let lostHost = false, pending = false, confirmEnd = false, joinError = '';
-let joinState = '', joinSince = 0, serverTrouble = false, lastHostMsg = 0, lastTrickSeen, holdUntil = 0, reconnectTimer = null, wakeLock = null;
+let joinState = '', joinSince = 0, serverTrouble = false, lastHostMsg = 0, lastTrickSeen, holdUntil = 0, reconnectTimer = null;
 
 const $main = document.getElementById('main');
 const $conn = document.getElementById('conn');
@@ -466,6 +475,7 @@ function shareLink(c) {
 }
 // The app keeps an eye on its addresses: the hotspot can be turned on after the app starts.
 if (IN_APP && LOCAL) setInterval(async () => {
+  if (document.hidden || (role && !(V && V.phase === 'lobby'))) return; // only where the address is shown
   try {
     const list = await (await fetch('addresses.json', { cache: 'no-store' })).json();
     if (JSON.stringify(list) !== JSON.stringify(localAddrs)) { localAddrs = list; if (!role || (V && V.phase === 'lobby')) render(); }
@@ -556,7 +566,6 @@ async function hostStart(isResume, tableName) {
     G = { code, hostToken: myToken, phase: 'lobby', seats: [{ token: myToken, name: myName, online: true }] };
   }
   setConn('Opening table…'); render();
-  requestWake();
   if (LOCAL) { hostKeys = null; hostPub = 'plain'; }
   else {
     hostKeys = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
@@ -564,7 +573,9 @@ async function hostStart(isResume, tableName) {
   }
   hostSid = newToken();
   hostConnect();
+  hostRest(); const beat = VGTable.beat(() => announce()), look = setInterval(hostLook, 5000); hostRest = () => { beat(); clearInterval(look); };
 }
+let hostRest = () => {}; // stops what only runs while a table is open
 async function hostConnect() {
   if (role !== 'host') return;
   base = await topicBase(code);
@@ -576,7 +587,7 @@ async function hostConnect() {
     m.on('connect', () => {
       if (!hostMqs.includes(m)) return;
       m._up = true; serverTrouble = false;
-      m.subscribe([myBase + '/h', myBase + '/k', myBase + '/q'], { qos: 1 });
+      m.subscribe([myBase + '/h', myBase + '/k', myBase + '/q', myBase + '/b'], { qos: 1 });
       m.publish(myBase + '/k', keyMsg, { retain: true, qos: 1 });
       setConn('Hosting · keep this page open');
       broadcast();
@@ -592,20 +603,19 @@ async function hostConnect() {
   });
   setTimeout(() => { if (role === 'host' && !hostMqs.some(x => x._up)) { serverTrouble = true; render(); } }, 10000);
 }
-// Re-announce the table regularly, so it reappears quickly if a server dropped it.
-setInterval(() => {
+// The table is announced again at every beat, so it reappears quickly if a server dropped it. It also tells the players that this phone is awake.
+function announce(only) {
   if (role !== 'host' || !hostPub || !base) return;
   const keyMsg = JSON.stringify({ pub: hostPub, sid: hostSid });
-  for (const m of hostMqs) if (m._up) m.publish(base + '/k', keyMsg, { retain: true, qos: 1 });
-}, 15000);
+  for (const m of only ? [only] : hostMqs) if (m._up) m.publish(base + '/k', keyMsg, { retain: true, qos: 1 });
+}
 async function hostOnRelay(m, topic, str) {
-  if (topic === base + '/q') { // a player is looking for this table
-    m.publish(base + '/k', JSON.stringify({ pub: hostPub, sid: hostSid }), { retain: true, qos: 1 });
-    return;
-  }
+  if (topic === base + '/q') { announce(m); return; } // a player is looking for this table
+  if (topic === base + '/b') { for (const c of conns.values()) if (c.inbox === str) stillThere(c); return; } // a player's page was closed
   if (topic === base + '/k') {
+    if (!str) { announce(m); return; } // an old connection of this table ended and took the notice down: put it up again
     // A brand-new table whose code is already in use by someone else: pick another code.
-    if (!str || !freshTable || G.phase !== 'lobby' || G.seats.length > 1) return;
+    if (!freshTable || G.phase !== 'lobby' || G.seats.length > 1) return;
     let k; try { k = JSON.parse(str); } catch { return; }
     if (k.sid && k.sid !== hostSid) { // someone else already has an open table with this name
       const taken = code;
@@ -646,6 +656,11 @@ async function hostOnRelay(m, topic, str) {
   let msg; try { msg = await unseal(c.key, env.c); } catch { return; }
   hostOnData(c, msg);
 }
+// Is this player really gone? Ask once. Without an answer the seat is free after three seconds.
+function stillThere(c, then) {
+  const seen = c._seen; try { c.send({ t: 'rehello' }); } catch {}
+  setTimeout(() => { if (role !== 'host' || !G) return; if (c._seen === seen) hostOnClose(c); if (then) then(); }, 3000);
+}
 function hostOnData(c, msg) {
   if (!msg || typeof msg !== 'object') return;
   // A player the host had marked as gone is still sending: take them back, or ask them to say hello again.
@@ -659,9 +674,9 @@ function hostOnData(c, msg) {
     const name = cleanName(msg.name);
     if (!token || token === myToken) return c.send({ t: 'reject', msg: 'This tab is already the host. Open the link in another tab or on another device.' });
     let s = G.seats.find(x => x.token === token);
-    if (!s) { // same name as a seat whose player is away (or went quiet): give that seat back
-      s = G.seats.find(x => x.token !== myToken && !x.bot && x.name.toLowerCase() === name.toLowerCase() &&
-        (!x.online || Date.now() - ((conns.get(x.token) || {})._seen || 0) > 8000));
+    if (!s) { // same name as a seat whose player is away: give that seat back. Is the player there? Then ask first.
+      s = G.seats.find(x => x.token !== myToken && !x.bot && x.name.toLowerCase() === name.toLowerCase());
+      if (s && s.online && conns.get(s.token)) { if (!msg._asked) { msg._asked = true; stillThere(conns.get(s.token), () => hostOnData(c, msg)); return; } s = null; }
       if (s) { const oc = conns.get(s.token); if (oc) { oc._replaced = true; conns.delete(s.token); } s.token = token; }
     }
     if (!s) {
@@ -679,7 +694,7 @@ function hostOnData(c, msg) {
     conns.set(token, c);
     s.online = true; s.autoplay = false;
     broadcast();
-    if (SB) { // swap score board results with the player who just arrived
+    if (SB && msg.sb) { // swap score board results with the player who just arrived
       if (SB.merge(msg.sb)) for (const [, o] of conns) { try { if (o.open && o !== c) o.send({ t: 'sb', recs: SB.all() }); } catch {} }
       c.send({ t: 'sb', recs: SB.all() });
     }
@@ -691,14 +706,15 @@ function hostOnData(c, msg) {
   }
   if (c._token) {
     c._seen = Date.now();
-    if (msg.t === 'ping') { try { c.send({ t: 'pong' }); } catch {} }
+    // n: this player speaks only every n seconds. s: this host is content with that.
+    if (msg.t === 'ping') { c._quiet = msg.n > 5 && msg.n < 121 ? msg.n * 2000 + 15000 : 15000; try { c.send({ t: 'pong', s: 1 }); } catch {} }
   }
 }
 // Mark players offline when their connection goes quiet (a closed tab does not always say goodbye).
-setInterval(() => {
+function hostLook() {
   if (role !== 'host' || !G) return;
-  for (const [token, c] of conns) if (Date.now() - (c._seen || 0) > 15000) { try { c.close(); } catch {} hostOnClose(c); }
-}, 5000);
+  for (const [token, c] of conns) if (Date.now() - (c._seen || 0) > (c._quiet || 15000)) { try { c.close(); } catch {} hostOnClose(c); }
+}
 function hostOnClose(c) {
   if (c._replaced || !c._token || conns.get(c._token) !== c) return;
   conns.delete(c._token);
@@ -792,16 +808,20 @@ function applyAction(token, a) {
       G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats, target: g.target, mustTake: g.mustTake, figures: g.figures, chat: g.chat };
       changed = true; break;
   }
-  if (changed) broadcast();
+  if (changed) { VGTable.used(); broadcast(); }
 }
-async function requestWake() {
-  try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch {}
-}
-document.addEventListener('visibilitychange', () => { if (role === 'host' && document.visibilityState === 'visible') requestWake(); });
+// So many minutes the screen stays on after the last touch or move (0: as long as the phone is set to). The table lives on the host's phone.
+const screenMinutes = () => role === 'host' ? (conns.size ? 20 : 8) : role === 'client' && IN_APP ? 8 : 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (role === 'host') { for (const c of conns.values()) c._seen = Date.now(); hostMqs.forEach(checkLine); } // asleep it heard nobody: everyone gets a new start
+  else if (role === 'client' && V) { if (lostHost) sendHello(); else ping(); checkLine(mq); }
+});
 window.addEventListener('beforeunload', e => { if (role === 'host' && G && G.seats.length > 1) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ================= client ================= */
 let cRaw = null, cKey = null, cInbox = null, cW = null, hostPubSeen = null, triedBrokers = 0, sendChain = Promise.resolve(), clientQueue = Promise.resolve();
+let calmHost = false, scoresSent = false, pingT = 0, askT = 0, helloN = 0, waitT = []; // calmHost: the host is content with a word at every beat
 async function clientJoin(c) {
   role = 'client'; code = c; joinError = ''; serverTrouble = false;
   // Remember which seat this device had at this table, so leaving and coming back returns to it.
@@ -809,23 +829,25 @@ async function clientJoin(c) {
   const seatIds = lsGet('seats') || {};
   const key = normName(c);
   const saved = seatIds[key];
-  const inUse = saved && saved !== myToken && Date.now() - (lsGet('live-' + saved) || 0) < 7000;
+  setConn('Connecting…'); joinState = 'connecting'; joinSince = Date.now(); render();
+  const inUse = saved && saved !== myToken && (Date.now() - (lsGet('live-' + saved) || 0) < 7000 || await VGTable.taken(saved));
+  if (role !== 'client' || code !== c) return; // left again meanwhile
   if (saved && !inUse && saved !== (savedGames()[key] || {}).hostToken) { myToken = saved; ssSet('token', myToken); }
   else if (!saved) { seatIds[key] = myToken; const keys = Object.keys(seatIds); if (keys.length > 20) delete seatIds[keys[0]]; lsSet('seats', seatIds); }
-  lsSet('live-' + myToken, Date.now());
+  VGTable.seat(myToken);
   chat.reset();
-  setConn('Connecting…'); joinState = 'connecting'; joinSince = Date.now(); render();
+  waitT.forEach(clearTimeout); waitT = [10100, 20100].map(ms => setTimeout(() => { if (role === 'client' && !V) render(); }, ms)); // says what to check when it takes long
   cRaw = crypto.getRandomValues(new Uint8Array(32));
   cKey = await aesKey(cRaw);
   cInbox = newToken().slice(0, 20);
-  cW = null; hostPubSeen = null; hostConn = null; triedBrokers = 0;
+  cW = null; hostPubSeen = null; hostConn = null; triedBrokers = 0; calmHost = scoresSent = false;
   base = await topicBase(code);
   clientConnect();
 }
 function clientConnect() {
   if (role !== 'client') return;
   const myBase = base;
-  const m = mqttConnect(BROKERS[brokerIdx % BROKERS.length]);
+  const m = mqttConnect(BROKERS[brokerIdx % BROKERS.length], { topic: myBase + '/b', payload: cInbox, qos: 1 }); // the server tells the host when this page is gone
   mq = m;
   let opened = false;
   const nextBroker = () => { if (mq !== m) return; mq = null; try { m.end(true); } catch {} brokerIdx++; clientConnect(); };
@@ -837,28 +859,30 @@ function clientConnect() {
       opened = true; clearTimeout(failTimer); serverTrouble = false;
       if (!V) { joinState = 'looking'; render(); }
       // Not found on this server yet: try the other one, and keep alternating until the table shows up.
-      setTimeout(() => { if (mq === m && !hostPubSeen && !V && role === 'client') nextBroker(); }, 7000);
+      setTimeout(() => { if (mq === m && !hostPubSeen && !V && role === 'client') nextBroker(); }, Math.min(60000, 7000 * 2 ** Math.max(0, triedBrokers++ - 3))); // the longer it takes, the slower
     }
+    if (V && !lostHost) ping();
     if (V) setConn(lostHost ? 'Waiting for the host…' : 'Connected');
   });
   m.on('offline', () => { if (mq === m && V) { setConn('Reconnecting…'); } });
   m.on('error', () => {});
-  m.on('message', (topic, payload) => {
+  m.on('message', (topic, payload, packet) => {
     if (mq !== m) return;
-    const str = payload.toString();
-    clientQueue = clientQueue.then(() => clientOnRelay(topic, str)).catch(() => {});
+    const str = payload.toString(), kept = !!(packet && packet.retain);
+    clientQueue = clientQueue.then(() => clientOnRelay(topic, str, kept)).catch(() => {});
   });
 }
-async function clientOnRelay(topic, str) {
+async function clientOnRelay(topic, str, kept) {
   if (topic === base + '/k') {
     if (!str) { // the host left (or lost its connection)
       hostPubSeen = null;
-      if (V && !lostHost) { lostHost = true; setConn('Waiting for the host…'); render(); }
+      if (V) hostLost();
       return;
     }
     let k; try { k = JSON.parse(str); } catch { return; }
-    if (!k.pub || k.pub === hostPubSeen) return;
-    hostPubSeen = k.pub;
+    if (!k.pub) return;
+    if (k.pub === hostPubSeen) { if (lostHost) sendHello(); else if (!kept) lastHostMsg = Date.now(); return; } // the same host, still awake or awake again
+    hostPubSeen = k.pub; calmHost = scoresSent = false;
     if (k.pub === 'plain') cW = 'p:' + JSON.stringify({ i: cInbox });
     else {
       const pub = await crypto.subtle.importKey('jwk', JSON.parse(k.pub), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
@@ -873,37 +897,47 @@ async function clientOnRelay(topic, str) {
   if (topic === base + '/p/' + cInbox) {
     let msg; try { msg = await unseal(cKey, str); } catch { return; }
     lastHostMsg = Date.now();
-    if (lostHost) { lostHost = false; setConn('Connected'); }
-    if (msg.t === 'view') { setConn('Connected'); receiveView(msg.v); }
+    if (lostHost) { lostHost = false; setConn('Connected'); pingLater(); }
+    if (msg.t === 'pong') { if (msg.s && !calmHost) { calmHost = true; pingLater(); } }
+    else if (msg.t === 'view') { setConn('Connected'); VGTable.used(); const first = !V; receiveView(msg.v); if (first) pingLater(); }
     else if (msg.t === 'chat') chat.got(msg.m, !!msg.all);
     else if (msg.t === 'rehello') sendHello();
-    else if (msg.t === 'sb') { if (window.VGScores) window.VGScores.merge(msg.recs); }
+    else if (msg.t === 'sb') { scoresSent = true; if (window.VGScores) window.VGScores.merge(msg.recs); }
     else if (msg.t === 'reject') { joinError = String(msg.msg || 'The host turned you away.'); leaveTable(true); }
   }
 }
-function sendHello() { sendToHost({ t: 'hello', name: myName, token: myToken, sb: window.VGScores ? window.VGScores.all() : [] }); }
+function sendHello() { sendToHost({ t: 'hello', name: myName, token: myToken, sb: scoresSent ? undefined : window.VGScores ? window.VGScores.all() : [] }); } // the results go over once
 function sendToHost(msg) {
   const m = mq, b = base, w = cW;
   if (!m || !w) return;
   sendChain = sendChain.then(async () => { m.publish(b + '/h', JSON.stringify({ w, c: await seal(cKey, msg) }), { qos: 1 }); }).catch(() => {});
 }
-setInterval(() => { if (role === 'client') lsSet('live-' + myToken, Date.now()); }, 3000);
-// a page that closes frees its seat at once, so coming back in a new tab gets the same seat
-window.addEventListener('pagehide', () => { if (role === 'client') lsDel('live-' + myToken); });
-setInterval(() => {
-  if (role !== 'client' || !hostConn || !V) return;
-  if (lostHost) { sendHello(); return; }
-  sendToHost({ t: 'ping' });
-  if (Date.now() - lastHostMsg > 15000) { lostHost = true; setConn('Waiting for the host…'); render(); }
-}, 4000);
-setInterval(() => { if (role === 'client' && !V) render(); }, 3000);
+// A sign of life goes to the host at every beat (every 4 seconds with a host of an older version).
+function ping() { if (hostConn && V && !lostHost) sendToHost({ t: 'ping', n: VGTable.BEAT / 1000 }); }
+function pingLater() {
+  clearTimeout(pingT);
+  pingT = setTimeout(() => {
+    if (role !== 'client' || !hostConn || !V) return;
+    if (lostHost) sendHello(); else { ping(); if (Date.now() - lastHostMsg > (calmHost ? 2.5 * VGTable.BEAT : 15000)) { hostLost(); return; } }
+    pingLater();
+  }, lostHost ? Math.min(30000, 4000 * 1.5 ** helloN++) : calmHost ? VGTable.wait() : 4000);
+}
+function hostLost() { if (lostHost) return; lostHost = true; helloN = 0; setConn('Waiting for the host…'); render(); pingLater(); }
+// After my own move the host must answer. No answer in 4 seconds: ask again, then the host is gone.
+function expectAnswer() {
+  clearTimeout(askT); const t = lastHostMsg, quiet = () => role === 'client' && V && !lostHost && lastHostMsg === t;
+  askT = setTimeout(() => { if (quiet()) { ping(); askT = setTimeout(() => { if (quiet()) hostLost(); }, 5000); } }, 4000);
+}
+document.addEventListener('pointerdown', () => { if (role === 'client' && lostHost && helloN > 2) { helloN = 0; sendHello(); pingLater(); } }); // somebody is looking: try at once
 function leaveTable(keepError, nameTaken) {
   if (role === 'host') {
-    try { wakeLock && wakeLock.release(); } catch {}
+    hostRest(); hostRest = () => {};
     const ms = hostMqs; hostMqs = [];
     for (const m of ms) { try { if (m._up && !nameTaken) m.publish(base + '/k', '', { retain: true, qos: 1 }); } catch {} setTimeout(() => { try { m.end(); } catch {} }, 300); }
   }
   const m = mq; mq = null;
+  if (m && cInbox) try { m.publish(base + '/b', cInbox, { qos: 1 }); } catch {} // the host need not wait for me
+  VGTable.seat(null);
   if (m) setTimeout(() => { try { m.end(); } catch {} }, 300);
   chat.reset();
   role = null; V = null; G = null; hostConn = null; lostHost = false; conns.clear(); clientConns.clear();
@@ -914,20 +948,21 @@ function leaveTable(keepError, nameTaken) {
 }
 function act(a) {
   if (role === 'host') return applyAction(myToken, a);
-  if (hostConn && hostConn.open) { pending = true; hostConn.send({ t: 'act', a }); render(); }
+  if (hostConn && hostConn.open) { pending = true; hostConn.send({ t: 'act', a }); expectAnswer(); render(); }
   else toast('Not connected to the host right now.');
 }
 
 /* ================= sounds =================
    Made on the fly with the Web Audio API: a soft card snap when someone else plays,
    and a two-note chime when it becomes your turn. */
-let actx = null, soundOn = lsGet('sound') !== false;
+let actx = null, soundOn = lsGet('sound') !== false, unlocked = false, quietT = 0;
 function audio() {
   if (!soundOn) return null;
-  try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch { return null; }
+  try { if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); actx.onstatechange = () => { if (actx.state === 'running') unlocked = true; }; } if (actx.state !== 'running') actx.resume(); } catch { return null; }
+  clearTimeout(quietT); quietT = setTimeout(() => { try { actx.suspend(); } catch {} }, 4000); // between two sounds the phone's loudspeaker part sleeps
   return actx;
 }
-document.addEventListener('pointerdown', () => { if (soundOn) audio(); }, { passive: true }); // browsers only allow sound after a tap
+document.addEventListener('pointerdown', () => { if (soundOn && (!unlocked || actx.state === 'interrupted')) audio(); }, { passive: true }); // browsers only allow sound after a tap
 function tone(a, freq, t0, dur, type, vol) {
   const o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t0);
@@ -1094,6 +1129,7 @@ function cardEl(c, opts = {}) {
 }
 
 function render() {
+  VGTable.screen(screenMinutes());
   chat.show();
   if (drag) { renderPending = true; return; } // don't redraw while a finger or the mouse is on a card
   $main.replaceChildren();
@@ -1289,7 +1325,7 @@ function renderLobby() {
       h('span', { class: 'sub', text: n < MIN_SEATS ? `Escoba needs at least ${MIN_SEATS} players. Waiting for ${MIN_SEATS - n} more.`
         : away.length ? `Waiting for ${away.join(', ')} to come back, or remove them.` : (n === 4 ? '4 players: two teams of 2' : `${n} players`) }));
   }
-  row.append(h('button', { onclick: () => { if (!isHost) sendToHost({ t: 'leave' }); setTimeout(() => leaveTable(), isHost ? 0 : 400); }, text: isHost ? 'Close table' : 'Leave table' }));
+  row.append(h('button', { onclick: () => { if (!isHost) act({ t: 'leave' }); setTimeout(() => leaveTable(), isHost ? 0 : 400); }, text: isHost ? 'Close table' : 'Leave table' }));
   p.append(row);
   $main.append(p);
 }
@@ -1961,9 +1997,7 @@ function sceneURL(c) {
 })();
 
 /* ================= boot ================= */
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+VGStore.keep('cards');
 if (!LOCAL && (typeof mqtt === 'undefined' || !window.crypto || !crypto.subtle)) {
   $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Could not load the connection library' }),
     h('p', { class: 'sub', text: 'Check your internet connection and reload the page. Some ad or content blockers stop it from loading.' })));

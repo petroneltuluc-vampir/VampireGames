@@ -11,13 +11,8 @@
     } catch (e) {}
   }
   if (local) for (const a of links) a.hidden = true, a.style.display = 'none';
-  // On the website: load the newest files of this game, and of what all games share. The other games are not touched.
-  window.VGRefresh = async store => {
-    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update().catch(() => {});
-    for (const name of await caches.keys()) if (name.startsWith('vg-' + store + '-') || name.startsWith('vg-shared-')) { const c = await caches.open(name); await Promise.all((await c.keys()).map(async k => { try { const r = await fetch(k.url, { cache: 'reload' }); if (r.ok) await c.put(k.url, r); } catch (e) {} })); }
-  };
   const foot = links[0]; if (!foot || (local && !app)) return; // friends on the hotspot get the game from the host
-  const NAME = APK === 'HungryVampire' ? 'Hungry Vampire' : 'Vampire Racing', PAGE = APK === 'HungryVampire' ? 'vampire.html' : 'flight.html', STORE = APK === 'HungryVampire' ? 'hungry' : 'racing';
+  const NAME = APK === 'HungryVampire' ? 'Hungry Vampire' : 'Vampire Racing', PAGE = APK === 'HungryVampire' ? 'vampire.html' : 'flight.html';
   const b = document.createElement('button'), p = document.createElement('p'), say = t => { p.textContent = t; p.hidden = !t; }; b.className = 'go alt'; b.id = 'bUpdate'; b.type = 'button'; b.textContent = 'Update ' + NAME; p.setAttribute('role', 'status'); p.style.cssText = 'margin:0 0 10px;font-size:.88rem'; say(''); foot.parentElement.before(b, p);
   if (app) {
     let force = false, v = ''; try { v = app.version(); } catch (e) {}
@@ -32,7 +27,7 @@
       const r = await fetch(PAGE + '?fresh=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; const n = ((await r.text()).match(/APP_VERSION = '(\d+)'/) || [])[1];
       say(n && n !== mine ? 'Loading version ' + n + '…' : 'You already have the newest version (' + mine + '). Loading its files again…');
     } catch (e) { b.disabled = false; say('No internet connection. Connect to the internet and try again.'); return; }
-    if ('caches' in window) try { await VGRefresh(STORE); } catch (e) {}
+    try { await VGStore.refresh(...(APK === 'HungryVampire' ? ['hungry', localStorage.getItem('vampire-style') === '"comic"' ? 'hungry-comic' : 'hungry-real'] : ['racing'])); } catch (e) {}
     setTimeout(() => location.reload(), 900);
   });
   if (/Android/.test(navigator.userAgent)) { const a = document.createElement('a'); a.className = 'back'; a.style.marginLeft = '14px'; a.href = 'https://github.com/petroneltuluc-vampir/VampireGames/releases/download/android/' + APK + '.apk'; a.textContent = 'Android app'; foot.after(a); }

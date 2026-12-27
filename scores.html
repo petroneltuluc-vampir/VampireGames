@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest-cards.webmanifest">
 <meta name="theme-color" content="#f0f1f3">
 <script src="theme.js"></script>
+<script src="store.js"></script>
 <link rel="icon" href="icon-cards-192.png">
 <link rel="apple-touch-icon" href="icon-cards-192.png">
 <style>
@@ -145,7 +146,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   window.addEventListener('vgscores', render);
   render();
   if (!offline) sync(); else { status = 'Offline: showing the results on this phone. They are swapped with the other phones whenever you play together.'; render(); }
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  VGStore.keep('cards');
 })();
 </script>
 </body>

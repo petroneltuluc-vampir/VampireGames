@@ -28,7 +28,7 @@ That address is the game. Bookmark it.
 
 ## Good to know
 
-- **The host's page runs the game.** Keep it open, and keep the screen on, until the game ends. The page asks the phone to stay awake, but some phones ignore this. If the host's page closes, everyone is paused. When the host reopens the address, **Resume as host** continues the game where it stopped, and the others reconnect on their own.
+- **The host's page runs the game.** Keep it open, and keep the screen on, until the game ends. The page asks the phone to stay awake for 20 minutes after the last touch or move, but some phones ignore this. If the host's page closes, everyone is paused. When the host reopens the address, **Resume as host** continues the game where it stopped, and the others reconnect on their own.
 - **If a player drops out**, they open the same link and join with the **same name**. They get their seat and cards back.
 - **Each player only receives their own cards**, so nobody can peek at other hands.
 - Devices connect through a free public message relay (broker.emqx.io, with broker.hivemq.com as a backup) over a normal secure web connection, so players can be on different Wi-Fi or mobile networks. Messages are encrypted between each player and the host: the relay and the other players cannot read them. The free relays come with no uptime guarantee.
@@ -36,3 +36,5 @@ That address is the game. Bookmark it.
 ## Updating
 
 To change the game later, upload a new `index.html` to the same repository (**Add file** → **Upload files**). The site updates within a minute or two.
+
+Phones keep the files of the games, so that they open quickly and without the internet. `files.json` lists every file with a fingerprint of its contents, and a phone loads a file again only when its fingerprint has changed. So after changing any file run `python3 tools/files.py` and publish the new `files.json` together with it.

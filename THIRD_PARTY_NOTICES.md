@@ -46,10 +46,11 @@ Made lower and louder for this game. It is not the voice of a real person. The m
 NASA, "Moon", from NASA 3D Resources (https://github.com/nasa/NASA-3D-Resources), free and without copyright.
 Recoloured for this game. NASA does not endorse this game.
 
-## Fonts (`font-bricolage.woff2`, `font-figtree.woff2`)
+## Fonts (`font-bricolage.woff2`, `font-figtree.woff2`, `font-alegreya-500.woff2`, `font-alegreya-700.woff2`)
 Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage).
 Figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree).
-Both under the SIL Open Font License 1.1 — https://openfontlicense.org
+Alegreya SC: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya).
+All three under the SIL Open Font License 1.1 — https://openfontlicense.org
 
 ## Fonts drawn on signs, posters and walls (`vampire-city-real.bin`, `vampire-city-comic.bin`, `vampire-house-real.bin`, `vampire-house-comic.bin`, used by Hungry Vampire)
 Cinzel, Playfair Display SC, Fjalla One, Limelight, Pirata One, UnifrakturCook: SIL Open Font License 1.1 — https://openfontlicense.org
