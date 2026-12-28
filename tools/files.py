@@ -17,9 +17,9 @@ LISTS = {
              'icon-cards-192.png icon-oracle-192.png icon-escoba-192.png icon-septica-192.png icon-schafkopf-192.png icon-poker-192.png icon-chess-192.png '
              'manifest-cards.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-septica.webmanifest manifest-schafkopf.webmanifest manifest-poker.webmanifest manifest-chess.webmanifest',
     'racing': 'flight.html app.js three.module.min.js mqtt.min.js qrcode.js fleet.js racing/* megaliths.bin darkmegaliths.bin manifest-flight.webmanifest icon-flight-192.png',
-    'hungry': 'vampire.html app.js three.module.min.js vampire-people.bin vampire-story.bin vampire-machines.bin vampire-city.bin vampire-sounds.bin vampire-moon.webp manifest-vampire.webmanifest icon-vampire-192.png',
-    'hungry-real': 'vampire-city-real.bin vampire-camp.bin vampire-items.bin vampire-faces.webp vampire-hero.webp',
-    'hungry-comic': 'vampire-city-comic.bin vampire-camp-comic.bin vampire-items-comic.bin vampire-comic.bin vampire-comic2.bin vampire-faces-comic.webp vampire-hero-comic.webp',
+    'hungry': 'vampire.html app.js three.module.min.js vampire-people.bin vampire-story.bin vampire-scrubs.bin vampire-machines.bin vampire-city.bin vampire-sounds.bin vampire-moon.webp manifest-vampire.webmanifest icon-vampire-192.png',
+    'hungry-real': 'vampire-city-real.bin vampire-camp.bin vampire-items.bin vampire-faces.webp vampire-scrubs.webp vampire-hero.webp',
+    'hungry-comic': 'vampire-city-comic.bin vampire-camp-comic.bin vampire-items-comic.bin vampire-comic.bin vampire-comic2.bin vampire-faces-comic.webp vampire-scrubs-comic.bin vampire-scrubs-comic.webp vampire-hero-comic.webp',
 }
 OTHER = '*.png *.webp *.bin *.webm *.mp4 *.mp3'  # kept once they were used
 
