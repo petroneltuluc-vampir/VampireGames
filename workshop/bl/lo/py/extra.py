@@ -59,6 +59,16 @@ if MOON:
             for i in range(m): a=i*2; F+=[[a,a+1,a+3],[a,a+3,a+2]]
             nn=np.array([0,.2,1.])*s_; Gem.add(V,F,C,out=nn)
             for L_ in (IN,OU): ribbon(Gd,np.array(L_),np.tile(nz_(nn),(m+1,1)),.050,GOLD_,up=.006)
+    # ears: one long leaf each, skin outside, dark violet inside, a gold edge
+    FA=who=='falx'; Ea=Piece('ear','matte'); sk_,in_=[np.array(rgb(c)) for c in (('8d8996','3c2c6c') if FA else ('beb6ce','5a3e94'))]
+    for sd in (1,-1):
+        o=np.array([.60,8.52,.36] if FA else [.61,8.46,.38]); Y=nz_(np.array([.60,.30,-.95] if FA else [.62,.52,-.92])); Z=np.array([.86,.05,.52] if FA else [.86,-.08,.52]); Z=nz_(Z-Y*(Z@Y)); X=np.cross(Y,Z); kl,kw=(.085,-.55) if FA else (.10,-.55); K=[(.17,.02),(.235,.28),(.19,.62),(.10,1.05),(.0,1.52)] if FA else [(.15,.02),(.205,.25),(.17,.55),(.09,.92),(.0,1.30)]; K=[(x,y-.06 if i==0 else y) for i,(x,y) in enumerate(K)]; tp=K[-1][1]; sg=np.array([sd,1,1]); f=lambda x,y,h=0.:gr(np.array([o+X*x+Y*y+Z*(kl*y*abs(y)+kw*x*x+h)]))[0]*sg; nn=Z*sg
+        rim=[(x*1.12,y) for x,y in K]+[(-x*1.12,y) for x,y in K[-2::-1]]; n_=len(rim); inn=[(x*.62,.10+(y-.10)*.86) for x,y in rim]; th=.05
+        for s_ in (1,-1): # both faces of the leaf
+            V=[f(x,y,s_*th*(1-.8*max(y,0)/tp)*.3) for x,y in rim]+[f(x,y,s_*th*(1-.45*max(y,0)/tp)) for x,y in inn]; Ea.add(V,sum([[[i,i+1,i+1+n_],[i,i+1+n_,i+n_]] for i in range(n_-1)],[]),np.array([sk_*.92]*n_+[sk_*1.06]*n_),out=nn*s_); m_=n_//2; V=[f(x,y,s_*th*(1-.45*max(y,0)/tp)) for x,y in inn]; Ea.add(V,sum([[[i,i+1,n_-2-i],[i,n_-2-i,n_-1-i]] for i in range(m_)],[]),np.array([in_*(.70+.55*max(y,0)/tp) for _,y in inn]) if s_>0 else sk_*np.ones((n_,3)),out=nn*s_)
+        e_=[(x*.70,.07+(y-.07)*.90) for x,y in rim]; ribbon(Gd,np.array([f(x,y,th*(1-.5*max(y,0)/tp)+.012) for x,y in e_]),np.tile(nn,(n_,1)),.040,GOLD_,up=.004)
+        if not FA: g_=gr(np.array([[.665,8.235,.40]]))[0]*sg; dome(Gem,g_+np.array([0,0,.03]),np.array([0,0,1.]),.062,.115,rgb('c4f2e6'),k=6,edge=.6); dome(Gem,g_-np.array([0,0,.03]),np.array([0,0,-1.]),.062,.115,rgb('c4f2e6'),k=6,edge=.6)
+    Ea.done()
 if STAR:
     W_=.80 if who=='vega' else 1.; FE=who=='vega'; white=np.array(rgb('eef2fa')); night=np.array(rgb('1c3088')); deep=np.array(rgb('0c1650')); glit=np.array(rgb('7db4f0')); Nt=Piece('night2','gloss'); Wh=Piece('shell','gloss')
     # hem of the cap
