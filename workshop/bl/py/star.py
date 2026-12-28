@@ -3,17 +3,17 @@ import sys; sys.path.insert(0,'.')
 from human import *; import faces, sculpted, glob
 OUT=sys.argv[1]; W=int(sys.argv[2]); SPP=int(sys.argv[3]); who=os.environ.get('WHO','rigel'); F_=who=='vega'; E=os.environ
 reset(W,W*5//4,SPP,threads=int(E.get('TH','0'))); b=faces.star_body(who,1); b.grid()
-yaw=float(E.get('YAW','.34' if F_ else '-.34')); pose=make_pose(yaw=yaw,pitch=.03 if F_ else .035,roll=-.045 if F_ else .03,body=-.12 if F_ else .12); s=Portrait(b,pose,seed=7)
-AX=[0,.07,.17,.34,.55,.72,.83,.94,1.07,1.20,1.34,1.50,1.80,2.2,2.6,3.2]; AY=[8.60,8.68,8.87,8.97,8.88,8.64,8.36,8.60,8.60,8.12,7.66,7.60,7.58,7.46,7.38,7.34]
+yaw=float(E.get('YAW','.28' if F_ else '-.30')); pose=make_pose(yaw=yaw,pitch=float(E.get('PITCH','.13')),roll=-.05 if F_ else .04,body=-.13 if F_ else .13); s=Portrait(b,pose,seed=7)
+AX=[0,.07,.17,.34,.55,.72,.83,.94,1.07,1.20,1.34,1.50,1.80,2.2,2.6,3.2]; AY=[8.40,8.49,8.61,8.75,8.93,9.00,8.44,8.02,8.52,8.12,7.66,7.60,7.58,7.46,7.38,7.34]
 def capy(P): return np.interp(np.arctan2(np.abs(P[:,0]),P[:,2]-.35),AX,AY)
 def keep(V): return (V[:,1]<capy(V)+.06)&(s.earm<.35)
 e0=b.eyes['l'][0]; R0=b.eyes['l'][1]
 def band(V):
     "the milky way over the eyes: 1 in the middle, soft at the edges"
-    x=np.abs(V[:,0]); y=V[:,1]; z=V[:,2]; f=ss(.35,.8,z); mid=np.interp(x,[0,.12,.32,.55,.80],[8.10,8.14,8.21,8.33,8.52]); up=np.interp(x,[0,.10,.32,.55,.80],[.26,.18,.22,.24,.24]); dn=np.interp(x,[0,.07,.16,.32,.55,.80],[.42,.36,.20,.24,.16,.12]); u=np.where(y>mid,(y-mid)/up,(mid-y)/dn); return ss(1.15,.35,u)*f
+    x=np.abs(V[:,0]); y=V[:,1]; z=V[:,2]; f=ss(.35,.8,z); mid=np.interp(x,[0,.12,.32,.55,.80],[8.05,8.12,8.22,8.38,8.62]); up=np.interp(x,[0,.10,.32,.55,.80],[.34,.30,.32,.30,.20]); dn=np.interp(x,[0,.07,.16,.32,.55,.80],[.40,.30,.17,.20,.13,.05]); u=np.where(y>mid,(y-mid)/up,(mid-y)/dn); return ss(1.06,.74,u)*f
 def make(V,col):
-    x=np.abs(V[:,0]); y=V[:,1]; z=V[:,2]; f=ss(.6,1.,z); m=band(V)[:,None]; col=col*(1-m*.72)+np.array(rgb('2a5cc8'))*m*.72
-    d=np.sqrt(((x-e0[0]-.03)/1.25)**2+((y-e0[1]-.05)/.80)**2); lid=(ss(R0*1.9,R0*.75,d)*f)[:,None]; col=col*(1-lid*.86)+np.array(rgb('0a1650'))*lid*.86
+    x=np.abs(V[:,0]); y=V[:,1]; z=V[:,2]; f=ss(.6,1.,z); m=band(V)[:,None]; col=col*(1-m*.94)+np.array(rgb('0b1a58'))*m*.94
+    d=np.sqrt(((x-e0[0]-.03)/1.25)**2+((y-e0[1]-.05)/.80)**2); lid=(ss(R0*1.9,R0*.75,d)*f)[:,None]; col=col*(1-lid*.92)+np.array(rgb('02040e'))*lid*.92
     c=(ss(.34,.10,np.sqrt(((x-.60)/1.2)**2+((y-7.72)/1.)**2))*ss(.3,.7,z))[:,None]; col=col*(1-c*.30)+np.array(rgb('8fb4ee'))*c*.30; return col
 def star_skin(name,lips,lipgloss=.2,pores=.5,rough=.40):
     "white skin; in the band the night shines through, with small stars"
@@ -51,15 +51,18 @@ def pearl(name):
     g=G(name); c=g.attr('Col'); return g.out(g.pbr(base=c,rough=.18,spec=.7,sss=.3,radius=(.7,.7,.8),sssscale=.03,coat=1.,coatrough=.05,film=520.,filmior=1.4))
 def part(k,m):
     P,F,C=sculpted.load(sculpted.CC+who+'_%s.bin'%k); return mesh(who+'_'+k,pose(P),F,m,attrs={'P0':P,'Col':C[:,:3],'cav':C[:,3],'edge':C[:,4]})
-s.skin(star_skin('skin',rgb('6673dc') if F_ else rgb('98a6d6'),lipgloss=.14 if F_ else .36,pores=.45 if F_ else .75),rgb('f1f4fb') if F_ else rgb('e6ecf8'),ymin=5.6,socket=.35,socketcol=rgb('30407c'),flush=.10,flushcol=rgb('8a9fe0'),keepf=keep,extra=make,veinsf=band)
+s.skin(star_skin('skin',rgb('242c86') if F_ else rgb('46527f'),lipgloss=.14 if F_ else .36,pores=.45 if F_ else .75),rgb('e2e8f5') if F_ else rgb('d2dbee'),ymin=5.6,socket=.35,socketcol=rgb('30407c'),flush=.10,flushcol=rgb('8a9fe0'),keepf=keep,extra=make,veinsf=band)
 for sd in 'lr':
-    c,R=b.eyes[sd]; eye(pose(c[None],1.)[0],R*1.0,(0,7.8,30.),rgb('2a72ff'),seed=3 if sd=='l' else 8,iris_r=.60,pupil=.30,inner=rgb('9fe0ff'),dark=rgb('030a34'),sclera=(.72,.82,1.),glow=1.0,vein=.0,limbal=.80,galaxy=True)
+    c,R=b.eyes[sd]; eye(pose(c[None],1.)[0],R*1.0,(.10,8.15,30.),rgb('2a72ff'),seed=3 if sd=='l' else 8,iris_r=.62,pupil=.20,inner=rgb('d8f2ff'),dark=rgb('030a34'),sclera=(.010,.018,.060),glow=3.2,vein=.0,limbal=.80,galaxy=True)
 hb=hair_mat('hairb',G,melanin=.98,red=.0,rnd=.1,rough=.3)
-if F_: s.lashes(hb,up=.135,low=.040,n=110,r=.0021)
+if F_: s.lashes(hb,up=.105,low=.0,n=110,r=.0028)
 else: s.lashes(hb,up=.05,low=.018,n=60,r=.0015)
-M=dict(metal=porcelain('metal'),suit=porcelain('suit',rough=.38,coat=.25),shirt=night('shirt'),cape=glitter('cape',None),gold=mats.gold('gold',tint=(1.,.78,.50),rough=.22,old=.42),gem=mats.gem('gem',(.015,.16,.95),.75),glow=mats.glow('glow',(.40,.72,1.),2.2),red=mats.glow('red',(1.,.20,.05),2.2),eye=pearl('eye'),dark=mats.leather('dark',(.030,.042,.085)),tooth=mats.tooth(col=(.94,.93,.92)))
+M=dict(metal=porcelain('metal'),suit=porcelain('suit',rough=.34,film=0.,coat=.45),shirt=night('shirt'),cape=glitter('cape',None),gold=mats.gold('gold',tint=(1.,.78,.50),rough=.22,old=.42),gem=mats.gem('gem',(.015,.16,.95),.75),glow=mats.glow('glow',(.40,.72,1.),2.2),red=mats.glow('red',(1.,.20,.05),2.2),eye=pearl('eye'),dark=mats.leather('dark',(.030,.042,.085)),tooth=mats.tooth(col=(.94,.93,.92)))
 for f in sorted(glob.glob(sculpted.CC+who+'_*.bin')):
     k=os.path.basename(f)[len(who)+1:-4]
     if k in M: part(k,M[k])
     else: print('no material for',k)
-lights(np.array([0,8.0,.5]),flip=F_); (camera([float(E.get('ZX','0')),float(E.get('ZY','8.1')),.6],float(E.get('ZH','2.6'))) if 'zoom' in sys.argv else camera([float(E.get('CX','0')),float(E.get('CY','7.75' if F_ else '7.62')),.6],float(E.get('CH','6.2' if F_ else '6.05')))); render(OUT,bloom=.45 if W>300 else 0.)
+lights(np.array([0,8.0,.5]),flip=F_,kf=.60,kr=1.30,ks=.72)
+for sd in 'lr': # the glowing eyes light the lids and the nose a little
+    c,R=b.eyes[sd]; q=pose((c+np.array([0,-.03,R*1.9]))[None])[0]; L=bpy.data.lights.new('eye'+sd,'POINT'); L.energy=.8; L.color=(.35,.65,1.); L.shadow_soft_size=.05; o=bpy.data.objects.new('eye'+sd,L); o.location=q; bpy.context.collection.objects.link(o); o.visible_camera=False
+(camera([float(E.get('ZX','0')),float(E.get('ZY','8.1')),.6],float(E.get('ZH','2.6'))) if 'zoom' in sys.argv else camera([float(E.get('CX','0')),float(E.get('CY','7.75' if F_ else '7.62')),.6],float(E.get('CH','6.2' if F_ else '6.05')))); render(OUT,bloom=.45 if W>300 else 0.)

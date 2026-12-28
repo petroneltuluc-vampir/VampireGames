@@ -32,7 +32,7 @@ VOX={'hair':.075,'beard':.050,'mane':.085,'pelt':.080,'shawl':.085,'wreath':.075
 SKIPS={'coat','coat2','velvet','velvet2','earfur','lash','goat2','silver'}
 THICK={'cape':.034,'red':.034,'gold':.022,'metal':.016,'suit':.006,'skin2':.010,'dark':.010,'shirt':.014}
 KIND.update({'under':'matte','collar':'gloss','glit':'metal','night':'gloss'}); SMALL['pearl']=60
-TINT.update({('falx','gem'):'9a4cf0',('marea','gem'):'bfeee2',('marea','pearl'):'f6e6f6',('falx','under'):'2c1c54',('marea','under'):'382266',('rigel','gem'):'2a80ff',('vega','gem'):'2a80ff',('rigel','glit'):'6fa6e4',('vega','glit'):'6fa6e4',('rigel','night'):'16266e',('vega','night'):'16266e',('falx','dark'):'2a2438',('marea','dark'):'2a2438',('rigel','dark'):'2a3350',('vega','dark'):'2a3350'})
+TINT.update({('falx','gem'):'9a4cf0',('marea','gem'):'bfeee2',('marea','pearl'):'f6e6f6',('falx','under'):'22143f',('marea','under'):'2a1850',('rigel','gem'):'2a80ff',('vega','gem'):'2a80ff',('rigel','glit'):'2a4ca8',('vega','glit'):'2a4ca8',('rigel','night'):'101c54',('vega','night'):'101c54',('falx','dark'):'2a2438',('marea','dark'):'2a2438',('rigel','dark'):'1c2340',('vega','dark'):'1c2340'})
 if who in('falx','marea','rigel','vega'): KIND['suit']='gloss'; KIND['metal']='gloss'
 N_HORN={'ramor':240,'capra':300,'gogmog':240,'krix':220,'vespira':180,'ssar':260,'zsira':280}.get(who,120); N_GOLD={'falx':170,'marea':220,'rigel':170,'vega':150,'nocta':240,'capra':160,'idada':190,'gogmog':90,'volt':60,'nyx':60}.get(who,120)
 N_SKIN={'vlad':950,'nocta':950,'volt':800,'nyx':800,'capra':1000,'ramor':900,'krix':1250,'vespira':1150,'ssar':1350,'zsira':1250,'gogmog':1900,'idada':1900,'falx':1200,'marea':1150,'rigel':850,'vega':850}[who]; N_REST={'falx':860,'marea':860,'rigel':900,'vega':900,'krix':800,'vespira':700,'ssar':650,'zsira':750,'volt':1350,'nyx':1350,'gogmog':420,'idada':520,'capra':620,'ramor':700,'vlad':640,'nocta':640}[who]
@@ -85,8 +85,8 @@ MOON=who in('falx','marea'); STAR=who in('rigel','vega'); NAME={'cape':'under','
 SK=[]; PT=[]; EX=[]
 for r in REC:
     nm=r['n'].split('_')[-1] if r['n'].startswith(who+'_') else r['n']; nm=NAME.get(nm,nm)
-    if nm=='none' or (nm=='glow' and (MOON or STAR)) or (STAR and nm in('pearl','gem')): continue
-    if STAR and nm in('gold','glit'): nm='metal'; r['col']=np.ones((len(r['V']),3))*np.array(rgb('e6ebf5')) # clean shapes lie on top (extra.py)
+    if nm=='none' or (nm=='glow' and (MOON or STAR)) or (STAR and nm in('pearl','gem')) or (MOON and nm=='collar'): continue
+    if STAR and nm in('gold','glit'): nm='metal'; r['col']=np.ones((len(r['V']),3))*np.array(rgb('dce2f1')) # clean shapes lie on top (extra.py)
     if r['k']=='m':
         if r['n'][:2] in('w1','w2'): EX.append((r['n'],'wing',r['V'],r['F'],r['col'],0)); continue
         V=straight(r['V']); F=tri(r['F']); base='ring' if nm=='ring' else 'tooth' if nm=='fang' else 'metal' if nm=='brow' and who in('volt','nyx') else 'suit' if nm=='brow' else nm; col=r['col'].copy() if r['col'] is not None else np.ones((len(V),3))*np.array(rgb('e8dcc0'))
@@ -103,6 +103,7 @@ for r in REC:
         if who=='nocta' and base in('gold','gem'): F=F[V[F].mean(1)[:,1]<8.5] # the tiara: made anew below
         if base=='skin': SK.append((V,F,col,r.get('lab'))); continue
         if MOON and base=='gem': F=F[V[F].mean(1)[:,1]<7.2]
+        if who=='marea' and base=='gold': q_=V[F].mean(1); F=F[~((q_[:,1]>6.05)&(q_[:,2]<.40))] # the edges of the collar: made anew (extra.py)
         if base in SMALL: F=F[V[F].mean(1)[:,1]>YMIN]; EX.append((r['n'],'glow' if base=='glow' else 'gloss' if base in('gem','tooth') else 'matte')+clean(V,F,col)+((24 if nm=='fang' else SMALL[base]),)) if len(F) else None; continue
         if base in('horn','gold'):
             if base=='gold' and who not in('ssar','krix','vespira'):
