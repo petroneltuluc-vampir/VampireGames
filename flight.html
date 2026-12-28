@@ -97,9 +97,9 @@
   .stage .cap { position:absolute; left:16px; bottom:15%; text-shadow:0 1px 8px #0a0628,0 0 3px #0a0628; line-height:1.25; } .stage .cap b { display:block; font-family:"Bricolage Grotesque",system-ui,sans-serif; font-weight:800; font-size:1.35rem; } .stage .cap span { font-size:.88rem; display:block; }
   .stage .chg { position:absolute; right:12px; top:max(12px,env(safe-area-inset-top)); background:#fff; color:#17181b; border-radius:999px; padding:9px 15px; font-weight:700; font-size:.9rem; }
   #garage { background:#111042; padding:0; display:block; z-index:5; } #garage.hide { display:none; } #garage .stage { cursor:default; } #garage h2 { font-size:1rem; margin:0 0 5px; }
-  #garage .mcol { padding-top:calc(50vh - 22px); } .grid { display:grid; gap:6px; } #gWho { grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; } #gCar { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #garage .mcol { padding-top:calc(50vh - 22px); } .grid { display:grid; gap:6px; } #gWho { grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; } #gCar { grid-template-columns:repeat(12,minmax(0,1fr)); } #gCar button { grid-column:span 2; } #gCar button:nth-child(7) { grid-column:2 / span 2; }
   .grid button { position:relative; border:2px solid transparent; border-radius:13px; padding:0; overflow:hidden; background:#2a2468; aspect-ratio:1; cursor:pointer; } #gCar button { aspect-ratio:1.42; } .grid button.on { border-color:#fff; background:#5a3fc8; box-shadow:0 0 0 2px #ff5a7a; }
-  .face { background-image:url(racing/faces.webp); background-size:1400% 100%; } .veh { background-image:url(racing/cars.webp); background-size:1000% 100%; } .grid .face, .grid .veh { position:absolute; inset:0; }
+  .face { background-image:url(racing/faces.webp); background-size:1400% 100%; } .veh { background-image:url(racing/cars.webp); background-size:1100% 100%; } .grid .face, .grid .veh { position:absolute; inset:0; }
   #garage p { margin:5px 0 12px; font-size:.9rem; min-height:2.7em; line-height:1.35; } #garage p b { color:#fff; } ul.pl li .face { width:30px; height:30px; border-radius:50%; flex:none; background-color:#2a2468; margin:-3px 0; }
   .mcol { position:relative; max-width:520px; margin:0 auto; padding:calc(50vh - 34px) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
   .mcol h1 { font-size:2.7rem; text-shadow:0 2px 16px #111042,0 0 36px #111042; }
@@ -267,7 +267,7 @@
 import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 
-const APP_VERSION = '51';
+const APP_VERSION = '52';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -2592,11 +2592,12 @@ const sfx = {
     const v = (type, f0, f1, d, a, at = 0) => { const o = C.createOscillator(), g = C.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + d); g.gain.setValueAtTime(a * k, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + d + .03); o.connect(g); g.connect(AU.master); o.start(t + at); o.stop(t + at + d + .05); };
     if (kind === 'spike') { noiseBurst(.07, 3800, 900, .3 * k, 1.4); v('triangle', 900, 300, .06, .12); }
     else if (kind === 'ray') { v('sawtooth', 2600, 900, .2, .055); v('sine', 1300, 1250, .2, .07); }
-    else if (kind === 'ring') { v('sine', 1800, 3400, .12, .07); v('sine', 1750, 3300, .12, .05, .05); }
+    else if (kind === 'ring') { v('sine', 540, 1180, .11, .13); v('sine', 810, 1770, .12, .07, .04); v('triangle', 270, 200, .2, .08); }
+    else if (kind === 'rocket') { noiseBurst(.34, 2600, 420, .42 * k, .5); v('triangle', 230, 70, .16, .2); }
     else if (kind === 'ink') { v('sine', 420, 90, .16, .3); v('sine', 160, 340, .08, .14, .1); noiseBurst(.12, 700, 220, .16 * k, .8); }
     else if (kind === 'bolt') { noiseBurst(.13, 5200, 1200, .3 * k, .5); v('square', 170, 60, .12, .06); }
     else if (kind === 'fire') { noiseBurst(.26, 900, 200, .5 * k, .6); v('sine', 150, 60, .2, .16); }
-    else { const f = kind === 'red' ? 260 : kind === 'green' ? 420 : 640; v('sine', f, f * 2.1, .06, .16); v('sine', f * 2, f * .6, .17, .13, .05); }
+    else { const f = kind === 'aqua' ? 320 : kind === 'green' ? 420 : 640; v('sine', f, f * 2.1, .06, .16); v('sine', f * 2, f * .6, .17, .13, .05); }
   },
   beam(k) { // hums as long as it is called again and again
     if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime; let B = AU.beam;
@@ -3943,15 +3944,21 @@ const SHOTS = (() => {
   const halo = () => mat(.34, { blending: THREE.AdditiveBlending, depthWrite: false });
   // plasma: a bright heart in a pulsing shell, and two sparks that circle around it
   const plasma = () => { const shell = inst(ballG, halo()), heart = inst(ballG, mat(1)), mid = inst(ballG, mat(.62)), moon = inst(new THREE.IcosahedronGeometry(1, 0), mat(1), 2); return S([shell, mid, heart, moon], (n, b, w, t, fx, fz) => { const q = .34 * w * (1 + .13 * Math.sin(t * 38 + n)); at(shell, n, b.x, b.y, b.z, 0, 0, 0, q * 1.75, q * 1.75, q * 1.75, b.col); at(mid, n, b.x, b.y, b.z, 0, 0, 0, q, q, q, b.col); at(heart, n, b.x, b.y, b.z, 0, 0, 0, q * .55); for (let k = 0; k < 2; k++) { const a = b.age * 26 + k * Math.PI; at(moon, n * 2 + k, b.x + fz * Math.cos(a) * q * 1.7, b.y + Math.sin(a) * q * 1.7, b.z - fx * Math.cos(a) * q * 1.7, a, a, 0, q * .2, q * .2, q * .2, b.col); } }); };
-  out.blue = out.green = out.red = plasma();
+  out.blue = plasma(); // all kinds of plasma, each in its own colour
   { const cone = inst(new THREE.ConeGeometry(.12, 1.7, 7).rotateX(Math.PI / 2), mat(1)), ring = inst(new THREE.ConeGeometry(.2, .42, 7).rotateX(Math.PI / 2), mat(1)), tail = inst(new THREE.ConeGeometry(.12, 2.6, 6).rotateX(-Math.PI / 2).translate(0, 0, -1.6), mat(.28, { depthWrite: false })), dark = new THREE.Color('#5a7a1c'); out.spike = S([cone, ring, tail], (n, b, w) => { at(cone, n, b.x, b.y, b.z, 0, b.yaw, b.age * 20, w, w, 1 + .2 * w, b.col); at(ring, n, b.x - Math.sin(b.yaw) * .6, b.y, b.z - Math.cos(b.yaw) * .6, 0, b.yaw, b.age * 20, w, w, w, dark); at(tail, n, b.x, b.y, b.z, 0, b.yaw, 0, w, w, 1, b.col); }); }
   { const tor = inst(new THREE.TorusGeometry(1, .09, 6, 28), mat(.95, { depthWrite: false }), 3); out.ring = S([tor], (n, b, w, t, fx, fz) => { for (let k = 0; k < 3; k++) { const q = w * (.28 + .17 * k + .06 * Math.sin(t * 30 - k)) * Math.min(1, .4 + b.age * 6); at(tor, n * 3 + k, b.x - fx * k * .75, b.y, b.z - fz * k * .75, 0, b.yaw, 0, q, q, q, b.col); } }); }
   { const B = inst(new THREE.IcosahedronGeometry(1, 2), mat(1), 6), G = inst(ballG, halo()), dark = new THREE.Color('#2a1450'), hi = new THREE.Color('#b89aff'); out.ink = S([B, G], (n, b, w, t, fx, fz) => { const z = Math.sin(b.age * 30 + n), q = w * .46; for (let k = 0; k < 5; k++) { const r = k ? q * (.62 - .11 * k) : q, a = b.age * 9 + k * 2.1; at(B, n * 6 + k, b.x - fx * k * .62 * w + Math.sin(a) * .16 * k * w * fz, b.y + Math.cos(a) * .1 * k * w, b.z - fz * k * .62 * w - Math.sin(a) * .16 * k * w * fx, 0, b.yaw, 0, r * (1 + .12 * z), r * (1 - .12 * z), r * 1.25, dark); } at(B, n * 6 + 5, b.x + fz * q * .3, b.y + q * .72, b.z - fx * q * .3, 0, b.yaw, 0, q * .3, q * .2, q * .3, hi); at(G, n, b.x, b.y, b.z, 0, 0, 0, q * 2.1, q * 2.1, q * 2.1, b.col); }); }
   { const K = 5, seg = inst(new THREE.BoxGeometry(1, 1, 1), mat(1), K), gl = inst(new THREE.BoxGeometry(1, 1, 1), halo(), K), pale = new THREE.Color('#eaffff'); out.bolt = S([seg, gl], (n, b, w, t, fx, fz) => { const j = i => { const h = Math.sin((Math.floor(t * 24) + n * 7 + i * 3.7) * 12.9898) * 43758.5; return (h - Math.floor(h) - .5) * (i && i < K ? 1.1 : .1) * w; }; for (let k = 0; k < K; k++) { const a = j(k), c = j(k + 1), u = j(k + 20), v = j(k + 21), l = 1.05, z = -(k + .5) * l, X = (a + c) / 2, Y = (u + v) / 2; for (const [m, th, col] of [[seg, .09, pale], [gl, .3, b.col]]) at(m, n * K + k, b.x + fx * z + fz * X, b.y + Y, b.z + fz * z - fx * X, -Math.atan2(u - v, l), b.yaw + Math.atan2(a - c, l), 0, th * w, th * w, Math.hypot(l, a - c, u - v) * 1.04, col); } }); }
   { const K = 5, puff = inst(new THREE.IcosahedronGeometry(1, 1), mat(.85, { depthWrite: false }), K), cols = ['#fff3b0', '#ffc23a', '#ff8a1e', '#f0501a', '#8a2a1a'].map(c => new THREE.Color(c)), G = inst(ballG, halo()); out.fire = S([G, puff], (n, b, w, t, fx, fz) => { for (let k = K - 1; k >= 0; k--) { const q = .4 * w * (1 - k * .15), a = t * 9 + k * 2 + n; at(puff, n * K + k, b.x - fx * k * .62 + Math.sin(a) * .07 * k, b.y + Math.cos(a * 1.3) * .07 * k, b.z - fz * k * .62, a, a * .7, 0, q, q, q, cols[k]); } at(G, n, b.x, b.y, b.z, 0, 0, 0, w * .8, w * .8, w * .8, b.col); }); }
+  { // rockets: a small body with four fins that turns, a flame, and puffs of smoke behind
+    const K = 5, P = [], C = [], c = new THREE.Color(), part = (g, col) => { g = g.toNonIndexed(); const a = g.attributes.position.array, n = g.attributes.normal.array; c.set(col); for (let i = 0; i < a.length; i += 3) { const s = .72 + .28 * n[i + 1]; P.push(a[i], a[i + 1], a[i + 2]); C.push(c.r * s, c.g * s, c.b * s); } };
+    part(new THREE.CylinderGeometry(.115, .115, .9, 10).rotateX(Math.PI / 2), '#e6dfd0'); part(new THREE.ConeGeometry(.115, .34, 10).rotateX(Math.PI / 2).translate(0, 0, .62), '#d8281a'); part(new THREE.CylinderGeometry(.122, .122, .09, 10).rotateX(Math.PI / 2).translate(0, 0, .2), '#e8841e'); part(new THREE.BoxGeometry(.5, .03, .26).translate(0, 0, -.36), '#4a5058'); part(new THREE.BoxGeometry(.03, .5, .26).translate(0, 0, -.36), '#4a5058');
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    const body = inst(g, mat(1, { vertexColors: true })), flame = inst(new THREE.ConeGeometry(.13, 1, 8).rotateX(-Math.PI / 2).translate(0, 0, -.5), halo()), heart = inst(new THREE.ConeGeometry(.07, .7, 6).rotateX(-Math.PI / 2).translate(0, 0, -.35), mat(1)), puff = inst(new THREE.IcosahedronGeometry(1, 1), mat(.42, { depthWrite: false }), K), cols = ['#ffb45a', '#c8b8a8', '#a49c98', '#8a8486', '#767278'].map(k => new THREE.Color(k)), hot = new THREE.Color('#ffd84a'), glow = new THREE.Color('#ff7a1e');
+    out.rocket = S([puff, flame, heart, body], (n, b, w, t, fx, fz) => { const a = b.age * 9 + n, q = .1 * Math.min(1, b.age * 4) * w, x = b.x + fz * Math.cos(a) * q, y = b.y + Math.sin(a) * q, z = b.z - fx * Math.cos(a) * q, f = w * (1.5 + .35 * Math.sin(t * 61 + n * 2)); at(body, n, x, y, z, 0, b.yaw, a, w, w, w); at(flame, n, x - fx * .45 * w, y, z - fz * .45 * w, 0, b.yaw, 0, w * 1.5, w * 1.5, f * 1.3, glow); at(heart, n, x - fx * .45 * w, y, z - fz * .45 * w, 0, b.yaw, 0, w, w, f, hot); for (let k = 0; k < K; k++) { const l = Math.min(b.age * b.v, (1.5 + k * .85) * w), r = w * (.17 + .055 * k), e = b.age * 9 + n - k * .5; at(puff, n * K + k, b.x - fx * l + fz * Math.cos(e) * q, b.y + Math.sin(e) * q + .05 * k * w, b.z - fz * l - fx * Math.cos(e) * q, e, k, 0, r, r, r * 1.15, cols[k]); } });
+  }
   return out;
 })();
-for (const k of ['blue', 'green', 'red']) if (k !== 'blue') delete SHOTS[k]; // all three kinds of plasma are drawn together
 
 function lasersDraw() {
   const { glow, body, core, spark, flash: F } = GUN_MESH;

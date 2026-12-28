@@ -20,17 +20,18 @@ export const CHARS = [
 // ammo: how a shot looks (see AMMO); col: its colour; hides: the driver is inside and cannot be seen
 export const CARS = [
   { id: 'bike', name: 'Hover bike', ammo: 'pulse', shoots: 'pulse lasers', text: 'The classic.', paint: '#4e682c', trim: '#de4012' },
-  { id: 'insect', name: 'Insectoid', ammo: 'spike', shoots: 'spikes', text: 'Half beetle, half engine.', paint: '#127022', trim: '#e2be14', light: '#d8f06a' },
+  { id: 'needle', name: 'Needle fighter', ammo: 'spike', shoots: 'needles', text: 'It was not built. It grew.', paint: '#88a69c', trim: '#261438', light: '#d8f06a' },
   { id: 'egg', name: 'Silver egg', ammo: 'blue', shoots: 'blue plasma balls', text: 'Solid silver, perfectly smooth.', paint: '#dfe4ec', trim: '#58b8ff', hides: true },
   { id: 'surf', name: 'Flying surfboard', ammo: 'ray', shoots: 'one long laser beam', text: 'Hold the button and keep the beam on the target.', paint: '#ff7a3a', trim: '#ffe04a', light: '#ff3ad0' },
   { id: 'trex', name: 'T-rex skull', ammo: 'green', shoots: 'green plasma balls', text: '66 million years old, and still hungry.', paint: '#bd9668', trim: '#4aff7a' },
-  { id: 'cube', name: 'Perfect cube', ammo: 'red', shoots: 'red plasma balls', text: 'Do not spill anything on it.', paint: '#1d2a24', trim: '#ff3a3a', hides: true },
-  { id: 'bat', name: 'Bat glider', ammo: 'ring', shoots: 'sound rings', text: 'Screams so high that only the target hears it.', paint: '#441b62', trim: '#d64e84', light: '#ff5a9a' },
+  { id: 'cube', name: 'Ancient cube', ammo: 'aqua', shoots: 'turquoise plasma balls', text: 'Older than the stars. Nobody knows who switched it on.', paint: '#302f30', trim: '#2ff0e0', light: '#2fe4f0', hides: true },
+  { id: 'shoe', name: 'Flying horseshoe', ammo: 'ring', shoots: 'energy rings', text: 'Brings luck. Mostly to the driver.', paint: '#7c6e5a', trim: '#7a583c', light: '#ffb048' },
+  { id: 'heavy', name: 'Heavy fighter', ammo: 'rocket', shoots: 'rockets', text: 'Three tons of rockets and one small seat.', paint: '#54090b', trim: '#c45812', light: '#ffb45a' },
   { id: 'squid', name: 'Flying squid', ammo: 'ink', shoots: 'ink blobs', text: 'Ten arms, no brakes, very good eyes.', paint: '#ba0e2e', trim: '#ff9660', light: '#28beff' },
   { id: 'saucer', name: 'Flying saucer', ammo: 'bolt', shoots: 'lightning', text: 'Borrowed. The owner does not know yet.', paint: '#8f9db4', trim: '#45c29e', light: '#5affd0' },
   { id: 'skull', name: 'Dragon skull', ammo: 'fire', shoots: 'fireballs', text: 'The dragon is gone. The fire is not.', paint: '#decca6', trim: '#ff7a1a' }
 ];
-export const AMMO = { pulse: null, spike: '#d8f06a', blue: '#3a8cff', ray: '#ff3ad0', green: '#3dff6a', red: '#ff2f2f', ring: '#d08aff', ink: '#9a6aff', bolt: '#7ae8ff', fire: '#ff8a1e' };
+export const AMMO = { pulse: null, spike: '#d8f06a', blue: '#3a8cff', ray: '#ff3ad0', green: '#3dff6a', aqua: '#2ff0e0', ring: '#ffc04a', rocket: '#ff7a3a', ink: '#9a6aff', bolt: '#7ae8ff', fire: '#ff8a1e' };
 export const charOf = id => CHARS.find(c => c.id === id) || CHARS[0];
 export const carOf = id => CARS.find(c => c.id === id) || CARS[0];
 
@@ -166,12 +167,6 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     const make = (p, n, u, i, f) => { if (side < 0) { p = mirror(p, 3); n = mirror(n, 3); i = turn(i, k => k); } else if (half && !side) { const m = p.length / 3; i = two(i, turn(i, k => f(k) ? k : k + m)); p = two(p, mirror(p, 3)); n = two(n, mirror(n, 3)); if (u) u = two(u, u); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); if (u) g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setIndex(new THREE.BufferAttribute(i, 1)); g.userData.keep = true; return g; };
     return { skin: make(new Float32Array(pos), new Float32Array(nor), new Float32Array(uv), new Uint32Array(idx), () => false), ink: make(P, S, null, I.map(j => A[j]), seam) };
   }
-  // a clear wing of the insect: a net of points, the veins are in the picture
-  const WINGS = {}; let clearSkin = null; const clear = () => { if (!clearSkin) { const map = Object.assign(new THREE.TextureLoader().load('racing/wing.webp'), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 }); clearSkin = new THREE.MeshPhongMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .55, transparent: true, side: THREE.DoubleSide, depthWrite: false, shininess: 90, specular: '#667788' }); } return clearSkin; }; // light shines through them
-  function wingOf(s) {
-    if (WINGS[s]) return WINGS[s]; const [n, m, ...D] = pack.WING, P = new Float32Array(D.map((v, i) => v / 400 * (i % 3 ? 1 : s))), U = new Float32Array(n * m * 2), I = []; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { U[(i * m + j) * 2] = i / (n - 1); U[(i * m + j) * 2 + 1] = j / (m - 1); if (i && j) { const a = i * m + j, b = a - m; I.push(a, a - 1, b, b, a - 1, b - 1); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); g.userData.keep = true; return WINGS[s] = g;
-  }
   // the skin of one vehicle in the colours of its racer. The mask picture says what mirrors (red), what has the main colour (green) and the second colour (blue); where green and blue meet, a lamp shines
   const skinOf = id => SKIN[id] = SKIN[id] || ['skin', 'mask'].map((k, i) => { const t = new THREE.TextureLoader().load('racing/' + k + '-' + id + '.webp'); if (!i) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
   loaded.then(() => setTimeout(() => CARS.forEach(k => pack?.DATA[k.id] && skinOf(k.id)), 2500)); // the pictures of the others come while the player is still in the menu
@@ -179,10 +174,10 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     const T = skinOf(id);
     const m = new THREE.MeshPhongMaterial({ map: T[0], specularMap: T[1], shininess: 70, specular: '#9a9a9a', envMap: mirror || null, combine: THREE.MixOperation, reflectivity: .55 }), K = carOf(id), lum = c => .2126 * c.r + .7152 * c.g + .0722 * c.b, A = new THREE.Color(K.paint), B = new THREE.Color(K.trim), a = new THREE.Color(C.a || K.paint), b = new THREE.Color(C.b || K.trim), l = new THREE.Color(C.light);
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uA: { value: new THREE.Vector4(a.r, a.g, a.b, C.a ? 1 / lum(A) : 0) }, uB: { value: new THREE.Vector4(b.r, b.g, b.b, C.b ? 1 / lum(B) : 0) }, uL: { value: l } });
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uA, uB; uniform vec3 uL;').replace('#include <specularmap_fragment>', `vec3 mk = texture2D(specularMap, vSpecularMapUv).rgb; float lamp = smoothstep(.5, .85, min(mk.g, mk.b)), shade = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
+      Object.assign(sh.uniforms, { uA: { value: new THREE.Vector4(a.r, a.g, a.b, C.a ? 1 / lum(A) : 0) }, uB: { value: new THREE.Vector4(b.r, b.g, b.b, C.b ? 1 / lum(B) : 0) }, uL: { value: l }, uP: { value: id === 'cube' ? 1 : 0 } });
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uA, uB; uniform vec3 uL; uniform float uP;').replace('#include <specularmap_fragment>', `vec3 mk = texture2D(specularMap, vSpecularMapUv).rgb; float lamp = smoothstep(.5, .85, min(mk.g, mk.b)), shade = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
         if (uA.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, uA.rgb*min(shade*uA.w, 1.6), smoothstep(.3, .7, mk.g)*(1. - lamp)); if (uB.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, uB.rgb*min(shade*uB.w, 1.6), smoothstep(.3, .7, mk.b)*(1. - lamp));
-        float specularStrength = (.16 + mk.r)*(1. - lamp); diffuseColor.rgb *= 1. - lamp; totalEmissiveRadiance += uL*lamp*1.15 + diffuseColor.rgb*.24; // the last part: a little light of its own, so that nobody disappears in a dark world`);
+        float specularStrength = (.16 + mk.r)*(1. - lamp); vec3 light = uL*1.15; if (uP > 0.) light = uL*min(shade*2., 1.3) + vec3(smoothstep(.5, 1., shade)*.6); diffuseColor.rgb *= 1. - lamp; totalEmissiveRadiance += light*lamp + diffuseColor.rgb*.24; // the last part: a little light of its own, so that nobody disappears in a dark world`);
     }; m.customProgramCacheKey = () => 'coat'; return m;
   }
 
@@ -191,9 +186,9 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     bike(B, who) {
       B.put('glass', null, pane([0, .3, .6], [.262, .5, .715], .51)); rider(B, who); return { parts: [{}], jets: [[-.5, -.04, -2.02], [.5, -.04, -2.02]] };
     },
-    insect(B, who, C, G) { // the clear wings beat so fast that they shimmer
-      const W = [1, -1].map(s => { const g = new THREE.Group(); g.position.set(s * .26, .3, -.46); G.add(g); when(() => { const w = new THREE.Mesh(wingOf(s), clear()); w.position.copy(g.position).negate(); g.add(w); }); return g; });
-      rider(B, who, { hip: [0, .52, -.35], hands: [.3, .5, .85], feet: [.46, -.05, -.05] }); return { parts: [{}], jets: [[-.36, -.165, -1.34, .8], [.36, -.165, -1.34, .8]], anim: t => { const a = .06 + Math.sin(t * .055) * .26; W[0].rotation.z = a; W[1].rotation.z = -a; } };
+    needle(B, who) { // grown, not built: the wings bend a little, like the fins of a ray
+      rider(B, who, { hip: [0, .15, -.27], lean: .3, hands: [.2, .4, .35], legs: false, cape: 0 });
+      return { parts: [{}, { at: [.42, .03, 0], pair: true }], jets: [[0, .1, -1.9, 1.1]], jetCol: '#c8ff5a', anim: (t, v, n) => { const a = .015 + Math.sin(t * .0031) * .045; n[1][0].rotation.z = a; n[1][1].rotation.z = -a; } };
     },
     egg(B, who, C) { // lies on its side, the round end behind. All silver, nothing else on it
       const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * PI, y = -Math.cos(a), r = Math.sin(a) * (y > 0 ? 1 - .16 * y * y : 1); pts.push(new THREE.Vector2(Math.max(.0005, r * .92), y * (y > 0 ? 1.56 : 1.18))); }
@@ -205,12 +200,17 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     trex(B, who) { // the jaw snaps
       rider(B, who, { hip: [0, .8, -.82], lean: .3, hands: [.24, 1.1, -.05], feet: [.46, .2, -.7], knee: .2, cape: 1.05 }); return { parts: [{}, { at: [0, .12, -.12] }], jets: [[-.6, .085, -1.78, .9], [.6, .085, -1.78, .9]], jetCol: '#5aff8a', anim: (t, v, n) => { const k = Math.sin(t * .0042), q = Math.max(0, Math.sin(t * .0011)) > .93 ? Math.abs(Math.sin(t * .02)) : .55 + .12 * k; n[1][0].rotation.x = .1 + .26 * q - .36; } };
     },
-    cube(B, who, C) { // black edges and a different circuit board on every side; in capture the flag a thin line in the colour of the team
-      if (C.team) for (const [x, y] of [[0, 0], [0, PI / 2], [0, PI], [0, -PI / 2], [PI / 2, 0], [-PI / 2, 0]]) for (let k = 0; k < 4; k++) B.put('glow', C.team, new THREE.PlaneGeometry(1.5, .045).translate(0, .745, .82).rotateZ(k * PI / 2).applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, 0))), 0, .42, 0);
-      return { parts: [{}], jets: [[0, -.5, 0, 1.4]], jetCol: C.team || '#ff4a3a' };
+    cube(B, who, C) { // old stone with a deep round light on every side; the rings in front of the lights turn. In capture the flag the light has the colour of the team
+      return { parts: [{}, { at: [0, .42, 0] }, { at: [0, .42, 0] }, { at: [0, .42, 0] }], jets: [[0, -.5, 0, 1.4]], jetCol: C.team || '#38e8ee', anim: (t, v, n) => { n[1][0].rotation.z = t * .0005; n[2][0].rotation.x = -t * .00042; n[3][0].rotation.y = t * .0006; } };
     },
-    bat(B, who) {
-      rider(B, who, { hip: [0, .48, -.3], hands: [.26, .56, .78], feet: [.4, -.05, -.2] }); return { parts: [{}, { at: [.28, .17, 0], pair: true }], jets: [[-.225, -.275, -1.2, .65], [.225, -.275, -1.2, .65]], jetCol: '#c86aff', anim: (t, v, n) => { const a = .1 + Math.sin(t * .0065) * .26; n[1][0].rotation.z = a; n[1][1].rotation.z = -a; } };
+    shoe(B, who) { // the driver sits on a floating disc in the middle, the ring of windows turns round it
+      rider(B, who, { hip: [0, .3, .2], lean: .06, hands: [.33, .5, .68], feet: [.2, .06, .64], knee: .2, cape: .6 });
+      return { parts: [{}, { at: [0, 0, .42] }], jets: [[-1.095, -.115, -1.12, .8], [1.095, -.115, -1.12, .8]], jetCol: '#ffb45a', anim: (t, v, n) => { n[1][0].rotation.y = t * .0011; } };
+    },
+    heavy(B, who) { // armour, guns, rockets; the windscreen is made of flat panes
+      const a = [.13, .355, 1.205], b = [.158, .655, .905], c = [.222, .625, .69], d = [.262, .375, .76], m = p => [-p[0], p[1], p[2]], g = new THREE.BufferGeometry(), P = [], quad = (p, q, r, s) => P.push(...p, ...q, ...r, ...p, ...r, ...s); quad(a, b, m(b), m(a)); quad(a, d, c, b); quad(m(a), m(b), m(c), m(d)); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.noInk = true; B.put('glass', null, g);
+      rider(B, who, { hip: [0, .36, .42], lean: .1, hands: [.185, .47, .8], legs: false, cape: 0, wings: false });
+      return { parts: [{}], jets: [[0, .03, -1.95, 1.5], [-.655, -.105, -1.55, .55], [.655, -.105, -1.55, .55]], jetCol: '#ff9a4a' };
     },
     squid(B, who) { // swims through the air with its tip first, the arms trail behind
       rider(B, who, { hip: [0, .7, -.12], lean: .5, hands: [.28, .74, .66], feet: [.52, .06, -.05], knee: .28 });
@@ -229,9 +229,14 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
 
   // car, who: from the lists above; team: the colour of the team (paints the whole vehicle) or null; light: the colour of the racer, for the lights
   function make({ car = 'bike', who = 'vlad', team = null, light = null, paint = null, trim = null } = {}) {
-    const K = carOf(car), veh = new THREE.Group(), body = new THREE.Group(); veh.add(body); const col = new THREE.Color(light || team || K.light || K.trim), C = { paint: paint || K.paint, trim: trim || K.trim, light: col.clone().lerp(new THREE.Color('#ffffff'), K.id === 'cube' ? .06 : .3) };
-    if (team) { const T = new THREE.Color(team); if (K.id === 'egg') C.paint = T.clone().lerp(new THREE.Color('#e8ecf4'), .55); else if (K.id === 'cube') C.paint = T; else if (K.id === 'skull' || K.id === 'trex') C.trim = T, C.paint = new THREE.Color(K.paint).lerp(T, .62); else C.paint = T; if (!trim && !['egg', 'cube', 'skull', 'trex'].includes(K.id)) C.trim = '#f4f4f0'; if (K.id === 'bat' || K.id === 'surf') { C.trim = K.id === 'bat' ? T : '#f4f4f0'; if (K.id === 'bat') C.paint = '#3a2a4a'; } }
-    C.skin = { a: paint || team ? C.paint : null, b: trim || team ? C.trim : null, light: C.light };
+    const K = carOf(car), veh = new THREE.Group(), body = new THREE.Group(); veh.add(body); const col = new THREE.Color(light || team || K.light || K.trim), C = { paint: paint || K.paint, trim: trim || K.trim, light: col.clone().lerp(new THREE.Color('#ffffff'), K.id === 'cube' ? .12 : .3) };
+    if (team) {
+      const T = new THREE.Color(team), W = new THREE.Color('#ffffff'), own = k => new THREE.Color(K[k]); C.paint = T; let b = '#f4f4f0';
+      if (K.id === 'egg') C.paint = T.clone().lerp(new THREE.Color('#e8ecf4'), .55), b = null; else if (K.id === 'cube') C.light = T.clone().lerp(W, .1), b = null; else if (K.id === 'skull' || K.id === 'trex') b = T, C.paint = own('paint').lerp(T, .62);
+      else if (K.id === 'needle') C.paint = own('paint').lerp(T, .72), b = null; else if (K.id === 'shoe') C.paint = own('paint').lerp(T, .8), b = own('trim').lerp(T, .72); else if (K.id === 'heavy') b = T.clone().lerp(W, .5);
+      if (b && !trim) C.trim = b;
+    }
+    C.skin = { a: paint || team ? C.paint : null, b: trim || (team && !['egg', 'cube', 'needle'].includes(K.id)) ? C.trim : null, light: C.light };
     C.team = team; const B = new Parts(), r = BUILD[K.id](B, who && charOf(who).id, C, body); B.into(body);
     if (r.parts) { // the light copy of the sculpted vehicle; it comes as soon as it is loaded
       const nodes = r.parts.map(o => (o.pair ? [1, -1] : [0]).map(side => { const g = new THREE.Group(), [x, y, z] = o.at || [0, 0, 0]; g.position.set(side < 0 ? -x : x, y, z); g.userData.side = side; body.add(g); return g; })); r.nodes = nodes;
