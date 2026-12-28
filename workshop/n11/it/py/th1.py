@@ -115,8 +115,8 @@ def badge():
     grid(lambda u,v:(-.46+.92*v,1.80+.10*np.sin(v*PI)+(u-.5)*.14,.03+.05*np.cos(v*PI)),3,30,r,thick=.015)
 @thing('batt',el=18,az=-22)
 def batt():
-    def lab(): p=Pg(700,520,'#15181f',seed=3,clean=True); p.t(350,120,'NEW',110,SANS,'#ffb02e','mm'); p.t(350,265,'1.5 V',150,SANS,'#ffffff','mm'); p.t(350,420,'BATTERY',84,SANS,'#ffb02e','mm'); return p
-    battery(.52,1.9,'#15181f','#d98a2b',sheet('batt',lab)); r=np.random.default_rng(5); ph=r.uniform(0,TAU,9); f=metal('#dfe3e8',.20,bump=.10,bs=20.)
+    def lab(): p=Pg(700,520,'#14606a',seed=3,clean=True); p.t(350,120,'NEW',110,SANS,'#d8f06a','mm'); p.t(350,265,'1.5 V',150,SANS,'#ffffff','mm'); p.t(350,420,'BATTERY',84,SANS,'#d8f06a','mm'); return p
+    battery(.52,1.9,'#14606a','#c9ced5',sheet('batt',lab)); r=np.random.default_rng(5); ph=r.uniform(0,TAU,9); f=metal('#dfe3e8',.20,bump=.10,bs=20.)
     def V(u,v): a=u*TAU; w=sum(np.abs(np.sin((3+i)*a+ph[i]+v*(1.5+i*.6)))*(.6 if i<4 else .35) for i in range(9))/3.4; rad=.545+.050*w*(.4+.6*v)+.20*np.clip(v-.74,0,1)**1.2*2.2*(.5+w*.6); return rad*np.sin(a),-1.0+v*(.86+.10*np.sin(5*a+1)+.07*np.sin(11*a)),rad*np.cos(a)
     grid(V,220,40,f,thick=.01,smooth=20)
 def torch(on):
@@ -186,10 +186,10 @@ def txt_draw():
     return p
 paper('draw',txt_draw,w=2.1,h=1.77,az=-12,seed=12,curl=.08)
 def walkman(on):
-    b=solid('#4c7fae',.32,coat=.5,wear=.35); d=plastic('#20242b',.4); box(1.25,1.75,.40,b,r=.09,seg=5); box(1.27,.34,.41,d,r=.08,y=-.66,seg=4); box(1.02,.98,.03,plastic('#2b3038',.25),r=.05,y=.10,z=.20); box(.74,.44,.02,clear(.35,.03) if on else solid('#0a0b0e',.12,coat=1.),r=.04,y=.10,z=.217)
+    b=solid('#a8313c',.32,coat=.5,wear=.35); d=plastic('#20242b',.4); box(1.25,1.75,.40,b,r=.09,seg=5); box(1.27,.34,.41,d,r=.08,y=-.66,seg=4); box(1.02,.98,.03,plastic('#2b3038',.25),r=.05,y=.10,z=.20); box(.74,.44,.02,clear(.35,.03) if on else solid('#0a0b0e',.12,coat=1.),r=.04,y=.10,z=.217)
     if on: flatpic('tape.png',.72,.42,y=.10,z=.216,rough=.4); [cyl(.075,.02,plastic('#f2efe6',.4),axis='z',x=x,y=.05,z=.225) for x in(-.17,.17)]
     text('AUTO STEREO',.10,solid('#d9dee4',.4),'fjalla-one',y=-.62,z=.208); cyl(.035,.02,glow('#ff3040',8.) if on else solid('#5a1418',.3),axis='z',x=.48,y=-.62,z=.21); [box(.16,.10,.14,metal('#cfd4da',.25),r=.02,x=-.38+i*.25,y=.90,z=.02) for i in range(4)]
-    o=solid('#f0762a',.95,bump=.6,bs=70.,sheen=.4); s=metal('#c9cdd3',.22)
+    o=solid('#3a3f4a',.95,bump=.6,bs=70.,sheen=.4); s=metal('#c9cdd3',.22)
     with at(.10,.42,-.55,rz=-4): torus(1.12,.030,s,a0=8,a1=172,k=(1.,1.12)); [ (cyl(.34,.16,plastic('#15171b',.45),axis='x',x=x,y=.0),cyl(.33,.16,o,axis='x',x=x-.10*np.sign(x),y=.0,b=.07)) for x in(-1.12,1.12)]
     tube([(1.20,.05,-.55),(1.30,-.55,-.30),(1.05,-1.10,.0),(.45,-1.18,.10),(-.05,-1.02,.05),(-.10,-.90,.0)],.022,plastic('#15171b',.5))
 thing('player',el=14,az=-20)(lambda:walkman(0)); thing('playerOn',el=14,az=-20)(lambda:walkman(1))

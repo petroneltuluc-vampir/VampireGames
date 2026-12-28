@@ -1,0 +1,4 @@
+#!/bin/bash
+# bal.sh <new|old> <easy|normal|hard> <seconds> <night index...>: how hard is it? The test player does whole nights with all tasks
+S=/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad; cd $S/dev/t; export NODE_PATH=$(npm root -g); V=$1 D=$2 T=$3; shift 3; P=8768 F=st3.js; [ $V = old ] && { P=8772; F=st3.js.before-chain; cp st3.js.before-chain st3old.js; F=st3old.js; }
+for n in "$@"; do O=bal-$V-$D-$n.txt; PORT=$P MS=${T}000 timeout $((T+45)) node $F spared $D 0 $n 0 $((60+n*30)) > $O 2>&1; echo "$V $D night $n: deaths $(grep -c '^died' $O) [$(grep '^died' $O | cut -c9-20 | tr '\n' ',')] $(grep -o 'step [0-9]* done after [0-9]* s, energy [0-9]* life [0-9]*' $O | sed 's/ done after / /; s/ s, energy /s e/; s/ life / l/; s/step //' | tr '\n' ' ') err $(grep -c PAGEERR $O) $(grep STUCK $O | cut -c1-60)"; done

@@ -89,7 +89,7 @@ def twocells(c1,c2,tx):
     im=sheet('cell'+tx.strip('.').replace('.','')+c1[1:],lab)
     with at(-.42,0,-.05,rz=-3,ry=-10): battery(.34,1.85,c1,c2,im)
     with at(.52,-.02,.18,rz=14,ry=14): battery(.34,1.85,c1,c2,im)
-thing('batts',el=20,az=-18)(lambda:twocells('#1d3f7a','#d9a441','AA'))
+thing('batts',el=20,az=-18)(lambda:twocells('#1d3f7a','#c9ced5','AA'))
 @thing('sock',el=14,az=-14)
 def sock():
     P=[(-.30,1.05,0),(-.30,.60,0),(-.29,.15,0),(-.24,-.30,0),(-.02,-.66,0),(.36,-.82,0),(.78,-.84,0),(1.02,-.80,0)]; tube(P,.36,cloth('#e9e2d6',90.,.95,.6,.06,.5,'#c23a4a',4.2),rad=[1.0,.92,.92,1.0,1.10,.95,.92,.55],res=12); k=cloth('#c23a4a',90.,.95,.6,.06,.5); torus(.355,.075,k,x=-.30,y=1.05,axis='y'); torus(.35,.07,k,x=-.30,y=.94,axis='y'); cyl(.33,.02,solid('#1a0d10',.95),x=-.30,y=1.075); ball(.31,k,x=.98,y=-.80,k=(1.,.98,1.)); ball(.32,k,x=-.16,y=-.62)

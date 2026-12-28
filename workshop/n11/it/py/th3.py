@@ -190,9 +190,11 @@ def wall_():
     im=sheet('wall',txt_wall); flatpic(im,2.3,1.88,z=.0,rough=.9,alpha=True,bump=.6,bs=30.); m=pmat(im,rough=.95,alpha=True,back=None,bump=.5); [flatpic(sheet('wallside',wside),2.3,1.88,z=-.02*i,rough=.95,alpha=True) for i in range(1,12)]
 @thing('lighter',el=16,az=-26)
 def lighter():
-    s=silver(.22,wear=0); k=metal('#8f949b',.35); box(.92,1.10,.36,s,r=.07,seg=4,y=-.55); box(.78,.40,.27,k,r=.03,y=.16); [cyl(.028,.02,solid('#101013',.8),axis='z',x=-.26+i*.13,y=.22+j*.13-.06,z=.137,seg=16) for i in range(5) for j in range(2)]; cyl(.10,.14,k,axis='z',x=.22,y=.42,seg=40); cyl(.035,.12,solid('#e9e4d8',.8),x=-.06,y=.42,seg=16)
-    with at(.46,.02,0,rz=-118): box(.92,.52,.36,s,r=.07,seg=4,x=-.46,y=.27)
-    lathe([(0,.42),(.10,.48),(.17,.62),(.16,.80),(.10,1.02),(.04,1.22),(0,1.36)],glow('#ff6a08',1.25),smooth=80,x=-.06); lathe([(0,.44),(.06,.50),(.10,.62),(.06,.80),(0,.96)],glow('#ffd458',2.4),smooth=80,x=-.06,z=.12); tube(rrect3b(.60,.62,.06,.186,0,-.62),.012,k,closed=True,smooth=False); text('V',.40,k,'cinzel',d=.012,y=-.62,z=.186)
+    s=brass(.24,wear=0); k=metal('#8f949b',.32); d=solid('#101013',.8)
+    cyl(.46,1.20,s,b=.07,y=-.62); [torus(.468,.020,s,y=y,axis='y') for y in(-.10,-.20,-1.04,-1.14)]; cyl(.27,.46,k,b=.03,y=.16); [box(.045,.20,.05,d,r=.02,x=.262*np.sin(a),y=.20,z=.262*np.cos(a)) for a in(-.95,-.48,0,.48,.95)]; cyl(.035,.12,solid('#e9e4d8',.8),y=.42,seg=16)
+    with at(.40,.02,0): cyl(.13,.16,k,axis='z',y=.10,seg=36); box(.10,.34,.14,s,r=.03,y=-.06)
+    with at(.62,-.06,0,rz=-112): lathe([(.30,0),(.31,.06),(.31,.42),(.28,.56),(.18,.66),(0,.70)],s,smooth=50); torus(.315,.018,s,y=.10,axis='y')
+    lathe([(0,.42),(.10,.48),(.17,.62),(.16,.80),(.10,1.02),(.04,1.22),(0,1.36)],glow('#ff6a08',1.25),smooth=80); lathe([(0,.44),(.06,.50),(.10,.62),(.06,.80),(0,.96)],glow('#ffd458',2.4),smooth=80,z=.12); cyl(.24,.03,k,axis='z',y=-.62,z=.455,seg=48); text('V',.34,d,'cinzel',d=.012,y=-.62,z=.474)
 def rrect3b(w,h,r,z,x=0,y=0): return [(a,b,z) for a,b in rrect(w,h,r,x,y)]
 def txt_pass(): p=Pg(760,760,'#fff04e',seed=87,age=.12,edge=.2); p.rect(0,0,760,110,c='#eac83e',al=.7); p.t(380,420,'Mira',290,ILKA,'#1f3f9a','mm',sw=3); p.line([(180,560),(590,540)],'#1f3f9a',10); return p
 @thing('pass',el=14,az=-18,paper=True)
