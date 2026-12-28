@@ -12,10 +12,10 @@ export const CHARS = [
   { id: 'zsira', kind: 'Lizard alien', name: 'Zsira', sex: 'f', text: 'Opens her frill when somebody overtakes.' },
   { id: 'gogmog', kind: 'Two-headed alien', name: 'Gog and Mog', sex: 'm', text: 'One eye each. They argue about left and right.' },
   { id: 'idada', kind: 'Two-headed alien', name: 'Ida and Ada', sex: 'f', text: 'Two heads, two eyes, one driving licence.' },
-  { id: 'falx', kind: 'Moon alien', name: 'Falx', sex: 'm', text: 'Long neck. He wins every photo finish.' },
-  { id: 'marea', kind: 'Moon alien', name: 'Marea', sex: 'f', text: 'She moves the tides. And sometimes your steering wheel.' },
-  { id: 'rigel', kind: 'Star alien', name: 'Rigel', sex: 'm', text: 'A blue giant, 860 light years ahead of you.' },
-  { id: 'vega', kind: 'Star alien', name: 'Vega', sex: 'f', text: 'Every freckle is a star. She can name them all.' }
+  { id: 'falx', kind: 'Moon alien', name: 'Falx', sex: 'm', text: 'He smiled once. The lights went out on three planets.' },
+  { id: 'marea', kind: 'Moon alien', name: 'Marea', sex: 'f', text: 'She moves the tides. You are next.' },
+  { id: 'rigel', kind: 'Star alien', name: 'Rigel', sex: 'm', text: 'A blue giant with a short temper. Blue giants explode.' },
+  { id: 'vega', kind: 'Star alien', name: 'Vega', sex: 'f', text: 'Every freckle is a star that stood in her way.' }
 ];
 // ammo: how a shot looks (see AMMO); col: its colour; hides: the driver is inside and cannot be seen
 export const CARS = [
@@ -45,10 +45,10 @@ const LOOKS = { // suit, hands and cape of the small figure in the race; the hea
   zsira: { skin: '#24808a', suit: '#36205e', plate: '#4a3a86', gold: '#c9973a', cape: '#2a1840', lining: '#c04a20' },
   gogmog: { skin: '#5a78b0', skin2: '#2a8684', suit: '#4a3020', plate: '#5a3c28', gold: '#c9973a' },
   idada: { skin: '#d078a4', skin2: '#8a5cc0', suit: '#3e2066', plate: '#54308a', gold: '#c9973a' },
-  falx: { skin: '#8f8a9e', suit: '#38285c', plate: '#a79fb8', gold: '#c9973a', cape: '#2a1a50', lining: '#6a48c0', lamp: '#8ac4ff', sign: 'moon' },
-  marea: { skin: '#c4b9d4', suit: '#40306a', plate: '#c6bad6', gold: '#d0a050', cape: '#3a2468', lining: '#b08ae0', lamp: '#ffe6f8', sign: 'moon' },
-  rigel: { skin: '#e2e8f4', suit: '#a9b4ca', plate: '#e4e9f2', gold: '#d8b070', cape: '#dbe3f0', lining: '#1c2c80', lamp: '#1f5cff', sign: 'star' },
-  vega: { skin: '#eef1fa', suit: '#b4bed4', plate: '#eceff6', gold: '#dcb678', cape: '#e6ebf5', lining: '#24349a', lamp: '#4a38ff', sign: 'star' }
+  falx: { skin: '#827d92', suit: '#2a2044', plate: '#6c6480', gold: '#c9973a', cape: '#1e1338', lining: '#5a34b8', lamp: '#8ac4ff', sign: 'moon' },
+  marea: { skin: '#b4a9c8', suit: '#33245a', plate: '#8d80a8', gold: '#d0a050', cape: '#24143f', lining: '#8a4ce0', lamp: '#ecc8ff', sign: 'moon' },
+  rigel: { skin: '#d6deee', suit: '#2c3450', plate: '#d3daea', gold: '#d8b070', cape: '#18214c', lining: '#3a68e0', lamp: '#5a9cff', sign: 'star' },
+  vega: { skin: '#e2e8f5', suit: '#2e3654', plate: '#d9deec', gold: '#dcb678', cape: '#1f194a', lining: '#6a48f0', lamp: '#9a7cff', sign: 'star' }
 };
 
 const SIGN = new Uint8Array(128), LAST = SIGNS.length - 1, BUST = {}; [...SIGNS].forEach((c, i) => { SIGN[c.charCodeAt(0)] = i; });
