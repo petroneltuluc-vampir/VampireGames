@@ -1,7 +1,7 @@
 {
   "name": "Vampire Racing",
   "short_name": "Vampire Racing",
-  "description": "Vampires race through strange worlds. Choose a character and a vehicle.",
+  "description": "Vampires and aliens race through strange worlds. Choose a character and a vehicle.",
   "start_url": "./flight.html",
   "scope": "./",
   "id": "./flight.html",
