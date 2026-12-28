@@ -2,7 +2,7 @@
 import sys,json,struct,io,os,numpy as np; from PIL import Image
 sys.path.insert(0,'.'); import ppl,texp
 OUT='../out/'; O=ppl.People('/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/hv/w/old-people.bin'); J=O.J
-IDS='me vampM vampF nero vesper grigore varga drac ada ilka emil hum0 hum1 hum2 hum3 zom0 zom1 zom2 zom3 keeper'.split(); only=os.environ.get('ONLY'); buf=io.BytesIO()
+IDS='me vampM vampF nero vesper grigore varga drac ada ilka emil hum0 hum1 hum2 hum3 zom0 zom1 zom2 zom3 keeper scrubs'.split(); only=os.environ.get('ONLY'); buf=io.BytesIO()
 def add(b):
     while buf.tell()%4: buf.write(b'\0')
     o=buf.tell(); buf.write(b); return o

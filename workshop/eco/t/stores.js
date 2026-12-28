@@ -1,5 +1,5 @@
 // the offline store: node stores.js [regex]. Its own web server counts what is really sent, and can change its files, go down, or hang.
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), S = process.env.S, OLD = S + '/eco/old', NEW = S + '/eco/new';
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), S = process.env.S, OLD = process.env.OLD || S + '/eco/old', NEW = process.env.NEW || S + '/eco/new';
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.webm': 'video/webm', '.mp3': 'audio/mpeg' };
 let port = 11000 + process.pid % 900 * 10; const T0 = Date.now(), out = []; let bad = 0;
 const say = (sc, ok, text, more = '') => { if (!ok) bad++; const l = `${ok ? 'ok ' : 'BAD'} ${String(((Date.now() - T0) / 1000).toFixed(0)).padStart(4)} s  ${sc.padEnd(16)} ${text} ${more}`; console.log(l); };

@@ -24,7 +24,7 @@ def tubes(name,P,r0,r1,mat,col=None,taper=.6,rand=None):
     if name not in('lash','brow') and not name.startswith('nohull'): HAIRS.append((name,P))
     if F_.rec is not None: q=P[:,::3].reshape(-1,3); W_=F_.b.weights(q); F_.rec.append((q,W_)) if name in('lash','brow') or not hasattr(mod,'hairw') else F_.rec.append((q,mod.hairw(F_,name,q,W_)))
     return mesh('hr_'+name,V.reshape(-1,3),F,mat,attrs={'Col':np.clip(C.reshape(-1,3),0,1)})
-for m in (lib,human,groom,fig,kit,mod): 
+for m in (lib,human,groom,fig,kit,mod,*getattr(mod,'PATCH',())): 
     m.strands=tubes
     if hasattr(m,'hair_mat'): m.hair_mat=hair_mat_
     if hasattr(m,'hair2'): m.hair2=hair2_
