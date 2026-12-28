@@ -137,7 +137,7 @@
     <h1>Vampire Racing</h1>
     <p id="mDesc">Race through an old forest.</p>
     <div class="row"><span class="small">World</span>
-      <div class="seg" id="trk"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="dust">Ship graveyard</button><button data-t="mushroom">Mushrooms</button><button data-t="megalith">Forgotten Megaliths</button><button data-t="darkmega">Dark Megaliths</button></div>
+      <div class="seg" id="trk"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="dust">Ship graveyard</button><button data-t="mushroom">Mushrooms</button><button data-t="megalith">Forgotten Megaliths</button><button data-t="darkmega">Dark Megaliths</button><button data-t="canyon">Canyon Run</button></div>
     </div>
     <div class="row"><span class="small">Game</span>
       <div class="seg" id="mode"><button data-m="race">Race</button><button data-m="flag">Capture the flag</button></div>
@@ -267,7 +267,7 @@
 import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 
-const APP_VERSION = '50';
+const APP_VERSION = '51';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -277,17 +277,19 @@ const store = {
 };
 // a phone or tablet; a laptop with a touch screen counts as a PC, because its main pointer is a mouse or touchpad
 const isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && !matchMedia('(hover: hover) and (pointer: fine)').matches;
-// Six worlds, and in each of them two games: a race along a course with gates, or capture the flag in an open world.
+// Seven worlds, and in each of them two games: a race along a course with gates, or capture the flag in an open world.
 // TRACK is both together, for example 'desert-race'. The names from before there were two games everywhere still work.
+const KNOWN = /^(forest|desert|dust|mushroom|megalith|darkmega|canyon)-(race|flag)$/;
 const TRACK = (() => {
   const old = { forest: 'forest-flag', open: 'mushroom-flag', desert: 'desert-race', dust: 'dust-race', mushroom: 'mushroom-race' };
-  for (const t of [new URLSearchParams(location.search).get('track'), store.get('track', null)]) { const q = old[t] || t; if (/^(forest|desert|dust|mushroom|megalith|darkmega)-(race|flag)$/.test(q)) return q; }
+  for (const t of [new URLSearchParams(location.search).get('track'), store.get('track', null)]) { const q = old[t] || t; if (KNOWN.test(q)) return q; }
   return 'forest-flag';
 })();
 const [WORLD, MODE] = TRACK.split('-'), CTF = MODE === 'flag'; // CTF: capture the flag, a wide world without a course
 const FOREST = WORLD === 'forest', SHROOM = WORLD === 'mushroom', DUST = WORLD === 'dust', DARKW = WORLD === 'darkmega', MEGA = WORLD === 'megalith' || DARKW, DESERT = WORLD === 'desert' || DUST || MEGA, // the ship graveyard and the meadows of the megaliths are built like the desert
+  CANYON = WORLD === 'canyon', // its shape comes from racing/canyon.js, its look from racing/canyonlook.js
   VALLEY = SHROOM && CTF; // the mushroom world without a road, with ponds, crystals and two giants
-const WORLD_NAMES = { forest: 'Alien forest', desert: 'Alien desert', dust: 'Ship graveyard', mushroom: 'Glowing mushrooms', megalith: 'Forgotten Megaliths', darkmega: 'Dark Megaliths' };
+const WORLD_NAMES = { forest: 'Alien forest', desert: 'Alien desert', dust: 'Ship graveyard', mushroom: 'Glowing mushrooms', megalith: 'Forgotten Megaliths', darkmega: 'Dark Megaliths', canyon: 'Canyon Run' };
 const trackName = WORLD_NAMES[WORLD] + (CTF ? ', capture the flag' : ', race');
 const KEY = '-' + WORLD + '-laser'; // best times are kept per world; the ones from before the lasers don't compare
 if (!isTouch) { $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide'); }
@@ -358,18 +360,18 @@ renderer.shadowMap.enabled = true; // switched per level through sun.castShadow
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const FOG = new THREE.Color(SHROOM ? '#1c78a4' : DUST ? '#dcc096' : DARKW ? '#47203a' : MEGA ? '#d5e2c4' : DESERT ? '#e6a88c' : '#c2efd8');
-const FOG_DENSITY = MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
+const FOG = new THREE.Color(CANYON ? '#aed0ee' : SHROOM ? '#1c78a4' : DUST ? '#dcc096' : DARKW ? '#47203a' : MEGA ? '#d5e2c4' : DESERT ? '#e6a88c' : '#c2efd8');
+const FOG_DENSITY = CANYON ? (CTF ? 0.0056 : 0.0068) : MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
 scene.fog = new THREE.FogExp2(FOG, FOG_DENSITY);
 // Sky dome, planet and moons lie behind everything (at the far end of the depth) and come after all solid things: so they are only worked
 // out where they can be seen. SKY_AT puts a material there.
 const SKY_Z = 'gl_Position.z = gl_Position.w*0.99999;', skyMat = (m, more) => { m.depthWrite = false; m.fog = false; m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + SKY_Z); more?.(sh); }; const id = 'sky' + (more ? ++skyMat.n : 0); m.customProgramCacheKey = () => id; return m; }; skyMat.n = 0;
-const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, CTF || DUST || FOREST || MEGA ? 1100 : DESERT ? 380 : 320);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.2, CANYON && !CTF ? 520 : CTF || DUST || FOREST || MEGA ? 1100 : DESERT ? 380 : 320);
 
-const SUN_DIR = DARKW ? new THREE.Vector3(-0.4, 0.46, 0.79).normalize() : MEGA ? new THREE.Vector3(-0.62, 0.6, 0.5).normalize() : DUST ? new THREE.Vector3(-0.62, 0.62, 0.34).normalize() : DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : FOREST ? new THREE.Vector3(-0.5, 0.62, 0.5).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
-const hemi = SHROOM ? new THREE.HemisphereLight('#8fc8ff', '#7a5ad0', 1.7) : DARKW ? new THREE.HemisphereLight('#a3a4e6', '#3c2e4c', 1.6) : MEGA ? new THREE.HemisphereLight('#cfeaf0', '#8a9a62', 1.6) : DUST ? new THREE.HemisphereLight('#b9cbdc', '#b0936a', 1.65) : DESERT ? new THREE.HemisphereLight('#a9a8f0', '#c98a78', 1.75) : new THREE.HemisphereLight('#eafff6', '#c6a8f0', 1.7);
+const SUN_DIR = CANYON ? new THREE.Vector3(-.36, 1, -.42).normalize() : DARKW ? new THREE.Vector3(-0.4, 0.46, 0.79).normalize() : MEGA ? new THREE.Vector3(-0.62, 0.6, 0.5).normalize() : DUST ? new THREE.Vector3(-0.62, 0.62, 0.34).normalize() : DESERT ? new THREE.Vector3(-0.78, 0.33, 0.27).normalize() : FOREST ? new THREE.Vector3(-0.5, 0.62, 0.5).normalize() : new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
+const hemi = CANYON ? new THREE.HemisphereLight('#c6ddf6', '#c79c74', 1.7) : SHROOM ? new THREE.HemisphereLight('#8fc8ff', '#7a5ad0', 1.7) : DARKW ? new THREE.HemisphereLight('#a3a4e6', '#3c2e4c', 1.6) : MEGA ? new THREE.HemisphereLight('#cfeaf0', '#8a9a62', 1.6) : DUST ? new THREE.HemisphereLight('#b9cbdc', '#b0936a', 1.65) : DESERT ? new THREE.HemisphereLight('#a9a8f0', '#c98a78', 1.75) : new THREE.HemisphereLight('#eafff6', '#c6a8f0', 1.7);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(SHROOM ? '#b8e4ff' : DARKW ? '#ffb79a' : DUST || MEGA ? '#fff0cc' : DESERT ? '#ffe2b0' : '#fff2cc', SHROOM ? 1.5 : DARKW ? 2.3 : MEGA ? 2.2 : DESERT ? 2.5 : 1.9);
+const sun = new THREE.DirectionalLight(CANYON ? '#fff0d2' : SHROOM ? '#b8e4ff' : DARKW ? '#ffb79a' : DUST || MEGA ? '#fff0cc' : DESERT ? '#ffe2b0' : '#fff2cc', CANYON ? 2.3 : SHROOM ? 1.5 : DARKW ? 2.3 : MEGA ? 2.2 : DESERT ? 2.5 : 1.9);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 const SUN_D = MEGA ? 230 : 120, SC = sun.shadow.camera; // far enough away that the statues cast their whole shadow
@@ -466,6 +468,19 @@ scene.add(sun, sun.target);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
     }`;
+  // the canyon: bright haze at the horizon, deep blue above, thin torn clouds, and a big pale moon in broad daylight
+  const canyonFrag = nightFrag.slice(0, nightFrag.indexOf('void main')) + `
+    vec3 moon(vec3 c, vec3 d, vec3 m, float r, float k){ float e = dot(d, m); if (e < .6) return c; vec3 ux = normalize(cross(vec3(0., 1., 0.), m)), uy = cross(m, ux); vec2 q = vec2(dot(d, ux), dot(d, uy))/e/r; float l = length(q); if (l > 1.2) return c;
+      float lit = 1. - st(.96, length(q - vec2(-.38, .34))), cr = st(.6, n3(vec3(q*3.6, 4.)))*.6 + st(.66, n3(vec3(q*8., 1.)))*.4; return mix(c, c + vec3(.34, .36, .36)*(lit*.85 + .06)*(1. - .34*cr), (1. - st(1., l))*k); }
+    void main(){ vec3 d = normalize(vP); float h = d.y, az = atan(d.x, d.z), wv = .014*sin(az*3.) + .007*sin(az*7. + 1.);
+      vec3 c = mix(mid, top, .15*st(.1, h + wv) + .17*st(.2, h - wv) + .19*st(.33, h + wv) + .19*st(.48, h - wv) + .16*st(.66, h) + .1*st(.83, h));
+      c = moon(c, d, normalize(vec3(.42, .5, .75)), .3, .8); c = moon(c, d, normalize(vec3(-.86, .5, .25)), .085, .7);
+      float s = max(dot(d, sun), 0.); c = mix(c, vec3(1., .98, .9), st(.9, s)*.12 + st(.955, s)*.16); c = mix(c, vec3(1., 1., .95), st(.992, s));
+      vec2 q = d.xz/(h + .16); float cl = n3(vec3(q.x*.8, q.y*2.6, 1.))*.6 + n3(vec3(q.x*2.2 + 3., q.y*6.5, 5.))*.27 + n3(vec3(q*9., 8.))*.13, on = smoothstep(.08, .2, h); c = mix(c, vec3(.93, .96, 1.), st(.56, cl)*.5*on); c = mix(c, vec3(1.), st(.64, cl)*.6*on);
+      c = mix(mid, c, smoothstep(-.03, .05, h)); gl_FragColor = vec4(c, 1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+    }`;
   // the mushroom world: teal mist, a few stars and slanting beams in the colours of a rainbow
   const glowFrag = 'uniform float uT; uniform float uQ;\n' + nightFrag.slice(0, nightFrag.indexOf('void main')) + `
     // a giant mushroom far away in the mist, drawn as a flat shape: az = where, w = width, t = top
@@ -498,8 +513,8 @@ scene.add(sun, sun.target);
     }`;
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(SHROOM ? '#1d1560' : DUST ? '#54808e' : DARKW ? '#0d0a20' : MEGA ? '#2c8a9c' : DESERT ? '#2b2f78' : '#2fb0c0') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR }, uT: GT, uQ: GQ },
-    vertexShader: vert, fragmentShader: SHROOM ? glowFrag : DUST ? wreckFrag : DARKW ? eclipseFrag : MEGA ? [['vec3(1., .58, .56), vec3(1., .74, .62), vec3(1., .9, .66)', 'vec3(.9, .74, .5), vec3(.97, .86, .62), vec3(.7, .93, .84)'], ['vec3(.62, .52, .92), vec3(.74, .64, .98), vec3(.86, .8, 1.)', 'vec3(.4, .62, .64), vec3(.52, .74, .73), vec3(.85, .97, .92)'], ['vec3(.5, .6, .88)', 'vec3(.4, .62, .6)'], ['vec3(.5, .42, .86)', 'vec3(.28, .48, .44)']].reduce((f, [a, b]) => f.replace(a, b), dayFrag) : DESERT ? nightFrag : dayFrag
+    uniforms: { top: { value: new THREE.Color(CANYON ? '#1f6cc0' : SHROOM ? '#1d1560' : DUST ? '#54808e' : DARKW ? '#0d0a20' : MEGA ? '#2c8a9c' : DESERT ? '#2b2f78' : '#2fb0c0') }, mid: { value: FOG.clone() }, sun: { value: SUN_DIR }, uT: GT, uQ: GQ },
+    vertexShader: vert, fragmentShader: CANYON ? canyonFrag : SHROOM ? glowFrag : DUST ? wreckFrag : DARKW ? eclipseFrag : MEGA ? [['vec3(1., .58, .56), vec3(1., .74, .62), vec3(1., .9, .66)', 'vec3(.9, .74, .5), vec3(.97, .86, .62), vec3(.7, .93, .84)'], ['vec3(.62, .52, .92), vec3(.74, .64, .98), vec3(.86, .8, 1.)', 'vec3(.4, .62, .64), vec3(.52, .74, .73), vec3(.85, .97, .92)'], ['vec3(.5, .6, .88)', 'vec3(.4, .62, .6)'], ['vec3(.5, .42, .86)', 'vec3(.28, .48, .44)']].reduce((f, [a, b]) => f.replace(a, b), dayFrag) : DESERT ? nightFrag : dayFrag
   });
   const sky = new THREE.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = 900;
   scene.add(sky);
@@ -523,7 +538,7 @@ nI = mat3(instanceMatrix)*nI;
 gl_Position = projectionMatrix*(mvPosition + vec4(normalize(normalMatrix*nI + 1e-5)*clamp(-mvPosition.z, 1., 110.)*${w.toFixed(5)}, 0.)); }`); };
   m.customProgramCacheKey = () => 'ink' + w; m.visible = inkOn(); INKS.push(m); return m;
 }
-const INK = SHROOM ? inkMat(.0036, '#150c40') : DUST ? inkMat(.0028, '#1f2430') : DARKW ? inkMat(.003, '#07050e') : MEGA ? inkMat(.003, '#22333c') : DESERT ? inkMat(.0036, '#3a1a30') : inkMat(.003, '#3c2468');
+const INK = CANYON ? inkMat(.003, '#3a2018') : SHROOM ? inkMat(.0036, '#150c40') : DUST ? inkMat(.0028, '#1f2430') : DARKW ? inkMat(.003, '#07050e') : MEGA ? inkMat(.003, '#22333c') : DESERT ? inkMat(.0036, '#3a1a30') : inkMat(.003, '#3c2468');
 const inked = m => { const o = new THREE.Mesh(m.geometry, INK); o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); return o; };
 // ---------------------------------------------------------------- canvas textures
 function canvasTex(w, h, draw, opts = {}) {
@@ -769,9 +784,12 @@ if (DUST) {
   for (const [o, s] of [[-.5, 60], [.15, 85], [.62, 55]]) { const a = CITY_AZ + o, p = new THREE.Mesh(new THREE.PlaneGeometry(s * .5, s), skyMat(new THREE.MeshBasicMaterial({ map: st, transparent: true, opacity: .6, side: THREE.DoubleSide }))); p.renderOrder = -900; p.position.set(Math.cos(a) * 218, s * .5 + 8, Math.sin(a) * 218); p.rotation.y = -a - Math.PI / 2; CITY.add(p); }
   SKY_OBJECTS.add(CITY);
 }
+// ---------------- the canyon: where its course runs, its floor, its walls and roofs
+const CY = CANYON ? (await import('./racing/canyon.js'))[CTF ? 'makeFlag' : 'makeRace']() : null;
 const PATH_X = [], PATH_Z = [], PATH_TX = [], PATH_TZ = [];
 let LOOP = 0; // samples (1 m each) in one lap
-{
+if (CY && !CTF) { LOOP = CY.X.length; for (const [A, B] of [[PATH_X, CY.X], [PATH_Z, CY.Z], [PATH_TX, CY.TX], [PATH_TZ, CY.TZ]]) for (let i = 0; i < LOOP + 240; i++) A.push(B[i % LOOP]); }
+else {
   const raw = [], M = 6000, extra = 0.12;
   if (DUST && !CTF) { const L = dustCourse(), n = L.length; for (let k = 0; k <= n * 1.14; k++) raw.push([...L[k % n], k / n * Math.PI * 2]); }
   else for (let k = 0; k <= M; k++) {
@@ -810,7 +828,7 @@ const lapOf = idx => clamp(Math.floor((idx - LINE_I) / LOOP), 0, LAPS - 1); // 0
 const HALF_W = 7.5; // trail half width
 
 // distance-to-trail field on a 4 m grid
-const DF_C = 4, DF_MIN = DESERT || CTF || FOREST ? -560 : -460, DF_N = -DF_MIN / 2 + 1;
+const DF_C = 4, DF_MIN = DESERT || CTF || FOREST || CANYON ? -560 : -460, DF_N = -DF_MIN / 2 + 1;
 const DF = new Float32Array(DF_N * DF_N).fill(1e9);
 const DFI = new Int32Array(DF_N * DF_N).fill(-1);
 for (let i = 0; i < LOOP; i += 2) {
@@ -838,6 +856,7 @@ const FLATS = [];
 const smooth = t => t * t * (3 - 2 * t);
 const rimH = (x, z) => { const rim = Math.max(0, Math.hypot(x, z) - WORLD_R - 6); return Math.min(75, rim * rim * .018 + rim * .12); }; // steep slopes all around an open world
 function groundH(x, z) {
+  if (CY) return CY.ground(x, z);
   let h = baseH(x, z) + (CTF || FOREST ? rimH(x, z) : 0);
   for (const [fx, fz, fr, fh] of FLATS) { const dx = x - fx, dz = z - fz, q = dx * dx + dz * dz; if (q < fr * fr * 2.9) h = lerp(fh, h, smooth(clamp((Math.sqrt(q) / fr - 1) / .7, 0, 1))); }
   return h;
@@ -889,7 +908,7 @@ function statueGap(x, z) { let n = 1e9; for (const q of STATUES) { const dx = x 
 
 // ---------------------------------------------------------------- ground (tiles, so the ones out of view are skipped)
 const GROUND_TILES = [];
-{
+if (!CY) {
   const S = DUST || MEGA ? 1323 : CTF || FOREST ? 1200 : DESERT ? 1120 : 900, T = CTF || FOREST || DUST || MEGA ? 13 : DESERT ? 11 : 9, size = S / T, segs = FOREST ? (DETAILED ? 42 : 30) : CTF ? (DETAILED ? 34 : 24) : DETAILED ? 36 : 26;
   const cMoss = new THREE.Color('#62842f'), cNeedle = new THREE.Color('#5d5131'), cTrail = new THREE.Color('#a38059'), cDark = new THREE.Color('#2f3d1c'), tmp = new THREE.Color();
   const cReg = new THREE.Color();
@@ -942,6 +961,7 @@ const GROUND_TILES = [];
     const g = new THREE.CircleGeometry(1500, 48); g.rotateX(-Math.PI / 2); g.translate(0, -9, 0); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(.4).map((v, i) => i % 3 ? v : 0), 3)); scene.add(new THREE.Mesh(g, m));
   }
 }
+const LOOK = CY ? await (await import('./racing/canyonlook.js')).makeLook(CY, { THREE, scene, renderer, SC, SUN_DIR, name: MODE }) : null; // the canyon has no hills but walls, floor and arches in one
 // Painted sand: three flat tones with soft shapes, wind lines in some places, the road a little redder. Its colour attribute carries patterns.
 function sandy(mat) {
   mat.onBeforeCompile = sh => {
@@ -1517,7 +1537,12 @@ function dustTypes() {
   for (const k in make) { const M = new Metal(); make[k](M); M.at(); const g = M.geo(); T[k] = { rad: { plate: 2.6, beam: 1.1, pod: 2.4, crate: 2.6, fighter: 2.2, rib: 1.2 }[k], near: [[g, mat, 1, true], [M.geo(true), INK, 1, false]], far: [[g, mat, 1, false]] }; }
   return T;
 }
-const TYPES = SHROOM ? shroomTypes() : DUST ? dustTypes() : MEGA ? megaTypes() : DESERT ? desertTypes() : alienTypes();
+function canyonTypes() {
+  const T = {}, inkC = inkMat(.0013, '#33236a'), thing = (name, rad, near, far, mat, ink = INK) => { T[name] = { rad, near: [[near, mat, 1, true], [near, ink, 1, false]], far: [[far, mat, 1, false]] }; };
+  [[21, 1.15], [22, .8], [23, 1.4]].forEach(([seed, wide], k) => thing('crystal' + k, .4, LOOK.crystalGeo(seed, 26, 6, 12, wide), LOOK.crystalGeo(seed, 11, 4, 0, wide), LOOK.crystalMat, inkC)); [31, 32, 33].forEach((seed, k) => thing('boulder' + k, 1, LOOK.boulderGeo(seed, 3, vnoise), LOOK.boulderGeo(seed, 1, vnoise), LOOK.blockMat));
+  return T;
+}
+const TYPES = CANYON ? canyonTypes() : SHROOM ? shroomTypes() : DUST ? dustTypes() : MEGA ? megaTypes() : DESERT ? desertTypes() : alienTypes();
 
 const fern = (() => {
   const B = new GeoBuilder(), n = V3(0, 1, 0);
@@ -1617,7 +1642,7 @@ function poolDone(pl) {
 }
 
 const GATES = [];
-if (CTF); else if (DUST) for (const s of SHIPS) for (const k of [-1, 1]) { const o = k * (s.h + (s.name === 'battleship' && k < 0 ? 34 : 9)), x = s.x + s.tx * o, z = s.z + s.tz * o; let best = 0, bd = 1e9; for (let i = 0; i < LOOP; i++) { const d = Math.hypot(PATH_X[i] - x, PATH_Z[i] - z); if (d < bd) { bd = d; best = i; } } GATES.push({ i: best, passed: false, missed: false }); } // one gate in front of every ship and one behind it
+if (CTF); else if (CANYON) for (const i of CY.gates) GATES.push({ i, passed: false, missed: false }); else if (DUST) for (const s of SHIPS) for (const k of [-1, 1]) { const o = k * (s.h + (s.name === 'battleship' && k < 0 ? 34 : 9)), x = s.x + s.tx * o, z = s.z + s.tz * o; let best = 0, bd = 1e9; for (let i = 0; i < LOOP; i++) { const d = Math.hypot(PATH_X[i] - x, PATH_Z[i] - z); if (d < bd) { bd = d; best = i; } } GATES.push({ i: best, passed: false, missed: false }); } // one gate in front of every ship and one behind it
 else for (let i = 140; i < LOOP - 60; i += 150) GATES.push({ i, passed: false, missed: false });
 const GATE_HALF = 6.2;
 const nearBase = (x, z, m) => CTF && TEAMS.some(T => Math.hypot(x - T.x, z - T.z) < m);
@@ -1670,18 +1695,18 @@ function deckFloor(x, z, y) {
   for (const q of L) { if (!over(q, x, z)) continue; const t = q.y + (q.disc ? 0 : q.g * loc(q, x, z)[0]); if (t <= y + .3 && t > by) { by = t; best = q; } }
   DK.y = by; return best;
 }
-function floorY(x, z, y) { const g = groundH(x, z); return deckFloor(x, z, y) ? Math.max(g, DK.y) : g; }
+function floorY(x, z, y) { const g = CY?.flag ? CY.floorAt(x, z, y) : groundH(x, z); return deckFloor(x, z, y) ? Math.max(g, DK.y) : g; }
 const topY = (x, z) => floorY(x, z, 1e9);
-function deckAbove(x, z, y) { let c = 1e9; for (const q of segsAt(x, z) || []) { if (q.u > y && q.u < c && over(q, x, z, .5)) c = q.u; if (q.ow && y > q.y - .5 && y < q.y + q.roof && q.y + q.roof < c && over(q, x, z, .5)) c = q.y + q.roof; } return c; } // the underside overhead
+function deckAbove(x, z, y) { let c = CANYON ? CY.roof(x, z, y) : 1e9; for (const q of segsAt(x, z) || []) { if (q.u > y && q.u < c && over(q, x, z, .5)) c = q.u; if (q.ow && y > q.y - .5 && y < q.y + q.roof && q.y + q.roof < c && over(q, x, z, .5)) c = q.y + q.roof; } return c; } // the underside overhead
 function deckWall(x, z, y) { for (const q of segsAt(x, z) || []) if (!q.disc && !q.ow && q.y > y + .3 && q.u < y + 1.1 && over(q, x, z, skirt(q, y))) return q; return null; } // inside a wall
 // is there wood, metal or rock of a deck with walls, W from its middle at the height y?
 function solid(q, W, y) {
   const d = y - q.y; if (W < q.hw - .1) return d < -.25 && y > q.u || d > q.roof && d < q.roof + 1.2;
   if (!q.d.o.peak) return d > -5 && d < q.roof + .8; const P = q.d.o.peak(q.s, q.d.len, 0), t = (W - q.hw) / 4.6; return y < (t < 1 ? q.y + P * t : lerp(q.y + P, q.lo, (t - 1) * 4.6 / Math.max(1, q.ow - q.hw - 4.6)));
 }
-const deckIn = (x, z, y, wide = 0) => (segsAt(x, z) || []).some(q => q.ow ? over(q, x, z, q.ow - q.hw) && solid(q, Math.abs(loc(q, x, z)[1]), y) : !q.disc && y < q.y - .25 && y > q.u && over(q, x, z, Math.min(wide, Math.max(0, q.y - y) * .5))); // for lasers and the camera
+const deckIn = (x, z, y, wide = 0) => CANYON && CY.solid(x, z, y) || (segsAt(x, z) || []).some(q => q.ow ? over(q, x, z, q.ow - q.hw) && solid(q, Math.abs(loc(q, x, z)[1]), y) : !q.disc && y < q.y - .25 && y > q.u && over(q, x, z, Math.min(wide, Math.max(0, q.y - y) * .5))); // for lasers and the camera
 function deckBlock(x, z) { // for things on the ground: how far it is to the next wall of a deck
-  let n = MEGA ? statueGap(x, z) : 1e9; for (const q of segsAt(x, z) || []) { if (q.disc || (q.u > -1e8 && q.u - q.lo > 4.4)) continue; const [a, w] = loc(q, x, z), d = Math.max(Math.abs(a) - STEP_D / 2, Math.abs(w) - (q.ow ? q.ow + 1 : q.hw + SKIRT)); if (d < n) n = d; } return n;
+  let n = CANYON ? CY.free(x, z) : MEGA ? statueGap(x, z) : 1e9; for (const q of segsAt(x, z) || []) { if (q.disc || (q.u > -1e8 && q.u - q.lo > 4.4)) continue; const [a, w] = loc(q, x, z), d = Math.max(Math.abs(a) - STEP_D / 2, Math.abs(w) - (q.ow ? q.ow + 1 : q.hw + SKIRT)); if (d < n) n = d; } return n;
 }
 function deckGap(x, z) { // how far a place is from all decks and from the ways where bikes fly through the air
   let n = MEGA ? statueGap(x, z) : 1e9; for (const D of DECKS) for (let i = 0; i < D.P.length; i += 2) { const p = D.P[i], d = Math.hypot(p.x - x, p.z - z) - (p.ow || D.hw); if (d < n) n = d; } for (const [a, b, h] of CLEARWAY) { const d = Math.hypot(a - x, b - z) - h; if (d < n) n = d; } return n;
@@ -1690,6 +1715,7 @@ const G_AIR = 12.5;
 function landed(o, y) { o.air = false; o.vy = 0; o.deck = null; o.fy = null; if (y != null) o.y = y; }
 // up and down: over the ground, up a ramp, off its end through the air, and down again. Returns 'jump', 'bounce', 'land' or ''
 function fly(o, dt, swing = 0) {
+  if (CANYON) return flyRock(o, dt, swing);
   const sx = Math.sin(o.yaw), sz = Math.cos(o.yaw), g = groundH(o.x, o.z); let q = deckFloor(o.x, o.z, o.y), F = g; if (q && DK.y >= g) F = DK.y; else q = null;
   if (o.air) {
     o.vy = Math.max(-13, o.vy - G_AIR * dt); o.y += o.vy * dt; o.airT += dt; if (o.y > F + 2) return '';
@@ -1701,6 +1727,20 @@ function fly(o, dt, swing = 0) {
   if (q && o.deck) { o.y += F - o.fy; o.y += (F + 2 + swing - o.y) * (1 - Math.exp(-dt * 8)); }
   else { const ax = o.x + sx * 6, az = o.z + sz * 6, a = Math.min(F + 5, floorY(ax, az, o.y + 2)); o.y += (Math.max(F, a - .6) + 2 + swing + (q ? 0 : liftFor(o.x, o.z, o.yaw)) - o.y) * (1 - Math.exp(-dt * 8)); }
   o.fy = F; o.deck = q; return '';
+}
+// In the canyon the road itself goes up and down. o.gv: how fast the ground rises under the vehicle. Over a cliff, and over every hill that falls away quicker than the vehicle would, it flies
+function flyRock(o, dt, swing) {
+  const sx = Math.sin(o.yaw), sz = Math.cos(o.yaw), F = floorY(o.x, o.z, o.y), up = d => (floorY(o.x + sx * d, o.z + sz * d, o.y + 2) - F) / d;
+  if (o.air) {
+    o.vy = Math.max(-17, o.vy - G_AIR * dt); o.y += o.vy * dt; o.airT += dt; const top = deckAbove(o.x, o.z, o.y - 1) - 1.4; if (o.y > top) { o.y = top; o.vy = Math.min(0, o.vy); } if (o.y > F + 2 - Math.max(0, .5 - o.airT * 2)) return '';
+    o.y = Math.max(o.y, F + (CTF ? 1 : 2)); o.fy = F; o.air = false; o.vy = 0; o.gv = clamp(up(1) * o.v, -14, 9); return o.airT < .5 ? '' : 'land';
+  }
+  const was = o.fy ?? F, off = vy => { o.air = true; o.airT = 0; o.jx = o.x; o.jz = o.z; o.vy = clamp(vy, -3, 9.5); o.fy = null; return 'jump'; };
+  if (F < was - 1.2) return off(o.gv || 0); // a cliff
+  o.gv = (o.gv || 0) + (clamp((F - was) / Math.max(dt, .004), -14, 14) - (o.gv || 0)) * (1 - Math.exp(-dt * 10)); o.fy = F;
+  if (o.gv > 7 && up(2) > .35) o.v *= Math.exp(-dt * 1.5); // up a steep slope
+  if (o.v > 24 && o.gv > 1.6 && [[.035, -.003], [.1, .02], [.2, .16], [.32, .5]].every(([t, m]) => o.gv * t - G_AIR / 2 * t * t > up(o.v * t) * o.v * t + m)) return off(o.gv);
+  o.y += (Math.max(F + clamp(o.gv, -9, 14) / 8, Math.min(F + 5, F + up(6) * 6) - .6) + 2 + swing - o.y) * (1 - Math.exp(-dt * 8)); return '';
 }
 // the walls of a deck lead a bike along them; on top, its edge holds back whoever only drifts towards it. Returns how hard it was hit
 const slide = (o, nx, nz, k, dt) => { const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); o.x += nx * k; o.z += nz * k; if (into <= 0) return 0; const s = fx * -nz + fz * nx >= 0 ? 1 : -1, want = Math.atan2(-nz * s + nx * .15, nx * s + nz * .15); o.yaw += clamp(wrapA0(want - o.yaw), -7 * dt, 7 * dt); o.v = Math.max(9, o.v * Math.exp(-dt * 3 * into)); return into; };
@@ -1719,7 +1759,13 @@ function tubeCam(c, last) { // the camera stays between the walls with the bike
   for (const q of segsAt(c.x, c.z) || []) if (q.d === S.tubeL && over(q, c.x, c.z, q.ow - q.hw + 3)) { any = true; const w = loc(q, c.x, c.z)[1], k = clamp(w, 1.1 - q.hw, q.hw - 1.1) - w; c.x += -q.tz * k; c.z += q.tx * k; if (c.y > q.y - 1) c.y = Math.min(c.y, q.y + q.roof - .9); }
   if (last && !any && !S.tube) S.tubeL = null;
 }
+function rockStep(o, dt) { // rock leads a vehicle along; only straight into it, and fast, it is a crash
+  const h = CY.wall(o.x, o.z, o.y, 1.5); if (!h) return 0; const { nx, nz, k } = h;
+  if (-(Math.sin(o.yaw) * nx + Math.cos(o.yaw) * nz) > .84 && o.v > 25 && !(o.invuln > 0) && !(CTF && o.air)) o.ram = true; // who falls from a table mountain against the wall behind the canyon only slides down
+  return slide(o, nx, nz, Math.min(k, 3), dt);
+}
 function deckStep(o, dt) {
+  if (CANYON) { const k = rockStep(o, dt); if (k > 0) return k; }
   const t = tubeStep(o, dt); if (t >= 0) return t;
   const q = deckWall(o.x, o.z, o.y), fx = Math.sin(o.yaw), fz = Math.cos(o.yaw);
   if (q) {
@@ -1737,7 +1783,11 @@ const HULK = paint => ({ style: 'ship', hulk: paint, hw: 7.2, thick: 6.3, wall: 
 const OBELISK = { style: 'obelisk', hw: 6.2, thick: 12.5, skirt: 2.6 };
 const BONES = { style: 'bones', hw: 6.5, thick: 6.8, wall: () => 9.6, roof: () => 10.6 };
 const MOUNT = (H, F) => ({ style: 'rock', hw: 6.5, wall: (s, L) => 8.5 + F * rise(s / L * 1.5), peak: (s, L, side) => rise(s / 12) * (1.6 + H * rise((s / L - .22) / .52) * (1 - .3 * rise((s / L - .84) / .16)) * (side ? .72 + .5 * vnoise(s * .1 + side * 7.3, L) : .9)) });
-if (CTF) {
+if (CANYON) { // the canyon has its own cliffs to jump from
+  if (CTF) { for (const [x, z, y] of CY.high) HIGH.push([() => [x, z], 0, y - groundH(x, z)]); for (const P of CY.roads) for (const Q of [P, [...P].reverse()]) { const f = lineOf(Q); ROUTES.push({ f, a: 36, b: f.len - 36, jump: f.len - 36 }); } }
+  else { const f = s => CY.point(s, 0); f.len = NP; for (const [s, y] of CY.high) HIGH.push([f, s, y - groundH(...f(s))]); }
+}
+else if (CTF) {
   const flip = f => { const g = s => { const [x, z] = f(s); return [-x, -z]; }; g.len = f.len; return g; };
   // two high roads, one on each side of the middle path, with a valley to jump over in the middle
   const pts = []; for (let x = -168; x <= 168; x += 2) pts.push([x, 86 - 38 * (x / 168) ** 2 + (FOREST ? 7 * Math.sin(x / 27) * rise((x - 12) / 40) : DUST ? 0 : 4 * Math.sin(x / 33))]);
@@ -2002,6 +2052,10 @@ function hulkDeck(D, at, show, steel, road, lamp) { // a crashed ship, nose up: 
 buildDecks();
 
 let TREE_COUNT = 0;
+const texTwigs = CANYON && canvasTex(512, 512, (g, w, h) => { // a dry bush: thin crooked twigs, a round shape
+  g.lineCap = 'round'; const twig = (x, y, a, l, q, n) => { g.strokeStyle = pick(['#8a6448', '#6a4836', '#a98463']); for (let i = 0; i < 5; i++) { a += (R() - .5) * .34; const px = x, py = y; x += Math.sin(a) * l / 5; y -= Math.cos(a) * l / 5; g.lineWidth = Math.max(3.4, q * (1 - i / 7)); g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); if (n && i > 0) twig(x, y, a + (i % 2 ? -1 : 1) * (.45 + R() * .4), l * (.2 + R() * .16), q * .6, n - 1); } };
+  for (let k = 0; k < 11; k++) { const a = ((k + .5) / 11 - .5) * 2.6; twig(w / 2 + a * 14, h - 2, a, (330 - 62 * Math.abs(a)) * (.78 + R() * .24), 8, 1); }
+});
 const inWorld = () => { const a = R() * Math.PI * 2, d = Math.sqrt(R()) * (WORLD_R + 20); return [Math.cos(a) * d, Math.sin(a) * d]; }; // any place in the open world
 if (FOREST) {
   for (const t in TYPES) TYPES[t].store = makeStore();
@@ -2161,11 +2215,23 @@ if (MEGA) {
   }
   await buildStatues();
 }
-const fernStore = makeStore(), rockStore = makeStore(), FLORA = (SHROOM ? shroomFlora() : FOREST ? alienFlora() : []).map((geo, k) => ({ geo, k, store: makeStore() }));
+const fernStore = makeStore(), rockStore = makeStore();
+if (CANYON) { // crystals, boulders, loose stones, dry bushes. Where the sun does not reach, they are darker
+  R = mulberry(6161); for (const t in TYPES) TYPES[t].store = makeStore();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), X1 = V3(1, 0, 0), Y1 = V3(0, 1, 0), D = SUN_DIR, HUES = [['#9d63f2', '#b37dff', '#c79aff', '#8a52e6'], ['#4d86f5', '#6aa6ff', '#86c4ff', '#3f74ea'], ['#ff8f2e', '#ffa94d', '#ff7a22', '#ffbe70']];
+  const add = (st, c, x, y, z, s, sy, sz, rad) => { m4.compose(V3(x, y, z), q, V3(s, sy, sz)); storeAdd(st, m4, c, c, x, y, z, rad); }, dim = (c, k, a = 1) => c.multiplyScalar(lerp(.36 + .3 * a, 1, k)), sunny = (x, y, z) => { for (let d = 1.5; d < 58; d += 2.2) if (CY.solid(x + D.x * d, z + D.z * d, y + D.y * d)) return 0; return 1; };
+  for (const k of CY.crystals()) { const n = Math.floor(R() * 3), s = k.size * rnd(1.05, 1.5); q.setFromAxisAngle(Y1, k.yaw).multiply(q2.setFromAxisAngle(X1, k.tilt)); const o = V3(0, 1, 0).applyQuaternion(q); add(TYPES['crystal' + n].store, dim(new THREE.Color(pick(HUES[k.hue])).multiplyScalar(rnd(.9, 1.15)), sunny(k.x + o.x * s, k.y + o.y * s, k.z + o.z * s)), k.x, k.y, k.z, s, s, s, s * 1.3); TREE_COUNT++; }
+  CY.boulders().forEach(([x, z, r, a], i) => { const [k, l] = LOOK.lightAt(x, z), T = TYPES['boulder' + i % 3], y = groundH(x, z); q.setFromAxisAngle(Y1, a); add(T.store, dim(new THREE.Color().setHSL(.045, .4, rnd(.72, .86)), k, l), x, y + r * .22, z, r, r, r, r * 1.3); collAdd(x, z, r * .92, r * .95); });
+  for (const [x, z, s, c] of CY.stones()) { const [k, l] = LOOK.lightAt(x, z); q.setFromEuler(new THREE.Euler(R() * .5, R() * 6, R() * .5)); add(rockStore, dim(new THREE.Color().setHSL(.05 + .03 * R(), .42 + .12 * c, .27 + .32 * c * c + .08 * R()), k, l), x, groundH(x, z) + s * .12, z, s * rnd(.9, 1.4), s, s, s * 1.5); }
+  for (const [x, z, s] of CY.shrubs()) { const [k, l] = LOOK.lightAt(x, z); q.setFromAxisAngle(Y1, R() * 6); add(fernStore, dim(new THREE.Color(1.25, 1.2, 1.15), k, l), x, groundH(x, z) - .05, z, s * 1.5, s * 1.25, s * 1.5, s); }
+  for (const t of CY.towers) collAdd(t.x, t.z, t.r, t.h);
+  for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 60); T.farPool = makePool(T.far, 160); for (const m of [...T.nearPool.meshes, ...T.farPool.meshes]) m.receiveShadow = false; }
+}
+const FLORA = (SHROOM ? shroomFlora() : FOREST ? alienFlora() : []).map((geo, k) => ({ geo, k, store: makeStore() }));
 {
   R = mulberry(999);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), one = new THREE.Color(1, 1, 1);
-  const tries = (DETAILED ? 30000 : 15000) * (CTF || FOREST ? 1.7 : 1), inPond = (x, z) => PONDS.some(p => Math.hypot(x - p[0], z - p[1]) < p[2] * 1.02);
+  const tries = CANYON ? 0 : (DETAILED ? 30000 : 15000) * (CTF || FOREST ? 1.7 : 1), inPond = (x, z) => PONDS.some(p => Math.hypot(x - p[0], z - p[1]) < p[2] * 1.02);
   for (let k = 0; k < tries; k++) {
     const i = Math.floor(R() * LOOP), side = R() < .5 ? -1 : 1, off = HALF_W - 0.5 + Math.pow(R(), 1.6) * 60;
     let x = PATH_X[i] - PATH_TZ[i] * off * side + (R() - .5) * 3, z = PATH_Z[i] + PATH_TX[i] * off * side + (R() - .5) * 3;
@@ -2213,10 +2279,11 @@ const texFernPale = SHROOM && canvasTex(256, 256, (g, w, h) => { // the same fer
   g.putImageData(d, 0, 0);
 });
 function fernGlow() { const m = foliageMat(texFernPale, '#000000'); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .3;'); }; return m; }
-const fernPool = makePool([[fern, SHROOM ? fernGlow() : DUST ? foliageMat(texShrub, '#3a3226') : DESERT ? foliageMat(texShrub, '#3a4a34') : foliageMat(texFern, '#1d3a10'), 1, false]], 3000);
-const rockPool = makePool([[rockGeo, FOREST ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DUST ? '#c8b496' : DARKW ? '#4c4664' : MEGA ? '#a3b2b0' : DESERT ? '#e8a880' : '#8a8ae0', map: DESERT && !DUST && !MEGA ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
+const fernPool = makePool([[fern, CANYON ? foliageMat(texTwigs, '#0c0806') : SHROOM ? fernGlow() : DUST ? foliageMat(texShrub, '#3a3226') : DESERT ? foliageMat(texShrub, '#3a4a34') : foliageMat(texFern, '#1d3a10'), 1, false]], 3000);
+const rockPool = CANYON ? makePool([[LOOK.pebbleGeo(5), LOOK.pebbleMat, 1, true]], 1500) : makePool([[rockGeo, FOREST ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DUST ? '#c8b496' : DARKW ? '#4c4664' : MEGA ? '#a3b2b0' : DESERT ? '#e8a880' : '#8a8ae0', map: DESERT && !DUST && !MEGA ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
+if (CANYON) for (const m of [...fernPool.meshes, ...rockPool.meshes]) m.receiveShadow = false; // the shade is in their colours
 for (const F of FLORA) F.pool = makePool([[F.geo, FOREST ? paint(new THREE.MeshLambertMaterial({ vertexColors: true }), .2) : glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', { own: true, sway: SHROOM && F.k !== 1 }), 1, false]], 1500);
-const LOD_FULL = FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST || MEGA ? { near: 85, far: 430, fern: MEGA ? 80 : 60, rock: 110 } : DESERT ? { near: 90, far: CTF ? 340 : 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
+const LOD_FULL = CANYON ? { near: 62, far: CTF ? 370 : 270, fern: 95, rock: 95 } : FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST || MEGA ? { near: 85, far: 430, fern: MEGA ? 80 : 60, rock: 110 } : DESERT ? { near: 90, far: CTF ? 340 : 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
 function setLevel(n) {
   level = clamp(n, 0, LEVELS.length - 1);
   const L = LEVELS[level];
@@ -2289,16 +2356,21 @@ const gateMatNext = new THREE.MeshBasicMaterial({ color: '#ffd760', toneMapped: 
 const gateMatDone = new THREE.MeshBasicMaterial({ color: '#2f6b5a', fog: true });
 const gateMatMiss = new THREE.MeshBasicMaterial({ color: '#8a2b2b', fog: true });
 const curtainMat = new THREE.MeshBasicMaterial({ color: '#ffd760', transparent: true, opacity: .14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const GATE_ROCK = CANYON ? [41, 42, 43].map(s => [LOOK.pillarGeo(s, 6.3, vnoise), LOOK.crystalGeo(s, 13, 5, 0, .95)]) : null, CROSSBEAM = CANYON ? new THREE.TorusGeometry(GATE_HALF + 1.1, .17, 6, 48, Math.PI) : null;
+if (CANYON) { for (const m of [gateMatGlow, gateMatNext, gateMatDone, gateMatMiss]) m.vertexColors = true; CROSSBEAM.setAttribute('color', new THREE.BufferAttribute(new Float32Array(CROSSBEAM.attributes.position.count * 3).fill(1.1), 3)); }
 const GATE_TOPS = []; // the upper part of each gate: out of sight while the high camera flies past it
 function makeGate(i, finish) {
   const g = new THREE.Group();
   const x = PATH_X[i], z = PATH_Z[i], tx = PATH_TX[i], tz = PATH_TZ[i];
   const y = groundH(x, z);
-  g.position.set(x, y, z); g.rotation.y = Math.atan2(tx, tz);
-  for (const sd of [-1, 1]) {
+  g.position.set(x, y, z); g.rotation.y = Math.atan2(tx, tz); const glow = [];
+  if (CANYON) for (const sd of [-1, 1]) { // two pillars of stacked rock with a crown of glowing crystals
+    const w = GATE_HALF + 1.1, px = x + Math.cos(g.rotation.y) * sd * w, pz = z - Math.sin(g.rotation.y) * sd * w, h = groundH(px, pz) - y, [post, crown] = GATE_ROCK[(i + (sd > 0 ? 1 : 0)) % GATE_ROCK.length];
+    const p = new THREE.Mesh(post, LOOK.pillarMat), c = new THREE.Mesh(crown, gateMatGlow); p.position.set(sd * w, h, 0); p.rotation.y = i * 1.7; c.position.set(sd * w, h + 5.7, 0); c.scale.setScalar(1.7); p.castShadow = c.castShadow = true; g.add(p, inked(p), c); glow.push(c); collAdd(px, pz, 1, h + y + 7);
+  } else for (const sd of [-1, 1]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.28, .38, 7.5, 14), gateMatPost);
     post.position.set(sd * (GATE_HALF + .4), 3.6, 0); post.castShadow = true; g.add(post, inked(post));
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(.22, 6.4, .7), gateMatGlow); strip.position.set(sd * (GATE_HALF + .4), 3.7, 0); g.add(strip);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(.22, 6.4, .7), gateMatGlow); strip.position.set(sd * (GATE_HALF + .4), 3.7, 0); g.add(strip); glow.push(strip);
     collAdd(x + (-tz) * 0 + Math.cos(g.rotation.y) * sd * (GATE_HALF + .4), z - Math.sin(g.rotation.y) * sd * (GATE_HALF + .4), .45);
   }
   let arch;
@@ -2312,7 +2384,8 @@ function makeGate(i, finish) {
   g.add(arch); GATE_TOPS.push([arch, x, z, tx, tz]);
   const cur = new THREE.Mesh(new THREE.PlaneGeometry(2 * GATE_HALF, 7), curtainMat); cur.position.y = 3.5; cur.visible = false; g.add(cur);
   scene.add(g);
-  return { g, glow: [g.children[1], g.children[3], finish ? null : arch].filter(Boolean), cur };
+  if (CANYON) { if (finish) arch.position.y = 6.6; else { arch.geometry.dispose(); arch.geometry = CROSSBEAM; arch.scale.y = .34; arch.position.y = 6.5; } }
+  return { g, glow: finish ? glow : [...glow, arch], cur };
 }
 GATES.forEach(G => Object.assign(G, makeGate(G.i, false)));
 const LAP_GATES = GATES.slice(); // the gates that stand on the course; GATES lists them once for every lap
@@ -2333,7 +2406,8 @@ const FLAGS = CTF ? TEAMS.map((T, k) => {
   const ga = bare(A), gb = bare(B), ma = paint(new THREE.MeshLambertMaterial({ vertexColors: true })), mb = paint(new THREE.MeshLambertMaterial({ vertexColors: true, color: T.col }), .4);
   for (let s = 0; s < 6; s++) {
     const a = (s + .5) / 6 * Math.PI * 2, x = T.x + Math.cos(a) * 18, z = T.z + Math.sin(a) * 18, g = new THREE.Group(), m = new THREE.Mesh(ga, ma), n = new THREE.Mesh(gb, mb);
-    m.castShadow = n.castShadow = m.receiveShadow = true; g.add(m, n, inked(m), inked(n)); g.position.set(x, groundH(x, z) - .3, z); g.rotation.y = -a; g.scale.setScalar(.9 + rg() * .3); scene.add(g); collAdd(x, z, 1.05, 8);
+    if (CANYON) { const [stone, crown] = GATE_ROCK[s % 3], c = new THREE.MeshPhongMaterial({ color: T.col, vertexColors: true, flatShading: true, shininess: 70, emissive: T.col, emissiveIntensity: .3 }); m.geometry = stone; m.material = LOOK.pillarMat; n.geometry = crown; n.material = c; n.position.y = 5.7; n.scale.setScalar(2.1); g.add(m, n); } else g.add(m, n, inked(m), inked(n));
+    m.castShadow = n.castShadow = m.receiveShadow = true; g.position.set(x, groundH(x, z) - .3, z); g.rotation.y = -a; g.scale.setScalar(.9 + rg() * .3); scene.add(g); collAdd(x, z, 1.05, 8);
   }
   // the flag: a pole, a cloth that waves, a glow, and a sign that shows through the trees
   const f = { k, at: 'home', by: null, x: T.x, z: T.z, y, t: 0, lock: null, lockT: 0, safe: 0, beam }, g = f.mesh = new THREE.Group();
@@ -2401,7 +2475,7 @@ function mergeGeo(parts) { // [geometry, height of its middle]
 const BIKE_INK = inkMat(.0022, '#1c1420');
 // What shiny paint mirrors: a bright sky, a line of light at the horizon and dark ground
 const makeMirror = plain => {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); let l = g.createLinearGradient(0, 0, 0, 128), P = FOREST ? ['#f4ffd8', '#8fb890', '#d8efc0', '#1c3010', '#0c1606'] : DARKW ? ['#5a4c8c', '#8a5a88', '#ff9a78', '#2a1830', '#0c0814'] : MEGA ? ['#9fd8e0', '#cfe8d8', '#fff2c8', '#3d5a3a', '#1c3022'] : DESERT ? ['#5a6c9c', '#8c98b8', '#ffd9a0', '#6a3a1c', '#2c1608'] : ['#4a5fc0', '#4fb8d8', '#b0ffe8', '#143a58', '#08142c'];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); let l = g.createLinearGradient(0, 0, 0, 128), P = CANYON ? ['#4f8fd6', '#b4d2f0', '#fff3da', '#a8623a', '#52301c'] : FOREST ? ['#f4ffd8', '#8fb890', '#d8efc0', '#1c3010', '#0c1606'] : DARKW ? ['#5a4c8c', '#8a5a88', '#ff9a78', '#2a1830', '#0c0814'] : MEGA ? ['#9fd8e0', '#cfe8d8', '#fff2c8', '#3d5a3a', '#1c3022'] : DESERT ? ['#5a6c9c', '#8c98b8', '#ffd9a0', '#6a3a1c', '#2c1608'] : ['#4a5fc0', '#4fb8d8', '#b0ffe8', '#143a58', '#08142c'];
   [0, .38, .5, .56, 1].forEach((t, i) => l.addColorStop(t, P[i])); g.fillStyle = l; g.fillRect(0, 0, 256, 128); if (plain) { l = g.createLinearGradient(0, 0, 0, 128); [['#ffffff', 0, .75], ['#dfe6f0', .36, .7], ['#ffffff', .49, .9], ['#5a6472', .57, .6], ['#aab4c0', 1, .55]].forEach(([c, t, k]) => l.addColorStop(t, c + Math.round(k * 255).toString(16))); g.fillStyle = l; g.fillRect(0, 0, 256, 128); } else g.globalAlpha = .5; for (let k = plain ? 14 : 0; k < 14; k++) { g.fillStyle = k % 2 ? P[3] : P[0]; g.fillRect(k * 19 + 3, 30, 4 + k % 4 * 2, 34); }
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 };
@@ -2426,7 +2500,7 @@ R = mulberry(5);
 for (let i = 0; i < DUST_N * 3; i++) dustPos[i] = (R() - .5) * 60;
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
 if (SHROOM) { const c = new Float32Array(DUST_N * 3), k = new THREE.Color(); for (let i = 0; i < DUST_N; i++) { k.set(['#7dffe6', '#7dffe6', '#ffb35c', '#ff7ad8', '#8fb8ff'][i % 5]); c.set([k.r, k.g, k.b], i * 3); } dustGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
-const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .19 : .07, vertexColors: SHROOM, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: SHROOM ? '#ffffff' : DUST ? '#fff0d0' : DARKW ? '#c9a8d8' : MEGA ? '#f6ffd8' : DESERT ? '#ffd9a8' : '#efffb0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: SHROOM ? .19 : .07, vertexColors: SHROOM, blending: SHROOM ? THREE.AdditiveBlending : THREE.NormalBlending, color: CANYON ? '#fff2dc' : SHROOM ? '#ffffff' : DUST ? '#fff0d0' : DARKW ? '#c9a8d8' : MEGA ? '#f6ffd8' : DESERT ? '#ffd9a8' : '#efffb0', transparent: true, opacity: .7, depthWrite: false, map: texGlow }));
 dust.frustumCulled = false; scene.add(dust);
 
 // ---------------------------------------------------------------- sound
@@ -2702,10 +2776,11 @@ function putBack(o) { // after a crash: a free place close by, with a free way a
     const x = x0 + Math.sin(y0 + b) * d, z = z0 + Math.cos(y0 + b) * d;
     for (const t of [0, .4, -.4, .8, -.8, 1.4, -1.4]) if (ok(x, z, y0 + t)) { o.x = x; o.z = z; o.yaw = y0 + t; o.v = 14; landed(o, groundH(x, z) + 2.1); o.bank = 0; return; }
   }
+  if (CY?.flag) { const q = CY.loc(x0, z0), k = Math.max(0, 5 - q.d); o.x = x0 + q.nx * k; o.z = z0 + q.nz * k; o.yaw = Math.atan2(-q.nz, q.nx); o.v = 10; landed(o, groundH(o.x, o.z) + 2.1); return; }
   o.x = x0 - Math.sin(y0) * 10; o.z = z0 - Math.cos(y0) * 10; o.yaw = y0 + Math.PI; o.v = 14; landed(o, topY(o.x, o.z) + 2.1);
 }
 function openStep(dt) { if (edgeStep(S, dt) && S.msgT <= 0) showMsg('The edge of the ' + PLACE, 'You are turned around', .6); }
-const PLACE = FOREST ? 'forest' : SHROOM ? 'valley' : DARKW ? 'black sand' : MEGA ? 'meadows' : 'desert', THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : MEGA ? 'stone' : 'rock';
+const PLACE = CANYON ? 'canyon' : FOREST ? 'forest' : SHROOM ? 'valley' : DARKW ? 'black sand' : MEGA ? 'meadows' : 'desert', THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : MEGA ? 'stone' : 'rock';
 // The game ends for everybody at the same moment: when a team has enough flags, or when it is ended by hand.
 function flagFinish() {
   S.state = 'done'; S.fin = S.t; $('pause').classList.add('hide');
@@ -2762,7 +2837,8 @@ function spawnPose(r) { // in front of the own flag, three side by side, looking
 }
 function ctfReset() { CT.score = [0, 0]; CT.ev = 0; CT.last = null; CT.st = {}; CT.over = false; CT.saved = false; for (const f of FLAGS) flagHome(f); }
 function flagHome(f) { const T = TEAMS[f.k]; f.at = 'home'; f.by = null; f.x = T.x; f.z = T.z; f.t = 0; f.lockT = 0; }
-function flagDrop(f, x, z, who) { const d = Math.hypot(x, z), q = d > WORLD_R - 8 ? (WORLD_R - 8) / d : 1; f.at = 'drop'; f.by = null; f.x = x * q; f.z = z * q; for (let k = 1; k < 60 && collide(f.x, f.z, 1.5) < 0; k++) { f.x = x * q + Math.cos(k * 2.4) * k * .6; f.z = z * q + Math.sin(k * 2.4) * k * .6; } f.t = 25; f.lock = who; f.lockT = 2; }
+function flagDrop(f, x, z, who) { if (CY?.flag) { const q = CY.loc(x, z), k = Math.max(0, 3.5 - q.d); x += q.nx * k; z += q.nz * k; } // a flag that is lost on a table mountain falls down into the canyon
+  const d = Math.hypot(x, z), q = d > WORLD_R - 8 ? (WORLD_R - 8) / d : 1; f.at = 'drop'; f.by = null; f.x = x * q; f.z = z * q; for (let k = 1; k < 60 && collide(f.x, f.z, 1.5) < 0; k++) { f.x = x * q + Math.cos(k * 2.4) * k * .6; f.z = z * q + Math.sin(k * 2.4) * k * .6; } f.t = 25; f.lock = who; f.lockT = 2; }
 const canAct = r => !r.gone && (r.me ? S.state === 'fly' : !r.crash && RACE.started);
 const stat = id => (CT.st[id] ||= [0, 0]); // [flags captured, flags brought back]
 function ctfSay(type, k, id) { CT.last = [++CT.ev, type, k, id]; ctfEvent(type, k, id); ctfSend(); }
@@ -2833,7 +2909,7 @@ function ctfHud(now) {
   const my = myTeam(), sc = `<b style="color:${TEAMS[my].col}">${TEAMS[my].name} ${CT.score[my]}</b> : <b style="color:${TEAMS[1 - my].col}">${CT.score[1 - my]} ${TEAMS[1 - my].name}</b>`; if (CT.html !== sc) $('tBest').innerHTML = CT.html = sc;
   put('tLap', ENDLESS ? '' : LAPS === 1 ? 'The first flag wins' : 'First to ' + LAPS); put('tPlace', 'You fly for ' + TEAMS[my].name); put('tGates', ''); if (now - (PUT.radar || 0) > 60 || now < PUT.radar) { PUT.radar = now; drawRadar(now); }
   const [x, z, t, c] = ctfAim(), d = Math.hypot(x - S.x, z - S.z), s = t + ' · ' + Math.round(d / 10) * 10 + ' m';
-  if (now > (S.aimT || 0) || now < S.aimT - 500) { S.aimT = now + 160; S.way = NAV.to(S.x, S.z, x, z, 66); } const [wx, wz] = S.way; // the arrow shows the way around the trees
+  if (now > (S.aimT || 0) || now < S.aimT - 500) { S.aimT = now + 160; S.way = onTable(S) ? [x, z] : NAV.to(S.x, S.z, x, z, 66); } const [wx, wz] = S.way; // the arrow shows the way around the trees
   turnArrow(-(Math.atan2(wx - S.x, wz - S.z) - S.yaw)); if (PUT.col !== c) { PUT.col = c; $('arrow').firstElementChild.setAttribute('fill', c); $('aim').style.color = c; }
   put('aim', s);
 }
@@ -2841,12 +2917,13 @@ function ctfRadar(g, edge, now) {
   TEAMS.forEach((T, k) => { const [a, b] = edge(T.x, T.z); g.strokeStyle = T.col; g.lineWidth = 3; g.beginPath(); g.arc(a, b, 9, 0, 7); g.stroke(); });
   FLAGS.forEach(f => { const [a, b] = edge(f.x, f.z), z = f.at === 'home' ? 1 : 1.25 + .2 * Math.sin(now / 130); g.fillStyle = TEAMS[f.k].col; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(a - 3 * z, b + 9 * z); g.lineTo(a - 3 * z, b - 9 * z); g.lineTo(a + 10 * z, b - 4 * z); g.lineTo(a - 3 * z, b + z); g.fill(); g.stroke(); });
 }
+const onTable = o => CY?.flag && CY.loc(o.x, o.z).d < 0; // up on the table mountains of the canyon there is nothing in the way
 // Computer players: some go for the flag, some stay near their own; everybody chases a thief.
 function ctfGoal(b, dt) {
   const T = TEAMS[b.team], d1 = b.team ? -1 : 1, E = TEAMS[1 - b.team], mine = FLAGS[b.team], other = FLAGS[1 - b.team];
   if ((b.goalT = (b.goalT || 0) - dt) <= 0) {
     const mates = RACE.list.filter(r => r.team === b.team && !r.gone); b.role = mates.length > 1 && b.nth % 2 === 1 && Math.random() < .55 ? 'guard' : Math.random() < .88 ? 'raid' : 'guard';
-    b.goalT = rnd2(14, 26); b.laneZ = [-170, -75, 75, 170][Math.random() * 4 | 0]; b.spot = Math.random() * 6.3;
+    b.goalT = rnd2(14, 26); b.laneZ = (CANYON ? [-142, -2, 2, 142] : [-170, -75, 75, 170])[Math.random() * 4 | 0]; b.spot = Math.random() * 6.3;
   }
   // far away: by one of several ways; close by: straight to it
   const via = (x, z) => Math.abs(x - b.x) > 330 && Math.abs(b.z - b.laneZ) > 40 ? [x > b.x ? -90 : 90, b.laneZ] : [x, z];
@@ -2868,7 +2945,7 @@ function ctfGoal(b, dt) {
   const carrier = other.at === 'held' && racerById(other.by); if (b.role === 'raid' && carrier) { const q = RACE.list.filter(r => r.team !== b.team && !r.gone).sort((p, r) => Math.hypot(posOf(p).x - posOf(carrier).x, posOf(p).z - posOf(carrier).z) - Math.hypot(posOf(r).x - posOf(carrier).x, posOf(r).z - posOf(carrier).z))[0]; if (q) return lead(q); }
   if (b.role === 'raid') return Math.hypot(E.x - b.x, E.z - b.z) < 110 ? turn(other.x, other.z) : via(other.x, other.z);
   // guard: wide circles around the own base
-  const gx = T.x + d1 * 25, a = Math.atan2(b.x - gx, b.z - T.z) + .75, q = 62; return Math.hypot(b.x - gx, b.z - T.z) > 150 ? via(T.x, T.z) : [gx + Math.sin(a) * q, T.z + Math.cos(a) * q];
+  const gx = T.x + d1 * (CANYON ? 8 : 25), a = Math.atan2(b.x - gx, b.z - T.z) + .75, q = CANYON ? 34 : 62; return Math.hypot(b.x - gx, b.z - T.z) > 150 ? via(T.x, T.z) : [gx + Math.sin(a) * q, T.z + Math.cos(a) * q];
 }
 function ctfFinish() {
   const my = myTeam(), a = CT.score[my], b = CT.score[1 - my], foes = RACE.list.some(r => r.team !== my), n = stat(meR()?.id || 'me'); S.rec = false;
@@ -2888,6 +2965,11 @@ function ctfResults(tb) {
 
 // radar: the bases, the ponds and everybody else, with the flying direction at the top
 const radarC = $('radar').getContext('2d'); let radarT = 0;
+const PLAN = CY?.flag ? (() => { // the map of the canyon: sand light, table mountains brown, their edges dark
+  const { w, h, M, FX, FZ } = CY.plan(), c = document.createElement('canvas'), g = c.getContext('2d'), I = g.createImageData(c.width = w, c.height = h), D = I.data;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, m = M[k], e = i && j && i < w - 1 && j < h - 1 && (M[k - 1] !== m || M[k + 1] !== m || M[k - w] !== m || M[k + w] !== m); D.set(m === 1 ? [255, 224, 184, 150] : m === 2 ? e ? [92, 46, 26, 230] : [188, 112, 70, 165] : e ? [92, 46, 26, 230] : [0, 0, 0, 0], k * 4); }
+  g.putImageData(I, 0, 0); g.strokeStyle = 'rgba(214,132,84,.95)'; g.lineWidth = 5; for (const q of CY.SPANS) if (q.k < 2) { g.beginPath(); g.moveTo((q.ax + FX) / 2, (q.az + FZ) / 2); g.lineTo((q.ax + q.tx * q.l + FX) / 2, (q.az + q.tz * q.l + FZ) / 2); g.stroke(); } return { c, FX, FZ };
+})() : null;
 function drawRadar(now) {
   if (now - radarT < 45) return; radarT = now;
   const g = radarC, W = 200, C = W / 2, RAD = 88, RANGE = 260, sn = Math.sin(S.yaw), cs = Math.cos(S.yaw); g.clearRect(0, 0, W, W);
@@ -2896,8 +2978,9 @@ function drawRadar(now) {
   g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineCap = 'butt'; for (const D of DECKS) { g.lineWidth = (D.P[D.P.length >> 1].ow || D.hw) * 2 / RANGE * RAD; g.beginPath(); for (let i = 0; i < D.P.length; i += 6) { const [a, b] = at(D.P[i].x, D.P[i].z); g.lineTo(a, b); } g.stroke(); }
   g.fillStyle = 'rgba(70,190,230,.28)'; for (const [x, z, q] of PONDS) { const [a, b] = at(x, z); g.beginPath(); g.arc(a, b, q / RANGE * RAD, 0, 7); g.fill(); }
   for (const w of SHIPS) { const [a, b] = at(w.x - w.tx * w.h, w.z - w.tz * w.h), [c, d] = at(w.x + w.tx * w.h, w.z + w.tz * w.h); g.strokeStyle = 'rgba(170,190,210,.4)'; g.lineWidth = w.hw * 2 / RANGE * RAD; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
-  { g.strokeStyle = 'rgba(255,214,190,.5)'; g.lineWidth = 6; g.lineJoin = 'round'; for (const A of LANES) { g.beginPath(); for (let x = -265; x <= 265; x += 26.5) { const [a, b] = at(x, laneZ(A, x)); g.lineTo(a, b); } g.stroke(); } }
-  { const [a, b] = at(0, 0); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, WORLD_R / RANGE * RAD, 0, 7); g.stroke(); }
+  if (CANYON) { const k = RAD / RANGE; g.save(); g.transform(-cs * k, -sn * k, sn * k, -cs * k, 0, 0); g.translate(-S.x, -S.z); g.drawImage(PLAN.c, -PLAN.FX, -PLAN.FZ, PLAN.FX * 2, PLAN.FZ * 2); g.restore(); }
+  else { g.strokeStyle = 'rgba(255,214,190,.5)'; g.lineWidth = 6; g.lineJoin = 'round'; for (const A of LANES) { g.beginPath(); for (let x = -265; x <= 265; x += 26.5) { const [a, b] = at(x, laneZ(A, x)); g.lineTo(a, b); } g.stroke(); } }
+  if (!CANYON) { const [a, b] = at(0, 0); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, WORLD_R / RANGE * RAD, 0, 7); g.stroke(); }
   g.restore(); g.save(); g.translate(C, C); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, RAD, 0, 7); g.stroke();
   const edge = (x, z) => { let [a, b] = at(x, z); const d = Math.hypot(a, b), out = d > RAD - 4; if (out) { a *= (RAD - 4) / d; b *= (RAD - 4) / d; } return [a, b, out]; };
   ctfRadar(g, edge, now);
@@ -2950,9 +3033,9 @@ function step(dt) {
   const yawRate = 1.85 * (1.15 - 0.3 * clamp(S.v / MAXV, 0, 1));
   S.yaw -= IN.steer * yawRate * dt * (S.air ? .7 : 1);
   S.x += Math.sin(S.yaw) * S.v * dt; S.z += Math.cos(S.yaw) * S.v * dt;
-  { const k = deckStep(S, dt); if (k > .3 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } if (!CTF && !DUST) S.scrape = Math.max(0, (S.scrape || 0) - dt); }
+  { const k = deckStep(S, dt); if (k > .3 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } if (!CTF && !DUST && !CANYON) S.scrape = Math.max(0, (S.scrape || 0) - dt); }
   hover(dt, S.v);
-  if (CTF) { const k = brush(S, dt); if (k > .45 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } S.scrape = Math.max(0, (S.scrape || 0) - dt); }
+  if (CTF || CANYON) { const k = brush(S, dt); if (k > .45 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } S.scrape = Math.max(0, (S.scrape || 0) - dt); }
   if (CTF) { openStep(dt); if (S.state === 'fly') hitTrees(dt); return; }
   // progress along the trail, gates
   const prev = S.idx;
@@ -3071,9 +3154,9 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat 
 setCam(camHigh, false);
 function camTarget(out, look) {
   const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0; // high: far behind and high up
-  const back = lerp(7.2, 14.5, far), up = lerp(2.6, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back);
+  const back = lerp(7.2, 14.5, far), up = lerp(2.6, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back); if (CY?.flag) CY.keep(out, 1.5, S);
   const gh = floorY(out.x, out.z, S.y + 1) + 1.2; if (out.y < gh) out.y = gh; const roof = Math.min(deckAbove(S.x, S.z, S.y), deckAbove(out.x, out.z, S.y)) - .9; if (out.y > roof) out.y = Math.max(roof, S.y + .8);
-  tubeCam(out); look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1, 4.2, far), S.z + fz * lerp(8, 16, far));
+  if (CANYON) CY.keep(out, 1.5, S); tubeCam(out); look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1, 4.2, far), S.z + fz * lerp(8, 16, far));
 }
 function aimCam() { camera.lookAt(camLook.x, camLook.y - (1 - camK) * 9, camLook.z); } // close to the bike it looks further down
 function snapCamera() { camTarget(camPos, camLook); }
@@ -3101,7 +3184,7 @@ function visuals(dt, now) {
   camTarget(tmpV, tmpL);
   const k = 1 - Math.exp(-dt * 7.5);
   camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
-  camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position); tubeCam(camera.position, true);
+  camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position); if (CANYON) CY.keep(camera.position, .9, S); tubeCam(camera.position, true);
   if (S.shake > 0) { S.shake -= dt * 1.5; camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
   camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
   aimCam();
@@ -3112,7 +3195,11 @@ function visuals(dt, now) {
   sun.target.position.set(S.x + Math.sin(S.yaw) * 20, S.y, S.z + Math.cos(S.yaw) * 20);
   scene.userData.sky.position.copy(camera.position); SKY_OBJECTS.position.copy(camera.position);
   for (const [a, x, z, tx, tz] of GATE_TOPS) { const dx = camera.position.x - x, dz = camera.position.z - z, d = dx * tx + dz * tz; a.visible = !(camHigh && d > -11 && d < 2 && Math.abs(dx * tz - dz * tx) < 14); }
-  aimCam(); scatterUpdate(); if (DUST) shipsDraw(); if (MEGA) statuesDraw();
+  aimCam(); scatterUpdate(); if (DUST) shipsDraw();
+  if (CY) { // only the pieces of rock that can be seen; in the shade and in the cave less light falls on the vehicles
+    LOOK.draw(camera.position, LOD.far); const [s, a] = LOOK.lightAt(S.x, S.z), k = 1 - Math.exp(-dt * 5); visuals.a = (visuals.a ?? a) + (a - (visuals.a ?? a)) * k; visuals.s = (visuals.s ?? s) + (s - (visuals.s ?? s)) * k * 1.6;
+    hemi.intensity = 1.7 * lerp(.42, 1, visuals.a); sun.intensity = sun.castShadow ? 2.3 : 2.3 * visuals.s;
+  } if (MEGA) statuesDraw();
   for (const g of GROUND_TILES) g.visible = g.geometry.boundingSphere.center.distanceTo(camera.position) < LOD.far + 80;
   // dust around the camera, wraps around
   const p = dustGeo.attributes.position.array;
@@ -3247,6 +3334,8 @@ const DESC = {
   'darkmega-flag': 'Capture the flag in the dark, at the feet of alien statues. The four-armed watcher guards one base, the king on the throne the other.',
   'megalith-race': 'The planet of a lost race. Only its gigantic statues are left. Race past the minotaur and the knight, between the legs of the titan, and up the fallen obelisks.',
   'megalith-flag': 'Capture the flag at the feet of gigantic statues that a lost race has left behind. The minotaur guards one base, the knight the other.',
+  'canyon-race': 'A narrow canyon of layered rock, with violet and blue crystals on its walls. Race up and down on a sandy road, under natural arches, through a cave, and jump off three cliffs.',
+  'canyon-flag': 'Capture the flag in a labyrinth of rock. Three canyons lead from base to base, and high above them you can jump from one table mountain to the next.',
   'mushroom-race': 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.',
   'mushroom-flag': 'Capture the flag in a wide valley of glowing mushrooms. Two teams, two flags, ponds and crystals, and a giant mushroom behind each base.'
 };
@@ -3436,10 +3525,10 @@ function botStep(b, dt) {
   const look = Math.min(b.idx + 12 + Math.round(b.v * .45), NP - 1);
   let tx = PATH_X[look] - PATH_TZ[look] * b.lane, tz = PATH_Z[look] + PATH_TX[look] * b.lane;
   const G = GATES[b.gate];
-  if (G && G.i - b.idx < 50) { tx = PATH_X[G.i] - PATH_TZ[G.i] * b.lane * .3; tz = PATH_Z[G.i] + PATH_TX[G.i] * b.lane * .3; }
+  if (CANYON); else if (G && G.i - b.idx < 50) { tx = PATH_X[G.i] - PATH_TZ[G.i] * b.lane * .3; tz = PATH_Z[G.i] + PATH_TX[G.i] * b.lane * .3; }
   else if (b.gate >= GATES.length && FINISH_I - b.idx < 60) { tx = PATH_X[FINISH_I]; tz = PATH_Z[FINISH_I]; }
   let high = false;
-  if (CTF) { const goal = ctfGoal(b, dt), p = highWay(b, goal, dt); high = !!p; [tx, tz] = p || wayTo(b, goal, dt); }
+  if (CTF) { const goal = ctfGoal(b, dt), p = highWay(b, goal, dt); high = !!p || onTable(b); [tx, tz] = p || (high ? goal : wayTo(b, goal, dt)); }
   let ang = Math.atan2(tx - b.x, tz - b.z) - b.yaw; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
   let steer = clamp(-ang * 2.4, -1, 1);
   // look out for trees and rocks ahead, and swerve around them
@@ -3471,7 +3560,7 @@ function botStep(b, dt) {
   b.bank += (b.steer * .55 - b.bank) * (1 - Math.exp(-dt * 7));
   if (CTF) {
     brush(b, dt); edgeStep(b, dt);
-    if (b.invuln > 0) b.invuln -= dt; else if (collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; }
+    const ram = b.ram; b.ram = false; if (b.invuln > 0) b.invuln -= dt; else if (ram || collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; }
     return;
   }
   if ((b.laneT -= dt) <= 0) { b.lane = rnd2(-3, 3); b.laneT = rnd2(2, 5); }
@@ -3485,7 +3574,7 @@ function botStep(b, dt) {
   if (b.gate < GATES.length && b.idx > GATES[b.gate].i + 30) { b.pen += 5; b.misses++; b.gate++; }
   if (b.idx >= FINISH_I && b.gate >= GATES.length) { b.fin = b.t + b.pen; onRacerFinished(b); return; }
   if (Math.hypot(b.x - PATH_X[b.idx], b.z - PATH_Z[b.idx]) > 75) { const i = Math.max(0, b.idx - 5); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.pen += 3; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
-  const ram = DUST && hullStep(b, dt) < 0;
+  if (CANYON) brush(b, dt); const ram = DUST && hullStep(b, dt) < 0 || b.ram; b.ram = false;
   if (b.invuln > 0) b.invuln -= dt;
   else if (ram || collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; b.pen += 2; }
 }
@@ -3500,7 +3589,7 @@ const WAYS = [0, .16, -.16, .34, -.34, .56, -.56, .85, -.85, 1.2, -1.2];
 function highWay(b, [gx, gz], dt) {
   if (b.route) {
     const { r, f } = b.route; let s = b.route.s, best = 1e9; for (let q = s; q < s + 14; q++) { const [x, z] = f(q), d = Math.hypot(x - b.x, z - b.z); if (d < best) { best = d; b.route.s = q; } } s = b.route.s;
-    const low = s > r.a + 14 && s < r.jump && b.y < topY(b.x, b.z) - 1; if (s >= r.b || best > (s < r.a - 4 ? 64 : s < r.a + 8 ? 6 : 9) || low || b.crash) { b.route = null; b.highT = 6; return null; } return f(s + (s < r.a ? 8 : 13));
+    const low = s > r.a + 14 && s < r.jump && (b.y < topY(b.x, b.z) - 1 || CANYON && !b.air && !onTable(b)); if (s >= r.b || best > (s < r.a - 4 ? 64 : s < r.a + 8 ? 6 : CANYON ? 16 : 9) || low || b.crash) { b.route = null; b.highT = 6; return null; } return f(s + (s < r.a ? 8 : 13));
   }
   if ((b.highT = (b.highT ?? 2) - dt) > 0 || b.air) return null; b.highT = .4;
   const d = Math.hypot(gx - b.x, gz - b.z); if (d < 150) return null;
@@ -3597,8 +3686,8 @@ let resT = 0; function resultsClock() { clearInterval(resT); resT = setInterval(
 // Kind 0 gives 25 shield, kind 1 gives 50. They lie on the road in a race, and all over an open world.
 // Everyone gets the same layout from the race number.
 const OPEN_ITEMS = 130, ITEM_SHIELD = [25, 50], ITEM_GAP = 52;
-const ITEM_NAMES = SHROOM ? ['orange spore', 'blue spore'] : DARKW ? ['glowing ring', 'crystal'] : MEGA ? ['golden ring', 'crystal'] : DESERT ? ['tumbleweed', 'crystal'] : ['purple seed', 'green seed'];
-const ITEM_COLORS = FOREST ? ['#b765ff', '#3dff9a'] : SHROOM ? ['#ffb02e', '#4a9dff'] : DARKW ? ['#a8ff4a', '#5fe6ff'] : ['#ff8a3a', '#5fe6ff'];
+const ITEM_NAMES = CANYON ? ['gold nugget', 'green crystal'] : SHROOM ? ['orange spore', 'blue spore'] : DARKW ? ['glowing ring', 'crystal'] : MEGA ? ['golden ring', 'crystal'] : DESERT ? ['tumbleweed', 'crystal'] : ['purple seed', 'green seed'];
+const ITEM_COLORS = CANYON ? ['#ffb52e', '#37f0a0'] : FOREST ? ['#b765ff', '#3dff9a'] : SHROOM ? ['#ffb02e', '#4a9dff'] : DARKW ? ['#a8ff4a', '#5fe6ff'] : ['#ff8a3a', '#5fe6ff'];
 const ITEMS = { list: [], seed: 0 };
 function mergeParts(parts) { // [geometry, colour]: one mesh with its colours baked in
   const p = [], n = [], c = [];
@@ -3632,10 +3721,11 @@ const ITEM_GEO = (() => {
     const body = new THREE.CylinderGeometry(w, w * .8, h, 6).translate(0, h / 2, 0), tip = new THREE.ConeGeometry(w, w * 1.7, 6).translate(0, h + w * .85, 0);
     for (const g of [body, tip]) cry.push([put(g, 0, -.65, 0, lean, a, 0), col]);
   }
+  if (CANYON) { const g = LOOK.pebbleGeo(12).toNonIndexed(), h = LOOK.pebbleGeo(9); const nug = [[g.scale(.62, .74, .6), '#ffc233']]; for (const [x, y, z, s] of [[.42, .2, .1, .34], [-.36, -.16, .22, .38], [.05, .4, -.3, .3], [-.1, -.3, -.34, .34]]) nug.push([h.clone().scale(s, s * 1.2, s).translate(x, y, z), s > .33 ? '#f0a020' : '#ffd865']); cry.forEach((c, i) => { c[1] = ['#8dffcf', '#2ee6a0', '#17c98a'][(i >> 1) % 3]; }); return [mergeParts(nug), mergeParts(cry)]; }
   if (MEGA) { const o = [[new THREE.TorusGeometry(.62, .11, 6, 22), DARKW ? '#8be02c' : '#ffc247'], [new THREE.OctahedronGeometry(.26), '#59f0e0']]; for (let k = 0; k < 8; k++) { const a = k * .7854; o.push([put(new THREE.BoxGeometry(.16, .22, .3), Math.cos(a) * .62, Math.sin(a) * .62, 0, 0, 0, a), DARKW ? k % 2 ? '#e6ffa0' : '#7a3fc0' : k % 2 ? '#fff0a8' : '#e08a2a']); } return [mergeParts(o), mergeParts(cry)]; }
   return [mergeParts(weed), mergeParts(cry)];
 })();
-const itemMat = k => FOREST ? seedMat(ITEM_COLORS[k]) : SHROOM ? new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 40, emissive: k ? '#1a5ad8' : '#b85a08' }) : new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, shininess: DESERT && k ? 90 : 12, specular: DESERT && k ? '#ffffff' : '#332211', emissive: DESERT && k ? '#2a6f9a' : '#2a1808' });
+const itemMat = k => CANYON ? new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, shininess: 80, specular: k ? '#ffffff' : '#ffe9a8', emissive: k ? '#0c5a3c' : '#5a3404' }) : FOREST ? seedMat(ITEM_COLORS[k]) : SHROOM ? new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 40, emissive: k ? '#1a5ad8' : '#b85a08' }) : new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, shininess: DESERT && k ? 90 : 12, specular: DESERT && k ? '#ffffff' : '#332211', emissive: DESERT && k ? '#2a6f9a' : '#2a1808' });
 const ITEM_MAT = [itemMat(0), itemMat(1)];
 const itemGlowTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
@@ -3656,11 +3746,13 @@ function itemMesh(kind, glow = 3) {
 const ownBike = r => r.me || (r.bot && simulateBots()); // is this bike flown on this device?
 const posOf = r => r.me ? S : r.bot && simulateBots() ? r : { x: r.dx ?? r.x, y: r.dy ?? r.y, z: r.dz ?? r.z, yaw: r.dyaw ?? r.yaw, v: r.v };
 const racerById = id => RACE.list.find(r => r.id === id);
+const SPOTS = CY?.flag ? [...NAV.cost.keys()].filter(k => NAV.cost[k] === 1).map(k => [NAV.O + Math.floor(k / NAV.N) * NAV.C, NAV.O + k % NAV.N * NAV.C]) : null; // the wide places of the canyon
 function placeItem(it) { // the n-th thing to appear on this stretch of road: the same for everyone
   const rg = mulberry((ITEMS.seed ^ Math.imul(it.k + 1, 2654435761) ^ Math.imul(it.n + 1, 1597334677)) | 0);
   it.kind = rg() < .66 ? 0 : 1;
   if (it.high) { [it.x, it.y, it.z] = it.high.at; it.kind = 1; it.idx = it.high.idx; it.lat = 0; it.mesh ||= scene.add(it.mesh = itemMesh(1)) && it.mesh; it.mesh.position.set(it.x, it.y, it.z); it.mesh.visible = false; return; }
-  if (CTF) for (let a = 0; a < 40; a++) { // spread evenly over the valley; the last ones lie together; further away when something is in the way
+  if (CY?.flag && it.k < OPEN_ITEMS) for (let a = 0; a < 40; a++) { const q = SPOTS[Math.floor((it.k + rg()) / OPEN_ITEMS * SPOTS.length)]; it.x = q[0] + (rg() - .5) * 6; it.z = q[1] + (rg() - .5) * 6; it.idx = it.lat = 0; if (collide(it.x, it.z, 2.2) > 0) break; }
+  else if (CTF) for (let a = 0; a < 40; a++) { // spread evenly over the valley; the last ones lie together; further away when something is in the way
     const c = it.k - OPEN_ITEMS, ang = c < 0 ? it.k * 2.39996 : rg() * 6.283, d = c < 0 ? Math.sqrt((it.k + .5) / OPEN_ITEMS) * (WORLD_R - 15) : rg() * (9 + a * 1.5), o = c < 0 ? [0, 0] : RINGS[Math.floor(c / 5)];
     it.x = o[0] + Math.cos(ang) * d + (c < 0 ? (rg() - .5) * (26 + a * 3) : 0); it.z = o[1] + Math.sin(ang) * d + (c < 0 ? (rg() - .5) * (26 + a * 3) : 0); it.idx = 0; it.lat = 0;
     if (collide(it.x, it.z, 2.2) > 0 && liftAt(it.x, it.z) < .3) break;
@@ -3668,7 +3760,7 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
   for (let a = 0; a < 8; a++) {
     it.idx = Math.floor(66 + (it.k + rg() * .8) * ITEM_GAP); it.lat = (rg() - .5) * 10.5;
     it.x = PATH_X[it.idx] - PATH_TZ[it.idx] * it.lat; it.z = PATH_Z[it.idx] + PATH_TX[it.idx] * it.lat;
-    if (collide(it.x, it.z, 1.9, topY(it.x, it.z) + 2) > 0 && liftAt(it.x, it.z) < .3) break;
+    if (collide(it.x, it.z, 1.9, topY(it.x, it.z) + 2) > 0 && liftAt(it.x, it.z) < .3 && !(CANYON && CY.nearLip(it.idx, -6, 66))) break;
   }
   it.y = (CTF ? groundH(it.x, it.z) : topY(it.x, it.z)) + 1.5;
   if (it.mesh) scene.remove(it.mesh);
@@ -3939,8 +4031,9 @@ addEventListener('keydown', e => {
     add(`<b>Your vehicle shoots.</b> Each one has its own kind of ammo, but all are equally strong. Hold ${id === 'howTilt' ? 'a red button (left or right)' : 'the mouse button or Space'} to fire. The shots aim by themselves at the vehicle with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
-    add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
-    if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
+    if (CANYON && !CTF) add('The road goes <b>up and down</b>. At three cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else add(`${CANYON ? 'Drive up the <b>ramps of rock</b> onto the table mountains' : FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
+    if (CANYON && CTF) add('Three <b>canyons</b> lead from base to base, and narrow gorges join them. The <b>ramps</b> are beside the two bases. Up there, jump from one mountain to the next. Two bridges cross the middle canyon. If you only touch the rock, it leads you along. You crash when you hit it head-on.');
+    else if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
   }
 }
 
@@ -4016,13 +4109,14 @@ function netSend(msg, qos = 1) {
   const m = NET.mq, b = NET.base; if (!m) return;
   sendChain = sendChain.then(async () => m.publish(b + '/m', await seal(msg), { qos })).catch(() => {});
 }
+const ROOMS = ['/r', '/r7'], roomTopic = () => NET.base + ROOMS[+CANYON]; // versions before 1.115 do not know the canyon and would load it again and again: they do not see such a room
 function publishRoom() {
   if (NET.role !== 'host' || !NET.mq) return;
   const info = { host: NET.id, room: NET.room, track: TRACK, bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
     players: [...NET.players.values()].map(p => ({ id: p.id, name: p.name, who: p.who, car: p.car })) };
   NET.info = info;
-  const m = NET.mq, b = NET.base;
-  sendChain = sendChain.then(async () => m.publish(b + '/r', await seal(info), { qos: 1, retain: true })).catch(() => {});
+  const m = NET.mq, to = roomTopic();
+  sendChain = sendChain.then(async () => m.publish(to, await seal(info), { qos: 1, retain: true })).catch(() => {});
   if (!$('lobby').classList.contains('hide')) renderLobby();
 }
 async function netOpen(room, role) {
@@ -4037,7 +4131,7 @@ async function netOpen(room, role) {
 function netConnect() {
   if (!NET.role) return;
   const list = brokers(), url = list[NET.brokerIdx % list.length];
-  const will = NET.role === 'host' ? { topic: NET.base + '/r', payload: '', retain: true, qos: 1 } : undefined;
+  const will = NET.role === 'host' ? { topic: roomTopic(), payload: '', retain: true, qos: 1 } : undefined;
   const m = NET.local ? localConnect(url, will) : mqtt.connect(url, { clientId: 'ff_' + rid(14), clean: true, keepalive: 20, reconnectPeriod: 2500, connectTimeout: 8000, will });
   NET.mq = m;
   let opened = false;
@@ -4045,7 +4139,7 @@ function netConnect() {
   const fail = setTimeout(() => { if (!opened) next(); }, 9000);
   m.on('connect', () => {
     if (NET.mq !== m) return;
-    m.subscribe([NET.base + '/r', NET.base + '/m'], { qos: 1 });
+    m.subscribe([...ROOMS, '/m'].map(x => NET.base + x), { qos: 1 });
     if (opened) { if (NET.role === 'host') publishRoom(); else if (NET.joined) netSend({ t: 'join', id: NET.id, name: NET.name, ...ME }); return; }
     opened = true; clearTimeout(fail);
     if (NET.role === 'host') {
@@ -4060,15 +4154,16 @@ function netConnect() {
   m.on('message', (topic, payload) => { if (NET.mq !== m) return; const str = payload.toString(); netQueue = netQueue.then(() => onNet(topic, str)).catch(() => {}); });
 }
 async function onNet(topic, str) {
-  if (topic === NET.base + '/r') {
-    if (!str) { if (NET.role === 'guest' && NET.info) hostGone(); return; }
+  if (ROOMS.some(x => topic === NET.base + x)) {
+    if (!str) { if (NET.role === 'guest' && NET.info && NET.from === topic) hostGone(); return; }
     let info; try { info = await unseal(str); } catch (e) { return; }
     if (NET.role === 'host') {
       if (info.host !== NET.id && NET.checking) { NET.checking = false; const r = NET.room; netClose(); showRoomEntry(); $('rErr').textContent = 'Another room called "' + r + '" is open right now. Choose a different name, or join it.'; }
       return;
     }
     const firstTime = !NET.info;
-    NET.info = info; NET.lastHost = Date.now();
+    NET.info = info; NET.from = topic; NET.lastHost = Date.now();
+    if (!KNOWN.test(info.track)) return roomError('This room plays a world that your version of the game does not have yet. Update the game, then join again.');
     if (info.track !== TRACK) { // the room plays something else: load it, then join again
       try { sessionStorage.setItem('flight-autojoin', JSON.stringify({ room: NET.room, name: NET.name, at: Date.now() })); } catch (e) {}
       netClose(true); location.replace('flight.html?track=' + info.track + '&room=' + encodeURIComponent(NET.room)); return;
@@ -4145,7 +4240,7 @@ function keepAlive() {
 function netClose(quiet) {
   const m = NET.mq;
   if (m) {
-    try { if (NET.role === 'host' && !NET.checking) m.publish(NET.base + '/r', '', { qos: 1, retain: true }); else if (!quiet) netSend({ t: 'leave', id: NET.id }); } catch (e) {}
+    try { if (NET.role === 'host' && !NET.checking) m.publish(roomTopic(), '', { qos: 1, retain: true }); else if (!quiet) netSend({ t: 'leave', id: NET.id }); } catch (e) {}
     setTimeout(() => { try { m.end(); } catch (e) {} }, 400);
   }
   NET.mq = null; NET.role = null; NET.info = null; NET.checking = false; netClocks(false);
@@ -4278,7 +4373,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
+window.__FLIGHT = { CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
 
 VGStore.keep('racing');
 </script>
