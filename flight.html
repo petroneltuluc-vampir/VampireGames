@@ -3991,6 +3991,7 @@ function barsHud(dt) {
 const bubbleMat = (deep, light) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide, uniforms: { uT: GT, deep: { value: V3(...deep) }, light: { value: V3(...light) } },
   vertexShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vO; void main(){ vO = position; vN = normalize(normalMatrix*normal); vec4 p = modelViewMatrix*vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix*p; }',
   fragmentShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vO; uniform float uT; uniform vec3 deep, light; void main(){ float f = pow(1. - abs(dot(normalize(vN), normalize(vP))), 2.2), a = atan(vO.x, vO.z), w = pow(.5 + .5*sin(a*3. + vO.y*5. - uT*2.5), 8.); float k = clamp(f*1.25 + w*.22 + .05, 0., .9); gl_FragColor = vec4(mix(deep, light, f*f), k); }' });
+const BUB = { all: [1, 1, 1, 0], surf: [1, 1.32, 1, 0], skull: [1, 1.32, 1, 0], trex: [1, 1.32, 1, 0], squid: [1, 1.32, 1, 0], needle: [1.65, 1.06, 1.2, .5], shoe: [1.37, 1, 1.08, .6], heavy: [1.1, 1.1, 1.18, .05] }; // the shield bubble fits the ship: wide, tall, long, how far back
 const BLUE_BUBBLE = bubbleMat([.05, .3, 1], [.45, .85, 1]), TEAM_BUBBLES = [bubbleMat([1, .2, 0], [1, .62, .12]), BLUE_BUBBLE];
 const bubbleGeo = new THREE.SphereGeometry(1, 28, 18);
 function shieldsDraw() {
@@ -3998,7 +3999,7 @@ function shieldsDraw() {
   for (const r of RACE.list) {
     const o = r.me ? S : r, on = o.sh > 0 && !r.gone && !o.dead;
     if (on && !o.bubble) { o.bubble = new THREE.Mesh(bubbleGeo, BLUE_BUBBLE); o.bubble.renderOrder = 7; scene.add(o.bubble); }
-    if (o.bubble) { o.bubble.visible = on; if (on) { o.bubble.material = CTF ? TEAM_BUBBLES[r.team] : BLUE_BUBBLE; const p = posOf(r), k = 1 + (o.hurtT || 0) * .5; o.bubble.position.set(p.x, p.y + .5, p.z); o.bubble.rotation.y = p.yaw; const tall = r.car === 'surf' || r.car === 'skull' || r.car === 'trex' || r.car === 'squid' ? 1.32 : 1; o.bubble.position.y += (tall - 1) * .9; o.bubble.scale.set(1.75 * k, 1.45 * k * tall, 2.7 * k); } }
+    if (o.bubble) { o.bubble.visible = on; if (on) { o.bubble.material = CTF ? TEAM_BUBBLES[r.team] : BLUE_BUBBLE; const p = posOf(r), k = 1 + (o.hurtT || 0) * .5; o.bubble.position.set(p.x, p.y + .5, p.z); o.bubble.rotation.y = p.yaw; const [wide, tall, long, back] = BUB[r.car] || BUB.all; o.bubble.position.x -= Math.sin(p.yaw) * back; o.bubble.position.z -= Math.cos(p.yaw) * back; o.bubble.position.y += (tall - 1) * .9; o.bubble.scale.set(1.75 * k * wide, 1.45 * k * tall, 2.7 * k * long); } }
     if (!r.me && r.label?.userData.bars) r.label.userData.bars(Math.round(o.hp), Math.round(o.sh));
   }
 }
