@@ -1,0 +1,3 @@
+// all pictures the clues need, with their texts
+const s = require('fs').readFileSync(process.env.S + '/n11/js/clues.js', 'utf8'); const CLUES = new Function(s.replace(/\nfunction [\s\S]*$/, '') + '\n;return CLUES')(); const k = new Map(); CLUES.forEach((l, n) => l.forEach((q, i) => { const add = (x, t) => { x = x.replace(/[<>]$/, ''); if (!k.has(x)) k.set(x, []); k.get(x).push((n + 1) + '.' + (i + 1) + ' ' + t); }; add(q[0], q[1] + ' — ' + q[2]); if (q[4]) add(q[4][2], q[4][3] + ' — ' + [].concat(q[4][4]).join(' ')); }));
+if (process.argv[2] === 'names') console.log([...k.keys()].join(' ')); else { console.log(k.size); for (const [x, l] of k) console.log(x + ': ' + l.join(' || ').slice(0, 300)); }
