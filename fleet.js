@@ -4,16 +4,18 @@ import { SIGNS, DATA } from './racing/riders.js';
 export const CHARS = [
   { id: 'vlad', kind: 'Classic vampire', name: 'Vlad', sex: 'm', text: 'The hungry vampire himself.' },
   { id: 'nocta', kind: 'Classic vampire', name: 'Nocta', sex: 'f', text: 'She only races after sunset.' },
-  { id: 'krix', kind: 'Insect vampire', name: 'Krix', sex: 'm', text: 'Four jaws, two fangs, no brakes.' },
-  { id: 'vespira', kind: 'Insect vampire', name: 'Vespira', sex: 'f', text: 'A moth that flies towards blood, not light.' },
-  { id: 'volt', kind: 'Cyborg vampire', name: 'Volt', sex: 'm', text: 'Half vampire, half machine. Charges at night.' },
-  { id: 'nyx', kind: 'Cyborg vampire', name: 'Nyx', sex: 'f', text: 'Her left eye sees in the dark. The right one too.' },
-  { id: 'ssar', kind: 'Lizard vampire', name: 'Ssar', sex: 'm', text: 'Cold blood. Prefers it warm.' },
-  { id: 'zsira', kind: 'Lizard vampire', name: 'Zsira', sex: 'f', text: 'Opens her frill when somebody overtakes.' },
-  { id: 'gogmog', kind: 'Two-headed vampire', name: 'Gog and Mog', sex: 'm', text: 'One eye each. They argue about left and right.' },
-  { id: 'idada', kind: 'Two-headed vampire', name: 'Ida and Ada', sex: 'f', text: 'Two heads, two eyes, one driving licence.' },
-  { id: 'ramor', kind: 'Minotaur vampire', name: 'Asterion', sex: 'm', text: 'Got out of the labyrinth. Straight through the walls.' },
-  { id: 'capra', kind: 'Horned vampire', name: 'Capra', sex: 'f', text: 'Elegant, until somebody touches her horns.' }
+  { id: 'krix', kind: 'Insect alien', name: 'Krix', sex: 'm', text: 'Four jaws, two feelers, no brakes.' },
+  { id: 'vespira', kind: 'Insect alien', name: 'Vespira', sex: 'f', text: 'A moth that flies towards blood, not light.' },
+  { id: 'volt', kind: 'Cyborg', name: 'Volt', sex: 'm', text: 'Half vampire, half machine. Charges at night.' },
+  { id: 'nyx', kind: 'Cyborg', name: 'Nyx', sex: 'f', text: 'Her left eye sees in the dark. The right one too.' },
+  { id: 'ssar', kind: 'Lizard alien', name: 'Ssar', sex: 'm', text: 'Cold blood. Prefers it warm.' },
+  { id: 'zsira', kind: 'Lizard alien', name: 'Zsira', sex: 'f', text: 'Opens her frill when somebody overtakes.' },
+  { id: 'gogmog', kind: 'Two-headed alien', name: 'Gog and Mog', sex: 'm', text: 'One eye each. They argue about left and right.' },
+  { id: 'idada', kind: 'Two-headed alien', name: 'Ida and Ada', sex: 'f', text: 'Two heads, two eyes, one driving licence.' },
+  { id: 'falx', kind: 'Moon alien', name: 'Falx', sex: 'm', text: 'Long neck. He wins every photo finish.' },
+  { id: 'marea', kind: 'Moon alien', name: 'Marea', sex: 'f', text: 'She moves the tides. And sometimes your steering wheel.' },
+  { id: 'rigel', kind: 'Star alien', name: 'Rigel', sex: 'm', text: 'A blue giant, 860 light years ahead of you.' },
+  { id: 'vega', kind: 'Star alien', name: 'Vega', sex: 'f', text: 'Every freckle is a star. She can name them all.' }
 ];
 // ammo: how a shot looks (see AMMO); col: its colour; hides: the driver is inside and cannot be seen
 export const CARS = [
@@ -43,8 +45,10 @@ const LOOKS = { // suit, hands and cape of the small figure in the race; the hea
   zsira: { skin: '#24808a', suit: '#36205e', plate: '#4a3a86', gold: '#c9973a', cape: '#2a1840', lining: '#c04a20' },
   gogmog: { skin: '#5a78b0', skin2: '#2a8684', suit: '#4a3020', plate: '#5a3c28', gold: '#c9973a' },
   idada: { skin: '#d078a4', skin2: '#8a5cc0', suit: '#3e2066', plate: '#54308a', gold: '#c9973a' },
-  ramor: { skin: '#3a2820', suit: '#4a3226', plate: '#4a4e58', gold: '#c9973a', legs: '#2e2426', bare: true },
-  capra: { skin: '#5c2c78', suit: '#4c1028', plate: '#3a3444', gold: '#c9973a' }
+  falx: { skin: '#8f8a9e', suit: '#38285c', plate: '#a79fb8', gold: '#c9973a', cape: '#2a1a50', lining: '#6a48c0', lamp: '#8ac4ff', sign: 'moon' },
+  marea: { skin: '#c4b9d4', suit: '#40306a', plate: '#c6bad6', gold: '#d0a050', cape: '#3a2468', lining: '#b08ae0', lamp: '#ffe6f8', sign: 'moon' },
+  rigel: { skin: '#e2e8f4', suit: '#a9b4ca', plate: '#e4e9f2', gold: '#d8b070', cape: '#dbe3f0', lining: '#1c2c80', lamp: '#8ad0ff', sign: 'star' },
+  vega: { skin: '#eef1fa', suit: '#b4bed4', plate: '#eceff6', gold: '#dcb678', cape: '#e6ebf5', lining: '#24349a', lamp: '#a8dcff', sign: 'star' }
 };
 
 const SIGN = new Uint8Array(128), LAST = SIGNS.length - 1, BUST = {}; [...SIGNS].forEach((c, i) => { SIGN[c.charCodeAt(0)] = i; });
@@ -120,6 +124,10 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     if (cape && L.cape) { // black outside, red inside
       const rows = []; for (let i = 0; i <= 5; i++) { const t = i / 5, wd = .36 + .16 * t; rows.push(Array.from({ length: 9 }, (_, j) => { const u = j / 4 - 1, a = T(0, .6, -.19); return [a[0] + u * wd * w, a[1] - t * .62 * cape + .05 * Math.cos(u * 6 + 1) * t, a[2] - t * .62 * cape - (1 - u * u) * .07 - .03 * Math.sin(u * 7) * t]; })); }
       const g = cloth(rows); P.put('matte', L.cape, g.clone()); const hem = cloth([4.55, 5].map(q => rows[4].map((p, j) => { const u = q - 4, r = rows[5][j]; return [p[0] + (r[0] - p[0]) * u, p[1] + (r[1] - p[1]) * u - .004, p[2] + (r[2] - p[2]) * u - .012]; }))); hem.userData.noInk = true; P.put('matte', L.lining, hem); const g2 = flip(g); g2.translate(0, 0, .012); g2.userData.noInk = true; P.put('matte', L.lining, g2); g.dispose();
+      if (L.sign) { // a sign that shines on the back of the cape: the moon or a star
+        const sh = new THREE.Shape(), r = .115; if (L.sign === 'moon') { sh.absarc(0, 0, r, .62, PI * 2 - .62, false); sh.absarc(r * .52, 0, r * .674, -1.05, 1.05, true); } else for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + PI / 2, q = r * (i % 2 ? .26 : i % 4 ? .85 : 1.35); sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }
+        const a = T(0, .6, -.19), t = .4 * cape; P.put('glow', L.lamp, plain(new THREE.ShapeGeometry(sh, 7)), a[0], a[1] - t * .62 + .02, a[2] - t * .62 - .062, -PI * .75, 0, L.sign === 'moon' ? .5 : 0);
+      }
     }
     // the sculpted head and chest, bent at the neck: the chest leans with the driver, the head looks ahead
     const k = .178, nk = T(0, .56 + .6 * k, -.1 * k), hp = lean * .16, hcos = Math.cos(hp), hsin = Math.sin(hp);
@@ -131,8 +139,8 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       const M = new Float32Array(A.length); for (let i = 0; i < b.same.length; i++) { const o = b.same[i] * 3, l = Math.hypot(N[o], N[o + 1], N[o + 2]) || 1; M[i * 3] = N[o] / l; M[i * 3 + 1] = N[o + 1] / l; M[i * 3 + 2] = N[o + 2] / l; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(A, 3)); g.setAttribute('normal', new THREE.BufferAttribute(M, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.C, 3)); g.setIndex(new THREE.BufferAttribute(b.I, 1)); g.userData.noInk = !!b.small; P.put(b.kind === 'rib' ? 'gloss' : b.kind, null, g);
     }
-    if (kind === 'Cyborg vampire') { const b = T(0, .3, -.2); P.put('metal', L.plate, ball(.12, 1, 1.4, .6, 12), ...b); P.put('glow', L.lamp, ball(.05, 1, 1, .8, 8), b[0], b[1], b[2] - .08); } // a lamp on the back
-    if (kind === 'Lizard vampire') P.put('matte', L.skin, tube([[hip[0], hip[1] - .02, hip[2] - .1], [hip[0] + .05, hip[1] - .1, hip[2] - .45], [hip[0] + .25, hip[1] + .02, hip[2] - .8], [hip[0] + .3, hip[1] + .25, hip[2] - .98]], .095, .012, 16, 8)); // tail
+    if (kind === 'Cyborg') { const b = T(0, .3, -.2); P.put('metal', L.plate, ball(.12, 1, 1.4, .6, 12), ...b); P.put('glow', L.lamp, ball(.05, 1, 1, .8, 8), b[0], b[1], b[2] - .08); } // a lamp on the back
+    if (kind === 'Lizard alien') P.put('matte', L.skin, tube([[hip[0], hip[1] - .02, hip[2] - .1], [hip[0] + .05, hip[1] - .1, hip[2] - .45], [hip[0] + .25, hip[1] + .02, hip[2] - .8], [hip[0] + .3, hip[1] + .25, hip[2] - .98]], .095, .012, 16, 8)); // tail
   }
 
   // ------------------------------------------------------------ the vehicles: light copies of big sculpted ones with a painted skin (racing/vehicles.js, skin-*.webp, mask-*.webp). They load in the background
