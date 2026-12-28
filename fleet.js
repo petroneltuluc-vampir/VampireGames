@@ -47,8 +47,8 @@ const LOOKS = { // suit, hands and cape of the small figure in the race; the hea
   idada: { skin: '#d078a4', skin2: '#8a5cc0', suit: '#3e2066', plate: '#54308a', gold: '#c9973a' },
   falx: { skin: '#8f8a9e', suit: '#38285c', plate: '#a79fb8', gold: '#c9973a', cape: '#2a1a50', lining: '#6a48c0', lamp: '#8ac4ff', sign: 'moon' },
   marea: { skin: '#c4b9d4', suit: '#40306a', plate: '#c6bad6', gold: '#d0a050', cape: '#3a2468', lining: '#b08ae0', lamp: '#ffe6f8', sign: 'moon' },
-  rigel: { skin: '#e2e8f4', suit: '#a9b4ca', plate: '#e4e9f2', gold: '#d8b070', cape: '#dbe3f0', lining: '#1c2c80', lamp: '#8ad0ff', sign: 'star' },
-  vega: { skin: '#eef1fa', suit: '#b4bed4', plate: '#eceff6', gold: '#dcb678', cape: '#e6ebf5', lining: '#24349a', lamp: '#a8dcff', sign: 'star' }
+  rigel: { skin: '#e2e8f4', suit: '#a9b4ca', plate: '#e4e9f2', gold: '#d8b070', cape: '#dbe3f0', lining: '#1c2c80', lamp: '#1f5cff', sign: 'star' },
+  vega: { skin: '#eef1fa', suit: '#b4bed4', plate: '#eceff6', gold: '#dcb678', cape: '#e6ebf5', lining: '#24349a', lamp: '#4a38ff', sign: 'star' }
 };
 
 const SIGN = new Uint8Array(128), LAST = SIGNS.length - 1, BUST = {}; [...SIGNS].forEach((c, i) => { SIGN[c.charCodeAt(0)] = i; });
@@ -122,11 +122,12 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       if (legs) { const ft = [sd < 0 && leftFoot ? F[0] : sd * F[0], F[1], F[2]], th = [hip[0] + sd * .13, hip[1], hip[2]], kn = [(th[0] + ft[0]) / 2 + sd * .06, (th[1] + ft[1]) / 2 + knee * .35, (th[2] + ft[2]) / 2 + knee]; P.limb(body, L.legs || L.suit, th, kn, .13 * w, .1, 8); P.limb(body, L.legs || L.suit, kn, ft, .095, .07, 8); P.put(plate, L.plate, spike(mix(kn, ft, .12), mix(kn, ft, .78), .112, .082, 12)); P.put('metal', L.gold, plain(ball(.05, 1.1, 1.1, .8, 8)), kn[0], kn[1] + .02, kn[2] + .075); P.put('matte', '#17151c', loft([[.2, -.05, .03, .03], [.1, -.03, .062, .055], [-.08, -.02, .066, .075], [-.14, -.02, .04, .05]], 10, 2), ...ft); }
     }
     if (cape && L.cape) { // black outside, red inside
-      const rows = []; for (let i = 0; i <= 5; i++) { const t = i / 5, wd = .36 + .16 * t; rows.push(Array.from({ length: 9 }, (_, j) => { const u = j / 4 - 1, a = T(0, .6, -.19); return [a[0] + u * wd * w, a[1] - t * .62 * cape + .05 * Math.cos(u * 6 + 1) * t, a[2] - t * .62 * cape - (1 - u * u) * .07 - .03 * Math.sin(u * 7) * t]; })); }
+      const neck = T(0, .6, -.19), at = (u, t) => [neck[0] + u * (.36 + .16 * t) * w, neck[1] - t * .62 * cape + .05 * Math.cos(u * 6 + 1) * t, neck[2] - t * .62 * cape - (1 - u * u) * .07 - .03 * Math.sin(u * 7) * t], rows = []; for (let i = 0; i <= 5; i++) rows.push(Array.from({ length: 9 }, (_, j) => at(j / 4 - 1, i / 5)));
       const g = cloth(rows); P.put('matte', L.cape, g.clone()); const hem = cloth([4.55, 5].map(q => rows[4].map((p, j) => { const u = q - 4, r = rows[5][j]; return [p[0] + (r[0] - p[0]) * u, p[1] + (r[1] - p[1]) * u - .004, p[2] + (r[2] - p[2]) * u - .012]; }))); hem.userData.noInk = true; P.put('matte', L.lining, hem); const g2 = flip(g); g2.translate(0, 0, .012); g2.userData.noInk = true; P.put('matte', L.lining, g2); g.dispose();
       if (L.sign) { // a sign that shines on the back of the cape: the moon or a star
-        const sh = new THREE.Shape(), r = .115; if (L.sign === 'moon') { sh.absarc(0, 0, r, .62, PI * 2 - .62, false); sh.absarc(r * .52, 0, r * .674, -1.05, 1.05, true); } else for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + PI / 2, q = r * (i % 2 ? .26 : i % 4 ? .85 : 1.35); sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }
-        const a = T(0, .6, -.19), t = .4 * cape; P.put('glow', L.lamp, plain(new THREE.ShapeGeometry(sh, 7)), a[0], a[1] - t * .62 + .02, a[2] - t * .62 - .062, -PI * .75, 0, L.sign === 'moon' ? .5 : 0);
+        const sh = new THREE.Shape(), r = .15; if (L.sign === 'moon') { sh.absarc(0, 0, r, .62, PI * 2 - .62, false); sh.absarc(r * .52, 0, r * .674, -1.05, 1.05, true); } else for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + PI / 2, q = r * (i % 2 ? .28 : i % 4 ? .8 : 1.25); sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }
+        const g = plain(new THREE.ShapeGeometry(sh, 8)), q = g.attributes.position, c = Math.cos(.5), s = L.sign === 'moon' ? Math.sin(.5) : 0; // it lies on the cloth
+        for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), X = s ? x * c - y * s : x, t = .42 + (s ? x * s + y * c : y) / (.877 * cape), p = at(X / (.36 + .16 * t) / w, t); q.setXYZ(i, p[0], p[1] + .013, p[2] - .013); } P.put('glow', L.lamp, g);
       }
     }
     // the sculpted head and chest, bent at the neck: the chest leans with the driver, the head looks ahead
