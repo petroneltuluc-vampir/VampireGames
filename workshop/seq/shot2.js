@@ -1,0 +1,6 @@
+// phone picture: level, device ratio, then x,z,yaw
+const {open}=require('./common.js');const [,,lv,dpr,...ps]=process.argv;(async()=>{const {b,e,p}=await open('?track='+(process.env.T||'forest'),{viewport:{width:844,height:390},deviceScaleFactor:+dpr,hasTouch:true,isMobile:true},new Function(`localStorage.setItem('flight-gfxLevel','${lv}');localStorage.setItem('flight-gfx','"${+lv<2?'high':'low'}"')`));
+await p.evaluate(()=>{window.requestAnimationFrame=()=>0;document.getElementById('bStart').click()});await p.waitForTimeout(300);
+for(const q of ps){const [x,z,yaw]=q.split(',').map(Number);console.log(q,await p.evaluate(([x,z,yaw,lv])=>{const F=__FLIGHT,S=F.S;F.setLevel(lv);S.state='fly';S.count=0;S.v=31;for(let k=0;k<30;k++){S.x=x;S.z=z;S.yaw=yaw;F.step(1/60)}S.x=x;S.z=z;S.yaw=yaw;document.getElementById('msg').style.display='none';F.snapCamera();S.invuln=0;for(let k=0;k<30;k++)F.visuals(.1,1000);F.racersDraw(.02,1000);F.render();const c=document.getElementById('c');window.__u=c.toDataURL('image/png');const n=F.info();return c.width+'x'+c.height+' tris '+n.triangles+' calls '+n.calls},[x,z,yaw,+lv]));
+require('fs').writeFileSync(`p-${lv}-${x}_${z}.png`,Buffer.from((await p.evaluate(()=>window.__u)).split(',')[1],'base64'))}
+console.log(e.slice(0,3));await b.close()})().catch(e=>console.log('FAIL',e.message.slice(0,900)));

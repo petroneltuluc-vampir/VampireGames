@@ -1,0 +1,5 @@
+const { chromium } = require('playwright'); const f=process.argv[2];
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+ const page = await (await b.newContext({ viewport: { width: 300, height: 160 }, serviceWorkers:'block' })).newPage(); page.on('pageerror', e => console.log('PAGEERR', e.message));
+ await page.goto('http://localhost:8766/'+f+'#test'); await page.waitForFunction(() => !document.getElementById('bStart').disabled, null, { timeout: 40000 }); await page.waitForTimeout(3000);
+ console.log(f, await page.evaluate(async () => { const V=__VAMP; const pr=V.renderer.info.programs.length; const T=[]; let last=performance.now(); document.getElementById('bStart').click(); for(let i=0;i<14;i++){ await new Promise(r=>requestAnimationFrame(r)); const n=performance.now(); T.push(Math.round(n-last)); last=n; } return JSON.stringify({programsBefore:pr,after:V.renderer.info.programs.length,frames:T}); })); await b.close(); })();

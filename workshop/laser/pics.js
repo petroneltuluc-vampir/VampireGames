@@ -1,0 +1,12 @@
+const {open}=require('../seq/common.js');const [,,track,vw,vh,touch,lv]=process.argv;(async()=>{const {b,e,p}=await open('?track='+track,{viewport:{width:+vw,height:+vh},deviceScaleFactor:+vw<900?2:1,...(touch==='1'?{hasTouch:true,isMobile:true}:{})},`localStorage.setItem('flight-gfxLevel','${lv||1}');localStorage.setItem('flight-gfx','"high"');localStorage.setItem('flight-bots','3');localStorage.setItem('flight-bots-flag','3')`);
+await p.evaluate(()=>{window.requestAnimationFrame=()=>0;document.getElementById('bStart').click()});await p.waitForTimeout(400);
+const snap=async(n)=>{await p.screenshot({path:n+'-'+track+'-'+vw+'.png'})};
+const go=(k,f)=>p.evaluate(([k,f])=>{const F=__FLIGHT,S=F.S;for(let i=0;i<k;i++){new Function('F','S','i',f)(F,S,i);F.step(1/30);F.racersStep(1/30,performance.now());F.visuals(1/30,performance.now());F.racersDraw(1/30,performance.now())}F.render()},[k,f||'']);
+await go(3,'S.count=.01');await go(8);await snap('home');
+// a fight: one bike 28 m ahead with a shield, one 45 m ahead weak; both shot at and shooting back
+await p.evaluate(()=>{const F=__FLIGHT,S=F.S;const px=S.x,pz=S.z;window.__q=F.RACE.list.filter(r=>!r.me&&(r.team==null||r.team!==F.RACE.list.find(x=>x.me).team))});
+const pose="F.LASER&&0;S.invuln=0;S.hp=Math.max(S.hp,20);const q=window.__q;q.forEach((r,j)=>{const d=[24,40][j]||60,o=[-3,5][j]||0;if(j<2&&!r.dead){r.crash=false;r.invuln=0;r.x=S.x+Math.sin(S.yaw)*d-Math.cos(S.yaw)*o;r.z=S.z+Math.cos(S.yaw)*d+Math.sin(S.yaw)*o;r.y=F.groundH(r.x,r.z)+2;r.yaw=S.yaw+[.25,-.3][j];r.v=S.v}});";
+await p.evaluate(()=>{const S=__FLIGHT.S;S.sh=50;S.hp=70;__q[0].sh=75;__q[1]&&(__q[1].hp=30)});await go(26,pose+"if(i>4)F.fire(0);if(i===20)F.shoot(q[0])");await snap('fight');
+await p.evaluate(()=>{const F=__FLIGHT;F.damage(__q[0],'me');__q[0].sh=0;__q[0].hp=10;F.damage(__q[0],'me')});await go(5);await snap('boom');
+await p.evaluate(()=>{const F=__FLIGHT;F.S.sh=0;F.S.hp=20;F.S.state='fly';F.S.invuln=0;F.damage(F.RACE.list.find(r=>r.me),__q[0].id)});await go(1);await snap('hurt');
+await p.evaluate(()=>{const F=__FLIGHT;F.damage(F.RACE.list.find(r=>r.me),__q[0].id)});await go(12);await snap('dead');console.log(track,vw,await p.evaluate(()=>[...document.querySelectorAll('#hud *')].filter(x=>x.offsetParent&&(x.getBoundingClientRect().right>innerWidth+1||x.getBoundingClientRect().bottom>innerHeight+1)).map(x=>x.id)),e);await b.close()})().catch(e=>console.log('FAIL',e.message.slice(0,600)));

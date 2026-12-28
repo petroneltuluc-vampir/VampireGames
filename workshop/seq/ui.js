@@ -1,0 +1,5 @@
+const {open}=require('./common.js');(async()=>{const {b,c,e,p}=await open('?track=forest',{viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:1},()=>{localStorage.setItem('flight-gfxLevel','2');localStorage.setItem('flight-gfx','"low"')});
+await p.waitForTimeout(600);await p.screenshot({path:'ui-menu.png'});await p.evaluate(()=>{document.getElementById('bStart').click()});await p.waitForTimeout(6500);
+const pose=(x,z,yaw,hold)=>p.evaluate(([x,z,yaw,hold])=>{const F=__FLIGHT,S=F.S;S.state='fly';S.x=x;S.z=z;S.yaw=yaw;S.y=F.groundH(x,z)+2;S.invuln=3;const o=F.FLAGS[1];if(hold){o.at='held';o.by='me';o.safe=9}F.snapCamera()},[x,z,yaw,hold]);
+await pose(-175,-25,-1.4,true);await p.waitForTimeout(900);await p.screenshot({path:'ui-l.png'});
+await p.evaluate(()=>{const F=__FLIGHT;F.FLAGS[1].at='home';F.FLAGS[1].by=null;F.FLAGS[1].x=265;F.FLAGS[1].z=0});await pose(238,-3,1.45,false);await p.waitForTimeout(250);await p.screenshot({path:'ui-b.png'});console.log(e);await b.close()})().catch(e=>console.log('FAIL',e.message.slice(0,600)));

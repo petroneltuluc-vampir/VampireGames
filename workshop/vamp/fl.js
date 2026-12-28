@@ -1,0 +1,8 @@
+// node fl.js kind lord seedx W H times... : pictures from one film
+const { chromium } = require('playwright'); const [,,k,lord,sx,W,H,...ts]=process.argv;
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+ const page = await (await b.newContext({ viewport: { width: +W, height: +H }, serviceWorkers:'block' })).newPage(); page.on('pageerror', e => console.log('PAGEERR', e.message, (e.stack||'').split('\n').slice(1,4).join())); page.on('console',m=>{ if(m.type()==='error'&&!/404/.test(m.text())) console.log(m.text().slice(0,900)); });
+ await page.goto('http://localhost:8766/vampire.html#test'); await page.waitForFunction(() => !document.getElementById('bStart').disabled, null, { timeout: 60000 });
+ await page.evaluate(([k,lord,sx])=>{ const V=__VAMP,G=V.G; V.hold=1; V.setLevel(1); V.start(); G.me.p.x+=+sx; V.film({k,lord:lord==='-'?undefined:lord,dust:lord==='dust',l:['They come down the walls like spiders.','No door is thick enough.']}); window.t=0; },[k,lord,sx]);
+ for (const T of ts) { await page.evaluate(T=>{ const V=__VAMP; while(t<T&&V.FM){ V.update(1/30); V.show(1/30); V.particles(1/30); V.cameraStep(1/30); t+=1/30; } V.renderer.shadowMap.needsUpdate=true; V.render(); },+T); await page.waitForTimeout(60); await page.screenshot({ path: `${__dirname}/f_${k}_${T}.png` }); }
+ console.log(k, JSON.stringify(await page.evaluate(()=>{const F=__VAMP.FM; return F?{t:F.t,top:F.top,sd:F.st.sd,k:F.k,both:F.st.both,n:F.v&&F.v.length,dead:F.h.filter(h=>h.gone2).length}:'ended'}))); await b.close(); })();

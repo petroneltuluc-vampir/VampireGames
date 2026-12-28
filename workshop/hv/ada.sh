@@ -1,0 +1,3 @@
+#!/bin/bash
+# repair, pack and look: ada.sh <thin> <up>
+S=/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad; cd $S/hv/w/py; UP=$2 $S/bl/venv/bin/python skfix.py ada 5.6 $1 2>&1 | tail -3; BODIES=1 ONLY=nero,vesper,grigore,varga,drac,ada,ilka,emil $S/bl/venv/bin/python pack.py /home/user/wizard-repo/vampire-story.bin | tail -1; cd $S/hv; (IDS=ada VW=side,back,front RUN=1 CYC=.3 timeout 150 node gal.js real shots/gd 2>&1 | grep -v pictures & IDS=ada VW=side,back,front RUN=.5 CYC=.8 timeout 150 node gal.js real shots/ge 2>&1 | grep -v pictures & wait); $S/bl/venv/bin/python -I join.py z1.png -n6 shots/gd-ada-side.jpg shots/gd-ada-back.jpg shots/gd-ada-front.jpg shots/ge-ada-side.jpg shots/ge-ada-back.jpg shots/ge-ada-front.jpg

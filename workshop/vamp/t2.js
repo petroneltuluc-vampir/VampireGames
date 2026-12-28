@@ -1,0 +1,22 @@
+const { chromium } = require('playwright'); const V=__dirname+'/';
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+  const page = await (await b.newContext({ viewport: { width: 1100, height: 520 }, serviceWorkers:'block' })).newPage();
+  page.on('pageerror', e => console.log('PAGEERR', e.message, (e.stack||'').split('\n')[1])); page.on('console', m => { if (m.type()=='error') console.log(m.type(), m.text().slice(0,900)); });
+  await page.goto('http://localhost:8766/vampire.html#test');
+  await page.waitForFunction(() => !document.getElementById('bStart').disabled, null, { timeout: 45000 });
+  await page.evaluate(() => { const V=window.__VAMP; V.hold=1; V.setLevel(0); V.renderer.setPixelRatio(1); V.start(); document.getElementById('hud').style.display='none'; V.G.z.length=V.G.h.length=V.G.v.length=0;
+    window.view=(x,y,z,tx,ty,tz,f)=>{ V.camera.position.set(x,y,z); V.camera.fov=f||60; V.camera.updateProjectionMatrix(); V.camera.lookAt(tx,ty,tz); V.renderer.shadowMap.needsUpdate=true; V.render(); };
+    window.put=(k,s,d,o)=>{ const m=V.G.me,p={x:m.p.x+s,z:m.p.z+d}; p.y=V.groundAt(p.x,p.z); const e=V.being(k,p,{yaw:0,mem:5,run:.7,d:5,see:true,held:0,sc:1,...o}); V.G[k].push(e); return e; }; });
+  const shot = async (n, f) => { const i=await page.evaluate(f); await page.screenshot({ path: V+n+'.png' }); console.log(n,i||''); };
+  const L=(process.argv[2]||'abcdef');
+  if(L.includes('a')) await shot('c_a', () => { const V=__VAMP,G=V.G,m=G.me; m.yaw=0; m.run=.7; m.ph=1; const t=c=>{c=new V.THREE.Color(c);return[c.r,c.g,c.b]}; put('z',-1.1,0,{type:0,tint:t('#c0b098'),ph:1}); put('z',-2.1,0,{type:1,tint:t('#8898a0'),ph:3}); put('h',1.1,0,{type:0,tint:t('#c04a3a'),ph:1}); put('h',2.1,0,{type:1,tint:t('#3a78b8'),ph:2}); put('v',3.2,0,{e:35,tint:t('#a060a0'),ph:1}); V.show(.016); const x=m.p.x,z=m.p.z; view(x+.5,1.7,z+4.6,x+.5,1,z,42); });
+  if(L.includes('b')) await shot('c_b', () => { const V=__VAMP,m=V.G.me; const x=m.p.x,z=m.p.z; V.show(.016); view(x-.2,1.5,z-4.2,x+.5,1.1,z,42); });
+  if(L.includes('c')) await shot('c_c', () => { const V=__VAMP,m=V.G.me; V.G.z.length=V.G.h.length=0; V.G.v.length=0; m.bat=1; m.wph=.6; m.yaw=2.6; m.p.y=9; V.show(.016); const x=m.p.x,z=m.p.z; view(x-1.8,10,z+3.2,x,9,z,48); });
+  if(L.includes('d')) await shot('c_d', () => { view(-3,2.4,62,0,14,10,66); });
+  if(L.includes('e')) await shot('c_e', () => { const V=__VAMP; const x=-279+7*62+31,z=-279+6*62+31; view(x-34,9,z+34,x,14,z-10,66); });
+  if(L.includes('f')) await shot('c_f', () => { const V=__VAMP; view(30,34,70,-40,0,-60,66); });
+  if(L.includes('g')) await shot('c_g', () => { const x=-279+2*62+31,z=-279+6*62+31; view(x-27,3,z-27,x,3,z,66); });
+  if(L.includes('h')) await shot('c_h', () => { const x=-279+1*62+31,z=-279+2*62+31; view(x-10,4,z+30,x,3,z-6,66); });
+  await b.close();
+})();

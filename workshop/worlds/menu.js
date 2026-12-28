@@ -1,0 +1,6 @@
+const {open}=require('../seq/common.js');(async()=>{for(const [n,o,t] of [['ph',{viewport:{width:760,height:360},hasTouch:true,isMobile:true},'desert-flag'],['pt',{viewport:{width:390,height:800},hasTouch:true,isMobile:true},'forest-race']]){const {b,e,p}=await open('?track='+t,o,'');await p.waitForTimeout(700);await p.screenshot({path:'m-'+n+'.png',fullPage:false});
+const names=await p.evaluate(()=>[...document.querySelectorAll('#trk .on,#mode .on')].map(x=>x.textContent).join('/')+' | '+document.getElementById('mDesc').textContent+' | '+document.getElementById('mBest').textContent);console.log(n,names,e);
+if(n==='ph'){await p.click('#mode [data-m="race"]');await p.waitForTimeout(2500);console.log(p.url(),await p.evaluate(()=>__FLIGHT.WORLD+__FLIGHT.MODE));await p.click('#trk [data-t="dust"]');await p.waitForTimeout(2500);console.log(p.url());
+for(const q of ['forest','open','desert','dust','mushroom','megalith','darkmega','xx','']){await p.goto(p.url().split('?')[0]+(q?'?track='+q:''));await p.waitForTimeout(900);console.log(q,'->',await p.evaluate(()=>__FLIGHT.WORLD+'-'+__FLIGHT.MODE))}
+await p.evaluate(()=>[...document.querySelectorAll('#howTilt li,#howKeys li')].map(l=>l.textContent)).then(r=>console.log(r.join('\n')))}
+await b.close()}})().catch(e=>console.log('FAIL',e.message.slice(0,500)));

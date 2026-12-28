@@ -1,0 +1,4 @@
+const fs=require('fs');const {chromium}=require('playwright');
+const f=eval("const suitOf=c=>c[0],rankOf=c=>+c.slice(1),RANKNAME={7:'7',8:'8',9:'9',10:'10',11:'J',12:'Q',13:'K',14:'A'};"+fs.readFileSync(__dirname+'/art.js','utf8')+";cardSVG");
+const c=(k,x,y,r)=>`<img src="data:image/svg+xml,${encodeURIComponent(f(k))}" style="position:absolute;left:${x}px;top:${y}px;width:176px;height:255px;border-radius:17px;transform:rotate(${r}deg);box-shadow:0 10px 26px rgba(0,0,0,.4)">`;
+(async()=>{const b=await chromium.launch();for(const z of [512,192]){const p=await b.newPage({viewport:{width:512,height:512},deviceScaleFactor:z/512});await p.setContent(`<body style="margin:0;width:512px;height:512px;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 42%,#3f76d8,#1d3f8a 62%,#142c63)">${c('H7',94,132,-13)}${c('S12',236,122,10)}`);await p.screenshot({path:`/home/user/wizard-repo/icon-septica-${z}.png`})}await b.close()})();

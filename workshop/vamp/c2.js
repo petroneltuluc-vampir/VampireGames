@@ -1,0 +1,67 @@
+
+/* ---------- people: real body scans with recorded movement ----------
+   vampire-people.bin holds the meshes, the movements and the pictures (Microsoft Rocketbox, MIT License,
+   changed for this game). Every movement is worked out once for every body and kept in a texture; the
+   graphics chip then bends all copies of a person in one go. */
+const PEOPLE = {}, CLIP = { m: {}, f: {} }, PMAX2 = 26, CAPES = { me: { col: '#17121c', len: .2, r: .5, arc: 3.6 }, vampM: { col: '#ffffff', len: .3, r: .42, arc: 3.3, tint: 1 }, vampF: { col: '#ffffff', len: .42, r: .4, arc: 3.2, tint: 1 } };
+const GL_SKIN = `attribute vec3 aB, aW; attribute float aC; attribute vec4 iP, iF, iG, iT; uniform highp sampler2D uB; uniform float uT; varying float vFl, vCp; varying vec3 vT;
+void bone(int b, int f, float w, inout vec4 a, inout vec4 c, inout vec4 d){ a += w*texelFetch(uB, ivec2(b*3, f), 0); c += w*texelFetch(uB, ivec2(b*3 + 1, f), 0); d += w*texelFetch(uB, ivec2(b*3 + 2, f), 0); }
+void pose(inout vec3 p, inout vec3 n){
+  vec4 a = vec4(0.), c = vec4(0.), d = vec4(0.); int f0 = int(iF.x), f1 = int(iF.y), f2 = int(iF.w);
+  for (int k = 0; k < 3; k++) { float w = k == 0 ? aW.x : k == 1 ? aW.y : aW.z; if (w < .02) continue; int b = int((k == 0 ? aB.x : k == 1 ? aB.y : aB.z) + .5);
+    float u = b > 2 && b < 15 ? iG.x : b == 2 ? iG.x*.5 : 0.; float r = w*(1. - u); if (r > .01) { if (iF.z < .99) bone(b, f0, r*(1. - iF.z), a, c, d); if (iF.z > .01) bone(b, f1, r*iF.z, a, c, d); } if (u > .01) bone(b, f2, w*u, a, c, d); }
+  vec4 q = vec4(p, 1.); p = vec3(dot(a, q), dot(c, q), dot(d, q)); n = normalize(vec3(dot(a.xyz, n), dot(c.xyz, n), dot(d.xyz, n)));
+  vFl = iG.y; vCp = aC; vT = iT.rgb;
+  if (aC > .001) { float t = aC, run = iG.w, s = iT.w*20., q2 = t*t; p.z -= q2*(run*.62 + .03); p.y += q2*run*.3; p.z += sin(uT*(3. + run*7.) + q.x*7. + q.y*5. + s)*.07*q2*(.3 + run); p.x += sin(uT*(2.2 + run*6.) + q.y*6. + s)*.05*q2*(.3 + run); n = normalize(n + vec3(cos(uT*(3. + run*7.) + q.x*7. + q.y*5. + s)*.35*t*(.3 + run), 0., 0.)); p.y = max(p.y, .04); }
+  p *= iG.z; float cy = cos(iP.w), sy = sin(iP.w); p.xz = vec2(p.x*cy + p.z*sy, p.z*cy - p.x*sy); n.xz = vec2(n.x*cy + n.z*sy, n.z*cy - n.x*sy); p += iP.xyz;
+}`;
+function bodyMat(tex, bones, eye, capeCol, capeTint) {
+  const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: .42 }), u = { uB: { value: bones }, uEye: { value: new THREE.Color(eye) }, uCape: { value: new THREE.Color(capeCol || '#000') }, uCt: { value: capeTint || 0 } };
+  m.onBeforeCompile = sh => { cityShader(sh, false); Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_SKIN).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, pP = position; pose(pP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = pP; vWP = pP; vWN = objectNormal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFl, vCp; varying vec3 vT; uniform vec3 uEye, uCape; uniform float uCt;')
+      .replace('#include <map_fragment>', `float glowE = 0.; bool cape = vCp > .0005;
+      if (cape) { diffuseColor = vec4(gl_FrontFacing ? mix(uCape, vT*.55, uCt) : vec3(.36,.012,.03), 1.); diffuseColor.rgb *= .85 + .15*sin(vWP.y*90.)*sin(vWP.x*70. + vWP.z*70.); }
+      else { vec4 tx = texture2D(map, vMapUv); diffuseColor *= tx; vec2 e = vec2((vMapUv.x - .631)*2., (vMapUv.y - .6407)*1.4545); if (vMapUv.x > .5) glowE = smoothstep(.0235, .0195, length(e)); else diffuseColor.rgb *= .8 + .4*fract(vT.r*7.31); }`)
+      .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); vec3 L = lampAt(vWP.xz)*(1.1*exp(-max(vWP.y - 4., 0.)*.2)) + vec3(.34,.32,.42); float nv = abs(dot(normal, V)); outgoingLight += diffuseColor.rgb*L*(.5 + .3*normal.y + .35*nv);
+        float rim = pow(1. - nv, 3.2); outgoingLight += (vec3(.42,.18,.18) + L*.4)*rim*(cape ? .3 : .42)*(.35 + .65*smoothstep(0., .25, dot(diffuseColor.rgb, vec3(.5))));
+        vec3 md = normalize((viewMatrix*vec4(${MOON_DIR.x.toFixed(3)},${MOON_DIR.y.toFixed(3)},${MOON_DIR.z.toFixed(3)},0.)).xyz); outgoingLight += vec3(1.,.6,.5)*pow(max(dot(normal, normalize(md + V)), 0.), 24.)*.13; outgoingLight += uEye*glowE*1.9; outgoingLight = mix(outgoingLight, vec3(1.2,.2,.2), vFl*.7); }
+      #include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => 'people'; const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.uniforms.uT = U.t; sh.uniforms.uB = u.uB; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL_SKIN).replace('#include <begin_vertex>', 'vec3 transformed = position, pN = vec3(0.,1.,0.); pose(transformed, pN);'); }; d.customProgramCacheKey = () => 'peopleD'; m.userData.d = d; return m;
+}
+async function loadPeople(say) {
+  const res = await fetch('vampire-people.bin'); if (!res.ok) throw new Error('people ' + res.status); const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n, get = (T, [o, l]) => new T(buf, base + o, l), NB3 = J.bones.length;
+  const v = v3(0, 0, 0), one = v3(1, 1, 1), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), rows = {};
+  for (const s of 'mf') { let o = 0; for (const k in J.clips[s]) { const c = J.clips[s][k], up = 2, loop = !/claw|grab|die/.test(k); CLIP[s][k] = { o, n: c.n * up, stride: c.stride, loop }; o += c.n * up; } rows[s] = o; }
+  let i = 0; for (const id in J.people) {
+    const P = J.people[id], s = P.sex, W = NB3 * 3, F = new Float32Array(W * rows[s] * 4), wm = J.bones.map(() => new THREE.Matrix4()), inv = [], L = new THREE.Matrix4();
+    J.bones.forEach((_, b) => { L.compose(v.fromArray(P.bp[b]), q0.fromArray(P.bq[b]), one); if (J.parent[b] < 0) wm[b].copy(L); else wm[b].multiplyMatrices(wm[J.parent[b]], L); inv.push(wm[b].clone().invert()); });
+    for (const k in J.clips[s]) { const c = J.clips[s][k], C = CLIP[s][k], Q = get(Int16Array, c.q), T = get(Int16Array, c.p);
+      for (let f = 0; f < C.n; f++) { const a = f >> 1, b2 = C.loop ? (a + 1) % c.n : Math.min(a + 1, c.n - 1), t = (f & 1) * .5;
+        for (let b = 0; b < NB3; b++) { const u = (a * NB3 + b) * 4, w = (b2 * NB3 + b) * 4; q0.set(Q[u], Q[u + 1], Q[u + 2], Q[u + 3]).normalize(); if (t) { q1.set(Q[w], Q[w + 1], Q[w + 2], Q[w + 3]).normalize(); q0.slerp(q1, t); } if (!b) { v.set(lerp(T[a * 3], T[b2 * 3], t) / 1e4, lerp(T[a * 3 + 1], T[b2 * 3 + 1], t) / 1e4, lerp(T[a * 3 + 2], T[b2 * 3 + 2], t) / 1e4); } else v.fromArray(P.bp[b]); L.compose(v, q0, one); if (J.parent[b] < 0) wm[b].copy(L); else wm[b].multiplyMatrices(wm[J.parent[b]], L);
+          const e = new THREE.Matrix4().multiplyMatrices(wm[b], inv[b]).elements, r = ((C.o + f) * W + b * 3) * 4; for (let j = 0; j < 3; j++) { F[r + j * 4] = e[j]; F[r + j * 4 + 1] = e[4 + j]; F[r + j * 4 + 2] = e[8 + j]; F[r + j * 4 + 3] = e[12 + j]; } } } }
+    const bt = new THREE.DataTexture(F, W, rows[s], THREE.RGBAFormat, THREE.FloatType); bt.needsUpdate = true;
+    const small = level >= 3, bm = await createImageBitmap(new Blob([get(Uint8Array, P.tex)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(small ? { resizeWidth: 768, resizeHeight: 512, resizeQuality: 'medium' } : {}) }); const tx = new THREE.Texture(bm); tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.generateMipmaps = true; tx.needsUpdate = true;
+    // the body, and a cape for the vampires
+    const N = P.n, cp = CAPES[id], cape = cp ? makeCape(cp, P.sex) : null, M = N + (cape ? cape.p.length / 3 : 0), pos = new Float32Array(M * 3), nor = new Float32Array(M * 3), uv = new Float32Array(M * 2), bo = new Uint8Array(M * 3), we = new Uint8Array(M * 3), ca = new Float32Array(M); get(Int16Array, P.pos).forEach((x, j) => pos[j] = x / 15000); get(Int8Array, P.nor).forEach((x, j) => nor[j] = x / 127); get(Uint16Array, P.uv).forEach((x, j) => uv[j] = x / 65535); bo.set(get(Uint8Array, P.bone)); we.set(get(Uint8Array, P.wei));
+    if (cape) { pos.set(cape.p, N * 3); nor.set(cape.n, N * 3); bo.set(cape.b, N * 3); we.set(cape.w, N * 3); ca.set(cape.c, N); }
+    const mat = bodyMat(tx, bt, id[0] === 'z' ? '#b9b48a' : id[0] === 'h' ? '#000000' : '#ff1a10', cp && cp.col, cp && cp.tint), at = { position: [pos, 3], normal: [nor, 3], uv: [uv, 2], aB: [bo, 3], aW: [we, 3, true], aC: [ca, 1] }, attrs = {}; for (const k in at) attrs[k] = new THREE.BufferAttribute(at[k][0], at[k][1], !!at[k][2]);
+    const max = id === 'me' ? 1 : id[0] === 'v' ? 8 : 14; PEOPLE[id] = { sex: s, lod: [P.i0, P.i1].map(ix => { const I = Array.from(get(Uint16Array, ix)); if (cape) for (const x of cape.i) I.push(x + N); const g = new THREE.InstancedBufferGeometry(); for (const k in attrs) g.setAttribute(k, attrs[k]); g.setIndex(I); const a = ['iP', 'iF', 'iG', 'iT'].map(k => { const q = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, q); return q; }); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.customDepthMaterial = mat.userData.d; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.visible = false; scene.add(m); return { g, m, a, max, n: 0 }; }) };
+    say(++i / 11); await new Promise(r => setTimeout(r));
+  }
+}
+function makeCape(o, sex) { // hangs from the shoulders; the folds get deeper towards the hem
+  const f = sex === 'f' ? .92 : 1, nu = 34, nv = 12, p = [], b = [], w = [], c = [], ix = [], sheet = (nu, nv, F, flip) => { const s = p.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = F(i / nu, j / nv); p.push(q[0], q[1], q[2]); c.push(q[3]); const k = Math.round(255 * clamp(1.05 - q[3] * .9, .15, 1)); b.push(4, 1, 0); w.push(k, 255 - k, 0); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = s + j * (nu + 1) + i, d = a + nu + 1; flip ? ix.push(a, a + 1, d, a + 1, d + 1, d) : ix.push(a, d, a + 1, a + 1, d, d + 1); } };
+  sheet(nu, nv, (u, t) => { const a = (u - .5) * o.arc, k = Math.pow(t, .7), fold = Math.cos(u * TAU * 5.5) * .034 * k + Math.cos(u * TAU * 11 + 1) * .01 * k, rx = lerp(.19 * f, o.r, k) + fold, rz = lerp(.135, o.r * .74, k) + fold, drop = Math.pow(Math.abs(u - .5) * 2, 2.4) * .06 * (1 - t); return [Math.sin(a) * rx, lerp(1.5 * f - drop, o.len, t), -Math.cos(a) * rz - .035, .001 + t]; }, true);
+  sheet(22, 3, (u, t) => { const a = (u - .5) * 4.3, r = .098 + t * .062, h = .17 * (.45 + .55 * Math.pow(Math.abs(Math.sin(a * .72)), 1.5)); return [Math.sin(a) * r * 1.12 * f, (1.485 + t * h) * f, -Math.cos(a) * r - .025, .001]; }, false);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return { p, n: g.attributes.normal.array, b, w, c, i: ix };
+}
+const fr = (s, k, t) => { const C = CLIP[s][k]; return C.o + (C.loop ? Math.floor((t - Math.floor(t)) * C.n) : Math.min(C.n - 1, Math.floor(clamp(t, 0, 1) * C.n))); };
+function drawPerson(id, e, dt, o = {}) { // chooses the movement that fits what the person does
+  const P = PEOPLE[id]; if (!P) return; const d = o.near ? 0 : Math.hypot(e.p.x - camera.position.x, e.p.z - camera.position.z), K = P.lod[d < (level > 2 ? 9 : 17) ? 0 : 1]; if (K.n >= K.max) return; const s = P.sex, z = e.k === 'z', v = Math.min(e.run * 6, 9), T = U.t.value + e.seed * 20, i = K.n++ * 4, [A, F, Gx, Tt] = K.a; let a, b, m;
+  const wk = CLIP[s][z ? 'zwalk' : 'walk'], rn = CLIP[s][z ? 'zrun' : 'run'], q = z ? clamp((v - 1.8) / 2.4, 0, 1) : clamp((v - 1.9) / 2.6, 0, 1); e.cyc = (e.cyc ?? e.seed) + v * dt / lerp(wk.stride * (z ? .9 : 1), rn.stride * (z ? 1.75 : 1.12), q);
+  if (e.fall > 0) { a = b = fr(s, 'die', (e.dieT ?? 1) / 1.05); m = 0; } else if (e.held) { a = b = fr(s, 'held', T); m = 0; } else if (v < 1.5 && !z || v < .8) { a = fr(s, 'idle', T / 2.7); b = fr(s, z ? 'zwalk' : 'walk', e.cyc); m = z ? clamp(.35 + v, 0, 1) : v / 1.5; } else { a = fr(s, z ? 'zwalk' : 'walk', e.cyc); b = fr(s, z ? 'zrun' : 'run', e.cyc); m = q; }
+  let ac = 0, w = 0; if (!(e.fall > 0) && !e.held) { if (o.bite) { ac = fr(s, 'bite', T * 1.4); w = 1; } else if (o.lunge) { ac = fr(s, 'grab', .4); w = 1; } else if (e.wind > 0) { ac = fr(s, z ? 'grab' : 'claw', (.3 - e.wind) * 1.3); w = 1; } else if (e.act > 0) { ac = fr(s, z ? 'grab' : 'claw', (z ? .4 : .12) + (1 - e.act) * (z ? .6 : .88)); w = clamp(e.act * 3.5, 0, 1); } else if (e.lastA) { ac = e.lastA; } } if (w) e.lastA = ac; e.aw = (e.aw || 0) + (w - (e.aw || 0)) * (1 - Math.exp(-dt * 20)); if (!ac) e.aw = 0;
+  A.array[i] = e.p.x; A.array[i + 1] = e.p.y; A.array[i + 2] = e.p.z; A.array[i + 3] = e.yaw; F.array[i] = a; F.array[i + 1] = b; F.array[i + 2] = m; F.array[i + 3] = ac || a; Gx.array[i] = e.aw < .02 ? 0 : e.aw; Gx.array[i + 1] = e.flash; Gx.array[i + 2] = e.sc; Gx.array[i + 3] = e.fall > 0 ? 0 : clamp(e.run + (o.air || 0), 0, 1.5); const c = e.tint || WHITE; Tt.array[i] = c[0]; Tt.array[i + 1] = c[1]; Tt.array[i + 2] = c[2]; Tt.array[i + 3] = e.seed;
+}
+const peopleReset = () => { for (const k in PEOPLE) for (const l of PEOPLE[k].lod) l.n = 0; }, peopleDone = () => { for (const k in PEOPLE) for (const l of PEOPLE[k].lod) { l.g.instanceCount = l.n; l.m.visible = l.n > 0; if (l.n) for (const a of l.a) a.needsUpdate = true; } };

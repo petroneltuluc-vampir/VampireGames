@@ -1,0 +1,5 @@
+const { chromium } = require('playwright'); const V=__dirname+'/'; const sizes={p:[390,844],l:[850,390],d:[1280,760]};
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'] });
+ for (const k of process.argv[2]) { const page = await (await b.newContext({ viewport: { width: sizes[k][0], height: sizes[k][1] }, serviceWorkers:'block', hasTouch:k!=='d', isMobile:k!=='d' })).newPage(); page.on('pageerror', e => console.log('PAGEERR', e.message)); page.on('console',m=>m.type()==='error'&&console.log('ERR',m.text()));
+  await page.goto('http://localhost:8766/vampire.html#test'); await page.waitForFunction(() => !document.getElementById('bStart').disabled, null, { timeout: 40000 }); await page.waitForTimeout(300); await page.screenshot({path:V+'m_'+k+'.png'}); console.log(k, await page.evaluate(()=>{const m=document.getElementById('menu');return [m.scrollHeight,m.clientHeight,document.getElementById('bStart').getBoundingClientRect().bottom|0]})); }
+ await b.close(); })();

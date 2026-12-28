@@ -1,0 +1,2 @@
+#!/bin/bash
+export S=/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad PY=/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/venv/bin/python NODE_PATH=$(npm root -g); cd $S/dev/t; timeout 170 ./run1.sh real $1 ../../ho/s/bt$1.png 0 '{}' bites.txt > fin/bites$1.log 2>&1; echo "bites from step $1: $(grep -v Playwright fin/bites$1.log | tail -4 | tr '\n' ' ' | cut -c1-300)"

@@ -1,0 +1,6 @@
+const { chromium } = require('playwright'); (async () => { const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+ const page = await (await b.newContext({ viewport: { width: 640, height: 360 }, serviceWorkers:'block' })).newPage(); page.on('pageerror', e => console.log('PAGEERR', e.message)); page.on('console',m=>{ if(m.type()==='error'&&!/404/.test(m.text())) console.log(m.text().slice(0,900)); });
+ await page.goto('http://localhost:8766/vampire.html#test'); await page.waitForFunction(() => !document.getElementById('bStart').disabled, null, { timeout: 60000 });
+ await page.evaluate(()=>{ const V=__VAMP; V.hold=1; V.setLevel(1); V.start(); V.G.z=[];V.G.h=[];V.G.v=[]; for(let i=0;i<20;i++){V.update(1/30);V.show(1/30);V.cameraStep(1/30);} });
+ let n=0; for(let r=0;r<2;r++){ for(let k=0;k<5;k++){ await page.evaluate(k=>{ const V=__VAMP; if(!k) V.IN.hit=.2; for(let i=0;i<(k?3:2);i++){ V.update(1/60);V.show(1/60);V.particles(1/60);V.cameraStep(1/60);} V.render(); },k); await page.screenshot({timeout:170000,path:`${__dirname}/s_${n++}.png`}); } await page.evaluate(()=>{ for(let i=0;i<30;i++){__VAMP.update(1/30);__VAMP.show(1/30);} }); }
+ await b.close(); })();

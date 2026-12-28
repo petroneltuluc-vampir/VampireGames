@@ -1,0 +1,4 @@
+# one sound, large: spectrogram, loudness, pitch: spec2.py out.png a.wav [t0 t1]
+import soundfile as sf, numpy as np, pyworld as pw, sys, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+y,fs=sf.read(sys.argv[2]); y=(y.mean(1) if y.ndim>1 else y).astype(float); t0,t1=(float(sys.argv[3]),float(sys.argv[4])) if len(sys.argv)>4 else (0,len(y)/fs)
+f,(a,b)=plt.subplots(2,1,figsize=(14,7),height_ratios=(3,1),sharex=True); a.specgram(y,NFFT=int(fs*.012),Fs=fs,noverlap=int(fs*.0105),pad_to=2048,cmap='magma',vmin=-130,vmax=-25); q,t=pw.harvest(y,fs,f0_floor=50,f0_ceil=600); a.plot(t,np.where(q>0,q*10,np.nan),'c',lw=1.4); a.set_ylim(0,7000); w=int(fs*.01); e=np.sqrt(np.convolve(y**2,np.ones(w)/w,'same')); b.plot(np.arange(len(y))/fs,20*np.log10(e+1e-5)); b.set_ylim(-70,0); b.grid(); a.set_xlim(t0,t1); a.set_xticks(np.arange(t0,t1,.05)); b.tick_params(labelsize=7,rotation=90); plt.tight_layout(); plt.savefig(sys.argv[1],dpi=68)

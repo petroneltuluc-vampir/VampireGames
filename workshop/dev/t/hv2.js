@@ -1,0 +1,8 @@
+// which thing in the scene draws the blue box
+const { chromium } = require('playwright'); (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await (await b.newContext({ viewport: { width: 480, height: 270 }, serviceWorkers: 'block' })).newPage(); page.on('pageerror', e => console.log('PAGEERR', e.message));
+  await page.goto('http://127.0.0.1:8768/vampire.html#test'); await page.waitForFunction(() => window.__VAMP && !document.getElementById('bStart').disabled, null, { timeout: 90000 });
+  console.log(await page.evaluate(async () => { const V = __VAMP; V.hold = 1; V.setLevel(1); V.start(); const w = await V.houseOpen(1); V.houseIn(w); for (const l of [V.G.z, V.G.h, V.G.v, V.G.r, V.G.f]) l.length = 0; const c = V.camera; V.G.me.p = { x: -12, y: -50, z: 0 }; V.show(0); c.position.set(-12, 1.9, 0); c.lookAt(10, 1.2, 0); c.updateMatrixWorld();
+    const px = () => { V.render(); const g = document.getElementById('c').getContext('webgl2'), d = new Uint8Array(4), W = g.drawingBufferWidth, H = g.drawingBufferHeight; g.readPixels(Math.round(W * .5), Math.round(H * .55), 1, 1, g.RGBA, g.UNSIGNED_BYTE, d); return [...d].slice(0, 3); }; const out = ['all ' + px()]; const L = [...V.scene.children, ...w.group.children].filter(o => o.visible && o !== w.group);
+    for (const o of L) { o.visible = false; const q = px(); o.visible = true; out.push([o.type, o.geometry?.type, o.renderOrder, Object.keys(o.material?.uniforms || {}).join('/').slice(0, 60), q].join(' ')); } return out.filter((s, i) => !i || s.slice(-30) ).join('\n'); }));
+  await b.close(); })();

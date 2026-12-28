@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'); (async () => { const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+ const page = await (await b.newContext({ viewport: { width: 850, height: 390 }, serviceWorkers:'block', hasTouch:true, isMobile:true })).newPage(); page.on('pageerror', e => console.log('PAGEERR', e.message, (e.stack||'').split('\n').slice(1,3).join())); page.on('console',m=>m.type()==='error'&&console.log(m.text().slice(0,300)));
+ await page.goto('http://localhost:8766/vampire.html#test'); await page.waitForFunction(() => !document.getElementById('bStart').disabled, null, {timeout:40000});
+ const shot = async (n, fn) => { console.log(n, await page.evaluate(fn)); await page.waitForTimeout(150); await page.screenshot({ path: __dirname+'/k_'+n+'.png' }); };
+ await page.evaluate(()=>{ const V=__VAMP,G=V.G; V.hold=1; V.setLevel(1); window.sh=(n=20,yaw,pitch)=>{ for(let i=0;i<n;i++){G.life=100; if(yaw!==undefined){G.cam.yaw=yaw;G.cam.pitch=pitch??.15;} V.IN.x=V.IN.y=0; if(!window.still)V.update(1/30); V.show(1/30); V.particles(1/30); G.cam.idle=0; V.cameraStep(1/30);} V.renderer.shadowMap.needsUpdate=true; V.render(); }; V.ST.n=7; V.ST.s=3; V.ST.e=300; V.ST.ilka='spared'; V.ST.mira='spared'; V.storyGo(); });
+ await shot('front',()=>{ const G=__VAMP.G; G.me.p={x:2.5,y:0,z:24}; sh(60,Math.PI,.05); return __VAMP.ST.s; });
+ await shot('talk',()=>{ const G=__VAMP.G; G.me.p={x:0,y:.14,z:9}; __VAMP.IN.y=1; let t=0; for(;t<3&&G.mode==='play';t+=1/30){G.cam.yaw=Math.PI;__VAMP.IN.y=1;__VAMP.update(1/30);} sh(10,Math.PI,.1); return [G.mode,__VAMP.ST.s,t,JSON.stringify(G.me.p)].join(); });
+ await shot('fight',()=>{ const G=__VAMP.G; document.querySelector('#tBtns button').click(); sh(40,Math.PI,.12); return G.v.length+' '+JSON.stringify(__VAMP.S.boss.p); });
+ await shot('side',()=>{ const G=__VAMP.G; G.me.p={x:-2,y:.14,z:-10}; __VAMP.S.boss.p={x:3.5,y:.14,z:-5}; G.me.safe=9; sh(12,.7,.1); return ''; });
+ await shot('mist',()=>{ const G=__VAMP.G; G.me.safe=9; __VAMP.S.boss.t=0; G.me.p={x:0,y:.14,z:0}; sh(20,Math.PI*.8,.25); return __VAMP.S.boss.st; });
+ await b.close(); })();

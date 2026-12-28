@@ -1,0 +1,6 @@
+const {open}=require('./common.js');const [,,lv,...ps]=process.argv;(async()=>{const t0=Date.now();const {b,e,p}=await open('?track=forest',{viewport:{width:1000,height:520}},()=>{localStorage.setItem('flight-gfxLevel','4');localStorage.setItem('flight-bots-flag','3')});console.log('load',Date.now()-t0);
+await p.evaluate(()=>{window.requestAnimationFrame=()=>0;document.getElementById('bStart').click()});await p.waitForTimeout(300);
+for(const q of ps){const [x,z,yaw]=q.split(',').map(Number);const r=await p.evaluate(([x,z,yaw,lv])=>{const F=__FLIGHT,S=F.S;F.setLevel(lv);S.x=x;S.z=z;S.yaw=yaw;S.state='fly';S.invuln=9;S.count=0;S.v=31;S.y=F.groundH(x,z)+2;for(let k=0;k<30;k++){F.step(1/60);S.x=x;S.z=z;S.yaw=yaw}
+document.getElementById('msg').classList.remove('on');F.snapCamera();S.invuln=0;F.visuals(1,1000);F.racersDraw(.02,1000);F.visuals(.01,1100);F.render();const t=performance.now();F.render();window.__u=document.getElementById('c').toDataURL('image/jpeg',.9);const n=F.info();return 'tris '+n.triangles+' calls '+n.calls+' things '+F.trees+' ms '+Math.round(performance.now()-t)},[x,z,yaw,+lv]);
+console.log(q,r);require('fs').writeFileSync(`${__dirname}/s-${lv}-${x}_${z}.jpg`,Buffer.from((await p.evaluate(()=>window.__u)).split(',')[1],'base64'))}
+console.log(e.slice(0,4));await b.close()})().catch(e=>console.log('FAIL',e.message.slice(0,600)));

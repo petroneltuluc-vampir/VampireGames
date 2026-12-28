@@ -1,0 +1,16 @@
+# bake.py no size samples threads [lm|people|env|all]  -> d/lm<no>.npy, d/pl<no>.npz, d/env<no>.npz
+import sys,time; from bl import *; no,LM,SPP,TH=[int(a) for a in sys.argv[1:5]]; what=sys.argv[5] if len(sys.argv)>5 else 'all'; t0=time.time(); D=S+'ho/d/'
+h=House(no,relief=False); c=h.cycles(SPP,TH,6); c.cycles.use_denoising=False; c.render.bake.use_pass_direct=True; c.render.bake.use_pass_indirect=True; c.render.bake.use_pass_color=False; c.render.bake.margin=0; c.render.bake.use_clear=True
+def target(o,im):
+    for m in o.data.materials: t=m.node_tree; n=t.nodes.new('ShaderNodeTexImage'); n.image=im; n.name='BAKE'; t.nodes.active=n; [setattr(x,'select',False) for x in t.nodes]; n.select=True
+def pixels(im): a=np.empty(im.size[0]*im.size[1]*4,np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1],im.size[0],4)[::-1,:,:]
+def sel(o): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
+if what in('lm','all'):
+    im=bpy.data.images.new('lm',LM,LM,alpha=True,float_buffer=True); im.colorspace_settings.name='Non-Color'; im.generated_color=(0,0,0,0); target(h.o,im); h.o.data.uv_layers.active=h.o.data.uv_layers['lm']; h.o.data.uv_layers['lm'].active_render=True; sel(h.o); bpy.ops.object.bake(type='DIFFUSE'); np.save(D+f'lm{no}.npy',pixels(im).astype(np.float32)); print('light map %.0fs'%(time.time()-t0),flush=True)
+if what in('people','all'): # light for whoever walks there: six directions at breast height, a point every 25 cm
+    x0,x1,z0,z1=-19.25,19.25,-10.25,10.25; q=.25; nx,nz=int((x1-x0)/q),int((z1-z0)/q); mt=bpy.data.materials.new('white'); mt.use_nodes=True; mt.node_tree.nodes.get('Principled BSDF').inputs['Specular IOR Level'].default_value=0; out={}
+    for name,n,a,b in(('up',(0,1,0),(1,0,0),(0,0,-1)),('down',(0,-1,0),(1,0,0),(0,0,1)),('px',(1,0,0),(0,0,-1),(0,1,0)),('nx',(-1,0,0),(0,0,1),(0,1,0)),('pz',(0,0,1),(1,0,0),(0,1,0)),('nz',(0,0,-1),(-1,0,0),(0,1,0))):
+        i,j=np.meshgrid(np.arange(nx),np.arange(nz)); C=np.stack([x0+(i+.5)*q,np.full(i.shape,1.15),z0+(j+.5)*q],2).reshape(-1,3); a_,b_=np.array(a,float)*.10,np.array(b,float)*.10; V=np.stack([C-a_-b_,C+a_-b_,C+a_+b_,C-a_+b_],1).reshape(-1,3); m=len(C); me=bpy.data.meshes.new(name); me.from_pydata(np.stack([V[:,0],-V[:,2],V[:,1]],1).tolist(),[],np.arange(m*4).reshape(m,4).tolist()); u=me.uv_layers.new(name='g'); I,J=i.ravel(),j.ravel(); UV=np.stack([np.stack([(I+e)/nx,1-(J+1-f)/nz],1) for e,f in((0,0),(1,0),(1,1),(0,1))],1); u.data.foreach_set('uv',UV.astype(np.float32).ravel()); me.materials.append(mt); o=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(o)
+        for k in('visible_diffuse','visible_glossy','visible_shadow','visible_transmission','visible_volume_scatter'): setattr(o,k,False)
+        im=bpy.data.images.new(name,nx,nz,alpha=True,float_buffer=True); im.colorspace_settings.name='Non-Color'; [mt.node_tree.nodes.remove(x) for x in list(mt.node_tree.nodes) if x.name.startswith('BAKE')]; target(o,im); sel(o); c.cycles.samples=max(64,SPP*4); bpy.ops.object.bake(type='DIFFUSE'); out[name]=pixels(im)[...,:3].copy(); bpy.data.objects.remove(o)
+    np.savez(D+f'pl{no}.npz',x0=x0,z0=z0,q=q,**out); print('people %.0fs'%(time.time()-t0),flush=True)

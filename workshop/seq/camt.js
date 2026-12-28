@@ -1,0 +1,6 @@
+// the setting: defaults, menu, pause, key C, kept after reload; phone size
+const {open}=require('./common.js');(async()=>{for(const t of ['desert','forest']){const {b,e,p}=await open('?track='+t,{viewport:{width:844,height:390},deviceScaleFactor:2,hasTouch:true,isMobile:true},()=>localStorage.setItem('flight-gfxLevel','4'));
+const on=()=>p.evaluate(()=>[...document.querySelectorAll('.camSeg .on')].map(b=>b.dataset.c).join('+')),h=()=>p.evaluate(()=>{const F=__FLIGHT;for(let i=0;i<40;i++)F.visuals(.1,1000);return (F.camera.position.y-F.S.y).toFixed(1)});
+console.log(t,'default',await on(),await h());const o=t==='desert'?'high':'low';await p.locator('.camSeg button[data-c='+o+']').first().click();console.log('menu',o,await on(),await h());if(t==='desert')await p.screenshot({path:'cam-menu.png'});
+await p.click('#bStart');await p.waitForTimeout(6000);await p.keyboard.press('c');console.log('key C',await on());await p.keyboard.press('Escape');await p.waitForTimeout(400);await p.screenshot({path:'cam-pause-'+t+'.png'});await p.locator('#pause .camSeg button[data-c='+o+']').click();console.log('pause',await on(),await h());
+await p.reload();await p.waitForFunction(()=>window.__FLIGHT);console.log('after reload',await on(),e);await b.close()}})().catch(e=>console.log('FAIL',e.message.slice(0,600)))

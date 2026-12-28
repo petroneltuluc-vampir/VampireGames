@@ -1,0 +1,15 @@
+const { chromium } = require('playwright'); const V=__dirname+'/';
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+ const [w,h]=process.argv[2].split('x').map(Number), tag=process.argv[2], sc=+(process.argv[3]||1);
+ const page = await (await b.newContext({ viewport: { width: w, height: h }, serviceWorkers:'block', hasTouch:true, isMobile:true, deviceScaleFactor:sc })).newPage(); page.on('pageerror', e => console.log('PAGEERR', e.message, (e.stack||'').split('\n')[1]));
+ await page.goto('http://localhost:8766/vampire.html#test'); await page.waitForFunction(() => !document.getElementById('bStart').disabled, null, { timeout: 45000 });
+ const pic = async n => { await page.screenshot({path:V+'t_'+tag+'_'+n+'.png'}); };
+ await page.evaluate(()=>{ const V=__VAMP; V.hold=1; V.setLevel(1); window.sim=(n,f)=>{ for(let i=0;i<n;i++){ V.G.life=100; f&&f(i); V.update(1/30); V.show(1/30); V.particles(1/30); V.cameraStep(1/30);} V.renderer.shadowMap.needsUpdate=true; V.render(); }; window.night=(n,s)=>{ V.ST.n=n; V.ST.s=s; V.RQ.length=0; V.storyGo(); }; });
+ await pic('menu'); await page.tap('#bStory'); await pic('intro');
+ await page.tap('#tBtns button'); await page.evaluate(()=>sim(45)); await page.waitForTimeout(300); await pic('wake');
+ await page.evaluate(()=>{ night(1,0); const h=__VAMP.places().home,G=__VAMP.G; G.me.p.x=h.x+1; G.me.p.z=h.z+5; if(Math.abs(__VAMP.hAt(G.me.p.x,G.me.p.z)-h.y)>.1) G.me.p.z=h.z-5; const f=()=>{G.cam.yaw=Math.atan2(h.x-G.me.p.x,h.z-G.me.p.z);G.cam.pitch=.3;}; sim(100,f); }); await page.waitForTimeout(300); await pic('camp');
+ await page.evaluate(()=>{ night(1,2); const V=__VAMP,G=V.G,S=V.S; G.me.p.x=S.odd.p.x; G.me.p.z=S.odd.p.z; const w=V.ahead(S.odd.p,V.field(V.places().home.x,V.places().home.z),7); G.me.p.x=w.x;G.me.p.z=w.z;G.me.p.y=0; sim(90,()=>{G.cam.yaw=Math.atan2(S.odd.p.x-G.me.p.x,S.odd.p.z-G.me.p.z);G.cam.pitch=.1;}); }); await page.waitForTimeout(300); await pic('violet');
+ await page.evaluate(()=>{ night(1,3); const V=__VAMP,G=V.G,n=V.places().nurse; G.me.p={x:n.x+2.6,y:n.y,z:n.z}; G.cam.yaw=-Math.PI/2; G.cam.y=n.y; sim(4,()=>{G.cam.yaw=-Math.PI/2;}); }); await page.waitForTimeout(300); await pic('nurse');
+ await page.evaluate(()=>{ night(2,2); const V=__VAMP,G=V.G,S=V.S,e=S.boss; const w=V.ahead(e.p,V.field(V.places().home.x,V.places().home.z),4); G.me.p.x=w.x;G.me.p.z=w.z; G.me.safe=9; sim(26,()=>{G.cam.yaw=Math.atan2(e.p.x-G.me.p.x,e.p.z-G.me.p.z);G.me.safe=9;}); }); await page.waitForTimeout(300); await pic('boss');
+ await page.evaluate(()=>{ __VAMP.ST.n=3; __VAMP.ST.s=0; __VAMP.ST.blood=180; __VAMP.ST.rec=3; __VAMP.ST.up.w=1; __VAMP.hideout(); }); await pic('hide'); const o=await page.evaluate(()=>{ const e=document.getElementById('hide'); return [e.scrollHeight,e.clientHeight]; }); console.log(tag,'hideout scroll',o.join('/'), 'menu', await page.evaluate(()=>{document.getElementById('hBack').click(); const e=document.getElementById('menu'); return [e.scrollHeight,e.clientHeight,document.getElementById('load').textContent].join('/');}));
+ await b.close(); })();

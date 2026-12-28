@@ -1,0 +1,7 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'] });
+ const page = await (await b.newContext({ viewport: { width: 850, height: 390 }, serviceWorkers:'block' })).newPage(); page.on('pageerror', e => console.log('PAGEERR', e.message)); page.on('console',m=>/^W /.test(m.text())&&console.log(m.text()));
+ await page.goto('http://localhost:8766/vampire.html#test'); await page.waitForFunction(() => !document.getElementById('bStart').disabled, null, { timeout: 40000 });
+ await page.evaluate(async (order) => { const V=__VAMP,G=V.G; V.setLevel(4); const wait=async(n)=>{ let mx=0; const t=performance.now(); for(let i=0;i<n;i++){ const a=performance.now(); await new Promise(r=>setTimeout(r,16)); mx=Math.max(mx,performance.now()-a); } return `avg ${((performance.now()-t)/n).toFixed(0)} max ${mx.toFixed(0)}`; };
+  V.hold=1; console.log('W menu, held:',await wait(40)); V.start(); console.log('W play, held, silent:',await wait(40)); V.show(.02); V.cameraStep(.02); V.render(); console.log('W after one render:',await wait(40)); V.audioInit(); await new Promise(r=>setTimeout(r,1500)); console.log('W held, sound:',await wait(40)); await V.snd().AC.suspend(); console.log('W held, sound off:',await wait(40));
+  V.hold=0; console.log('W real frames, silent:',await wait(25)); await V.snd().AC.resume(); console.log('W real frames, sound:',await wait(25)); }); await b.close(); })();

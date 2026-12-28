@@ -1,0 +1,2 @@
+// spots.js TRACK: planet / start / gate / pond / giant, printed as x,z,yaw
+const {open}=require('./common.js');(async()=>{const {b,p}=await open('?track='+process.argv[2],{viewport:{width:200,height:100}},()=>localStorage.setItem('flight-gfxLevel','4'));console.log(await p.evaluate(()=>{const F=__FLIGHT,o=[],y=i=>Math.atan2(F.PATH_X[i+4]-F.PATH_X[i],F.PATH_Z[i+4]-F.PATH_Z[i]);for(const i of [5,115,300])o.push([F.PATH_X[i].toFixed(0),F.PATH_Z[i].toFixed(0),y(i).toFixed(2)].join());return o.join(' ')+' '+Object.keys(F).join()}));await b.close()})()

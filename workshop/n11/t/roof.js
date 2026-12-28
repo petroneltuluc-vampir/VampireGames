@@ -1,0 +1,7 @@
+// the roof round the shelter: heights and things. node roof.js <port>
+const { chromium } = require('playwright'); const [, , port = 8768] = process.argv; (async () => { const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+  const page = await (await b.newContext({ viewport: { width: 300, height: 200 }, serviceWorkers: 'block' })).newPage(); page.on('pageerror', e => console.log('PAGEERR', e.message));
+  await page.addInitScript(() => { localStorage.setItem('vampire-gfx', '"low"'); });
+  await page.goto(`http://127.0.0.1:${port}/vampire.html#test`); await page.waitForFunction(() => window.__VAMP && !document.getElementById('bStart').disabled, null, { timeout: 60000 });
+  console.log(await page.evaluate(() => { const V = __VAMP; V.hold = 1; V.ST.n = 3; V.ST.max = 3; V.storyGo(); const PL = V.places(), h = PL.home, o = [JSON.stringify(h)]; for (let z = -12; z <= 14; z += 1) { let r = String(z).padStart(4) + ' '; for (let x = -12; x <= 14; x += 1) { const H = V.hAt(h.x + x, h.z + z), t = (V.near ? V.near(h.x + x, h.z + z) : []).filter(q => q.h > h.y - 1 && (q.r ? Math.hypot(q.x - h.x - x, q.z - h.z - z) < q.r : h.x + x > q.x0 && h.x + x < q.x1 && h.z + z > q.z0 && h.z + z < q.z1)); r += t.length ? '#' : Math.abs(H - h.y) < .1 ? '.' : H > h.y ? '^' : H ? 'v' : ' '; } o.push(r); }
+    const k = Object.keys(PL).map(n => n + ': ' + JSON.stringify(PL[n])?.slice(0, 1200)); return o.join('\n') + '\n' + k.join('\n'); })); await b.close(); })();

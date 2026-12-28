@@ -1,0 +1,4 @@
+const {open}=require('./common.js');(async()=>{const {b,e,p}=await open('?track=forest',{viewport:{width:1280,height:640}},()=>{localStorage.setItem('flight-gfxLevel','0');localStorage.setItem('flight-gfx','"high"')});
+await p.evaluate(()=>{window.requestAnimationFrame=()=>0;document.getElementById('bStart').click()});await p.waitForTimeout(400);
+for(const [n,x,z,yaw,hold] of [['A',-52,0,1.6,false],['B',-222,6,-1.7,true]]){await p.evaluate(([x,z,yaw,hold])=>{const F=__FLIGHT,S=F.S;S.state='fly';S.count=0;for(let k=0;k<20;k++){S.x=x;S.z=z;S.yaw=yaw;S.y=F.groundH(x,z)+2;S.v=36;S.invuln=0;S.bank=.12}const o=F.FLAGS[1];if(hold){o.at='held';o.by='me';o.safe=9;const c=F.RACE.list[1];c.x=x+9;c.z=z+5;c.yaw=yaw;c.y=F.groundH(c.x,c.z)+2;c.v=30}document.getElementById('msg').style.display='none';F.snapCamera();F.visuals(.5,1000);F.racersDraw(.02,1000);F.visuals(.01,1100);F.render()},[x,z,yaw,hold]);await p.screenshot({path:'pic'+n+'.png'})}
+console.log(e);await b.close()})()

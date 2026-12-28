@@ -1,0 +1,8 @@
+// which parts fill the near fields around some places: field.js <port> <radius>
+const { chromium } = require('playwright'); const [, , port, rad] = process.argv;
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await (await b.newContext({ viewport: { width: 300, height: 140 }, serviceWorkers: 'block' })).newPage(); p.on('pageerror', e => console.log('PAGEERR', e.message));
+  await p.goto(`http://localhost:${port}/vampire.html#test`); await p.waitForFunction(() => window.__VAMP && !document.getElementById('bStart').disabled, null, { timeout: 90000 });
+  console.log(await p.evaluate(R => { const V = __VAMP, name = new Map(Object.entries(V.PARTS).map(([k, v]) => [v, k])), sum = {}, spots = []; let nq = 0, tn = 0, tf = 0, cnt = 0;
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) spots.push([i * 62 + 31, j * 62 + 8], [i * 62 + 4, j * 62 + 31]);
+    for (const [x, z] of spots) { let n = 0, f = 0; for (const g of V.CHUNKS) for (const q of g.userData.q) { const b = q.box, d = Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.y - 2, 0), Math.max(b.min.z - z, 0, z - b.max.z)); if (d >= R) continue; nq++; const B = q.B, list = B.parts.filter(p => p.k === q.k || p.q === q.k); f += q.b / 3; const M = B.near(q.k); n += M.m / 3; } tn += n; tf += f; cnt++; }
+    return JSON.stringify({ radius: R, spots: cnt, fields: (nq / cnt).toFixed(1), nearTris: Math.round(tn / cnt), lightTris: Math.round(tf / cnt) }); }, +rad)); await b.close(); })().catch(e => { console.log('FAIL', e.message.slice(0, 500)); process.exit(1); });

@@ -1,0 +1,45 @@
+import sys,os; sys.path.insert(0,'.')
+from studio import *; from groom import *; import mats, sculpted
+OUT=sys.argv[1]; W=int(sys.argv[2]); SPP=int(sys.argv[3]); Q=float(sys.argv[4]) if len(sys.argv)>4 else 1.; who=os.environ.get('WHO','ramor'); F_=who=='capra'
+reset(W,W*5//4,SPP,threads=int(os.environ.get('TH','0'))); C='../cc/out/'+who; HD=Head(C+'.he'); so=Solid(C+'.col'); rng=np.random.RandomState(11)
+def hidem(name,rough=.42,wet=0.):
+    g=G(name); p=g.pos(); c=g.attr('Col'); cv=g.attr('cav','Fac'); n=g.noise(p,18.,5.,.65); v=g.voro(p,46.,'DISTANCE_TO_EDGE'); c=g.mix(g.ss(.92,.5,cv),c,g.mix(1.,c,(.2,.16,.16),'MULTIPLY')); return g.out(g.pbr(base=c,rough=g.add(rough,g.mul(g.add(n,-.5),.3)),sss=.12,radius=(1.,.4,.3),sssscale=.05,spec=.5,coat=.25,coatrough=.18,normal=g.bump(g.add(g.mul(n,.8),g.mul(g.ss(0,.08,v),.6)),.35,.014)))
+M=dict(skin=hidem('skin'),hair=mats.rubber('under',(.012,.007,.005) if not F_ else (.16,.14,.19),rough=.8),fur=mats.rubber('under2',(.05,.04,.035) if not F_ else (.20,.18,.24),rough=.8),suit=mats.leather('suit',(.060,.010,.045)),horn=mats.horn('horn',rough=.34),metal=mats.steel('metal',rough=.30),gold=mats.gold(),dark=mats.leather('dark',(.040,.022,.016)),tooth=mats.tooth(),mouth=mats.rubber('mouth',(.05,.006,.012),rough=.3),gem=mats.gem('gem',(.80,.01,.03)))
+sculpted.parts(who,M)
+P,F,_=sculpted.load(sculpted.CC+who+'_skin.bin'); P=P.astype(float); N=normals(P,F); hP=HD.inn(P); 
+lc=lambda a,b,t:np.array(rgb(a))*(1-np.asarray(t)[:,None])+np.array(rgb(b))*np.asarray(t)[:,None]
+def noise(P,f,s=0): return .5+.25*np.sin(P[:,0]*f*1.7+s)*np.cos(P[:,1]*f*1.3+s*2.)+.25*np.sin(P[:,2]*f*1.1+P[:,1]*f*.9+s*3.)
+# ---- short coat
+eyc=np.array([.375,.085,.735]) if not F_ else np.array([.325,.130,.560])
+def face(p):
+    h=HD.inn(p); q=np.abs(h[:,0]); r=np.linalg.norm(h,axis=1); w=ss(2.0,1.8,r); nose=ss(1.02,1.16,h[:,2])*ss(-.34,-.42,h[:,1]) if not F_ else ss(1.02,1.12,h[:,2])*ss(-.42,-.50,h[:,1]); ey=np.stack([q,h[:,1],h[:,2]],1)-eyc; e=np.sqrt((ey[:,0]/1.35)**2+(ey[:,1]/.75)**2+(ey[:,2]/1.2)**2); lip=ss(.035,.012,np.abs(h[:,1]+(.905+.10*(1.2-h[:,2]) if not F_ else .755+.16*(1.05-h[:,2]))))*ss(.45,.55,h[:,2]); return w*(1-nose)*ss(.125,.16,e)*(1-lip)
+Pf,Nf=scatter(P,N,F,int((150000 if not F_ else 190000)*Q),rng,face); h=HD.inn(Pf); q=np.abs(h[:,0]); v=h-np.array([0,-.55,1.15]); d=nz(v*np.array([1.25,.9,1.]))+np.stack([0*q,-.55*ss(.2,.5,q)*ss(.2,-.4,h[:,1]),0*q],1); d=HD.dirout(d); mz=ss(.25,.95,h[:,2]); L=(.055+.10*(1-mz)+.10*ss(.3,.6,q)*(1-mz)) if not F_ else (.030+.030*(1-mz)); no=noise(Pf,6.)
+S=fur(Pf,Nf,L,d,rng,seg=6,lift=.28,grav=.05,clump=.05 if not F_ else .03,cl_amt=.35,frizz=.10,spread=.14,lenvar=.4); col=lc('1c100c','54301c',np.clip(no*.8+.35*ss(.3,.6,q)-.25*mz,0,1)) if not F_ else lc('2e1240','7a3a92',np.clip(no*.7+.25*ss(.2,.5,q)-.1*mz,0,1)); col=col*(.7+.6*rng.rand(len(col),1)); strands('coat',S,.0032 if not F_ else .0024,.0010,hair2('coat',G,rough=.38,root=.5),col=np.clip(col,.002,.9),taper=.4)
+body=lambda p:ss(6.9,6.6,p[:,1])*ss(1.6,1.9,np.linalg.norm(HD.inn(p),axis=1))*(p[:,2]>-1.2); Pb,Nb=scatter(P,N,F,int((190000 if not F_ else 110000)*Q),rng,body); d=np.stack([np.sign(Pb[:,0])*.35*np.ones(len(Pb)),-np.ones(len(Pb)),0*Pb[:,0]],1); no=noise(Pb,2.4,1.); L=(.085+.05*no) if not F_ else .050; S=fur(Pb,Nb,L,d,rng,seg=6,lift=.24,grav=.2,clump=.07,cl_amt=.45,frizz=.12,spread=.16,lenvar=.4); col=lc('301a10','764626',np.clip(no+.15*rng.randn(len(no)),0,1)) if not F_ else lc('34164a','7c3f94',np.clip(no,0,1)); col=col*(.7+.6*rng.rand(len(col),1)); strands('coat2',S,.0034 if not F_ else .0026,.0010,hair2('coat2',G,rough=.40,root=.5),col=np.clip(col,.002,.9),taper=.4)
+# ---- pelt on the shoulder
+Pp,Fp,_=sculpted.load(sculpted.CC+who+'_fur.bin'); Pp=Pp.astype(float); Np=normals(Pp,Fp); A,B_=scatter(Pp,Np,Fp,int(60000*Q),rng,lambda p:p[:,2]>-1.4); sd=-1 if not F_ else 1; ce=np.array([sd*1.5,6.7,0.]); d=nz((A-ce)*np.array([1.,.2,1.]))*.8+np.array([sd*.25,-.75,.15]); L=.36+.22*rng.rand(len(A)); S=fur(A,B_,L,d,rng,seg=10,lift=.55,grav=.55,clump=.17,cl_amt=.85,frizz=.14,spread=.12,lenvar=.45); no=noise(A,3.,4.); col=lc('6a5648','e8dcc8',np.clip(rng.rand(len(A))*.6+no*.5,0,1)) if not F_ else lc('a896b4','fbf4fb',np.clip(rng.rand(len(A))*.6+no*.5,0,1)); strands('pelt',S,.0042,.0012,hair2('pelt',G,rough=.40,root=.22,to=.6),col=np.clip(col,.002,.93),taper=.4)
+Ph,Fh,_=sculpted.load(sculpted.CC+who+'_hair.bin'); Ph=Ph.astype(float); Nh=normals(Ph,Fh)
+if not F_:
+    # mane, crest, beard
+    vis=lambda p:(p[:,2]>-1.3)*1.; A,B_=scatter(Ph,Nh,Fh,int(115000*Q),rng,vis); h=HD.inn(A); q=np.abs(h[:,0]); sg=np.sign(h[:,0]); top=ss(.50,.75,h[:,1]); be=ss(.05,.25,h[:,2])*ss(-.6,-.8,h[:,1])*ss(.8,.6,q); d=np.stack([sg*(.55*(1-be)-.25*be*q)*(1-top)+h[:,0]*1.4*top,-(1-top)+.35*top,.18*(1-top)+.75*top],1); d=HD.dirout(d); L=.98*(1-top)+.24*top+.02*be; L=L*(.8+.5*rng.rand(len(L))); S=fur(A,B_,L,d,rng,seg=14,lift=.20+.25*top,grav=.70*(1-top)+.12,clump=.21,cl_amt=.85,frizz=.13,spread=.10,lenvar=.45); no=noise(A,2.6,2.); k=np.clip(.25+.55*no+.25*rng.randn(len(no))*.6-.35*be,0,1); col=lc('2a140a','ae6c36',k); col=col*(.7+.6*rng.rand(len(col),1)); strands('mane',S,.0044,.0012,hair2('mane',G,rough=.30,root=.22,coat=.1),col=np.clip(col,.002,.9),taper=.55)
+else:
+    # long white hair, parted in the middle, then two plaits with gold rings
+    sc=lambda p:(lambda h:ss(.15,.35,h[:,1])*ss(.30,.16,h[:,2]))(HD.inn(p)); gP,gN=scatter(Ph,Nh,Fh,2200,rng,sc)
+    def flow(p,t,r):
+        h=HD.inn(p); r0=HD.inn(r); sg=np.where(r0[:,0]>0,1.,-1.); v=h-np.array([0,.30,-.30]); T=nz(np.stack([sg*np.maximum(v[:,1],.05),-np.abs(v[:,0])-.1,-.35*np.ones(len(h))],1)); lo=ss(.45,-.05,h[:,1])[:,None]; dn=nz(np.stack([sg*(.22*ss(-.2,-1.0,h[:,1])-.05),-np.ones(len(h)),.10+.38*ss(-.7,-1.5,h[:,1])],1)); w=np.stack([np.sin(r0[:,1]*23+r0[:,2]*17),0*r0[:,0],np.sin(r0[:,2]*29)],1)*.10; return HD.dirout(nz(T*(1-lo)+dn*lo+w))
+    L=3.1+.9*rng.rand(len(gP)); GD=grow(gP,gN,L,flow,so,steps=52,off=.03,layer=.03+.16*rng.rand(len(gP)),lift=.30,stiff=.60); A,B_=scatter(Ph,Nh,Fh,int(95000*Q),rng,sc); S,_=children(GD,A,B_,rng,clump=.72,spread=.045,frizz=.006,wave=.055,wavef=2.4,body=so,off=.02,lenvar=.25); h=HD.inn(S); bad=((np.abs(h[:,:,0])<.52)&(h[:,:,2]>.12)&(h[:,:,1]<.55)&(h[:,:,1]>-1.1)).any(1); S=S[~bad]; col=lc('c8bcd4','fffafc',rng.rand(len(S))); strands('mane',S,.0028,.0010,hair2('mane',G,rough=.24,root=.55,coat=.2),col=np.clip(col,.01,.93),taper=.7)
+    for sd in (1,-1):
+        a=HD.out(np.array([sd*.50,.10,.02])); K=[a,HD.out(np.array([sd*.60,-.45,.14])),np.array([sd*.74,6.62,.95]),np.array([sd*.72,5.95,1.35]),np.array([sd*.70,5.30,1.75]),np.array([sd*.66,4.55,1.85])]; from scipy.interpolate import CubicSpline
+        pa=CubicSpline(np.linspace(0,1,len(K)),np.array(K))(np.linspace(0,1,90)); 
+        for _ in range(8): D=so.d(pa); g_=so.g(pa); pa=pa+g_*np.maximum(.115-D,0)[:,None]*.8-np.array([0,0,1.])*(np.maximum(D-.125,0)*.55*ss(0,.25,np.linspace(0,1,90)))[:,None]
+        from scipy.ndimage import gaussian_filter1d
+        pa=gaussian_filter1d(pa,3,axis=0); S,c,T,R=braid(pa,.135,int(9000*Q)+600,7.5,rng); col=lc('c8bcd4','fffafc',rng.rand(len(S))); strands('braid',S,.0040,.0030,hair2('mane',G,rough=.24,root=.8,coat=.2),col=np.clip(col,.01,.93),taper=.9)
+        for t in (.30,.56,.80):
+            i=int(t*(len(c)-1)); o=c[i]; tt=T[i]; r=R[i]*1.02; m,k=28,72; th,ph=np.meshgrid(np.linspace(0,2*np.pi,k,endpoint=False),np.linspace(0,2*np.pi,m,endpoint=False),indexing='ij'); u=nz(np.cross(tt,[0,0,1.])); w=np.cross(u,tt); rr=r+.030*np.cos(ph)*(1+.12*np.sin(th*12)); V=o+(u[None,None]*np.cos(th)[...,None]+w[None,None]*np.sin(th)[...,None]*.85)*rr[...,None]+tt*(.052*np.sin(ph))[...,None]; idx=np.arange(k*m).reshape(k,m); Fq=np.stack([idx,np.roll(idx,-1,0),np.roll(np.roll(idx,-1,0),-1,1),np.roll(idx,-1,1)],-1).reshape(-1,4); mesh('ring',V.reshape(-1,3),Fq,M['gold'],attrs={'Col':np.tile(rgb('dca650'),(k*m,1)),'cav':np.ones(k*m),'edge':np.ones(k*m)})
+    # lashes
+    R=.140; n=95
+    for sd in (1,-1):
+        u=np.linspace(-.92,1.02,n); x=u*R; y=.074*(1-.62*u*u)+.004; z=np.sqrt(np.clip((R+.030)**2-x*x-y*y,0,1)); q=np.stack([x,y,z],1); q=Head.rZ(q,-.30); q=Head.rY(q,-.42); p=q+eyc; p[:,0]*=sd; ln=.10+.10*ss(-.6,1.,u); m=9; t=np.linspace(0,1,m)[None,:,None]; dr=np.stack([sd*(.15+.75*ss(-.5,1.,u)),.25+0*u,.9-.3*ss(0,1.,u)],1); dr=nz(dr+rng.randn(n,3)*.06); S=p[:,None]+dr[:,None]*(ln[:,None,None]*t)+np.array([0,1.,0])*(ln[:,None,None]*t**2*.8); strands('lash',HD.out(S),.0034,.0006,hair_mat('lash',G,melanin=.99,red=.2),taper=.2)
+for l,sd in zip(open(C+'.eyes'),(3,8)):
+    v=np.array([float(x) for x in l.split()]); eye(v[:3],v[3],v[4:7],rgb('d81408') if not F_ else rgb('e0a010'),glow=.85 if not F_ else .30,pupil=.36,seed=sd,sclera=(.20,.07,.05) if not F_ else (.60,.50,.46),inner=rgb('ff8030') if not F_ else rgb('ffe070'),dark=rgb('300402') if not F_ else rgb('5a1c04'),iris_r=.62 if not F_ else .70,limbal=.80)
+lights(np.array([0,8.0,.5]),flip=F_); (camera([0,7.95,.6],3.4) if 'zoom' in sys.argv else camera([0,7.40,.6],6.4 if not F_ else 6.2)); render(OUT,bloom=.7 if not F_ else .35)

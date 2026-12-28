@@ -1,0 +1,3 @@
+#!/bin/bash
+# fin.sh <name> <diff> <style> <key place> : one complete night 8 by the test player
+export S=/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad PY=/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/venv/bin/python NODE_PATH=$(npm root -g); cd $S/dev/t; T=$(date +%s); DIFF=$2 timeout 170 ./run1.sh $3 0 ../../ho/s/$1.png 0 "{lim:600,deaths:6,hk:$4}" full.txt > fin/$1.log 2>&1; echo "$1 $2 $3 key $4: $(grep -c PAGEERR fin/$1.log) page errors, $(grep '^night over\|^end \|^hits\|^errors' fin/$1.log | tr '\n' ' ' | cut -c1-230) $(( $(date +%s)-T )) s"

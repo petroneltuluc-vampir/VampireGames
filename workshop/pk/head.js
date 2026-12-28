@@ -1,0 +1,1 @@
+const nodeCrypto=require('crypto');const SUITS=['S','H','C','D'],RANKNAME={2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'10',11:'J',12:'Q',13:'K',14:'A'},suitOf=c=>c[0],rankOf=c=>+c.slice(1),rnd=n=>nodeCrypto.randomInt(n);

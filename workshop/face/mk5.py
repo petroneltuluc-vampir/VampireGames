@@ -1,0 +1,15 @@
+s=open('por4.py').read()
+def r(a,b):
+    global s; assert s.count(a)==1,(s.count(a),a[:80]); s=s.replace(a,b)
+r("closed(cap,160,130)\n","")
+i=s.index("ball(0,1.812"); j=s.index("# two small fangs"); s=s[:i]+s[j:]
+r("*(r[:,2]<1.706)*(r[:,1]>.035)",""); r("sample(hd,400,hairmask)","sample(hd,900,hairmask)")
+r("hd_dir,13,.0011,lambda t,q:.0008+.0020*","hd_dir,13,.0052,lambda t,q:.0015+.0085*")
+r("w=rs.rand(len(ax))<grey*.84+.006","w=rs.rand(len(ax))<.004")
+r("(.07,.06,.065),.85)","(.05,.04,.045),.85)")
+r("wh=(gy<.004+.16*tm_)","wh=(gy<.002)")
+r("rs.uniform(.6,2.4,(len(ax),1))))","rs.uniform(1.2,4.2,(len(ax),1))))")  if "rs.uniform(.6,2.4,(len(ax),1))))" in s else r("rs.uniform(.6,2.4,(len(ax),1))","rs.uniform(1.2,4.2,(len(ax),1))")
+r(" line([(.5+k*.029,.232),(.5+k*.026,.215)],.0025,.6)","")
+r("(.5+k*.019,.222),(.5+k*.017,.205)],.0030,1)","(.5+k*.017,.226)],.0034,.75)")
+r("**1.5*np.array([.16,.22,.21])","**1.5*np.array([.07,.11,.10])")
+open('por5.py','w').write(s)

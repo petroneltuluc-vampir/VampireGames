@@ -1,0 +1,3 @@
+#!/bin/bash
+# one job of the story queue: name env args...
+cd /tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/vamp; n=$1; shift; env $1 timeout 125 node st1f.js $2 $3 $4 $5 $6 $7 > r106/$n 2>&1; echo "$n done $?"

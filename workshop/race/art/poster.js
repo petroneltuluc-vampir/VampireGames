@@ -1,0 +1,12 @@
+// title picture of the racing game from the portraits: poster.js out.png
+const {chromium}=require('playwright'),fs=require('fs'),B='http://localhost:8766/',P='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/';
+const pic=n=>{let f=P+'final/'+n+'.png';if(!fs.existsSync(f)){f=P+'_'+n+'.png';console.log('preview',n)}return 'data:image/png;base64,'+fs.readFileSync(f).toString('base64')};
+// name, middle, top edge, height, how dark
+const V=['vespira',1452,20,905,.98],back=[['ssar',330,-80,820,.94],['ramor',838,-72,830,.95],V],mid=[['nyx',130,110,800,.98]],front=[['nocta',1100,110,850,1],[...V,'transparent 33%,#000 38%'],['vlad',575,72,900,1]];
+const who=([n,x,t,h,l,m='transparent,#000 9%,#000 91%,transparent'])=>`<img class=p src="${pic(n)}" style="height:${h}px;left:${x-h*.4}px;top:${t}px;-webkit-mask-image:linear-gradient(90deg,${m});filter:brightness(${l}) drop-shadow(0 0 26px rgba(6,3,24,.85))">`;
+const FIN='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/veh/out/fin/';
+// name, width, middle, lower edge, turned by, mirrored
+const car=(n,w,x,y,r=0,m=0)=>`<img src="data:image/webp;base64,${fs.readFileSync('/home/user/wizard-repo/racing/car-'+n+'.webp').toString('base64')}" style="width:${w}px;left:${x-w/2}px;top:${y-w*.705}px;transform:rotate(${r}deg) scaleX(${m?-1:1});filter:drop-shadow(0 12px 18px rgba(4,2,16,.85))">`;
+const CARS4=JSON.parse(process.argv[3]||'null')||[['saucer',434,214,901],['squid',440,604,870],['skull',430,1004,884],['trex',390,1405,888]];
+const h=`<style>*{margin:0}body{width:1600px;height:900px;overflow:hidden;position:relative;background:#111}img,i{position:absolute}</style><img src="${B}racing/bg.webp" style="width:1760px;left:-80px;top:-260px;filter:blur(5px) brightness(1.02) saturate(1.15)"><i style="inset:0;background:radial-gradient(900px 620px at 50% 30%,rgba(150,240,255,.30),transparent 70%),linear-gradient(rgba(6,4,30,.20),rgba(6,4,30,.15) 45%,rgba(6,4,30,.80))"></i>${back.map(who).join('')}<i style="inset:0;background:linear-gradient(rgba(10,8,44,.0) 30%,rgba(10,8,44,.45))"></i>${mid.map(who).join('')}${front.map(who).join('')}<i style="inset:0;background:linear-gradient(transparent 66%,rgba(6,3,22,.72))"></i>${CARS4.map(c=>car(...c)).join('')}`;
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1600,height:900}});await p.setContent('<!doctype html>'+h,{waitUntil:'networkidle'});await p.waitForTimeout(300);await p.screenshot({path:process.argv[2]});await b.close()})();
