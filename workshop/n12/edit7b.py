@@ -1,0 +1,5 @@
+import sys; sys.path.insert(0,sys.path[0]); from ed import Ed; e=Ed()
+e.r("G.cam.idle = 0; S.eye = ENDSHOTS[S.end].filter(l => q >= l[0]).at(-1); setDawn(h ? s : -s);","G.cam.idle = 0; setDawn(h ? s : -s); S.eye = ENDSHOTS[S.end].filter(l => q >= l[0]).at(-1);")
+e.r("if (S.eye) { endCam(); return; }","if (S.eye && G.story) { endCam(); return; }")
+e.r("if (S.eye) endShow(); }","if (S.eye) endShow(); }")
+e.done()

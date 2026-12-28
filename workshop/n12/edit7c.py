@@ -1,0 +1,8 @@
+import sys; sys.path.insert(0,sys.path[0]); from ed import Ed; e=Ed()
+e.r("else c = mix(c, c*vec3(2.2,.5,.55) + vec3(.09,.0,.012), -dn);","else c = mix(c, c*vec3(1.15,.24,.30) + vec3(.040,.0,.007) + mc*disc*vec3(.45,.6,.5), -dn);")
+e.r("scene.fog.color.copy(NIGHTSKY.f).lerp(T.f, a); }","scene.fog.color.copy(NIGHTSKY.f).lerp(T.f, a); if (!HO) scene.fog.density = lerp(.0118, .0082, Math.max(0, k)); }")
+e.r("S.al.forEach((e, i) => { const [x, f] = ROWS[i % ROWS.length]; Object.assign(e, {","const left = [...S.al]; [...'01232031023102132013'].map(k => { const i = left.findIndex(e => Math.floor(e.seed * 3.999) === +k); return left.splice(Math.max(0, i), 1)[0]; }).forEach((e, i) => { if (!e) return; const [x, f] = ROWS[i]; Object.assign(e, { /* neighbours look different */")
+e.r("t: S.end === 'human' ? 1 + i % 4 * .5 + (i >> 2) * .25 :","t: S.end === 'human' ? .1 + i * 3 % 8 * .16 :")
+e.r("r = 5 + w * w * 1.5,","r = 5 + w * w * .8,")
+e.r("human: [[0, t => [[.35 - t * .05, 2.3 + t * .24, 1.42 + t * .03], [0, 0, 1.5]], 42], [4.4, t => [[3.3 - t * .2, 1.5 + t * .1, 1.9], [-.5, -3, 1.05]], 54],","human: [[0, t => [[.3 - t * .04, 1.8 + t * .3, 1.3 + t * .05], [0, 0, 1.66 + t * .03]], 42], [4.4, t => [[3.6 - t * .12, .2 + t * .05, 1.9], [-.6, -3.3, .98]], 54],")
+e.done()

@@ -1,0 +1,5 @@
+import sys; sys.path.insert(0,sys.path[0]); from ed import Ed; e=Ed()
+e.r("let y = 1.2 - 4.9 * u * u, w = .5; if (u > .49) { const a = u - .49, b = a - .34; y = .024 + (b < 0 ? 4.9 * a * (.34 - a) : Math.max(0, 4.9 * b * (.18 - b))); w = .42 * Math.exp(-a * 2.6); } draw('crown', .06, KERB + Math.max(.024, y) + Math.abs(Math.sin(u * 13)) * w * .1, -9,","let y = 1.24 - 4.9 * u * u, w = .5; if (u > .49) { const a = u - .49, b = a - .34; y = .07 + (b < 0 ? 4.9 * a * (.34 - a) : Math.max(0, 4.9 * b * (.18 - b))); w = .42 * Math.exp(-a * 2.6); } draw('crown', .06, KERB + Math.max(.07, y) + Math.abs(Math.sin(u * 13)) * w * .08, -9,")
+e.r("if (F.cr != null) { const c = F.cr; F.cr += dt;","if (F.cr != null) { const c = F.cr; F.cr += dt; if (F.s === 1 && !F.clear) { F.clear = 1; for (const p of PT) { p.a *= .3; p.s0 *= .3; p.s1 *= .3; } }")
+e.r("if (t < 4.2) for (let i = 0; i < 3; i++) sparks(","if (t < 2.8) for (let i = 0; i < 3; i++) sparks(")
+e.done()

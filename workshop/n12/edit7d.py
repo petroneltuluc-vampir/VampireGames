@@ -1,0 +1,7 @@
+import sys; sys.path.insert(0,sys.path[0]); from ed import Ed; e=Ed()
+e.r("k2 += vec3(1.,.8,.5)*(smoothstep(.9985, .9992, sm)*6. + pow(max(sm, 0.), 220.)*1.4);","k2 += vec3(1.,.8,.5)*(${COMIC ? '' : 'smoothstep(.9985, .9992, sm)*6. + '}pow(max(sm, 0.), 220.)*1.4); ${COMIC ? 'k2 = mix(k2, vec3(1.7,1.32,.62), smoothstep(.9983, .9988, sm));' : ''}")
+e.r("[[0, t => [[.1, 1.75 + t * .17, 1.15 - t * .02], [0, 0, 1.68]], 40], [4.7, t => [[.05, 3.1 + t * .5, 1.05], [0, -1, 1.4]], 52], [9.8, t => [[0, 7.5 + t * 1.7, 1.25 + t * .1], [0, 0, 2.7 + t * .1]], 48]]","[[0, t => [[.1, 1.75 + t * .17, 1.15 - t * .02], [0, 0, 1.68]], 40, .2], [4.7, t => [[.05, 3.1 + t * .5, 1.05], [0, -1, 1.4]], 52, .65], [9.8, t => [[0, 7.5 + t * 1.7, 1.25 + t * .1], [0, 0, 2.7 + t * .1]], 48, 1.5]]")
+e.r("1.66 + t * .03]], 42], [4.4,","1.66 + t * .03]], 42, .16], [4.4,")
+e.r("of the camera and of the point it looks at, width of the picture */","of the camera and of the point it looks at, width of the picture, and how much higher it looks on a wide screen */")
+e.r("function endCam() { const [t0, f, w] = S.eye, [a, b] = f(S.endT - t0), p = endAt(...a), g = endAt(...b), q = U.t.value;","function endCam() { const [t0, f, w, up] = S.eye, [a, b] = f(S.endT - t0), p = endAt(...a), g = endAt(...b), q = U.t.value; if (up && innerWidth > innerHeight) g.y += up;")
+e.done()
