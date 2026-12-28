@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Vampire Racing</title>
-<meta name="description" content="Vampires race through strange worlds: choose a character and a vehicle, and steer by tilting your phone.">
+<meta name="description" content="Vampires and aliens race through strange worlds: choose a character and a vehicle, and steer by tilting your phone.">
 <link rel="manifest" href="manifest-flight.webmanifest">
 <meta name="theme-color" content="#0f1c14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -97,9 +97,9 @@
   .stage .cap { position:absolute; left:16px; bottom:15%; text-shadow:0 1px 8px #0a0628,0 0 3px #0a0628; line-height:1.25; } .stage .cap b { display:block; font-family:"Bricolage Grotesque",system-ui,sans-serif; font-weight:800; font-size:1.35rem; } .stage .cap span { font-size:.88rem; display:block; }
   .stage .chg { position:absolute; right:12px; top:max(12px,env(safe-area-inset-top)); background:#fff; color:#17181b; border-radius:999px; padding:9px 15px; font-weight:700; font-size:.9rem; }
   #garage { background:#111042; padding:0; display:block; z-index:5; } #garage.hide { display:none; } #garage .stage { cursor:default; } #garage h2 { font-size:1rem; margin:0 0 5px; }
-  #garage .mcol { padding-top:calc(50vh - 22px); } .grid { display:grid; gap:6px; } #gWho { grid-template-columns:repeat(6,minmax(0,1fr)); } #gCar { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #garage .mcol { padding-top:calc(50vh - 22px); } .grid { display:grid; gap:6px; } #gWho { grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; } #gCar { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .grid button { position:relative; border:2px solid transparent; border-radius:13px; padding:0; overflow:hidden; background:#2a2468; aspect-ratio:1; cursor:pointer; } #gCar button { aspect-ratio:1.42; } .grid button.on { border-color:#fff; background:#5a3fc8; box-shadow:0 0 0 2px #ff5a7a; }
-  .face { background-image:url(racing/faces.webp); background-size:1200% 100%; } .veh { background-image:url(racing/cars.webp); background-size:1000% 100%; } .grid .face, .grid .veh { position:absolute; inset:0; }
+  .face { background-image:url(racing/faces.webp); background-size:1400% 100%; } .veh { background-image:url(racing/cars.webp); background-size:1000% 100%; } .grid .face, .grid .veh { position:absolute; inset:0; }
   #garage p { margin:5px 0 12px; font-size:.9rem; min-height:2.7em; line-height:1.35; } #garage p b { color:#fff; } ul.pl li .face { width:30px; height:30px; border-radius:50%; flex:none; background-color:#2a2468; margin:-3px 0; }
   .mcol { position:relative; max-width:520px; margin:0 auto; padding:calc(50vh - 34px) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
   .mcol h1 { font-size:2.7rem; text-shadow:0 2px 16px #111042,0 0 36px #111042; }
@@ -267,7 +267,7 @@
 import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 
-const APP_VERSION = '48';
+const APP_VERSION = '49';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {

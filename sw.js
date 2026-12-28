@@ -74,9 +74,9 @@ self.addEventListener('install', e => e.waitUntil((async () => {
     const o = await caches.open(s);
     for (const q of await o.keys()) { const n = nameOf(q.url), r = n && L.files[n] ? await o.match(q) : null; had.add(n); if (r && await print(await r.clone().arrayBuffer()) === L.files[n]) await keep(n, r); }
   }
-  // the start page, and the games that are on this phone already
+  // the start page, and the games that are on this phone already: those with a quarter of their files here (games grow, and a few files belong to several games)
   for (const q of await (await caches.open(STORE)).keys()) had.add(nameOf(q.url));
-  await fill(Object.keys(L.lists).filter(l => L.lists[l].filter(n => had.has(n)).length > L.lists[l].length / 2)).catch(x => { if (before.length) throw x; }); // the connection broke: the earlier version stays, complete, until this one is complete
+  await fill(Object.keys(L.lists).filter(l => L.lists[l].filter(n => had.has(n)).length > L.lists[l].length / 4)).catch(x => { if (before.length) throw x; }); // the connection broke: the earlier version stays, complete, until this one is complete
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', e => e.waitUntil(earlier().then(l => Promise.all(l.map(s => caches.delete(s)))).then(() => self.clients.claim())));
