@@ -1778,7 +1778,7 @@ function show2() {
   if (n >= 4) PL.ants.forEach((p, i) => { const on = n === 4 && (ST.s < 1 || ST.s === 1 && S.ant && S.ant[i] < 1); draw('mast', p.x, p.y, p.z, i, 0, 0, 0, 0, 0, 0, 0, 1, on ? [.75, .12, 1] : [.05, .05, .07]); blob(p.x, p.y, p.z, 2.4, .35); }); if (n === 8) { const p = PL.top; draw('mast', p.x, p.y, p.z, 0, 0, 0, 0, 0, 0, 0, 0, 1.9, dawnK > 0 ? [1, .75, .3] : dawnK ? [.8, .14, 1] : [1, .06, .1]); if (S.eye) endShow(); }
   const e = S.big; if (e && G.mode !== 'menu') { draw(KINDS.watch ? 'watch' : 'dog', e.p.x, e.p.y, e.p.z, e.yaw, e.ph * .5, Math.min(1, e.run), e.st === 'aim' ? 1 : 0, e.act, e.st === 'dead' ? 1 : e.fall, e.flash * .6, e.seed, 3.3, e.st === 'dead' ? [.03, .02, .02] : e.led, e.locks); blob(e.p.x, e.p.y, e.p.z, 5, .7); }
 }
-const NIGHTSKY = { e: renderer.toneMappingExposure, h: HEMI.color.clone(), g: HEMI.groundColor.clone(), m: moon.color.clone(), f: scene.fog.color.clone() }, SUN = { h: new THREE.Color('#ffe2c0'), g: new THREE.Color('#a07c70'), m: new THREE.Color('#ffd9a0'), f: new THREE.Color('#d99a78') }, RED = { h: new THREE.Color('#ff7a70'), g: new THREE.Color('#5a1018'), m: new THREE.Color('#ff3020'), f: new THREE.Color('#4a0a14') };
+const NIGHTSKY = { e: renderer.toneMappingExposure, h: HEMI.color.clone(), g: HEMI.groundColor.clone(), m: moon.color.clone(), f: scene.fog.color.clone() }, SUN = { h: new THREE.Color('#ffe2c0'), g: new THREE.Color('#a07c70'), m: new THREE.Color('#ffd9a0'), f: new THREE.Color(COMIC ? '#a8646c' : '#d99a78') }, RED = { h: new THREE.Color('#ff7a70'), g: new THREE.Color('#5a1018'), m: new THREE.Color('#ff3020'), f: new THREE.Color('#4a0a14') };
 let LDIR = MOON_DIR; function setDawn(k) { dawnK = k; LDIR = k > .02 && S.endT > 4.4 ? SUND : MOON_DIR; if (!k) S.eye = null; const a = Math.abs(k), T = k < 0 ? RED : SUN; U.dawn.value = k; renderer.toneMappingExposure = NIGHTSKY.e * (k > 0 ? 1 + k * .22 : 1); HEMI.color.copy(NIGHTSKY.h).lerp(T.h, a); HEMI.groundColor.copy(NIGHTSKY.g).lerp(T.g, a); moon.color.copy(NIGHTSKY.m).lerp(T.m, a); scene.fog.color.copy(NIGHTSKY.f).lerp(T.f, a); if (!HO) scene.fog.density = lerp(.0118, .0082, Math.max(0, k)); }
 
 /* ---------- the endings ---------- */
@@ -2818,20 +2818,20 @@ function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProje
 /* ---------- comic style: the finished picture is drawn once more, in few flat tones and with ink lines ---------- */
 const INKPASS = COMIC && (() => {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), size = new THREE.Vector2(), fine = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'); let rt = null;
-  const make = quick => new THREE.ShaderMaterial({ defines: quick ? { QUICK: 1 } : {}, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, z: { value: null }, px: { value: new THREE.Vector2() }, w: { value: 1 }, ex: { value: 1.34 }, lo: { value: .003 }, nf: { value: new THREE.Vector2(.25, 420) } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `varying vec2 u; uniform sampler2D t; uniform highp sampler2D z; uniform vec2 px, nf; uniform float w, ex, lo;
+  const make = quick => new THREE.ShaderMaterial({ defines: quick ? { QUICK: 1 } : {}, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, z: { value: null }, px: { value: new THREE.Vector2() }, w: { value: 1 }, ex: { value: 1.34 }, lo: { value: .003 }, dn: U.dawn, nf: { value: new THREE.Vector2(.25, 420) } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `varying vec2 u; uniform sampler2D t; uniform highp sampler2D z; uniform vec2 px, nf; uniform float w, ex, lo, dn;
   float D(vec2 o){ return texture2D(z, u + o*px*w).x; }
   float stp(float e, float v, float s){ return smoothstep(e - s, e + s, v); }
   void main(){
     vec4 c4 = texture2D(t, u); vec3 c = c4.rgb;
     c = min(c, 6.)*ex;
     // brightness in five flat steps; the colour itself stays
-    float l = dot(c, vec3(.3,.5,.2)), v = pow(l/(l + .55), .8), s = clamp(fwidth(v)*.7, .004, .012);
+    float l = dot(c, vec3(.3,.5,.2)), v = pow(l/(l + .55), .8), s = clamp(fwidth(v)*.7, .004, .012), d = D(vec2(0.)); s = mix(s, .11, step(.99998, d)*smoothstep(0., .06, abs(dn)));
     float q = lo + .017*stp(BA, v, s) + .05*stp(BB, v, s) + .15*stp(BC, v, s) + .42*stp(BD, v, s);
     
     // the colours of the things stay; the darkest steps lean to night blue, light from lamps stays warm
     vec3 hue = c/max(l, .001); float g = dot(hue, vec3(.3,.5,.2)); hue = max(mix(vec3(g), hue, 1.18), 0.); vec3 o = hue*q*1.15 + vec3(.004,.004,.017)*(1. - smoothstep(.0, .2, q));
     // ink: on a flat surface the depth changes evenly, so every bend and every outline shows up
-    float d = D(vec2(0.)), k = 1. - d, e = max(abs(D(vec2(1,0)) + D(vec2(-1,0)) - 2.*d), abs(D(vec2(0,1)) + D(vec2(0,-1)) - 2.*d)); 
+    float k = 1. - d, e = max(abs(D(vec2(1,0)) + D(vec2(-1,0)) - 2.*d), abs(D(vec2(0,1)) + D(vec2(0,-1)) - 2.*d)); 
     #ifndef QUICK
     e = max(e, .7*max(abs(D(vec2(.7,.7)) + D(vec2(-.7,-.7)) - 2.*d), abs(D(vec2(.7,-.7)) + D(vec2(-.7,.7)) - 2.*d)));
     #endif
