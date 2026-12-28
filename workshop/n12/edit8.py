@@ -1,0 +1,8 @@
+import sys; sys.path.insert(0,sys.path[0]); from ed import Ed; e=Ed()
+# own drones: beside and a little in front of me, not between me and the camera
+e.r("tx = m.p.x - s * 2.3 + c * 1.35 * side; tz = m.p.z - c * 2.3 - s * 1.35 * side; ty = m.p.y + (m.bat ? .6 : 2.75) + bob;","const w = 1.75 + (k > 1 ? .9 : 0), f = k > 1 ? 1.5 : .5; tx = m.p.x + s * f + c * w * side + (m.vx || 0) * .28; tz = m.p.z + c * f - s * w * side + (m.vz || 0) * .28; ty = m.p.y + (m.bat ? .75 : 2.6) + bob; // beside me, never between me and the camera")
+# the watchman is longer than wide: nobody stands inside it
+e.r("function bigTick(dt) {","const inBig = (e, p, o = 0) => { const x = p.x - e.p.x, z = p.z - e.p.z, s = Math.sin(e.yaw), c = Math.cos(e.yaw); return Math.hypot((x * s + z * c) / (2.75 + o), (x * c - z * s) / (1.5 + o)); }; // smaller than 1: the point is inside its body\nfunction bigTick(dt) {")
+e.r("if (!e.hitme && dist(e.p, m.p) < 2.2 && m.p.y < 3) {","if (!e.hitme && inBig(e, m.p, .45) < 1 && m.p.y < 3) {")
+e.r("{ const x = m.p.x - e.p.x, z = m.p.z - e.p.z, l = Math.hypot(x, z); if (l < 1.5 && l > .01 && m.p.y < 2.5) { m.p.x += x / l * (1.5 - l); m.p.z += z / l * (1.5 - l); } }","if (m.p.y < 2.5 && !(e.st === 'rush' && !e.hitme)) { const x = m.p.x - e.p.x, z = m.p.z - e.p.z, q = inBig(e, m.p), s = Math.sin(e.yaw), c = Math.cos(e.yaw), b = x * c - z * s, w = b < 0 ? -1 : 1; if (q < 1) { if (e.st === 'rush') { m.p.x += c * w * (1.55 - Math.abs(b)); m.p.z -= s * w * (1.55 - Math.abs(b)); } else { const o = Math.min(1 / Math.max(q, .2) - 1, dt * 9 / Math.max(.3, Math.hypot(x, z))); m.p.x += x * o; m.p.z += z * o; } pushOut(m.p, .4); } }")
+e.done()
