@@ -279,9 +279,10 @@ const store = {
 const isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && !matchMedia('(hover: hover) and (pointer: fine)').matches;
 // Seven worlds, and in each of them two games: a race along a course with gates, or capture the flag in an open world.
 // TRACK is both together, for example 'desert-race'. The names from before there were two games everywhere still work.
+const KNOWN = /^(forest|desert|dust|mushroom|megalith|darkmega|canyon)-(race|flag)$/;
 const TRACK = (() => {
   const old = { forest: 'forest-flag', open: 'mushroom-flag', desert: 'desert-race', dust: 'dust-race', mushroom: 'mushroom-race' };
-  for (const t of [new URLSearchParams(location.search).get('track'), store.get('track', null)]) { const q = old[t] || t; if (/^(forest|desert|dust|mushroom|megalith|darkmega|canyon)-(race|flag)$/.test(q)) return q; }
+  for (const t of [new URLSearchParams(location.search).get('track'), store.get('track', null)]) { const q = old[t] || t; if (KNOWN.test(q)) return q; }
   return 'forest-flag';
 })();
 const [WORLD, MODE] = TRACK.split('-'), CTF = MODE === 'flag'; // CTF: capture the flag, a wide world without a course
@@ -4108,13 +4109,14 @@ function netSend(msg, qos = 1) {
   const m = NET.mq, b = NET.base; if (!m) return;
   sendChain = sendChain.then(async () => m.publish(b + '/m', await seal(msg), { qos })).catch(() => {});
 }
+const ROOMS = ['/r', '/r7'], roomTopic = () => NET.base + ROOMS[+CANYON]; // versions before 1.115 do not know the canyon and would load it again and again: they do not see such a room
 function publishRoom() {
   if (NET.role !== 'host' || !NET.mq) return;
   const info = { host: NET.id, room: NET.room, track: TRACK, bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
     players: [...NET.players.values()].map(p => ({ id: p.id, name: p.name, who: p.who, car: p.car })) };
   NET.info = info;
-  const m = NET.mq, b = NET.base;
-  sendChain = sendChain.then(async () => m.publish(b + '/r', await seal(info), { qos: 1, retain: true })).catch(() => {});
+  const m = NET.mq, to = roomTopic();
+  sendChain = sendChain.then(async () => m.publish(to, await seal(info), { qos: 1, retain: true })).catch(() => {});
   if (!$('lobby').classList.contains('hide')) renderLobby();
 }
 async function netOpen(room, role) {
@@ -4129,7 +4131,7 @@ async function netOpen(room, role) {
 function netConnect() {
   if (!NET.role) return;
   const list = brokers(), url = list[NET.brokerIdx % list.length];
-  const will = NET.role === 'host' ? { topic: NET.base + '/r', payload: '', retain: true, qos: 1 } : undefined;
+  const will = NET.role === 'host' ? { topic: roomTopic(), payload: '', retain: true, qos: 1 } : undefined;
   const m = NET.local ? localConnect(url, will) : mqtt.connect(url, { clientId: 'ff_' + rid(14), clean: true, keepalive: 20, reconnectPeriod: 2500, connectTimeout: 8000, will });
   NET.mq = m;
   let opened = false;
@@ -4137,7 +4139,7 @@ function netConnect() {
   const fail = setTimeout(() => { if (!opened) next(); }, 9000);
   m.on('connect', () => {
     if (NET.mq !== m) return;
-    m.subscribe([NET.base + '/r', NET.base + '/m'], { qos: 1 });
+    m.subscribe([...ROOMS, '/m'].map(x => NET.base + x), { qos: 1 });
     if (opened) { if (NET.role === 'host') publishRoom(); else if (NET.joined) netSend({ t: 'join', id: NET.id, name: NET.name, ...ME }); return; }
     opened = true; clearTimeout(fail);
     if (NET.role === 'host') {
@@ -4152,15 +4154,16 @@ function netConnect() {
   m.on('message', (topic, payload) => { if (NET.mq !== m) return; const str = payload.toString(); netQueue = netQueue.then(() => onNet(topic, str)).catch(() => {}); });
 }
 async function onNet(topic, str) {
-  if (topic === NET.base + '/r') {
-    if (!str) { if (NET.role === 'guest' && NET.info) hostGone(); return; }
+  if (ROOMS.some(x => topic === NET.base + x)) {
+    if (!str) { if (NET.role === 'guest' && NET.info && NET.from === topic) hostGone(); return; }
     let info; try { info = await unseal(str); } catch (e) { return; }
     if (NET.role === 'host') {
       if (info.host !== NET.id && NET.checking) { NET.checking = false; const r = NET.room; netClose(); showRoomEntry(); $('rErr').textContent = 'Another room called "' + r + '" is open right now. Choose a different name, or join it.'; }
       return;
     }
     const firstTime = !NET.info;
-    NET.info = info; NET.lastHost = Date.now();
+    NET.info = info; NET.from = topic; NET.lastHost = Date.now();
+    if (!KNOWN.test(info.track)) return roomError('This room plays a world that your version of the game does not have yet. Update the game, then join again.');
     if (info.track !== TRACK) { // the room plays something else: load it, then join again
       try { sessionStorage.setItem('flight-autojoin', JSON.stringify({ room: NET.room, name: NET.name, at: Date.now() })); } catch (e) {}
       netClose(true); location.replace('flight.html?track=' + info.track + '&room=' + encodeURIComponent(NET.room)); return;
@@ -4237,7 +4240,7 @@ function keepAlive() {
 function netClose(quiet) {
   const m = NET.mq;
   if (m) {
-    try { if (NET.role === 'host' && !NET.checking) m.publish(NET.base + '/r', '', { qos: 1, retain: true }); else if (!quiet) netSend({ t: 'leave', id: NET.id }); } catch (e) {}
+    try { if (NET.role === 'host' && !NET.checking) m.publish(roomTopic(), '', { qos: 1, retain: true }); else if (!quiet) netSend({ t: 'leave', id: NET.id }); } catch (e) {}
     setTimeout(() => { try { m.end(); } catch (e) {} }, 400);
   }
   NET.mq = null; NET.role = null; NET.info = null; NET.checking = false; netClocks(false);

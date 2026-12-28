@@ -30,6 +30,7 @@ vec4 lm = texture2D(uLm, vLm); float e = max(fwidth(lm.a)*.75, .07), sunny = vNL
 if (sunny > 0. && receiveShadow) { vec3 q = vDirectionalShadowCoord[0].xyz + vec3(0., 0., directionalLightShadows[0].shadowBias); vec2 n = directionalLightShadows[0].shadowMapSize; float v = sunAt(q, n); if (v < 1.) sunny *= max(v, 1. - sunAt(q - vec3(0., 0., uNear), n)); }
 #endif
 vec3 outgoingLight = diffuseColor.rgb*(lm.rgb*lm.rgb*uAmb + uSunC*max(vNL, 0.)*sunny);
+outgoingLight = min(outgoingLight, .6 + (outgoingLight - .6)*.5); // very bright places keep their pattern and do not turn white
 ` + F.slice(b)).replace('#include <common>', '#include <common>\nvarying vec2 vLm; varying float vNL; uniform sampler2D uLm; uniform vec3 uSunC, uAmb; uniform float uNear;');
     };
     m.customProgramCacheKey = () => 'canyon'; return m;
