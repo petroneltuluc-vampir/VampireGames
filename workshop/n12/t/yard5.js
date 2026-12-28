@@ -1,0 +1,6 @@
+// every spot in the two yards is "closed"; no spot in the streets is; how long does the rule take?
+const { chromium } = require('playwright');
+(async()=>{ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}); const p=await (await b.newContext({viewport:{width:360,height:640},serviceWorkers:'block'})).newPage(); p.on('pageerror',e=>console.log('PAGEERR',e.message));
+ await p.goto('http://localhost:8768/vampire.html#test'); await p.waitForFunction(()=>!document.getElementById('bStart').disabled,null,{timeout:45000});
+ console.log(await p.evaluate(()=>{ const V=__VAMP; V.hold=1; V.start(); let n=0,bad=0; for(const cz of [-61.8,247.8]) for(let x=54.6;x<69.4;x+=.5) for(let z=cz-7.4;z<cz+7.4;z+=.5){ if(V.hAt(x,z)) continue; n++; if(!V.shut({x,y:.1,z})) bad++; } let s=0,w=0,mx=0; const T=performance.now(); for(let x=-280;x<280;x+=2.3) for(let z=-280;z<280;z+=2.3){ if(!V.free(V.nc(x),V.nc(z))) continue; s++; const t=performance.now(); if(V.shut({x,y:.1,z})) w++; mx=Math.max(mx,performance.now()-t); } return `yard spots ${n}, not closed ${bad}; street spots ${s}, wrongly closed ${w}; ${((performance.now()-T)/s).toFixed(4)} ms each, longest ${mx.toFixed(1)} ms`; }));
+ await b.close(); })();
