@@ -26,10 +26,29 @@ def order(F):
                 for j in E[(min(f[a],f[(a+1)%3]),max(f[a],f[(a+1)%3]))]:
                     if not done[j]: done[j]=True; q.append(j)
     return F[np.array(out)]
+def smooth(Vs,Fs,test):
+    "pulls folded triangles flat again: their points move towards the middle of their neighbours (all patches together)"
+    off=np.cumsum([0]+[len(v) for v in Vs]); V=np.concatenate(Vs).astype(float); F=np.concatenate([f+o for f,o in zip(Fs,off)]); ids={}; I=np.array([ids.setdefault(tuple(np.round(p,4)),len(ids)) for p in V]); P=np.array(list(ids.keys())); G=I[F]; ring={}; E={}
+    for t,f in enumerate(G):
+        for q in range(3): a,b=f[q],f[(q+1)%3]; ring.setdefault(a,set()).add(b); ring.setdefault(b,set()).add(a); E.setdefault((min(a,b),max(a,b)),[]).append(t)
+    nb={}
+    for t in E.values():
+        if len(t)==2: nb.setdefault(t[0],[]).append(t[1]); nb.setdefault(t[1],[]).append(t[0])
+    edge={v for e,t in E.items() if len(t)!=2 for v in e}
+    for k in range(30):
+        N=np.cross(P[G[:,1]]-P[G[:,0]],P[G[:,2]]-P[G[:,0]]); N/=np.linalg.norm(N,axis=1)[:,None]+1e-12
+        bad=[t for t,l in nb.items() if len(l)>2 and test(P[G[t]].mean(0)) and np.mean([N[t]@N[q] for q in l])<.3]
+        if not bad: break
+        for v in {v for t in bad for v in G[t]}-edge: P[v]+=.5*(P[list(ring[v])].mean(0)-P[v])
+    print('smooth',k,'left',len(bad)); V=P[I].astype(np.float32); return [V[off[i]:off[i+1]] for i in range(len(Vs))]
+FIX={'vega':lambda p:abs(p[0])<.9 and p[1]>8.2 and p[2]<-.2} # the back of her cap
 tv=tt=0; DATA=[]
 for w in IDS:
     o=[]
-    z=np.load(B+w+'.npz'); G={}
+    z=dict(np.load(B+w+'.npz')); G={}
+    if w in FIX:
+        n=int(z['n']); W=[i for i in range(n) if str(z['m%d'%i]) in('metal','skin','suit')]
+        for i,v in zip(W,smooth([z['V%d'%i] for i in W],[z['F%d'%i] for i in W],FIX[w])): z['V%d'%i]=v
     for i in range(int(z['n'])):
         nm=str(z['m%d'%i]).split('_')[-1]; k=(5,1) if str(z['m%d'%i]).endswith('_glow') and str(z['m%d'%i])[:2] in('w1','w2') else (KN[str(z['k%d'%i])],int(nm in SMALL)); V,F,C=z['V%d'%i],z['F%d'%i],z['C%d'%i]; 
         if k[0]==3: k=(3,1)
