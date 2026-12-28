@@ -22,7 +22,7 @@ def order(F):
                     if not done[j]: done[j]=True; q.append(j)
     return F[np.array(out)]
 # these three mirror too much of the sky: weaker, while real metal stays as it is
-LACQ=('bike','insect','surf')
+LACQ=('bike','surf')
 def lacquer(m): a=np.asarray(m).copy(); a[...,0]=np.interp(a[...,0]/255.,[0,.36,.70,1],[0,.158,.70,1])*255; return Image.fromarray(a)
 D=[]; tt=0
 for w in IDS:
@@ -43,9 +43,5 @@ for w in IDS:
         assert hw==len(V) and hp==len(X),(hw,len(V),hp,len(X))
     D.append((w,''.join(o)))
     Image.open(B+w+'-c.png').convert('RGB').save(R+'/racing/skin-%s.webp'%w,quality=80,method=6); m=Image.open(B+w+'-m.png').convert('RGB'); m=lacquer(m) if w in LACQ else m; m.resize((m.width//2,m.height//2),Image.BOX).save(R+'/racing/mask-%s.webp'%w,quality=76,method=6); print(w,len(D[-1][1]),'signs, skin',os.path.getsize(R+'/racing/skin-%s.webp'%w),'mask',os.path.getsize(R+'/racing/mask-%s.webp'%w))
-# the clear wing of the insect: a coarse net and a picture with the veins
-sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/py'); os.chdir(os.path.dirname(os.path.abspath(__file__))+'/py')
-from vwing import wing
-P,F,col,al=wing('w',1,(.26,.30,-.46),(1.95,.74,-1.02),lead=.20,trail=.52,bend=.10,seed=3,grid=True); n,m=P.shape[:2]; i=np.round(np.linspace(0,n-1,15)).astype(int); j=np.round(np.linspace(0,m-1,8)).astype(int); W=np.round(P[i][:,j]*400).astype(int).ravel(); srgb=np.clip(col,0,1)**(1/2.2); a=np.concatenate([srgb,np.clip(al*1.15,0,1)[...,None]],-1); im=Image.fromarray((np.transpose(a,(1,0,2))[::-1]*255).astype(np.uint8),'RGBA').resize((512,192),Image.LANCZOS); im.save(R+'/racing/wing.webp',quality=80,method=6); print('wing',os.path.getsize(R+'/racing/wing.webp'))
-t="// The vehicles in the race: light copies of the sculpted ones, written as text (made by a script, not by hand)\nexport const SIGNS = '"+AL+"';\nexport const DATA = {\n"+',\n'.join("  "+w+": '"+d+"'" for w,d in D)+'\n};\n// one clear wing of the insect: points along it, points across it, then x, y, z of each (400 = 1)\nexport const WING = ['+','.join(str(v) for v in [15,8,*W])+'];\n'
+t="// The vehicles in the race: light copies of the sculpted ones, written as text (made by a script, not by hand)\nexport const SIGNS = '"+AL+"';\nexport const DATA = {\n"+',\n'.join("  "+w+": '"+d+"'" for w,d in D)+'\n};\n'
 open(R+'/racing/vehicles.js','w').write(t); print('triangles',tt,'bytes',len(t),'zipped',len(gzip.compress(t.encode())))
