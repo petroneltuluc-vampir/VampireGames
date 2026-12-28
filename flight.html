@@ -360,7 +360,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const FOG = new THREE.Color(CANYON ? '#aed0ee' : SHROOM ? '#1c78a4' : DUST ? '#dcc096' : DARKW ? '#47203a' : MEGA ? '#d5e2c4' : DESERT ? '#e6a88c' : '#c2efd8');
-const FOG_DENSITY = CANYON ? (CTF ? 0.0046 : 0.0068) : MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
+const FOG_DENSITY = CANYON ? (CTF ? 0.0056 : 0.0068) : MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
 scene.fog = new THREE.FogExp2(FOG, FOG_DENSITY);
 // Sky dome, planet and moons lie behind everything (at the far end of the depth) and come after all solid things: so they are only worked
 // out where they can be seen. SKY_AT puts a material there.
@@ -1694,7 +1694,7 @@ function deckFloor(x, z, y) {
   for (const q of L) { if (!over(q, x, z)) continue; const t = q.y + (q.disc ? 0 : q.g * loc(q, x, z)[0]); if (t <= y + .3 && t > by) { by = t; best = q; } }
   DK.y = by; return best;
 }
-function floorY(x, z, y) { const g = groundH(x, z); return deckFloor(x, z, y) ? Math.max(g, DK.y) : g; }
+function floorY(x, z, y) { const g = CY?.flag ? CY.floorAt(x, z, y) : groundH(x, z); return deckFloor(x, z, y) ? Math.max(g, DK.y) : g; }
 const topY = (x, z) => floorY(x, z, 1e9);
 function deckAbove(x, z, y) { let c = CANYON ? CY.roof(x, z, y) : 1e9; for (const q of segsAt(x, z) || []) { if (q.u > y && q.u < c && over(q, x, z, .5)) c = q.u; if (q.ow && y > q.y - .5 && y < q.y + q.roof && q.y + q.roof < c && over(q, x, z, .5)) c = q.y + q.roof; } return c; } // the underside overhead
 function deckWall(x, z, y) { for (const q of segsAt(x, z) || []) if (!q.disc && !q.ow && q.y > y + .3 && q.u < y + 1.1 && over(q, x, z, skirt(q, y))) return q; return null; } // inside a wall
@@ -1732,7 +1732,7 @@ function flyRock(o, dt, swing) {
   const sx = Math.sin(o.yaw), sz = Math.cos(o.yaw), F = floorY(o.x, o.z, o.y), up = d => (floorY(o.x + sx * d, o.z + sz * d, o.y + 2) - F) / d;
   if (o.air) {
     o.vy = Math.max(-17, o.vy - G_AIR * dt); o.y += o.vy * dt; o.airT += dt; const top = deckAbove(o.x, o.z, o.y - 1) - 1.4; if (o.y > top) { o.y = top; o.vy = Math.min(0, o.vy); } if (o.y > F + 2 - Math.max(0, .5 - o.airT * 2)) return '';
-    o.y = Math.max(o.y, F + 2); o.fy = F; o.air = false; o.vy = 0; o.gv = clamp(up(1) * o.v, -14, 9); return o.airT < .5 ? '' : 'land';
+    o.y = Math.max(o.y, F + (CTF ? 1 : 2)); o.fy = F; o.air = false; o.vy = 0; o.gv = clamp(up(1) * o.v, -14, 9); return o.airT < .5 ? '' : 'land';
   }
   const was = o.fy ?? F, off = vy => { o.air = true; o.airT = 0; o.jx = o.x; o.jz = o.z; o.vy = clamp(vy, -3, 9.5); o.fy = null; return 'jump'; };
   if (F < was - 1.2) return off(o.gv || 0); // a cliff
@@ -1760,7 +1760,8 @@ function tubeCam(c, last) { // the camera stays between the walls with the bike
 }
 function rockStep(o, dt) { // rock leads a vehicle along; only straight into it, and fast, it is a crash
   const h = CY.wall(o.x, o.z, o.y, 1.5); if (!h) return 0; const { nx, nz, k } = h;
-  if (-(Math.sin(o.yaw) * nx + Math.cos(o.yaw) * nz) > .84 && o.v > 25 && !(o.invuln > 0)) o.ram = true; return slide(o, nx, nz, Math.min(k, 3), dt);
+  if (-(Math.sin(o.yaw) * nx + Math.cos(o.yaw) * nz) > .84 && o.v > 25 && !(o.invuln > 0) && !(CTF && o.air)) o.ram = true; // who falls from a table mountain against the wall behind the canyon only slides down
+  return slide(o, nx, nz, Math.min(k, 3), dt);
 }
 function deckStep(o, dt) {
   if (CANYON) { const k = rockStep(o, dt); if (k > 0) return k; }
@@ -1781,7 +1782,10 @@ const HULK = paint => ({ style: 'ship', hulk: paint, hw: 7.2, thick: 6.3, wall: 
 const OBELISK = { style: 'obelisk', hw: 6.2, thick: 12.5, skirt: 2.6 };
 const BONES = { style: 'bones', hw: 6.5, thick: 6.8, wall: () => 9.6, roof: () => 10.6 };
 const MOUNT = (H, F) => ({ style: 'rock', hw: 6.5, wall: (s, L) => 8.5 + F * rise(s / L * 1.5), peak: (s, L, side) => rise(s / 12) * (1.6 + H * rise((s / L - .22) / .52) * (1 - .3 * rise((s / L - .84) / .16)) * (side ? .72 + .5 * vnoise(s * .1 + side * 7.3, L) : .9)) });
-if (CANYON) { if (!CTF) { const f = s => CY.point(s, 0); f.len = NP; for (const [s, y] of CY.high) HIGH.push([f, s, y - groundH(...f(s))]); } } // the canyon has its own cliffs to jump from
+if (CANYON) { // the canyon has its own cliffs to jump from
+  if (CTF) { for (const [x, z, y] of CY.high) HIGH.push([() => [x, z], 0, y - groundH(x, z)]); for (const P of CY.roads) for (const Q of [P, [...P].reverse()]) { const f = lineOf(Q); ROUTES.push({ f, a: 36, b: f.len - 36, jump: f.len - 36 }); } }
+  else { const f = s => CY.point(s, 0); f.len = NP; for (const [s, y] of CY.high) HIGH.push([f, s, y - groundH(...f(s))]); }
+}
 else if (CTF) {
   const flip = f => { const g = s => { const [x, z] = f(s); return [-x, -z]; }; g.len = f.len; return g; };
   // two high roads, one on each side of the middle path, with a valley to jump over in the middle
@@ -2213,7 +2217,7 @@ if (MEGA) {
 const fernStore = makeStore(), rockStore = makeStore();
 if (CANYON) { // crystals, boulders, loose stones, dry bushes. Where the sun does not reach, they are darker
   R = mulberry(6161); for (const t in TYPES) TYPES[t].store = makeStore();
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), X1 = V3(1, 0, 0), Y1 = V3(0, 1, 0), D = SUN_DIR, HUES = [['#9d63f2', '#b37dff', '#c79aff', '#8a52e6'], ['#4d86f5', '#6aa6ff', '#86c4ff', '#3f74ea']];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), X1 = V3(1, 0, 0), Y1 = V3(0, 1, 0), D = SUN_DIR, HUES = [['#9d63f2', '#b37dff', '#c79aff', '#8a52e6'], ['#4d86f5', '#6aa6ff', '#86c4ff', '#3f74ea'], ['#ff8f2e', '#ffa94d', '#ff7a22', '#ffbe70']];
   const add = (st, c, x, y, z, s, sy, sz, rad) => { m4.compose(V3(x, y, z), q, V3(s, sy, sz)); storeAdd(st, m4, c, c, x, y, z, rad); }, dim = (c, k, a = 1) => c.multiplyScalar(lerp(.36 + .3 * a, 1, k)), sunny = (x, y, z) => { for (let d = 1.5; d < 58; d += 2.2) if (CY.solid(x + D.x * d, z + D.z * d, y + D.y * d)) return 0; return 1; };
   for (const k of CY.crystals()) { const n = Math.floor(R() * 3), s = k.size * rnd(1.05, 1.5); q.setFromAxisAngle(Y1, k.yaw).multiply(q2.setFromAxisAngle(X1, k.tilt)); const o = V3(0, 1, 0).applyQuaternion(q); add(TYPES['crystal' + n].store, dim(new THREE.Color(pick(HUES[k.hue])).multiplyScalar(rnd(.9, 1.15)), sunny(k.x + o.x * s, k.y + o.y * s, k.z + o.z * s)), k.x, k.y, k.z, s, s, s, s * 1.3); TREE_COUNT++; }
   CY.boulders().forEach(([x, z, r, a], i) => { const [k, l] = LOOK.lightAt(x, z), T = TYPES['boulder' + i % 3], y = groundH(x, z); q.setFromAxisAngle(Y1, a); add(T.store, dim(new THREE.Color().setHSL(.045, .4, rnd(.72, .86)), k, l), x, y + r * .22, z, r, r, r, r * 1.3); collAdd(x, z, r * .92, r * .95); });
@@ -2278,7 +2282,7 @@ const fernPool = makePool([[fern, CANYON ? foliageMat(texTwigs, '#0c0806') : SHR
 const rockPool = CANYON ? makePool([[LOOK.pebbleGeo(5), LOOK.pebbleMat, 1, true]], 1500) : makePool([[rockGeo, FOREST ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DUST ? '#c8b496' : DARKW ? '#4c4664' : MEGA ? '#a3b2b0' : DESERT ? '#e8a880' : '#8a8ae0', map: DESERT && !DUST && !MEGA ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
 if (CANYON) for (const m of [...fernPool.meshes, ...rockPool.meshes]) m.receiveShadow = false; // the shade is in their colours
 for (const F of FLORA) F.pool = makePool([[F.geo, FOREST ? paint(new THREE.MeshLambertMaterial({ vertexColors: true }), .2) : glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', { own: true, sway: SHROOM && F.k !== 1 }), 1, false]], 1500);
-const LOD_FULL = CANYON ? { near: 62, far: 270, fern: 95, rock: 95 } : FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST || MEGA ? { near: 85, far: 430, fern: MEGA ? 80 : 60, rock: 110 } : DESERT ? { near: 90, far: CTF ? 340 : 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
+const LOD_FULL = CANYON ? { near: 62, far: CTF ? 370 : 270, fern: 95, rock: 95 } : FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST || MEGA ? { near: 85, far: 430, fern: MEGA ? 80 : 60, rock: 110 } : DESERT ? { near: 90, far: CTF ? 340 : 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
 function setLevel(n) {
   level = clamp(n, 0, LEVELS.length - 1);
   const L = LEVELS[level];
@@ -2401,7 +2405,8 @@ const FLAGS = CTF ? TEAMS.map((T, k) => {
   const ga = bare(A), gb = bare(B), ma = paint(new THREE.MeshLambertMaterial({ vertexColors: true })), mb = paint(new THREE.MeshLambertMaterial({ vertexColors: true, color: T.col }), .4);
   for (let s = 0; s < 6; s++) {
     const a = (s + .5) / 6 * Math.PI * 2, x = T.x + Math.cos(a) * 18, z = T.z + Math.sin(a) * 18, g = new THREE.Group(), m = new THREE.Mesh(ga, ma), n = new THREE.Mesh(gb, mb);
-    m.castShadow = n.castShadow = m.receiveShadow = true; g.add(m, n, inked(m), inked(n)); g.position.set(x, groundH(x, z) - .3, z); g.rotation.y = -a; g.scale.setScalar(.9 + rg() * .3); scene.add(g); collAdd(x, z, 1.05, 8);
+    if (CANYON) { const [stone, crown] = GATE_ROCK[s % 3], c = new THREE.MeshPhongMaterial({ color: T.col, vertexColors: true, flatShading: true, shininess: 70, emissive: T.col, emissiveIntensity: .3 }); m.geometry = stone; m.material = LOOK.pillarMat; n.geometry = crown; n.material = c; n.position.y = 5.7; n.scale.setScalar(2.1); g.add(m, n); } else g.add(m, n, inked(m), inked(n));
+    m.castShadow = n.castShadow = m.receiveShadow = true; g.position.set(x, groundH(x, z) - .3, z); g.rotation.y = -a; g.scale.setScalar(.9 + rg() * .3); scene.add(g); collAdd(x, z, 1.05, 8);
   }
   // the flag: a pole, a cloth that waves, a glow, and a sign that shows through the trees
   const f = { k, at: 'home', by: null, x: T.x, z: T.z, y, t: 0, lock: null, lockT: 0, safe: 0, beam }, g = f.mesh = new THREE.Group();
@@ -2770,6 +2775,7 @@ function putBack(o) { // after a crash: a free place close by, with a free way a
     const x = x0 + Math.sin(y0 + b) * d, z = z0 + Math.cos(y0 + b) * d;
     for (const t of [0, .4, -.4, .8, -.8, 1.4, -1.4]) if (ok(x, z, y0 + t)) { o.x = x; o.z = z; o.yaw = y0 + t; o.v = 14; landed(o, groundH(x, z) + 2.1); o.bank = 0; return; }
   }
+  if (CY?.flag) { const q = CY.loc(x0, z0), k = Math.max(0, 5 - q.d); o.x = x0 + q.nx * k; o.z = z0 + q.nz * k; o.yaw = Math.atan2(-q.nz, q.nx); o.v = 10; landed(o, groundH(o.x, o.z) + 2.1); return; }
   o.x = x0 - Math.sin(y0) * 10; o.z = z0 - Math.cos(y0) * 10; o.yaw = y0 + Math.PI; o.v = 14; landed(o, topY(o.x, o.z) + 2.1);
 }
 function openStep(dt) { if (edgeStep(S, dt) && S.msgT <= 0) showMsg('The edge of the ' + PLACE, 'You are turned around', .6); }
@@ -2830,7 +2836,8 @@ function spawnPose(r) { // in front of the own flag, three side by side, looking
 }
 function ctfReset() { CT.score = [0, 0]; CT.ev = 0; CT.last = null; CT.st = {}; CT.over = false; CT.saved = false; for (const f of FLAGS) flagHome(f); }
 function flagHome(f) { const T = TEAMS[f.k]; f.at = 'home'; f.by = null; f.x = T.x; f.z = T.z; f.t = 0; f.lockT = 0; }
-function flagDrop(f, x, z, who) { const d = Math.hypot(x, z), q = d > WORLD_R - 8 ? (WORLD_R - 8) / d : 1; f.at = 'drop'; f.by = null; f.x = x * q; f.z = z * q; for (let k = 1; k < 60 && collide(f.x, f.z, 1.5) < 0; k++) { f.x = x * q + Math.cos(k * 2.4) * k * .6; f.z = z * q + Math.sin(k * 2.4) * k * .6; } f.t = 25; f.lock = who; f.lockT = 2; }
+function flagDrop(f, x, z, who) { if (CY?.flag) { const q = CY.loc(x, z), k = Math.max(0, 3.5 - q.d); x += q.nx * k; z += q.nz * k; } // a flag that is lost on a table mountain falls down into the canyon
+  const d = Math.hypot(x, z), q = d > WORLD_R - 8 ? (WORLD_R - 8) / d : 1; f.at = 'drop'; f.by = null; f.x = x * q; f.z = z * q; for (let k = 1; k < 60 && collide(f.x, f.z, 1.5) < 0; k++) { f.x = x * q + Math.cos(k * 2.4) * k * .6; f.z = z * q + Math.sin(k * 2.4) * k * .6; } f.t = 25; f.lock = who; f.lockT = 2; }
 const canAct = r => !r.gone && (r.me ? S.state === 'fly' : !r.crash && RACE.started);
 const stat = id => (CT.st[id] ||= [0, 0]); // [flags captured, flags brought back]
 function ctfSay(type, k, id) { CT.last = [++CT.ev, type, k, id]; ctfEvent(type, k, id); ctfSend(); }
@@ -2901,7 +2908,7 @@ function ctfHud(now) {
   const my = myTeam(), sc = `<b style="color:${TEAMS[my].col}">${TEAMS[my].name} ${CT.score[my]}</b> : <b style="color:${TEAMS[1 - my].col}">${CT.score[1 - my]} ${TEAMS[1 - my].name}</b>`; if (CT.html !== sc) $('tBest').innerHTML = CT.html = sc;
   put('tLap', ENDLESS ? '' : LAPS === 1 ? 'The first flag wins' : 'First to ' + LAPS); put('tPlace', 'You fly for ' + TEAMS[my].name); put('tGates', ''); if (now - (PUT.radar || 0) > 60 || now < PUT.radar) { PUT.radar = now; drawRadar(now); }
   const [x, z, t, c] = ctfAim(), d = Math.hypot(x - S.x, z - S.z), s = t + ' · ' + Math.round(d / 10) * 10 + ' m';
-  if (now > (S.aimT || 0) || now < S.aimT - 500) { S.aimT = now + 160; S.way = NAV.to(S.x, S.z, x, z, 66); } const [wx, wz] = S.way; // the arrow shows the way around the trees
+  if (now > (S.aimT || 0) || now < S.aimT - 500) { S.aimT = now + 160; S.way = onTable(S) ? [x, z] : NAV.to(S.x, S.z, x, z, 66); } const [wx, wz] = S.way; // the arrow shows the way around the trees
   turnArrow(-(Math.atan2(wx - S.x, wz - S.z) - S.yaw)); if (PUT.col !== c) { PUT.col = c; $('arrow').firstElementChild.setAttribute('fill', c); $('aim').style.color = c; }
   put('aim', s);
 }
@@ -2909,12 +2916,13 @@ function ctfRadar(g, edge, now) {
   TEAMS.forEach((T, k) => { const [a, b] = edge(T.x, T.z); g.strokeStyle = T.col; g.lineWidth = 3; g.beginPath(); g.arc(a, b, 9, 0, 7); g.stroke(); });
   FLAGS.forEach(f => { const [a, b] = edge(f.x, f.z), z = f.at === 'home' ? 1 : 1.25 + .2 * Math.sin(now / 130); g.fillStyle = TEAMS[f.k].col; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(a - 3 * z, b + 9 * z); g.lineTo(a - 3 * z, b - 9 * z); g.lineTo(a + 10 * z, b - 4 * z); g.lineTo(a - 3 * z, b + z); g.fill(); g.stroke(); });
 }
+const onTable = o => CY?.flag && CY.loc(o.x, o.z).d < 0; // up on the table mountains of the canyon there is nothing in the way
 // Computer players: some go for the flag, some stay near their own; everybody chases a thief.
 function ctfGoal(b, dt) {
   const T = TEAMS[b.team], d1 = b.team ? -1 : 1, E = TEAMS[1 - b.team], mine = FLAGS[b.team], other = FLAGS[1 - b.team];
   if ((b.goalT = (b.goalT || 0) - dt) <= 0) {
     const mates = RACE.list.filter(r => r.team === b.team && !r.gone); b.role = mates.length > 1 && b.nth % 2 === 1 && Math.random() < .55 ? 'guard' : Math.random() < .88 ? 'raid' : 'guard';
-    b.goalT = rnd2(14, 26); b.laneZ = [-170, -75, 75, 170][Math.random() * 4 | 0]; b.spot = Math.random() * 6.3;
+    b.goalT = rnd2(14, 26); b.laneZ = (CANYON ? [-142, -2, 2, 142] : [-170, -75, 75, 170])[Math.random() * 4 | 0]; b.spot = Math.random() * 6.3;
   }
   // far away: by one of several ways; close by: straight to it
   const via = (x, z) => Math.abs(x - b.x) > 330 && Math.abs(b.z - b.laneZ) > 40 ? [x > b.x ? -90 : 90, b.laneZ] : [x, z];
@@ -2936,7 +2944,7 @@ function ctfGoal(b, dt) {
   const carrier = other.at === 'held' && racerById(other.by); if (b.role === 'raid' && carrier) { const q = RACE.list.filter(r => r.team !== b.team && !r.gone).sort((p, r) => Math.hypot(posOf(p).x - posOf(carrier).x, posOf(p).z - posOf(carrier).z) - Math.hypot(posOf(r).x - posOf(carrier).x, posOf(r).z - posOf(carrier).z))[0]; if (q) return lead(q); }
   if (b.role === 'raid') return Math.hypot(E.x - b.x, E.z - b.z) < 110 ? turn(other.x, other.z) : via(other.x, other.z);
   // guard: wide circles around the own base
-  const gx = T.x + d1 * 25, a = Math.atan2(b.x - gx, b.z - T.z) + .75, q = 62; return Math.hypot(b.x - gx, b.z - T.z) > 150 ? via(T.x, T.z) : [gx + Math.sin(a) * q, T.z + Math.cos(a) * q];
+  const gx = T.x + d1 * (CANYON ? 8 : 25), a = Math.atan2(b.x - gx, b.z - T.z) + .75, q = CANYON ? 34 : 62; return Math.hypot(b.x - gx, b.z - T.z) > 150 ? via(T.x, T.z) : [gx + Math.sin(a) * q, T.z + Math.cos(a) * q];
 }
 function ctfFinish() {
   const my = myTeam(), a = CT.score[my], b = CT.score[1 - my], foes = RACE.list.some(r => r.team !== my), n = stat(meR()?.id || 'me'); S.rec = false;
@@ -2956,6 +2964,11 @@ function ctfResults(tb) {
 
 // radar: the bases, the ponds and everybody else, with the flying direction at the top
 const radarC = $('radar').getContext('2d'); let radarT = 0;
+const PLAN = CY?.flag ? (() => { // the map of the canyon: sand light, table mountains brown, their edges dark
+  const { w, h, M, FX, FZ } = CY.plan(), c = document.createElement('canvas'), g = c.getContext('2d'), I = g.createImageData(c.width = w, c.height = h), D = I.data;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, m = M[k], e = i && j && i < w - 1 && j < h - 1 && (M[k - 1] !== m || M[k + 1] !== m || M[k - w] !== m || M[k + w] !== m); D.set(m === 1 ? [255, 224, 184, 150] : m === 2 ? e ? [92, 46, 26, 230] : [188, 112, 70, 165] : e ? [92, 46, 26, 230] : [0, 0, 0, 0], k * 4); }
+  g.putImageData(I, 0, 0); g.strokeStyle = 'rgba(214,132,84,.95)'; g.lineWidth = 5; for (const q of CY.SPANS) if (q.k < 2) { g.beginPath(); g.moveTo((q.ax + FX) / 2, (q.az + FZ) / 2); g.lineTo((q.ax + q.tx * q.l + FX) / 2, (q.az + q.tz * q.l + FZ) / 2); g.stroke(); } return { c, FX, FZ };
+})() : null;
 function drawRadar(now) {
   if (now - radarT < 45) return; radarT = now;
   const g = radarC, W = 200, C = W / 2, RAD = 88, RANGE = 260, sn = Math.sin(S.yaw), cs = Math.cos(S.yaw); g.clearRect(0, 0, W, W);
@@ -2964,8 +2977,9 @@ function drawRadar(now) {
   g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineCap = 'butt'; for (const D of DECKS) { g.lineWidth = (D.P[D.P.length >> 1].ow || D.hw) * 2 / RANGE * RAD; g.beginPath(); for (let i = 0; i < D.P.length; i += 6) { const [a, b] = at(D.P[i].x, D.P[i].z); g.lineTo(a, b); } g.stroke(); }
   g.fillStyle = 'rgba(70,190,230,.28)'; for (const [x, z, q] of PONDS) { const [a, b] = at(x, z); g.beginPath(); g.arc(a, b, q / RANGE * RAD, 0, 7); g.fill(); }
   for (const w of SHIPS) { const [a, b] = at(w.x - w.tx * w.h, w.z - w.tz * w.h), [c, d] = at(w.x + w.tx * w.h, w.z + w.tz * w.h); g.strokeStyle = 'rgba(170,190,210,.4)'; g.lineWidth = w.hw * 2 / RANGE * RAD; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
-  { g.strokeStyle = 'rgba(255,214,190,.5)'; g.lineWidth = 6; g.lineJoin = 'round'; for (const A of LANES) { g.beginPath(); for (let x = -265; x <= 265; x += 26.5) { const [a, b] = at(x, laneZ(A, x)); g.lineTo(a, b); } g.stroke(); } }
-  { const [a, b] = at(0, 0); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, WORLD_R / RANGE * RAD, 0, 7); g.stroke(); }
+  if (CANYON) { const k = RAD / RANGE; g.save(); g.transform(-cs * k, -sn * k, sn * k, -cs * k, 0, 0); g.translate(-S.x, -S.z); g.drawImage(PLAN.c, -PLAN.FX, -PLAN.FZ, PLAN.FX * 2, PLAN.FZ * 2); g.restore(); }
+  else { g.strokeStyle = 'rgba(255,214,190,.5)'; g.lineWidth = 6; g.lineJoin = 'round'; for (const A of LANES) { g.beginPath(); for (let x = -265; x <= 265; x += 26.5) { const [a, b] = at(x, laneZ(A, x)); g.lineTo(a, b); } g.stroke(); } }
+  if (!CANYON) { const [a, b] = at(0, 0); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, WORLD_R / RANGE * RAD, 0, 7); g.stroke(); }
   g.restore(); g.save(); g.translate(C, C); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, RAD, 0, 7); g.stroke();
   const edge = (x, z) => { let [a, b] = at(x, z); const d = Math.hypot(a, b), out = d > RAD - 4; if (out) { a *= (RAD - 4) / d; b *= (RAD - 4) / d; } return [a, b, out]; };
   ctfRadar(g, edge, now);
@@ -3139,9 +3153,9 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat 
 setCam(camHigh, false);
 function camTarget(out, look) {
   const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0; // high: far behind and high up
-  const back = lerp(7.2, 14.5, far), up = lerp(2.6, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back);
+  const back = lerp(7.2, 14.5, far), up = lerp(2.6, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back); if (CY?.flag) CY.keep(out, 1.5, S);
   const gh = floorY(out.x, out.z, S.y + 1) + 1.2; if (out.y < gh) out.y = gh; const roof = Math.min(deckAbove(S.x, S.z, S.y), deckAbove(out.x, out.z, S.y)) - .9; if (out.y > roof) out.y = Math.max(roof, S.y + .8);
-  if (CANYON) CY.keep(out, 1.5); tubeCam(out); look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1, 4.2, far), S.z + fz * lerp(8, 16, far));
+  if (CANYON) CY.keep(out, 1.5, S); tubeCam(out); look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1, 4.2, far), S.z + fz * lerp(8, 16, far));
 }
 function aimCam() { camera.lookAt(camLook.x, camLook.y - (1 - camK) * 9, camLook.z); } // close to the bike it looks further down
 function snapCamera() { camTarget(camPos, camLook); }
@@ -3169,7 +3183,7 @@ function visuals(dt, now) {
   camTarget(tmpV, tmpL);
   const k = 1 - Math.exp(-dt * 7.5);
   camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
-  camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position); if (CANYON) CY.keep(camera.position, .9); tubeCam(camera.position, true);
+  camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position); if (CANYON) CY.keep(camera.position, .9, S); tubeCam(camera.position, true);
   if (S.shake > 0) { S.shake -= dt * 1.5; camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
   camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
   aimCam();
@@ -3513,7 +3527,7 @@ function botStep(b, dt) {
   if (CANYON); else if (G && G.i - b.idx < 50) { tx = PATH_X[G.i] - PATH_TZ[G.i] * b.lane * .3; tz = PATH_Z[G.i] + PATH_TX[G.i] * b.lane * .3; }
   else if (b.gate >= GATES.length && FINISH_I - b.idx < 60) { tx = PATH_X[FINISH_I]; tz = PATH_Z[FINISH_I]; }
   let high = false;
-  if (CTF) { const goal = ctfGoal(b, dt), p = highWay(b, goal, dt); high = !!p; [tx, tz] = p || wayTo(b, goal, dt); }
+  if (CTF) { const goal = ctfGoal(b, dt), p = highWay(b, goal, dt); high = !!p || onTable(b); [tx, tz] = p || (high ? goal : wayTo(b, goal, dt)); }
   let ang = Math.atan2(tx - b.x, tz - b.z) - b.yaw; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
   let steer = clamp(-ang * 2.4, -1, 1);
   // look out for trees and rocks ahead, and swerve around them
@@ -3574,7 +3588,7 @@ const WAYS = [0, .16, -.16, .34, -.34, .56, -.56, .85, -.85, 1.2, -1.2];
 function highWay(b, [gx, gz], dt) {
   if (b.route) {
     const { r, f } = b.route; let s = b.route.s, best = 1e9; for (let q = s; q < s + 14; q++) { const [x, z] = f(q), d = Math.hypot(x - b.x, z - b.z); if (d < best) { best = d; b.route.s = q; } } s = b.route.s;
-    const low = s > r.a + 14 && s < r.jump && b.y < topY(b.x, b.z) - 1; if (s >= r.b || best > (s < r.a - 4 ? 64 : s < r.a + 8 ? 6 : 9) || low || b.crash) { b.route = null; b.highT = 6; return null; } return f(s + (s < r.a ? 8 : 13));
+    const low = s > r.a + 14 && s < r.jump && (b.y < topY(b.x, b.z) - 1 || CANYON && !b.air && !onTable(b)); if (s >= r.b || best > (s < r.a - 4 ? 64 : s < r.a + 8 ? 6 : CANYON ? 16 : 9) || low || b.crash) { b.route = null; b.highT = 6; return null; } return f(s + (s < r.a ? 8 : 13));
   }
   if ((b.highT = (b.highT ?? 2) - dt) > 0 || b.air) return null; b.highT = .4;
   const d = Math.hypot(gx - b.x, gz - b.z); if (d < 150) return null;
@@ -3731,11 +3745,13 @@ function itemMesh(kind, glow = 3) {
 const ownBike = r => r.me || (r.bot && simulateBots()); // is this bike flown on this device?
 const posOf = r => r.me ? S : r.bot && simulateBots() ? r : { x: r.dx ?? r.x, y: r.dy ?? r.y, z: r.dz ?? r.z, yaw: r.dyaw ?? r.yaw, v: r.v };
 const racerById = id => RACE.list.find(r => r.id === id);
+const SPOTS = CY?.flag ? [...NAV.cost.keys()].filter(k => NAV.cost[k] === 1).map(k => [NAV.O + Math.floor(k / NAV.N) * NAV.C, NAV.O + k % NAV.N * NAV.C]) : null; // the wide places of the canyon
 function placeItem(it) { // the n-th thing to appear on this stretch of road: the same for everyone
   const rg = mulberry((ITEMS.seed ^ Math.imul(it.k + 1, 2654435761) ^ Math.imul(it.n + 1, 1597334677)) | 0);
   it.kind = rg() < .66 ? 0 : 1;
   if (it.high) { [it.x, it.y, it.z] = it.high.at; it.kind = 1; it.idx = it.high.idx; it.lat = 0; it.mesh ||= scene.add(it.mesh = itemMesh(1)) && it.mesh; it.mesh.position.set(it.x, it.y, it.z); it.mesh.visible = false; return; }
-  if (CTF) for (let a = 0; a < 40; a++) { // spread evenly over the valley; the last ones lie together; further away when something is in the way
+  if (CY?.flag && it.k < OPEN_ITEMS) for (let a = 0; a < 40; a++) { const q = SPOTS[Math.floor((it.k + rg()) / OPEN_ITEMS * SPOTS.length)]; it.x = q[0] + (rg() - .5) * 6; it.z = q[1] + (rg() - .5) * 6; it.idx = it.lat = 0; if (collide(it.x, it.z, 2.2) > 0) break; }
+  else if (CTF) for (let a = 0; a < 40; a++) { // spread evenly over the valley; the last ones lie together; further away when something is in the way
     const c = it.k - OPEN_ITEMS, ang = c < 0 ? it.k * 2.39996 : rg() * 6.283, d = c < 0 ? Math.sqrt((it.k + .5) / OPEN_ITEMS) * (WORLD_R - 15) : rg() * (9 + a * 1.5), o = c < 0 ? [0, 0] : RINGS[Math.floor(c / 5)];
     it.x = o[0] + Math.cos(ang) * d + (c < 0 ? (rg() - .5) * (26 + a * 3) : 0); it.z = o[1] + Math.sin(ang) * d + (c < 0 ? (rg() - .5) * (26 + a * 3) : 0); it.idx = 0; it.lat = 0;
     if (collide(it.x, it.z, 2.2) > 0 && liftAt(it.x, it.z) < .3) break;
@@ -4015,7 +4031,8 @@ addEventListener('keydown', e => {
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
     if (CANYON && !CTF) add('The road goes <b>up and down</b>. At three cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else add(`${CANYON ? 'Drive up the <b>ramps of rock</b> onto the table mountains' : FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
-    if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
+    if (CANYON && CTF) add('Three <b>canyons</b> lead from base to base, and narrow gorges join them. The <b>ramps</b> are beside the two bases. Up there, jump from one mountain to the next. Two bridges cross the middle canyon. If you only touch the rock, it leads you along. You crash when you hit it head-on.');
+    else if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
   }
 }
 

@@ -42,8 +42,7 @@ vec3 outgoingLight = diffuseColor.rgb*(lm.rgb*lm.rgb*uAmb + uSunC*max(vNL, 0.)*s
     L2[0] = clamp((px[k + 3] / 255 - .5) * 3 + .5, 0, 1); const a = (px[k] + px[k + 1] + px[k + 2]) / 765; L2[1] = clamp(a * a * CY.lightMax / .42, 0, 1); return L2;
   }
   // ---------------- all surfaces, cut into pieces, so that only what is near and in view is drawn
-  const parts = new Map(), pieces = [];
-  for (const q of CY.sheets()) {
+  const parts = new Map(), pieces = [], nets = CY.sheets().map(q => {
     const { P, T, L, C, m } = q, n = P.length / 3, N = new Float32Array(n * 3); let I = q.I;
     if (!I) { I = []; for (let i = 0; i < q.n - 1; i++) { if (q.skip && q.skip[i + 1]) continue; for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + m; q.flip ? I.push(a, b, a + 1, b, b + 1, a + 1) : I.push(a, a + 1, b, b, a + 1, b + 1); } } }
     for (let k = 0; k < I.length; k += 3) {
@@ -52,7 +51,14 @@ vec3 outgoingLight = diffuseColor.rgb*(lm.rgb*lm.rgb*uAmb + uSunC*max(vNL, 0.)*s
     }
     const join = (a, b) => { for (let e = 0; e < 3; e++) N[a * 3 + e] = N[b * 3 + e] = N[a * 3 + e] + N[b * 3 + e]; }; // where a net closes, both ends have the same direction
     if (q.name.startsWith('wall') || q.name === 'tower') for (let j = 0; j < m; j++) join(j, (q.n - 1) * m + j); if (q.name === 'arch') for (let i = 0; i < q.n; i++) join(i * m, i * m + m - 1);
-    const nums = new Map();
+    return { q, I, N };
+  });
+  { // the walls of the flag world are cut into strips: where two of them meet, both have the same direction
+    const M = new Map(), ends = f => { for (const { q, N } of nets) if (q.name === 'cliff' || q.name === 'rim') for (const i of [0, q.n - 1]) for (let j = 0; j < q.m; j++) { const v = (i * q.m + j) * 3; f(q.kind + Math.round(q.P[v] * 50) + ',' + Math.round(q.P[v + 1] * 50) + ',' + Math.round(q.P[v + 2] * 50), N, v); } };
+    ends((k, N, v) => { const a = M.get(k) || M.set(k, [0, 0, 0]).get(k); a[0] += N[v]; a[1] += N[v + 1]; a[2] += N[v + 2]; }); ends((k, N, v) => { const a = M.get(k); N[v] = a[0]; N[v + 1] = a[1]; N[v + 2] = a[2]; });
+  }
+  for (const { q, I, N } of nets) {
+    const { P, T, L, C } = q, n = P.length / 3, nums = new Map();
     for (let k = 0; k < I.length; k += 3) {
       const key = CY.pieceOf(q, I[k]) + q.kind; let G = parts.get(key); if (!G) parts.set(key, G = { kind: q.kind, at: CY.pieceOf(q, I[k]), P: [], N: [], T: [], L: [], C: [], I: [] }); let num = nums.get(key); if (!num) nums.set(key, num = new Int32Array(n).fill(-1));
       for (let e = 0; e < 3; e++) { const v = I[k + e]; if (num[v] < 0) { num[v] = G.P.length / 3; const l = 127 / (Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1); G.P.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); G.N.push(N[v * 3] * l, N[v * 3 + 1] * l, N[v * 3 + 2] * l, 0); G.T.push(T[v * 2], T[v * 2 + 1]); G.L.push(L[v * 2] * 65535, L[v * 2 + 1] * 65535); G.C.push(C[v * 3], C[v * 3 + 1], C[v * 3 + 2], 255); } G.I.push(num[v]); }
