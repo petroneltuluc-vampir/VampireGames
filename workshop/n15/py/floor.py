@@ -45,8 +45,8 @@ def put(n,lo,hi,where):
             if rng.random()<where(q): break
         stone(x,y,lo*(hi/lo)**(rng.random()**1.8))
 if road:
-    put(5200,.022,.06,lambda q:.06 if q<4.3 else 1 if q<7.4 else .6); put(620,.06,.13,lambda q:.01 if q<4.8 else 1 if q<7.8 else .45)
-else: put(2600,.022,.06,lambda q:1); put(230,.06,.13,lambda q:1)
+    put(1900,.022,.06,lambda q:.06 if q<4.3 else 1 if q<7.4 else .6); put(240,.06,.13,lambda q:.01 if q<4.8 else 1 if q<7.8 else .45)
+else: put(900,.022,.06,lambda q:1); put(100,.06,.13,lambda q:1)
 isst=sh>.004; h=np.where(isst,np.maximum(h,0)+sh,h)
 print('height',round(time.time()-T0,1),'s')
 # light: open sky from all sides, a soft lamp from one side, deep places dark
@@ -58,8 +58,8 @@ hx=lambda s:np.array([int(s[i:i+2],16)/255 for i in(1,3,5)],f32); mixc=lambda a,
 sand=mixc(np.broadcast_to(hx('#d2b796'),(H,W,3)),hx('#e8d8bd'),ss(.3,.75,n1*.6+big*.4)); sand=mixc(sand,hx('#bd9c7a'),ss(.52,.75,noise(5,5,31,3))*.5)
 if road: sand=mixc(sand,hx('#c79a70'),(1-on)*ss(.35,.65,noise(3,3,41,4))*.55); sand=mixc(sand,hx('#efe3cf'),on*.85); sand=mixc(sand,hx('#ccb497'),trk*.55)
 sand=mixc(sand,hx('#ebdfc8'),mud*.45); sand=mixc(sand,hx('#9a7153'),np.clip(crack,0,1)*.6)
-T=np.array(tone,f32)[sid]; st=mixc(mixc(np.broadcast_to(hx('#9c7050'),(H,W,3)),hx('#c29a72'),ss(.25,.8,T)),hx('#7c5647'),ss(.8,.95,T)); st=mixc(st,hx('#f0d9b2'),np.clip(nx*-.5+ny*.7,0,1)*.5)
-col=np.where(isst[...,None],st,sand); low=np.roll(np.roll(isst.astype(f32),-int(.03*PY)-1,0),int(.02*PX)+1,1); shade=bl(low,.018)*(~isst); col=mixc(col,hx('#80553f'),np.clip(shade*.8,0,.5)) # a small shadow on one side only
+T=np.array(tone,f32)[sid]; st=mixc(mixc(np.broadcast_to(hx('#b48e69'),(H,W,3)),hx('#cda981'),ss(.25,.8,T)),hx('#a07a60'),ss(.8,.95,T)); st=mixc(st,hx('#f0d9b2'),np.clip(nx*-.5+ny*.7,0,1)*.5)
+col=np.where(isst[...,None],st,sand); low=np.roll(np.roll(isst.astype(f32),-int(.03*PY)-1,0),int(.02*PX)+1,1); shade=bl(low,.018)*(~isst); col=mixc(col,hx('#80553f'),np.clip(shade*.55,0,.36)) # a small shadow on one side only
 # soft steps, like the painted walls
 q=lit; e=np.floor(q*9)/9; fr=q*9-np.floor(q*9); q=.55*q+.45*(e+ss(.35,.65,fr)/9)
 im=col*np.stack([q**.92,q,q**1.1],-1)*1.09; im=np.clip(im*(1+.05*(n3-.5))[...,None],0,1)

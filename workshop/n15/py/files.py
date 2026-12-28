@@ -6,8 +6,8 @@ def dim(f,k): a=(np.asarray(Image.open(f).convert('RGB')).astype(np.float32)/255
 for w in sys.argv[1:]:
     if w=='pictures':
         put(np.asarray(Image.open(S+'w4.png').convert('RGB')),'canyon-rock.webp',88)
-        put(dim(S+'road.png',(.86,.85,.84)),'canyon-road.webp',85)
-        if os.path.exists(S+'sand.png'): put(dim(S+'sand.png',(.86,.85,.84)),'canyon-sand.webp',85)
+        put(dim(S+'road.png',(.80,.785,.765)),'canyon-road.webp',85)
+        if os.path.exists(S+'sand.png'): put(dim(S+'sand.png',(.80,.785,.765)),'canyon-sand.webp',85)
     else: # the light: colour of the light from everywhere above, the distance to the edge of the sun's shade below
-        a=np.load(S+'bake/%s-lm.npy'%w); h=a.shape[0]; o=np.concatenate([a[:,:,:3],np.repeat(a[:,:,3:],3,2)],0); put(o,'canyon-light-%s.webp'%w,88)
+        a=np.load(S+'bake/%s-lm.npy'%w); h=a.shape[0]; o=np.concatenate([a[:,:,:3],np.repeat(a[:,:,3:],3,2)],0); put(o,'canyon-light-%s.webp'%w,90)
         b=np.asarray(Image.open(O+'canyon-light-%s.webp'%w).convert('RGB')).astype(int); print('  largest error: light',abs(b[:h]-o[:h]).max(),'shade',abs(b[h:].mean(2)-o[h:,:,0]).max().round(1),'mean',abs(b[h:].mean(2)-o[h:,:,0]).mean().round(2),'max light',json.load(open(S+'bake/%s-lm.json'%w))['max'])

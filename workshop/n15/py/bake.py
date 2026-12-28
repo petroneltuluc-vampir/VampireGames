@@ -25,7 +25,7 @@ cv=[];cf=[];k=0; rng=np.random.default_rng(3); hue=[]
 for x,y,z,s,yaw,tilt,h in J['crystals']:
     for c in range(5):
         a=yaw+c*1.3; t=tilt+(.45 if c else 0); d=np.array([math.sin(a)*math.sin(t),math.cos(t),math.cos(a)*math.sin(t)]); u=np.cross(d,[.3,.2,.9]); u/=np.linalg.norm(u); w=np.cross(d,u); r=.17*s; L=s*(1 if not c else .65); p=np.array([x,y,z]); cv+=[p+u*r,p-u*r*.5+w*r*.87,p-u*r*.5-w*r*.87,p+d*L]; cf+=[[k,k+1,k+3],[k+1,k+2,k+3],[k+2,k,k+3]]; hue+=[h]*4; k+=4
-hc=np.array([[.42,.10,1.],[.05,.25,1.]])[np.array(hue,int)]; co=mesh('crystals',np.array(cv),np.array(cf),None,hc)
+hc=np.array([[.42,.10,1.],[.05,.25,1.],[1.,.36,.05]])[np.array(hue,int)]; co=mesh('crystals',np.array(cv),np.array(cf),None,hc)
 cm=bpy.data.materials.new('c'); cm.use_nodes=True; nt=cm.node_tree; nt.nodes.clear(); e=nt.nodes.new('ShaderNodeEmission'); a=nt.nodes.new('ShaderNodeVertexColor'); a.layer_name='c'; nt.links.new(a.outputs[0],e.inputs[0]); nt.links.new(e.outputs[0],nt.nodes.new('ShaderNodeOutputMaterial').inputs[0]); e.inputs[1].default_value=2.2; co.data.materials.append(cm)
 # sky: deeper blue above, pale at the horizon
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; nt=w.node_tree; bg=nt.nodes['Background']; tc=nt.nodes.new('ShaderNodeTexCoord'); sp=nt.nodes.new('ShaderNodeSeparateXYZ'); rp=nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(tc.outputs['Generated'],sp.inputs[0]); nt.links.new(sp.outputs[2],rp.inputs[0]); nt.links.new(rp.outputs[0],bg.inputs[0]); cr=rp.color_ramp; cr.elements[0].position=.0; cr.elements[0].color=(.78,.88,.98,1); cr.elements[1].position=.75; cr.elements[1].color=(.36,.62,.98,1)
