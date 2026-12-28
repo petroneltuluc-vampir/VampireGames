@@ -1,6 +1,6 @@
 # puts the twelve light busts into one small text file:  packlo.py OUT.js
 import sys, numpy as np, gzip
-IDS='vlad nocta krix vespira volt nyx ssar zsira gogmog idada ramor capra'.split(); B='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/lo/out/'
+IDS='vlad nocta krix vespira volt nyx ssar zsira gogmog idada falx marea rigel vega'.split(); B='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/lo/out/'
 AL=''.join(chr(c) for c in range(33,127) if chr(c) not in "\\'`$<"); assert len(AL)>=92-3
 # numbers as text: 0..63 one sign; up to 1599 two signs; more: four signs
 P=len(AL)-65
@@ -9,7 +9,7 @@ def num(v,o):
     elif v<64+P*64: v-=64; o.append(AL[64+v//64]); o.append(AL[v%64])
     else: assert v<262144,v; o.append(AL[64+P]); o.append(AL[v>>12]); o.append(AL[(v>>6)&63]); o.append(AL[v&63])
 zz=lambda d:d*2 if d>=0 else -d*2-1
-KN={'matte':0,'gloss':1,'metal':2,'glow':3,'wing':4,'rib':5}; SMALL=('tooth','lip','mouth','gem','eye','brow','fang','lash','glow')
+KN={'matte':0,'gloss':1,'metal':2,'glow':3,'wing':4,'rib':5}; SMALL=('tooth','lip','mouth','gem','eye','brow','fang','lash','glow','pearl','sign')
 srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.power(np.maximum(c,1e-9),1/2.4)-.055)
 def order(F):
     "triangles in a run where each touches the one before, so that the numbers stay small"

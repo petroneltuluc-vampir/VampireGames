@@ -1,0 +1,37 @@
+#pragma once
+// ---- ornaments for the moon and the star people: wires that lie on a surface, thin curved petals with a rim, outlines from soft curves
+#include "creature.h"
+typedef std::function<float(V)> Fld;
+static V gradF(const Fld&f,V p){ const float e=.004f; return nrm(V(f(p+V(e,0,0))-f(p-V(e,0,0)),f(p+V(0,e,0))-f(p-V(0,e,0)),f(p+V(0,0,e))-f(p-V(0,0,e)))); }
+static V onto(const Fld&f,V p,float off){ for(int i=0;i<30;i++){ float d=f(p)-off; p=p-gradF(f,p)*(d*.75f); if(fabsf(d)<.0006f)break; } return p; }
+static V crom(V a,V b,V c,V d,float t){ float t2=t*t,t3=t2*t; return (b*2+(c-a)*t+(a*2-b*5+c*4-d)*t2+(b*3-a-c*3+d)*t3)*.5f; }
+static std::vector<V> through(const std::vector<V>&K,int n){ std::vector<V> o; int m=K.size()-1; for(int i=0;i<=n;i++){ float u=(float)i/n*m; int k=min((int)u,m-1); float t=u-k; V a=k?K[k-1]:K[0]*2-K[1],d=k+2<=m?K[k+2]:K[m]*2-K[m-1]; o.push_back(crom(a,K[k],K[k+1],d,t)); } return o; }
+struct Wire{ std::vector<V> P; std::vector<float> R; V c; float br=0; void box(){ V lo(9,9,9),hi(-9,-9,-9); for(auto&q:P){ lo=V(min(lo.x,q.x),min(lo.y,q.y),min(lo.z,q.z)); hi=V(max(hi.x,q.x),max(hi.y,q.y),max(hi.z,q.z)); } c=(lo+hi)*.5f; br=0; for(size_t i=0;i<P.size();i++) br=max(br,len(P[i]-c)+R[i]); }
+  float d(V p,float*to=0)const{ float q=len(p-c)-br; if(q>.30f){ if(to)*to=0; return q; } float b=1e9; int n=P.size(); for(int i=1;i<n;i++){ V a=P[i-1],ba=P[i]-a,pa=p-a; float t=cl(dot(pa,ba)/(dot(ba,ba)+1e-9f)); float e=len(pa-ba*t)-mixf(R[i-1],R[i],t); if(e<b){ b=e; if(to)*to=(i-1+t)/(n-1); } } return b; } };
+// a wire through the points K, laid on the surface f (off: how high); thick in the middle, thin at the ends
+static Wire wire(const Fld&f,const std::vector<V>&K,float r,float off=0,int n=44,float e0=.35f,float e1=.35f){ Wire w; auto Q=through(K,n); for(int i=0;i<=n;i++){ float t=(float)i/n; w.P.push_back(f?onto(f,Q[i],off):Q[i]); float a=mixf(e0,1,ss(0,.35f,t)),b=mixf(e1,1,ss(1,.65f,t)); w.R.push_back(r*min(a,b)); } w.box(); return w; }
+static Wire strand(const std::vector<V>&K,const std::vector<float>&r,int n=48){ Wire w; auto Q=through(K,n); int m=r.size()-1; for(int i=0;i<=n;i++){ float u=(float)i/n*m; int k=min((int)u,m-1); float t=u-k; t=t*t*(3-2*t); w.P.push_back(Q[i]); w.R.push_back(mixf(r[k],r[k+1],t)); } w.box(); return w; }
+// closed outlines: right half given from below to above, mirrored; or as it is
+typedef std::vector<float> Poly;
+static Poly smoothP(const std::vector<V>&K,int n){ Poly o; int m=K.size(); for(int k=0;k<m;k++) for(int i=0;i<n;i++){ V a=K[(k+m-1)%m],b=K[k],c=K[(k+1)%m],d=K[(k+2)%m]; V q=crom(a,b,c,d,(float)i/n); o.push_back(q.x); o.push_back(q.y); } return o; }
+static Poly openP(const std::vector<V>&K,int n){ Poly o; auto Q=through(K,n*(K.size()-1)); for(auto&q:Q){ o.push_back(q.x); o.push_back(q.y); } return o; }
+static Poly symP(const std::vector<V>&K,int n){ auto Q=through(K,n*(K.size()-1)); Poly o; for(auto&q:Q){ o.push_back(q.x); o.push_back(q.y); } for(int i=(int)Q.size()-2;i>0;i--){ o.push_back(-Q[i].x); o.push_back(Q[i].y); } return o; }
+static float inP(float x,float y,const Poly&P){ return sdPoly(x,y,P.data(),P.size()/2); }
+// a thin curved leaf: its outline lies in x,y of its own frame (y: along the leaf, z: its face), it bends along the length (kl) and across (kw)
+struct Petal{ V o,X,Y,Z; float kl,kw; const Poly*P; float R; Petal(){} Petal(V o_,V y,V z,const Poly*P_,float kl_,float kw_):o(o_),kl(kl_),kw(kw_),P(P_){ Y=nrm(y); Z=nrm(z-Y*dot(z,Y)); X=cross(Y,Z); R=0; for(size_t i=0;i+1<P->size();i+=2) R=max(R,sqrtf((*P)[i]*(*P)[i]+(*P)[i+1]*(*P)[i+1])); } V in(V p)const{ p=p-o; return V(dot(p,X),dot(p,Y),dot(p,Z)); } V out(V u)const{ return o+X*u.x+Y*u.y+Z*u.z; } float bend(float x,float y)const{ return kl*y*fabsf(y)+kw*x*x; }
+  // c: distance to the outline, z: height over the middle of the leaf, u: place in the leaf
+  bool at(V p,float&c,float&z,V&u)const{ u=in(p); float l=len(u); if(l>R+.55f){ c=z=l-R; return false; } float g=2*kl*fabsf(u.y),h=2*kw*u.x; z=(u.z-bend(u.x,u.y))/sqrtf(1+g*g+h*h); c=inP(u.x,u.y,*P); return true; } };
+// a blade along a curve in the y,z plane: thin in x (rx), broad in the plane (rz). ph: 0 = front edge, pi = back edge
+struct Blade{ std::vector<V> P; std::vector<float> rx,rz; Blade(){} Blade(const std::vector<V>&K,const std::vector<float>&X,const std::vector<float>&Z,int n=36){ P=through(K,n); int m=X.size()-1; for(int i=0;i<=n;i++){ float u=(float)i/n*m; int k=min((int)u,m-1); float t=u-k; auto C=[&](const std::vector<float>&v){ float a=k?v[k-1]:2*v[0]-v[1],d=k+2<=m?v[k+2]:2*v[m]-v[m-1]; return max(crom(V(a),V(v[k]),V(v[k+1]),V(d),t).x,.004f); }; rx.push_back(C(X)); rz.push_back(C(Z)); } }
+  float d(V p,float*to=0,float*ph=0,float*vo=0,float*ro=0)const{ float b=1e9,bt=0,bp=0,bv=0,br=1; int n=P.size(); for(int i=1;i<n;i++){ float ay=P[i-1].y,az=P[i-1].z,ey=P[i].y-ay,ez=P[i].z-az,wy=p.y-ay,wz=p.z-az; float t=cl((wy*ey+wz*ez)/(ey*ey+ez*ez+1e-9f)); float qy=wy-ey*t,qz=wz-ez*t; float s=ey*qz-ez*qy>0?1:-1; float v=sqrtf(qy*qy+qz*qz)*s,RX=mixf(rx[i-1],rx[i],t),RZ=mixf(rz[i-1],rz[i],t); float u=p.x/RX,w=v/RZ; float k0=sqrtf(u*u+w*w),k1=sqrtf(u*u/(RX*RX)+w*w/(RZ*RZ)); float d=k1<1e-5f?-min(RX,RZ):k0*(k0-1)/k1; if(d<b){ b=d; bt=(i-1+t)/(n-1); bp=atan2f(fabsf(u),w); bv=v; br=RZ; } } if(to)*to=bt; if(ph)*ph=bp; if(vo)*vo=bv; if(ro)*ro=br; return b; } };
+// a place on a surface with its own frame (for stones and signs)
+struct Seat{ V o,X,Y,Z; Seat(){} Seat(const Fld&f,V p,V up,float off=0){ o=onto(f,p,off); Z=gradF(f,o); Y=nrm(up-Z*dot(up,Z)); X=cross(Y,Z); } V in(V p)const{ p=p-o; return V(dot(p,X),dot(p,Y),dot(p,Z)); } };
+static float oval(float x,float y,float a,float b){ float k0=sqrtf(x*x/(a*a)+y*y/(b*b)),k1=sqrtf(x*x/(a*a*a*a)+y*y/(b*b*b*b)); return k1<1e-5f?-min(a,b):k0*(k0-1)/k1; }
+// a polished stone in a gold setting: a,b half axes, drop: narrower at the top
+static void stone(Acc&A,const Seat&s,V p,float a,float b,float rim,float drop=0,int gem=GEM,int gold=GOLD,float hi=.55f){ V u=s.in(p); if(len(u)>max(a,b)+.35f) return; float w=1-drop*cl(u.y/b,-1,1); float x=u.x/w; float e=oval(x,u.y,a,b)*min(1.f,w); A.add(gem,ell(V(x,u.y,u.z),V(),V(a,b,hi*min(a,b)+.012f))*min(1.f,w)*.9f); A.add(gold,rnd(e-rim*.35f,u.z-rim*.30f,rim)); }
+static float moonD(float x,float y,float R,float r,float dy){ float a=sqrtf(x*x+y*y)-R,b=r-sqrtf(x*x+(y-dy)*(y-dy)); return smax(a,b,.006f); }
+
+// curves in the plane (gold veins on a plate) and outlines with sharp corners
+struct C2{ std::vector<float> x,y,r; float x0,x1,y0,y1; C2(const std::vector<V>&K,float R,float e0=.5f,float e1=.5f,int n=22){ auto Q=through(K,n); x0=y0=9;x1=y1=-9; for(int i=0;i<=n;i++){ float t=(float)i/n; x.push_back(Q[i].x); y.push_back(Q[i].y); r.push_back(R*min(mixf(e0,1,ss(0,.35f,t)),mixf(e1,1,ss(1,.65f,t)))); x0=min(x0,Q[i].x);x1=max(x1,Q[i].x);y0=min(y0,Q[i].y);y1=max(y1,Q[i].y); } } float d(float X,float Y,float*rr=0)const{ float bx=max(max(x0-X,X-x1),0.f),by=max(max(y0-Y,Y-y1),0.f); if(bx*bx+by*by>.25f){ if(rr)*rr=r[0]; return sqrtf(bx*bx+by*by); } float b=1e9,br=0; for(size_t i=1;i<x.size();i++){ float t,e=seg2(X,Y,x[i-1],y[i-1],x[i],y[i],&t); if(e<b){ b=e; br=mixf(r[i-1],r[i],t); } } if(rr)*rr=br; return b; } };
+static Poly joinP(const std::vector<std::vector<V>>&L,int n){ Poly o; for(auto&K:L){ auto Q=through(K,n*(K.size()-1)); for(size_t i=0;i+1<Q.size();i++){ o.push_back(Q[i].x); o.push_back(Q[i].y); } } return o; }
+static Poly scaleP(Poly P,float k,float kx=1){ for(size_t i=0;i<P.size();i++) P[i]*=k*(i&1?1:kx); return P; }

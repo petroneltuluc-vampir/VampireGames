@@ -144,9 +144,9 @@ def render(path,bloom=0.):
 # ------------------------------------------------ eyes
 def vnoise(x,seed=0):
     x=np.asarray(x,float); i=np.floor(x).astype(int); f=x-i; f=f*f*(3-2*f); r=lambda k:np.modf(np.abs(np.sin((k+seed*131.7)*127.1)*43758.5453))[0]; return r(i)*(1-f)+r(i+1)*f
-def eye(c,R,gaze,iris,mat_gloss=None,iris_r=.50,pupil=.36,slit=None,sclera=(.80,.74,.70),limbal=.75,glow=0.,vein=.6,seed=1,inner=None,dark=None,shape=None):
+def eye(c,R,gaze,iris,mat_gloss=None,iris_r=.50,pupil=.36,slit=None,sclera=(.80,.74,.70),limbal=.75,glow=0.,vein=.6,seed=1,inner=None,dark=None,shape=None,galaxy=False):
     """an eyeball: white with fine veins, a recessed iris with fibres, a clear bulging cornea. gaze: point it looks at"""
-    c=np.asarray(c,float); nt,na=150,220; th=np.concatenate([np.linspace(0,iris_r*1.25,100)**1,np.linspace(iris_r*1.25,math.pi*.62,nt-100+1)[1:]]); a=np.linspace(0,2*math.pi,na,endpoint=False); T,A=np.meshgrid(th,a,indexing='ij'); T=T[:nt]; rr=np.sin(T)/math.sin(iris_r)
+    c=np.asarray(c,float); nt,na=150,(420 if galaxy else 220); th=np.concatenate([np.linspace(0,iris_r*1.25,100)**1,np.linspace(iris_r*1.25,math.pi*.62,nt-100+1)[1:]]); a=np.linspace(0,2*math.pi,na,endpoint=False); T,A=np.meshgrid(th,a,indexing='ij'); T=T[:nt]; rr=np.sin(T)/math.sin(iris_r)
     d=np.where(T<iris_r,math.cos(iris_r)-.055*np.sqrt(np.clip(1-rr*rr,0,1))*1.,np.cos(T)); edge=ss(iris_r-.03,iris_r+.02,T); z=np.cos(T)*edge+(math.cos(iris_r)-.10+.05*rr*rr)*(1-edge); X=np.stack([np.sin(T)*np.cos(A),np.sin(T)*np.sin(A),z],-1)*R
     f1=vnoise(A*18/math.pi*3+vnoise(rr*5,3)*1.5,seed)*.6+vnoise(A*40/math.pi*3+rr*3,seed+5)*.4; f2=vnoise(A*9/math.pi*3,seed+9)
     iris=np.array(iris); inn=np.array(inner if inner is not None else iris*np.array([1.5,1.3,1.1])); dk=np.array(dark if dark is not None else iris*.12)
@@ -160,11 +160,16 @@ def eye(c,R,gaze,iris,mat_gloss=None,iris_r=.50,pupil=.36,slit=None,sclera=(.80,
         a0=rng.rand()*2*math.pi; am=rng.uniform(.05,.16); wv=a0+am*np.sin((T-iris_r)*rng.uniform(5,9)+rng.rand()*6)+.05*np.sin((T-iris_r)*rng.uniform(18,30)); dd=np.abs((A-wv+math.pi)%(2*math.pi)-math.pi)*np.sin(T); L=rng.uniform(.10,.6); ve=np.maximum(ve,ss(.013,.002,dd)*ss(iris_r+L*.4,iris_r+L*.4+.7,T)*rng.uniform(.4,1))
     sc=np.array(sclera)*np.ones(T.shape+(1,)); sc=sc*(1-.35*ss(iris_r+.2,iris_r+1.0,T)[...,None]*np.array([.1,.75,.85])); sc=sc*(1-ve[...,None]*vein*np.array([.25,.85,.85])); e2=ss(iris_r-.015,iris_r+.03,T)[...,None]; C=col*(1-e2)+sc*e2
     g=glow*(1-e2[...,0])*(1-pu)*(.35+1.1*f1)*(1-ss(limbal,1.,rr)*.9)
+    if galaxy: # two arms of stars around the pupil
+        rg=np.random.RandomState(seed+77); lr=np.log(rr+.10); w1=(.5+.5*np.cos(2*A-4.2*lr+.6))**2.2; w2=(.5+.5*np.cos(4*A-6.*lr+2.))**3; fall=ss(1.02,.45,rr)*ss(pupil-.02,pupil+.10,rr); n_=vnoise(A*30/math.pi*3+rr*9,seed+21); lum=(w1*.95+w2*.25)*fall*(.55+.8*n_)+.34*np.exp(-((rr-pupil-.045)/.050)**2)+.16*np.exp(-((rr-.90)/.050)**2); st=np.zeros_like(T)
+        for i in range(74):
+            r0=pupil+.08+(.97-pupil-.08)*rg.rand()**.8; a0=rg.rand()*2*math.pi; sz=rg.choice([.020,.027,.040],p=[.6,.3,.1]); st=np.maximum(st,ss(sz,sz*.25,np.hypot(rr*np.cos(A)-r0*np.cos(a0),rr*np.sin(A)-r0*np.sin(a0)))*rg.uniform(.55,1.))
+        st=st*(rr<.985); hu=ss(.5,.9,vnoise(A*6/math.pi*3+rr*2,seed+31))[...,None]; arm=iris*(1-hu)+np.array([.42,.16,.95])*hu; base=dk*(.75+.5*n_[...,None])+arm*lum[...,None]*1.15+inn*(np.exp(-((rr-pupil-.045)/.045)**2)[...,None]*.22); base=base*(1-pu[...,None])+np.array([.004,.006,.02])*pu[...,None]; base=base*(1-st[...,None])+np.array([.95,.98,1.])*st[...,None]; C=base*(1-e2)+sc*e2; g=(1-e2[...,0])*(glow*(.30+1.1*lum)*(1-pu)+1.7*st)
     # orient
     f=np.asarray(gaze,float)-c; f/=np.linalg.norm(f); u=np.array([0,1.,0]); r=np.cross(u,f); r/=np.linalg.norm(r); u=np.cross(f,r); M=np.stack([r,u,f],0); V=(X.reshape(-1,3)@M)
     if shape is not None: V=V*np.array(shape)
     V=V+c; idx=np.arange(nt*na).reshape(nt,na); F=np.stack([idx[:-1,:],np.roll(idx,-1,1)[:-1,:],np.roll(idx,-1,1)[1:,:],idx[1:,:]],-1).reshape(-1,4)
-    g1=G('eyeball'); col_=g1.attr('Col'); gl=g1.attr('glow','Fac'); sh=g1.pbr(base=col_,rough=.35,sss=.0,spec=.2,emit=g1.mix(.25,col_,iris*3),emits=g1.mul(gl,1.)); g1.out(sh); mesh('eyeball',V,F,g1.mat,attrs={'Col':C.reshape(-1,3),'glow':g.reshape(-1)})
+    g1=G('eyeball'); col_=g1.attr('Col'); gl=g1.attr('glow','Fac'); sh=g1.pbr(base=col_,rough=.35,sss=.0,spec=.2,emit=g1.mix(0. if galaxy else .25,col_,iris*3),emits=g1.mul(gl,1.)); g1.out(sh); mesh('eyeball',V,F,g1.mat,attrs={'Col':C.reshape(-1,3),'glow':g.reshape(-1)})
     # cornea and wet film
     b=1.012+.085*np.where(T<iris_r*1.30,(np.cos(np.clip(T/(iris_r*1.30),0,1)*math.pi/2))**1.8,0); X2=np.stack([np.sin(T)*np.cos(A),np.sin(T)*np.sin(A),np.cos(T)],-1)*R*b[...,None]; V2=X2.reshape(-1,3)@M
     if shape is not None: V2=V2*np.array(shape)

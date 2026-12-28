@@ -24,7 +24,6 @@ s.eyes(rgb('c01818') if not F_ else rgb('b81430'),only=live,glow=.30,pupil=.38,g
 hb=hair_mat('hairb',G,melanin=.98,red=.2,rnd=.15,rough=.3)
 if F_: s.lashes(hb,up=.110,low=.030,n=90,r=.0018,sides=live); s.brows(hb,[(.105,8.40),(.22,8.475),(.38,8.565),(.52,8.575),(.66,8.47)],n=760,w=(.028,.032,.008),L=.070,r=.0016,sides=(ls,))
 else: s.lashes(hb,up=.05,low=.018,n=60,r=.0015,sides=live); s.brows(hb,[(.10,8.355),(.20,8.41),(.36,8.49),(.50,8.515),(.62,8.44)],n=720,w=(.030,.034,.012),L=.070,r=.0017,sides=(ls,))
-s.fangs(mats.tooth(col=(.9,.84,.72)),x=.118,L=.085 if F_ else .10,r=.018 if F_ else .022,out=.004)
 gl=(.03,.46,1.) if not F_ else (.62,.06,1.)
 M=dict(suit=mats.rubber('suit',(.016,.017,.022),rough=.5),metal=mats.steel('metal',rough=.26,scratch=.6),gold=mats.gold('gold',tint=(.86,.46,.22) if not F_ else (.95,.56,.40),rough=.22,old=.6),dark=mats.rubber('dark'),glow=mats.glow('glow',gl,1.5),gem=mats.lens('gem'),red=mats.rubber('red',(.30,.012,.016) if not F_ else (.20,.02,.26),rough=.35))
 sculpted.parts(who,M,pose=lambda P,k:pose(P))

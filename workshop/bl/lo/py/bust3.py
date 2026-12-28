@@ -31,8 +31,11 @@ SMALL={'tooth':90,'mouth':40,'lip':56,'gem':70,'glow':130} # stay as they are, o
 VOX={'hair':.075,'beard':.050,'mane':.085,'pelt':.080,'shawl':.085,'wreath':.075,'braid':.050,'crest':.065,'goat':.045,'ruff':.080,'brow':.030}
 SKIPS={'coat','coat2','velvet','velvet2','earfur','lash','goat2','silver'}
 THICK={'cape':.034,'red':.034,'gold':.022,'metal':.016,'suit':.006,'skin2':.010,'dark':.010,'shirt':.014}
-N_HORN={'ramor':240,'capra':300,'gogmog':240,'krix':220,'vespira':180,'ssar':260,'zsira':280}.get(who,120); N_GOLD={'nocta':240,'capra':160,'idada':190,'gogmog':90,'volt':60,'nyx':60}.get(who,120)
-N_SKIN={'vlad':950,'nocta':950,'volt':800,'nyx':800,'capra':1000,'ramor':900,'krix':1250,'vespira':1150,'ssar':1350,'zsira':1250,'gogmog':1900,'idada':1900}[who]; N_REST={'krix':800,'vespira':700,'ssar':650,'zsira':750,'volt':1350,'nyx':1350,'gogmog':420,'idada':520,'capra':620,'ramor':700,'vlad':640,'nocta':640}[who]
+KIND.update({'under':'matte','collar':'gloss','glit':'metal','night':'gloss'}); SMALL['pearl']=60
+TINT.update({('falx','gem'):'9a4cf0',('marea','gem'):'bfeee2',('marea','pearl'):'f6e6f6',('falx','under'):'2c1c54',('marea','under'):'382266',('rigel','gem'):'2a80ff',('vega','gem'):'2a80ff',('rigel','glit'):'6fa6e4',('vega','glit'):'6fa6e4',('rigel','night'):'16266e',('vega','night'):'16266e',('falx','dark'):'2a2438',('marea','dark'):'2a2438',('rigel','dark'):'2a3350',('vega','dark'):'2a3350'})
+if who in('falx','marea','rigel','vega'): KIND['suit']='gloss'; KIND['metal']='gloss'
+N_HORN={'ramor':240,'capra':300,'gogmog':240,'krix':220,'vespira':180,'ssar':260,'zsira':280}.get(who,120); N_GOLD={'falx':170,'marea':220,'rigel':170,'vega':150,'nocta':240,'capra':160,'idada':190,'gogmog':90,'volt':60,'nyx':60}.get(who,120)
+N_SKIN={'vlad':950,'nocta':950,'volt':800,'nyx':800,'capra':1000,'ramor':900,'krix':1250,'vespira':1150,'ssar':1350,'zsira':1250,'gogmog':1900,'idada':1900,'falx':1200,'marea':1150,'rigel':850,'vega':850}[who]; N_REST={'falx':860,'marea':860,'rigel':900,'vega':900,'krix':800,'vespira':700,'ssar':650,'zsira':750,'volt':1350,'nyx':1350,'gogmog':420,'idada':520,'capra':620,'ramor':700,'vlad':640,'nocta':640}[who]
 YMIN=4.30; h=.036
 OUTP=[] # name, kind, V, F, col
 def tri(F): F=np.asarray(F); return F if F.shape[1]==3 else np.concatenate([F[:,[0,1,2]],F[:,[0,2,3]]])
@@ -78,9 +81,12 @@ def lap(V,F,n):
     return V
 def shade(V0,col0,V): d,i=cKDTree(V0).query(V,k=min(4,len(V0))); w=1/(d+.015); return (col0[i]*w[...,None]).sum(1)/w.sum(1)[:,None]
 # ---- gather
+MOON=who in('falx','marea'); STAR=who in('rigel','vega'); NAME={'cape':'under','shirt':'collar','eye':'pearl'} if MOON else {'cape':'glit','shirt':'night','eye':'pearl','red':'none'} if STAR else {}
 SK=[]; PT=[]; EX=[]
 for r in REC:
-    nm=r['n'].split('_')[-1] if r['n'].startswith(who+'_') else r['n']
+    nm=r['n'].split('_')[-1] if r['n'].startswith(who+'_') else r['n']; nm=NAME.get(nm,nm)
+    if nm=='none' or (nm=='glow' and (MOON or STAR)) or (STAR and nm in('pearl','gem')): continue
+    if STAR and nm in('gold','glit'): nm='metal'; r['col']=np.ones((len(r['V']),3))*np.array(rgb('e6ebf5')) # clean shapes lie on top (extra.py)
     if r['k']=='m':
         if r['n'][:2] in('w1','w2'): EX.append((r['n'],'wing',r['V'],r['F'],r['col'],0)); continue
         V=straight(r['V']); F=tri(r['F']); base='ring' if nm=='ring' else 'tooth' if nm=='fang' else 'metal' if nm=='brow' and who in('volt','nyx') else 'suit' if nm=='brow' else nm; col=r['col'].copy() if r['col'] is not None else np.ones((len(V),3))*np.array(rgb('e8dcc0'))
@@ -91,10 +97,12 @@ for r in REC:
         tn=TINT.get((who,base)) or TINT.get(base)
         if tn: l=col.mean(1); l=np.clip(l/(np.median(l)+1e-6),.45,1.6); col=np.array(rgb(tn))*(.45+.55*l)[:,None]
         if r['cav'] is not None: col=col*(.40+.60*ss(.55,.98,r['cav']))[:,None]
+        LIP.update(getattr(human,'LIPS',{}))
         if nm=='skin' and r['uv'] is not None and LIP:
             lp,ln=list(LIP.values())[0]; a=body.mask_at('lips',np.asarray(r['uv'])); b=body.mask_at('eyelids',np.asarray(r['uv'])); m=np.zeros(len(V)); m2=np.zeros(len(V)); k=np.zeros(len(V)); np.add.at(m,r['F'].ravel(),a.ravel()); np.add.at(m2,r['F'].ravel(),b.ravel()); np.add.at(k,r['F'].ravel(),1); m=ss(.25,.75,m/np.maximum(k,1))[:,None]; m2=ss(.2,.8,m2/np.maximum(k,1))[:,None]*max(ln,.35); col=col*(1-m2)+np.array([.012,.007,.010])*m2; col=col*(1-m)+lp*m; r['lab']=(m[:,0]>.5).astype(int)
         if who=='nocta' and base in('gold','gem'): F=F[V[F].mean(1)[:,1]<8.5] # the tiara: made anew below
         if base=='skin': SK.append((V,F,col,r.get('lab'))); continue
+        if MOON and base=='gem': F=F[V[F].mean(1)[:,1]<7.2]
         if base in SMALL: F=F[V[F].mean(1)[:,1]>YMIN]; EX.append((r['n'],'glow' if base=='glow' else 'gloss' if base in('gem','tooth') else 'matte')+clean(V,F,col)+((24 if nm=='fang' else SMALL[base]),)) if len(F) else None; continue
         if base in('horn','gold'):
             if base=='gold' and who not in('ssar','krix','vespira'):
@@ -102,7 +110,9 @@ for r in REC:
                 if who in('vlad',): hd&=False
                 if who in('nocta',): hd&=np.abs(cy[:,0])<1.15
             else: hd=np.ones(len(F),bool)&(base=='horn')
-            if hd.sum()>60: a_=clean(V,F[hd],col); EX.append((r['n'],KIND[base])+a_+({'horn':N_HORN,'gold':N_GOLD}[base],)); F=F[~hd]
+            if hd.sum()>60:
+                if not MOON: a_=clean(V,F[hd],col); EX.append((r['n'],KIND[base])+a_+({'horn':N_HORN,'gold':N_GOLD}[base],))
+                F=F[~hd]
             if len(F)<60: continue
             V,F,col=clean(V,F,col)
         PT.append((base,V,F,col))
@@ -152,18 +162,26 @@ SKIN=[V,F,col,lab]
 def points(V,F,col):
     Nn=nrm(V,F); X=[V]; C=[col]; NN=[Nn]; a,b,c=V[F[:,0]],V[F[:,1]],V[F[:,2]]; sz=np.linalg.norm(np.cross(b-a,c-a),axis=1)
     for u in ((1/3,1/3),(.5,.5),(.5,0),(0,.5)): m=sz>(h*.9)**2; X.append((a+(b-a)*u[0]+(c-a)*u[1])[m]); n=np.cross(b-a,c-a)[m]; NN.append(n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-12)); C.append((col[F[:,0]]*(1-u[0]-u[1])+col[F[:,1]]*u[0]+col[F[:,2]]*u[1])[m])
-    X,Nn,C=np.concatenate(X),np.concatenate(NN),np.concatenate(C); k=(X[:,1]>YMIN-.55)&(np.abs(X[:,0])<2.95); return X[k],Nn[k],C[k]
+    X,Nn,C=np.concatenate(X),np.concatenate(NN),np.concatenate(C); k=(X[:,1]>YMIN-.55)&((np.abs(X[:,0])<2.95)|(STAR and X[:,1]>5.2)); return X[k],Nn[k],C[k]
 def union(parts,sig,clear):
-    lo=np.array([min(p[1][:,i].min() for p in parts) for i in range(3)])-5*h; hi=np.array([max(p[1][:,i].max() for p in parts) for i in range(3)])+5*h; lo=np.maximum(lo,[-2.75,YMIN-.45,-2.4]); hi=np.minimum(hi,[2.75,12.,2.4]); N=((hi-lo)/h).astype(int)+1; best=np.full(N,.2,np.float32); PX=[]
-    for nm,V,F,col in parts:
-        if vol(V-V.mean(0),F)<0: F=F[:,::-1]
+    lo=np.array([min(p[1][:,i].min() for p in parts) for i in range(3)])-5*h; hi=np.array([max(p[1][:,i].max() for p in parts) for i in range(3)])+5*h; wd_=3.5 if STAR else 2.75; lo=np.maximum(lo,[-wd_,YMIN-.45,-2.4]); hi=np.minimum(hi,[wd_,12.,2.4]); N=((hi-lo)/h).astype(int)+1; best=np.full(N,.2,np.float32); PX=[]
+    turn=None
+    if MOON or STAR: a_=np.concatenate([p[1] for p in parts]); o_=np.cumsum([0]+[len(p[1]) for p in parts]); turn=vol(a_-a_.mean(0),np.concatenate([p[2]+o for p,o in zip(parts,o_)]))<0
+    todo=list(parts)
+    if STAR:
+        for nm,V,F,col in parts: X,Nn,C=points(V,F[:,::-1] if turn else F,col); PX.append((X+Nn*.022,C) if len(X)>=20 else None)
+        todo=[('all',a_,np.concatenate([p[2]+o for p,o in zip(parts,o_)]),np.concatenate([p[3] for p in parts]))]
+    for nm,V,F,col in todo:
+        if (vol(V-V.mean(0),F)<0 if turn is None else turn): F=F[:,::-1]
         X,Nn,C=points(V,F,col)
         if len(X)<20: PX.append(None); continue
         g=np.round((X-lo)/h).astype(int); g=g[((g>=0)&(g<N)).all(1)]; near=np.zeros(N,bool); near[g[:,0],g[:,1],g[:,2]]=True; near=binary_dilation(near,np.ones((3,3,3),bool),2); I=np.argwhere(near); Y=I*h+lo; d,i=cKDTree(X).query(Y,k=5,workers=2); s=((Y[:,None]-X[i])*Nn[i]).sum(2); w=((d[:,:1]+.004)/(d+.004))**5; sg=np.sign((s/(d+1e-5)*w).sum(1)); sg[sg==0]=1; pd=(s*w).sum(1)/w.sum(1); tg=np.sqrt(np.maximum(d[:,0]**2-s[:,0]**2,0)); u=np.clip((tg-.020)/.025,0,1); f=np.where(np.sign(pd)==sg,pd*(1-u)+sg*d[:,0]*u,sg*.002).astype(np.float32)
         fld=np.zeros(N,np.float32); fld[near]=f; far=~near; lb,nl=label(far); so=np.zeros(nl+1); edge=binary_dilation(near)&far; _e=np.argwhere(edge); q0=np.clip(_e[:,None]+OFF[None],0,N-1); nn_=near[q0[...,0],q0[...,1],q0[...,2]]; va=np.where(nn_,fld[q0[...,0],q0[...,1],q0[...,2]],0).sum(1); np.add.at(so,lb[edge],np.sign(va)); fld[far]=np.where(so[lb[far]]>=0,.2,-.2)
         if nm=='gold':
             core=distance_transform_edt(~(fld<-.030))*h; gx,gy,gz=np.meshgrid(*[np.arange(N[a_])*h+lo[a_] for a_ in range(3)],indexing='ij',sparse=True); thin=(core>.10)&(gz>.0)&(gy<{'vlad':5.35,'nocta':5.30,'capra':5.2,'idada':5.3,'zsira':5.2,'gogmog':4.9}.get(who,0.))&(np.abs(gx)<1.55); fld[thin]=np.maximum(fld[thin],.12)
-        t=THICK.get(nm,0.); best=np.minimum(best,fld-t); PX.append((X+Nn*t,C))
+        t=THICK.get(nm,0.) if nm!='all' else .022; best=np.minimum(best,fld-t)
+        if nm!='all': PX.append((X+Nn*t,C))
+    if STAR: gx,gy,_=np.meshgrid(*[np.arange(N[a_])*h+lo[a_] for a_ in range(3)],indexing='ij',sparse=True); best=np.maximum(best,np.clip(np.minimum(np.abs(gx)-2.62,5.55-gy),-.2,.12)).astype(np.float32) # the upper arm is made in the game
     # narrow gaps and hollows that cannot be reached from outside are filled
     best=gaussian_filter(np.clip(best,-.12,.12),sig); fl=int(round((YMIN-.02-lo[1])/h)); free=best>.055; free[:,:fl]=False; lb,_=label(free); reach=lb==lb[0,-1,0]; dist=distance_transform_edt(~reach)*h; best=np.minimum(best,(clear-dist).astype(np.float32)) if clear else best
     best[:,:1]=np.maximum(best[:,:1],.1); best[:1]=best[-1:]=.1; best[:,:,:1]=best[:,:,-1:]=.1; best[:,-1:]=.1; V,F,_,_=marching_cubes(best,0.); V=V*h+lo; F=F[:,::-1]
@@ -184,9 +202,11 @@ FLOOR=(np.array([[-5,YMIN,-5],[5,YMIN,-5],[5,YMIN,5],[-5,YMIN,5.]]),np.array([[0
 HAIR={'hair':300,'beard':90,'mane':330,'pelt':170,'shawl':280,'wreath':240,'crest':150,'braid':56,'goat':30,'ruff':220}; CLOTH=('cape','red')
 if who=='idada': HAIR['hair']=360
 A=[p for p in PT if p[0] in HAIR]; B=[p for p in PT if p[0] in CLOTH]; C_=[p for p in PT if p[0] not in HAIR and p[0] not in CLOTH]
+if STAR: # one shell out of porcelain, gold and glitter
+    m_=[p for p in C_ if p[0]=='metal']; o_=np.cumsum([0]+[len(p[1]) for p in m_]); C_=[('metal',np.concatenate([p[1] for p in m_]),np.concatenate([p[2]+o for p,o in zip(m_,o_)]),np.concatenate([p[3] for p in m_]))]+[p for p in C_ if p[0]!='metal']
 FINE=[] # V, F, face labels, vertex weights, triangles, [(kind, name, points, colours) by label], how smooth
 if B: V,F,L,FL,PX=union(B,.9,.062); FINE.append([lap(V,F,8),F,FL,L,{'zsira':430,'ssar':170}.get(who,480 if who in('vlad','nocta') else 120),B,PX,.6])
-if C_: V,F,L,FL,PX=union(C_,.45,.062); FINE.append([smooth(V,F,6),F,FL,L,N_REST,C_,PX,.45])
+if C_: V,F,L,FL,PX=union(C_,.45 if not STAR else .95,.062 if not STAR else .105); FINE.append([smooth(V,F,6),F,FL,L,N_REST,C_,PX,.45])
 for p in A: V,F,col=p[1:]; F=F if vol(V-V.mean(0),F)>0 else F[:,::-1]; FINE.append([lap(V,F,2),F,np.zeros(len(F),int),np.zeros(len(V),int),HAIR[p[0]],[p],[(V,col)],.6])
 print('surfaces %.1fs'%(time.time()-T0),[len(f[1]) for f in FINE])
 bv=bvh([(f[0],f[1]) for f in FINE]+[(SKIN[0],SKIN[1]),FLOOR]); LOW=[]
@@ -227,7 +247,7 @@ for n,k,V,F,c,m in EX:
     V,F,c=weld(V,F,c); nm=n.split('_')[-1]
     if len(F)<4: continue
     if vol(V-V.mean(0),F)<0: F=F[:,::-1]
-    out=.034 if k=='glow' else .03 if nm=='gem' else .012 if 'brow' in n else .01 if nm=='gold' else 0.; V3,F3,c3=few(V+nrm(V,F)*out,F,c,m,{'gem':6,'gold':8,'tooth':8,'lip':2,'mouth':2,'glow':6,'horn':9}.get(nm,4))
+    out=.034 if k=='glow' else .03 if nm=='gem' else .012 if 'brow' in n else .01 if nm=='gold' else 0.; V3,F3,c3=few(V+nrm(V,F)*out,F,c,m,{'gem':6,'pearl':3,'gold':8,'tooth':8,'lip':2,'mouth':2,'glow':6,'horn':9}.get(nm,4))
     if k=='glow': OUTP.append((n,k,V3,F3,c3))
     else: put(n,k,V3,F3,c3)
 # ---- tiara: a band on the brow, nine thorns, a stone
@@ -302,6 +322,8 @@ for n,k,V,F,c,m in EX:
             for i in range(13): t=L_[min(i+1,12)]-L_[max(i-1,0)]; sd_=np.cross(t,nn); sd_/=np.linalg.norm(sd_)+1e-9; w=wd*(1-.65*i/12); VV+=[L_[i]+sd_*w+nn*.012*side,L_[i]-sd_*w+nn*.012*side]
             for i in range(12): p=o+i*2; f=[[p,p+1,p+3],[p,p+3,p+2]]; c_=np.cross(VV[p+1]-VV[p],VV[p+3]-VV[p]); f=f if (c_@nn)*side>0 else [q_[::-1] for q_ in f]; FF+=f
     VV=np.array(VV); FF=np.array(FF); OUTP.append((n+'_glow','gloss',VV,FF,np.ones((len(VV),3))*np.array(rgb('3a1440'))))
+# ---- the thin and golden things of the moon and star people
+if MOON or STAR: exec(compile(open('extra.py').read(),'extra.py','exec'))
 # ---- eyes
 for e in EY:
     c=straight(e['c'][None])[0]; R=e['R']; ir=e['ir']; rings=[0,ir*.38,ir*.45,ir*.86,ir*1.05,ir*1.5,1.45]; na=10; V=[]; C=[]; F=[]
