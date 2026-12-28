@@ -35,6 +35,7 @@ const HEIGHT = [[0, 0, 0], [58, 0, 0], [112, -3.2, -.02], [165, -2, .06], [235, 
 const WIDTH = [[0, 25, 24], [40, 21, 21], [64, 12.8, 12.8], [100, 12, 12.6], [139, 12.6, 11.8], [180, 12, 13], [226, 12.6, 12], [262, 13, 12], [300, 13.5, 13], [345, 13.2, 13.2], [352, 15, 15], [378, 27, 26], [420, 29, 27], [452, 24, 26], [490, 15.5, 15], [552, 13.5, 14], [600, 13, 13], [643, 14.5, 14], [676, 13, 13], [708, 14, 14.5], [755, 13.5, 13.5], [798, 13, 13], [840, 12.5, 13], [880, 12.4, 12.4], [912, 12.6, 12.4], [945, 13.5, 13.5], [985, 14.5, 14], [1032, 14, 14], [1077, 13.6, 13.6], [1104, 16, 16], [1140, 19, 18], [1186, 18, 19], [1240, 21, 20], [1300, 20, 21], [1344, 15, 15], [1390, 12.6, 12.6], [1436, 12, 12], [1472, 12.6, 12.6], [1508, 12, 12.6], [1550, 13.5, 13], [1594, 14, 14], [1630, 13.5, 14], [1668, 13.6, 13.6], [1713, 14, 14], [1722, 17, 17], [1752, 28, 27], [1800, 31, 28], [1850, 27, 31], [1900, 29, 27], [1945, 26, 28], [1980, 25, 24]]; // where, how far the left and the right wall are
 const CAVE = [882, 946];
 const ARCHES = [{ s: 66, d: 10, h: 15.5, th: 5.2, e: 13 }, { s: 612, d: 8, h: 14, th: 4, e: 12 }, { s: 762, d: 13, h: 17, th: 6.5, e: 15 }, { s: 1206, d: 11, h: 18.5, th: 5.5, e: 15 }, { s: 1318, d: 8, h: 16, th: 4.2, e: 13 }, { s: 1478, d: 9, h: 14.5, th: 5, e: 14 }, { s: 1866, d: 14, h: 23, th: 7.5, e: 17 }]; // where, how deep, height of the opening, thickness in the middle and at the ends
+const GATES = [152, 233, 455, 562, 721, 808, 956, 1181, 1346, 1446, 1604, 1683, 1840, 1952]; // not where somebody lands after a jump
 const TOWERS = [[372, -19.5, 4.4, 25], [402, 20.5, 5.2, 34], [440, -20, 4, 21], [1150, 14, 2.4, 13], [1262, -16.5, 3.1, 17], [1766, 20.5, 4.8, 28], [1800, -22, 5.6, 36], [1838, 23, 4, 20], [1908, -20.5, 4.6, 27], [1944, 21, 5.2, 33], [14, -19, 3.8, 19]]; // where, how far to the side, radius, height
 
 export function makeRace() {
@@ -142,5 +143,42 @@ export function makeRace() {
     for (let k = 0; k < 9; k++) { const w = lerp(-11, 11, (k + R() * .6) / 8.6); add(1080.5 + R() * 4, w, floor(1081, w) - .3, 1.5 + R() * 1.4, R() * .3); } // at the bottom of the crack
     return L;
   }
-  return { X, Z, TX, TZ, K, loc, point, height, floor, wide, wallAt, roof, solid, sheets, crystals, look, along, inBasin, vault, caveH, towers: TOWERS.map(([s, w, r, h]) => { const [x, z] = point(s, w); return { x, z, r, h, s, w }; }), arches: ARCHES, cave: CAVE, lips: LIPS };
+  // ---------------- for whoever drives here
+  const ground = (x, z) => { loc(x, z); return LOC.far ? 45 : floor(LOC.s, LOC.w); };
+  const PUSH = { nx: 0, nz: 0, k: 0 };
+  function wall(x, z, y, r) { // rock in the way of something that is 2 r wide, at the height y: which way it leads out, and how far
+    const { s, w, far } = loc(x, z); if (far) return null; const i = Math.round(s) % LOOP, tx = TX[i], tz = TZ[i];
+    for (const c of LIPS) if (s < c && s > c - 9 && y < floor(s, w) - .6) { PUSH.nx = tx; PUSH.nz = tz; PUSH.k = c - s + r; return PUSH; } // from below against a cliff
+    const e = w < 0 ? 0 : 1, sg = e ? 1 : -1, k = Math.abs(w) - wallAt(s, e, y) + r; if (k <= 0) return null;
+    const d = clamp((wallAt(s + 2.5, e, y) - wallAt(s - 2.5, e, y)) / 5 / Math.max(.4, 1 - K[i] * w), -1.2, 1.2), l = Math.hypot(1, d);
+    PUSH.nx = (d * tx + sg * tz) / l; PUSH.nz = (d * tz - sg * tx) / l; PUSH.k = k / l; return PUSH;
+  }
+  function keep(p, m) { // the camera stays m metres away from the walls and from the roof
+    const { s, w, far } = loc(p.x, p.z); if (far) return; const k = Math.abs(w) - Math.max(2, wallAt(s, w < 0 ? 0 : 1, p.y) - m); if (k > 0) { const i = Math.round(s) % LOOP, sg = w < 0 ? -1 : 1; p.x += sg * TZ[i] * k; p.z -= sg * TX[i] * k; }
+  }
+  const nearLip = (s, a, b) => LIPS.some(c => { const d = ((s - c + LOOP * 1.5) % LOOP) - LOOP / 2; return d > a && d < b; }); // from a to b metres after a cliff
+  // loose stones: thick at the foot of the walls, a few beside the road. [x, z, size, 0..1 for the tint, s, w]
+  function stones() {
+    const R = rng(90210), L = [];
+    for (let s = 0; s < LOOP; s += .11) { const e = R() < .5 ? 0 : 1, W = wide(s, e), pile = round(s, 13, 81 + e), t = R(); if (R() > .12 + 1.1 * pile * pile) continue; const w = W + .4 - (W - 5.4) * t ** (3.2 - 1.6 * pile), z = .1 + .42 * R() ** 2.3 + (t < .4 ? .62 * R() ** 3.4 : 0); if (nearLip(s, -3, 1)) continue; const p = point(s, e ? w : -w); L.push([p[0], p[1], z, R(), s, e ? w : -w]); }
+    return L;
+  }
+  // boulders to drive around, singly and in pairs. [x, z, radius, turn, s, w]
+  function boulders() {
+    const R = rng(5150), L = [];
+    for (let s = 96; s < LOOP - 30; s += 13 + R() * 17) {
+      const e = R() < .5 ? 0 : 1, W = wide(s, e), wideHere = W > 17, r = wideHere ? 1.3 + R() * 1.9 : .8 + R() * .75, w = wideHere ? lerp(5, W - 4, R()) : lerp(5.4, W - 2.2, R()); if (GATES.some(g => Math.abs(s - g) < 17) || nearLip(s, -34, 8) || s > CAVE[0] - 12 && s < CAVE[1] + 6 || s > 1190 && s < 1340 && w < 8 || ARCHES.some(a => Math.abs(a.s - s) < 9)) continue;
+      const p = point(s, e ? w : -w); if (TOWERS.some(([q, v, tr]) => Math.abs(q - s) < tr + r + 4 && Math.abs(v - (e ? w : -w)) < tr + r + 4)) continue; L.push([p[0], p[1], r, R() * 6.28, s, e ? w : -w]);
+      if (R() < .4) { const a = s + r + 1.2, v = (e ? 1 : -1) * Math.min(W - 1.4, w + r * .8), k = r * (.4 + R() * .25), o = point(a, v); L.push([o[0], o[1], k, R() * 6.28, a, v]); }
+    }
+    return L;
+  }
+  // dry bushes. [x, z, size, s, w]
+  function shrubs() { const R = rng(3303), L = []; for (let s = 4; s < LOOP; s += 1.7 + R() * 5) { const e = R() < .5 ? 0 : 1, W = wide(s, e); if (round(s, 23, 91 + e) < .42 || nearLip(s, -4, 2) || s > CAVE[0] && s < CAVE[1]) continue; const w = W - .3 - (W - 8.4) * R() ** 1.8, v = e ? w : -w, p = point(s, v); L.push([p[0], p[1], .7 + R() * .9, s, v]); } return L; }
+  const high = LIPS.map((c, k) => { const d = [27, 15, 29][k], t = d / 38; return [c + d, height(c - .5) + .165 * 38 * t - 6.25 * t * t + 1.6]; }); // where something to collect hangs in the air: s, height
+  // where the ground at (x, z) lies on the light picture, 0..1; which piece a point of a net belongs to; whether a piece can be seen from here
+  const lightUV = (x, z) => { const { s, w } = loc(x, z), W = wide(s, w < 0 ? 0 : 1) + 1.8; return [s / LOOP, (268.5 + clamp(w / W / 2 + .5, 0, 1) * 63) / ATLAS[1]]; };
+  const pieceOf = (q, v) => q.at[v / q.m | 0] / PIECE | 0, pieceNear = (at, cam, far) => Math.abs(((loc(cam.x, cam.z).s - (at + .5) * PIECE + LOOP * 1.5) % LOOP) - LOOP / 2) < far + PIECE / 2;
+  const free = (x, z) => { const { s, w, far } = loc(x, z); return far ? -9 : wallAt(s, w < 0 ? 0 : 1, floor(s, w) + 2) - Math.abs(w); }; // how far it is to the next wall
+  return { free, lightMax: .8, lightUV, pieceOf, pieceNear, ground, wall, keep, stones, boulders, shrubs, high, gates: GATES, nearLip, X, Z, TX, TZ, K, loc, point, height, floor, wide, wallAt, roof, solid, sheets, crystals, look, along, inBasin, vault, caveH, towers: TOWERS.map(([s, w, r, h]) => { const [x, z] = point(s, w); return { x, z, r, h, s, w }; }), arches: ARCHES, cave: CAVE, lips: LIPS };
 }

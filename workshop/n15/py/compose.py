@@ -16,7 +16,7 @@ for q in J['sheets']:
     h0,h1,w0,w1=y0//2,(y1+1)//2,x0//2,(x1+1)//2; c=amb[h0:h1,w0:w1]; md='wrap' if whole else 'nearest'
     c=nd.gaussian_filter(np.where(c.sum(2,keepdims=True)>0,c,np.median(c,(0,1))),(.7,.9,0),mode=['nearest',md,'nearest'])
     gy=(np.arange(y0,y1)+.5)/2-.5-h0; gx=(np.arange(x0,x1)+.5)/2-.5-w0; C[y0:y1,x0:x1]=np.stack([nd.map_coordinates(c[:,:,e],np.meshgrid(gy,gx,indexing='ij'),order=1,mode='nearest') for e in range(3)],-1)
-M=float(np.percentile(C[C.sum(2)>0],99.8)); rgb=np.sqrt(np.clip(C/M,0,1)); out=np.concatenate([rgb,A[:,:,None]],2); out=(np.clip(out,0,1)*255+.5).astype(np.uint8)
+print('brightest light',round(float(np.percentile(C[C.sum(2)>0],99.8)),3)); M=.8; rgb=np.sqrt(np.clip(C/M,0,1)); out=np.concatenate([rgb,A[:,:,None]],2); out=(np.clip(out,0,1)*255+.5).astype(np.uint8)
 # fill the seams between the boxes so that small copies of the picture do not bleed black
 used=np.zeros((H,W),bool)
 for q in J['sheets']: x0,y0,x1,y1=q['box']; used[y0:y1,x0:x1]=True

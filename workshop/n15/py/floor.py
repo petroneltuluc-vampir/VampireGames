@@ -45,21 +45,21 @@ def put(n,lo,hi,where):
             if rng.random()<where(q): break
         stone(x,y,lo*(hi/lo)**(rng.random()**1.8))
 if road:
-    put(2600,.035,.09,lambda q:.12 if q<4.5 else 1 if q<7.4 else .5); put(620,.09,.17,lambda q:.02 if q<4.8 else 1 if q<7.6 else .4); put(34,.17,.26,lambda q:0 if q<6 else .35 if q<9 else 1)
-else: put(1500,.035,.09,lambda q:1); put(210,.09,.17,lambda q:1); put(10,.17,.25,lambda q:1)
+    put(5200,.022,.06,lambda q:.06 if q<4.3 else 1 if q<7.4 else .6); put(620,.06,.13,lambda q:.01 if q<4.8 else 1 if q<7.8 else .45)
+else: put(2600,.022,.06,lambda q:1); put(230,.06,.13,lambda q:1)
 isst=sh>.004; h=np.where(isst,np.maximum(h,0)+sh,h)
 print('height',round(time.time()-T0,1),'s')
 # light: open sky from all sides, a soft lamp from one side, deep places dark
 gy=(np.roll(h,-1,0)-np.roll(h,1,0))*PY/2; gx=(np.roll(h,-1,1)-np.roll(h,1,1))*PX/2; l=np.sqrt(1+gx**2+gy**2); nx,ny,nz=-gx/l,-gy/l,1/l
 occ=np.zeros_like(h)
 for m,g in((.04,7),(.12,3.4),(.35,1.5)): occ+=np.clip((bl(h,m)-h)*g/m*.1,-.08,.5)
-occ=np.clip(1-occ*1.5,.35,1.1); key=np.clip(nx*-.35+ny*.45+nz*.82,0,1); lit=.42+.62*key*occ; lit*=.72+.28*occ
+occ=np.clip(1-occ*1.5,.35,1.1); near=np.clip(bl(isst.astype(f32),.04)*1.6,0,1); occ=occ+(1-occ)*near*.75; key=np.clip(nx*-.35+ny*.45+nz*.82,0,1); lit=.42+.62*key*occ; lit*=.72+.28*occ
 hx=lambda s:np.array([int(s[i:i+2],16)/255 for i in(1,3,5)],f32); mixc=lambda a,b,t:a+(b-a)*t[...,None]
 sand=mixc(np.broadcast_to(hx('#d2b796'),(H,W,3)),hx('#e8d8bd'),ss(.3,.75,n1*.6+big*.4)); sand=mixc(sand,hx('#bd9c7a'),ss(.52,.75,noise(5,5,31,3))*.5)
-if road: sand=mixc(sand,hx('#ecdfc9'),on*.8); sand=mixc(sand,hx('#ccb497'),trk*.55)
+if road: sand=mixc(sand,hx('#c79a70'),(1-on)*ss(.35,.65,noise(3,3,41,4))*.55); sand=mixc(sand,hx('#efe3cf'),on*.85); sand=mixc(sand,hx('#ccb497'),trk*.55)
 sand=mixc(sand,hx('#ebdfc8'),mud*.45); sand=mixc(sand,hx('#9a7153'),np.clip(crack,0,1)*.6)
-T=np.array(tone,f32)[sid]; st=mixc(mixc(np.broadcast_to(hx('#b08c6c'),(H,W,3)),hx('#d9c0a0'),ss(.2,.7,T)),hx('#8f7468'),ss(.78,.95,T)); st=mixc(st,hx('#efdcb8'),ss(.25,.9,ss(0,.3,sh)*nz)*.35)
-col=np.where(isst[...,None],st,sand); shade=bl(isst.astype(f32),.05)*(~isst); col=mixc(col,hx('#80553f'),np.clip(shade*.9,0,.42)*1)
+T=np.array(tone,f32)[sid]; st=mixc(mixc(np.broadcast_to(hx('#9c7050'),(H,W,3)),hx('#c29a72'),ss(.25,.8,T)),hx('#7c5647'),ss(.8,.95,T)); st=mixc(st,hx('#f0d9b2'),np.clip(nx*-.5+ny*.7,0,1)*.5)
+col=np.where(isst[...,None],st,sand); low=np.roll(np.roll(isst.astype(f32),-int(.03*PY)-1,0),int(.02*PX)+1,1); shade=bl(low,.018)*(~isst); col=mixc(col,hx('#80553f'),np.clip(shade*.8,0,.5)) # a small shadow on one side only
 # soft steps, like the painted walls
 q=lit; e=np.floor(q*9)/9; fr=q*9-np.floor(q*9); q=.55*q+.45*(e+ss(.35,.65,fr)/9)
 im=col*np.stack([q**.92,q,q**1.1],-1)*1.09; im=np.clip(im*(1+.05*(n3-.5))[...,None],0,1)
