@@ -2,8 +2,8 @@
 import sys,cv2,numpy as np; from scipy.ndimage import gaussian_filter as gf
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); lum=lambda a:a@np.array([.30,.55,.15],np.float32); OUT=320
 mx=lambda a,f:cv2.dilate(a,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(f,f))); mn=lambda a,f:cv2.erode(a,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(f,f)))
-def small(rgba,n=OUT): # premultiplied, so that no dark seam appears
-    p=rgba.copy(); p[...,:3]*=p[...,3:]; q=cv2.resize(p,(n,n),interpolation=cv2.INTER_AREA); a=np.maximum(q[...,3:],1e-4); q[...,:3]=np.clip(q[...,:3]/a,0,1); return np.clip(q,0,1)
+def small(rgba,n=None): # premultiplied, so that no dark seam appears
+    n=n or OUT; p=rgba.copy(); p[...,:3]*=p[...,3:]; q=cv2.resize(p,(n,n),interpolation=cv2.INTER_AREA); a=np.maximum(q[...,3:],1e-4); q[...,:3]=np.clip(q[...,:3]/a,0,1); return np.clip(q,0,1)
 def load(png): im=cv2.imread(png,cv2.IMREAD_UNCHANGED).astype(np.float32); im/=65535. if im.max()>300 else 255.; return im[...,[2,1,0,3]]
 def real(im): # a little clearer: more local contrast, a thin light seam so that dark things stand out on the dark card
     c=im[...,:3]; b=cv2.GaussianBlur(c,(0,0),1.1); c=c+(c-b)*.45; v=lum(c)[...,None]; c=v+(c-v)*1.14; c=np.clip(.5+(c-.5)*1.13-.012,0,1); return small(np.dstack([c,im[...,3]]))
