@@ -195,7 +195,7 @@
 <script src="app.js" data-apk="HungryVampire"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '28';
+const APP_VERSION = '29';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };
