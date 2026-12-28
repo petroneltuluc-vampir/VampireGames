@@ -2,8 +2,8 @@
 const {chromium}=require('playwright'),fs=require('fs'),B='http://localhost:8766/',P='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/';
 const pic=n=>{let f=P+'final/'+n+'.png';if(process.env.DRAFT&&fs.existsSync(P+'final.draft/'+n+'.png'))f=P+'final.draft/'+n+'.png';if(!fs.existsSync(f)){f=P+'_'+n+'.png';console.log('preview',n)}return 'data:image/png;base64,'+fs.readFileSync(f).toString('base64')};
 // name, middle, top edge, height, how dark
-const V=['vespira',1508,60,850,.98],back=[V,['ssar',292,-96,790,.94],['rigel',782,-78,800,.98],['falx',1282,-46,760,1.06]],mid=[['nyx',118,118,790,.98]],front=[['nocta',1012,128,830,1],[...V,'transparent 34%,#000 39%'],['vlad',528,84,890,1]];
-const who=([n,x,t,h,l,m='transparent,#000 9%,#000 91%,transparent'])=>`<img class=p src="${pic(n)}" style="height:${h}px;left:${x-h*.4}px;top:${t}px;-webkit-mask-image:linear-gradient(90deg,${m});filter:brightness(${l}) drop-shadow(0 0 26px rgba(6,3,24,.85))">`;
+const V=['vespira',1508,60,850,.98],back=[V,['ssar',292,-96,790,.94],['rigel',784,-84,742,.98],['falx',1330,-60,672,1.12]],mid=[['nyx',118,118,790,.98]],front=[['nocta',1002,132,826,1],[...V,'transparent 34%,#000 39%'],['vlad',528,84,890,1]];
+const who=([n,x,t,h,l,m='transparent,#000 9%,#000 91%,transparent'])=>`<img class=p src="${pic(n)}" style="height:${h}px;left:${x-h*.4}px;top:${t}px;mask-image:linear-gradient(90deg,${m}),linear-gradient(${t+h<700?'#000 74%,transparent 99%':'#000,#000'});mask-composite:intersect;filter:brightness(${l}) drop-shadow(0 0 26px rgba(6,3,24,.85))">`;
 const FIN='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/veh/out/fin/';
 // name, width, middle, lower edge, turned by, mirrored
 const car=(n,w,x,y,r=0,m=0)=>`<img src="data:image/webp;base64,${fs.readFileSync('/home/user/wizard-repo/racing/car-'+n+'.webp').toString('base64')}" style="width:${w}px;left:${x-w/2}px;top:${y-w*.705}px;transform:rotate(${r}deg) scaleX(${m?-1:1});filter:drop-shadow(0 12px 18px rgba(4,2,16,.85))">`;

@@ -4,7 +4,7 @@ from PIL import Image
 B='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/'; O='/home/user/wizard-repo/racing/'; dry='dry' in sys.argv
 IDS='vlad nocta krix vespira volt nyx ssar zsira gogmog idada falx marea rigel vega'.split(); PRE={'vlad':'_vlad','nocta':'_nocta','krix':'_krix','vespira':'_vespira','volt':'_volt','nyx':'_nyx','ssar':'_ssar','zsira':'_zsira','gogmog':'_gogmog','idada':'_idada','falx':'_falx','marea':'_marea','rigel':'_rigel','vega':'_vega'}
 # left edge, upper edge, right edge of the square face picture, as parts of width, height, width
-BOX={'vlad':(.18,.05,.82),'nocta':(.19,.08,.81),'krix':(.16,.12,.84),'vespira':(.18,.14,.84),'volt':(.19,.10,.81),'nyx':(.21,.10,.83),'ssar':(.10,.08,.76),'zsira':(.22,.12,.86),'gogmog':(.02,.02,.98),'idada':(.0,.06,.96),'falx':(.17,.14,.80),'marea':(.19,.16,.81),'rigel':(.19,.17,.81),'vega':(.19,.17,.81)}
+BOX={'vlad':(.18,.05,.82),'nocta':(.19,.08,.81),'krix':(.16,.12,.84),'vespira':(.18,.14,.84),'volt':(.19,.10,.81),'nyx':(.21,.10,.83),'ssar':(.10,.08,.76),'zsira':(.22,.12,.86),'gogmog':(.02,.02,.98),'idada':(.0,.06,.96),'falx':(.16,.180,.80),'marea':(.18,.180,.82),'rigel':(.19,.17,.81),'vega':(.19,.17,.81)}
 F=Image.new('RGBA',(160*len(IDS),160)); sz={}
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
