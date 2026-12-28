@@ -1,5 +1,5 @@
 # pictures and small things: drawn once, as flat colours + ink lines + height + gloss + glow; from that both styles
-from mat import *; import mat
+from mat import *; import mat; from PIL import ImageFilter
 S2=2048; k=2; FONT=S+'ct/fonts/'; F=lambda f,s:ImageFont.truetype(FONT+f+'.ttf',int(s*k)); PF=S+'hv/w/tmp/f/'
 def rgb(h): h=h.lstrip('#'); return tuple(int(h[i:i+2],16) for i in(0,2,4))
 class Art: # 1024 x 1024 points, y downwards
@@ -144,14 +144,14 @@ def bits(): # books 0-400, rules board, radio, television, clock, letter box, la
     for i,t in enumerate('123456'): x=602+i*70; A.rect(x,928,x+66,1020,'#b08a40',r=8,h=180,g=170); A.rect(x+6,934,x+60,1014,'#2c3e5a',r=6,h=150,g=170,ink=2); A.text(x+33,974,t,'cinzel',58,'#f0e6c8',h=180)
     A.done('bits',(1.33,1.33),3)
 @mat.mat
-def bits2(): # the plan of the church (the clue), blood bag, box, keyboard of the porter, day calendar, window pane with curtain light
-    A=Art('#241812'); parch(A,6,6,634,634,'#d2be92',r=8,seed=12); A.text(320,52,'The old church','unifrakturcook',50,'#3a1a14')
-    O=lambda x,y:(320+x*24,340+y*16); W=lambda P,w=9:A.line([O(*p) for p in P],'#4a2c20',w,ink=w)
-    W([(-9,-14),(9,-14),(9,14),(2,14)]); W([(-2,14),(-9,14),(-9,-14)]); W([(-4,-14),(-2.4,-16.2),(2.4,-16.2),(4,-14)],7); [A.disc(*O(x,y),7,'#4a2c20',ink=2) for x in(-5,5) for y in(-9,-3,3,9)]
-    [A.rect(*O(x-1.6,y-.45),*O(x+1.6,y+.45),'#a08a60',ink=2) for x in(-2.4,2.4) for y in(-2,1,4,7,10)]
-    for x,y in((-7,-12),(7,-12),(-7,11.6),(7,11.6)):
-        cx,cy=O(x,y); A.disc(cx,cy,30,'#c23a2c',ink=3); A.disc(cx,cy,24,'#d2be92',ink=0); A.rect(cx-5,cy-6,cx+5,cy+17,'#241a20',ink=0); A.poly([(cx,cy-24),(cx+7,cy-11),(cx,cy-5),(cx-7,cy-11)],'#e88a2c',ink=2); A.line([(cx+(26 if x<0 else -26),cy),O(0,-10.5)],'#c23a2c',3)
-    cx,cy=O(0,-10.5); A.poly([(cx-24,cy+13),(cx-30,cy-16),(cx-12,cy-3),(cx,cy-24),(cx+12,cy-3),(cx+30,cy-16),(cx+24,cy+13)],'#d8a030',h=110,ink=3); A.text(320,600,'Four flames feed one crown.','special-elite',34,'#7a1420')
+def bits2(): # the page about the child (the clue behind the Keeper), blood bag, box, keyboard of the porter, day calendar, window pane with curtain light
+    # framed on dark velvet: the page from the old book (painted with n11/it/py/th5.py txt_birth, kept as ho/tex/birthpage.png)
+    A=Art('#241812'); A.rect(0,0,640,640,'#3c0d16',h=60,g=14,ink=0); A.rect(16,16,624,624,'#a8782c',h=80,g=150,ink=3); A.rect(24,24,616,616,'#430f19',h=60,g=14,ink=3)
+    pg=Image.open(S+'ho/tex/birthpage.png').convert('RGBA'); w=430; h=w*pg.height/pg.width; x=(640-w)/2; y=(640-h)/2; al=np.asarray(pg.resize((int(w*k),int(h*k)),Image.LANCZOS)); X,Y=int(x*k),int(y*k); m=Image.fromarray(al[...,3])
+    page=(x,y,x+w,y+h); sh=Image.new('L',(S2,S2),0); sh.paste(m,(X+8,Y+12)); sh=sh.filter(ImageFilter.GaussianBlur(9)); s_=Image.new('RGB',(S2,S2),'#12050a'); A.c.paste(s_,(0,0),sh.point(lambda v:int(v*.75))); q=pg.convert('RGB').resize((int(w*k),int(h*k)),Image.LANCZOS); A.c.paste(q,(X,Y),m); A.d[2].rectangle([X,Y,X+w*k,Y+h*k],fill=92); A.d[3].rectangle([X,Y,X+w*k,Y+h*k],fill=12)
+    e=np.asarray(m)>127; ed=e&~(cv2.erode(e.astype(np.uint8),np.ones((5,5),np.uint8))>0); A.i.paste(Image.fromarray((ed*255).astype(np.uint8)),(X,Y)); A.d[:]=[ImageDraw.Draw(v) for v in(A.c,A.i,A.h,A.g,A.e)]
+    for qx in(60,580): # two golden pins with ribbons
+        for qy in(60,580): A.disc(qx,qy,13,'#d8ac5c',h=150,g=190,ink=2)
     # blood bag, front (x 640-830, y 0-300) and back
     for x0,lab in((640,1),(832,0)):
         A.rect(x0,0,x0+190,300,'#241812',ink=0); A.rect(x0+12,16,x0+178,284,'#c8a8a4',r=22,h=100,g=190); A.rect(x0+20,64,x0+170,276,'#8e0f1c',r=18,h=190,g=215,ink=2); A.line([(x0+34,84),(x0+34,250)],'#c8404a',7); A.rect(x0+78,18,x0+112,38,'#2a1a1a',r=8,h=70,ink=2)
@@ -174,6 +174,9 @@ def bits2(): # the plan of the church (the clue), blood bag, box, keyboard of th
     # floor drain / vent grille and stairs sign
     A.rect(640,796,830,1022,'#5a5a56',h=150,g=110); [A.rect(656,812+i*25,814,826+i*25,'#100e10',h=40,g=20,ink=2) for i in range(8)]
     A.rect(836,796,1022,1022,'#d8c9a0',h=110,g=20); A.fit(929,836,'STAIRS','fjalla-one',150,'#5a1418',50); A.fit(929,880,'locked at night','special-elite',160,'#3a2018',30); A.fit(929,920,'Key: ask the','special-elite',150,'#3a2018',28); A.fit(929,950,'Keeper. Quietly.','special-elite',160,'#3a2018',28); A.poly([(900,980),(960,980),(960,972),(980,990),(960,1008),(960,1000),(900,1000)],'#5a1418',ink=2)
-    A.done('bits2',(1.33,1.33),4)
+    fp=Image.open(S+'ho/tex/birthflat.png').convert('RGBA'); c_=N/1024
+    def over(col,fl,ink): # comic style: the clean page without stains, so that no patches appear in steps of light
+        x0,y0,x1,y1=[int(round(v*c_)) for v in page]; r=np.asarray(fp.resize((x1-x0,y1-y0),Image.LANCZOS),np.float32)/255; a=r[...,3:]; c=np.where(r[...,:3]<=.04045,r[...,:3]/12.92,((r[...,:3]+.055)/1.055)**2.4); fl[y0:y1,x0:x1]=fl[y0:y1,x0:x1]*(1-a)+c*a; return col,fl,ink
+    A.done('bits2',(1.33,1.33),4,over=over)
 if __name__=='__main__':
     for n in (sys.argv[1:] or ['pics1','pics2','bits','bits2']): mat.R[n]()
