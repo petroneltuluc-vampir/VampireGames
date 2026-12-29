@@ -47,7 +47,7 @@ function enter() {
   T.chat.table($('lLine'), right); $('lTable').inert = false; $('lBoard').inert = true;
   try { app?.turn?.(true); } catch {}
   if (navigator.userActivation?.isActive) turn(); // the table opens right after a tap (Start game, Join)
-  size();
+  guard(); size();
 }
 function rules() {
   const d = T.rules(); d.querySelector('summary').after(h('p', { text: 'The table: ' + (T.how || 'on the left the players and the cards on the table, on the right your own cards. Tap a card and it pops up, then tap the button under it. Hold a card and drag it to move it in your hand. Swipe left for the score board, swipe right to come back.') }));
@@ -59,7 +59,19 @@ function hide() {
   for (const el of home) row.append(el);
   T.chat.table(null); document.body.classList.remove('atland'); box.hidden = true; left.replaceChildren(); $('lA').replaceChildren(); $('lInfo').replaceChildren();
   try { app?.turn?.(false); } catch {} turnBack(); scrollTo(0, 0);
+  if (guarded) { guarded = false; history.back(); }
 }
+
+/* ---------- the phone's Back, also as a swipe from the edge of the screen ----------
+   It never leaves a running table by mistake: it closes the chat, or it goes to the other screen. */
+let guarded = false; // our own step in the browser's history lies on top
+function back() { if (box.hidden) return false; if (!$('chat').hidden) T.chat.close(); else go(page ? 0 : 1); return true; }
+function guard() { if (!app && !guarded) { guarded = true; history.pushState({ land: 1 }, ''); } }
+addEventListener('popstate', () => {
+  if (guarded) { guarded = false; if (back()) guard(); }
+  else if (box.hidden && !T.role && new URLSearchParams(location.search).has('table')) history.replaceState(null, '', location.pathname); // the link of a table that you have left
+});
+window.VGBack = back; // the Android app asks here first
 
 /* ---------- the two screens ---------- */
 function go(p, how) { box.scrollTo({ left: p * box.clientWidth, behavior: how || (calm.matches ? 'auto' : 'smooth') }); }

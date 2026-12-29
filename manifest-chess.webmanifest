@@ -6,7 +6,7 @@
   "scope": "./",
   "id": "./chess.html",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#f0f1f3",
   "theme_color": "#f0f1f3",
   "icons": [

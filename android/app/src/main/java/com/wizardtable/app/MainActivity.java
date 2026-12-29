@@ -39,6 +39,9 @@ public class MainActivity extends Activity {
             // The page then says it cannot reach the game server.
         }
 
+        // The chat of a card table makes itself small above the keyboard, so the page has to know how much room is left.
+        if ("VampireCards".equals(BuildConfig.APK)) getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+
         web = new WebView(this);
         applyBarColors();
         WebSettings s = web.getSettings();
@@ -53,12 +56,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 keepScreenOn(false); // until the new page asks for it
-                // Vampire Racing is played with the phone sideways; Hungry Vampire turns with the phone; everything else stays upright.
-                setRequestedOrientation("VampireRacing".equals(BuildConfig.APK)
-                        ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                        : "HungryVampire".equals(BuildConfig.APK)
-                        ? ActivityInfo.SCREEN_ORIENTATION_FULL_USER // both ways, as the phone's own rotation setting says
-                        : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                turnSideways("VampireRacing".equals(BuildConfig.APK)); // Vampire Racing is always played with the phone on its side
             }
 
             @Override
@@ -95,6 +93,11 @@ public class MainActivity extends Activity {
     private void keepScreenOn(boolean on) {
         if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    /** On its side, or both ways as the phone's own rotation setting says. A card table asks for its side while it is open. */
+    private void turnSideways(boolean on) {
+        setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
     }
 
     /** Status bar, navigation bar and page background in the same light or dark colour as theme.css. */
@@ -143,6 +146,12 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> keepScreenOn(on));
         }
 
+        /** land.js: the card table opens (on its side) or closes. */
+        @JavascriptInterface
+        public void turn(boolean sideways) {
+            if ("VampireCards".equals(BuildConfig.APK)) runOnUiThread(() -> turnSideways(sideways));
+        }
+
         @JavascriptInterface
         public void update(boolean force) {
             updater.update(force);
@@ -162,10 +171,18 @@ public class MainActivity extends Activity {
         if (web != null) web.saveState(out);
     }
 
+    /** The page may use Back itself: at a card table a swipe from the edge goes to the other screen, not away from the table. */
     @Override
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        if (web == null) {
+            super.onBackPressed();
+            return;
+        }
+        web.evaluateJavascript("!!(window.VGBack && VGBack())", used -> {
+            if ("true".equals(used) || web == null) return;
+            if (web.canGoBack()) web.goBack();
+            else super.onBackPressed();
+        });
     }
 
     @Override
