@@ -2569,8 +2569,8 @@ const sfx = {
   },
   shot(kind, k, who) { // every vehicle has its own. The next shot of a gun lets its last one fade away faster, so that fast fire stays clear; only the last one rings out
     if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime, q = SHOT.buf && SHOT.T.at[kind]; if (!q) return sfx.laser(k); const [gain, tail, L] = q, old = SHOT.last.get(who);
-    let n = Math.floor(Math.random() * L.length); if (old) { if (t < old.end) old.g.gain.setTargetAtTime(0, t, tail); if (L.length > 1 && n === old.n) n = (n + 1) % L.length; }
-    const s = C.createBufferSource(), g = C.createGain(); s.buffer = SHOT.buf; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = gain * k; s.connect(g); g.connect(AU.master); s.start(t, L[n][0] + SHOT.off, L[n][1]); SHOT.last.set(who, { g, n, end: t + L[n][1] });
+    let n = Math.floor(Math.random() * L.length); if (old) { if (t < old.end) { old.g.gain.setTargetAtTime(0, t, tail); old.s.stop(t + tail * 7); } if (L.length > 1 && n === old.n) n = (n + 1) % L.length; }
+    const s = C.createBufferSource(), g = C.createGain(); s.buffer = SHOT.buf; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = gain * k; s.connect(g); g.connect(AU.master); s.start(t, L[n][0] + SHOT.off, L[n][1]); SHOT.last.set(who, { s, g, n, end: t + L[n][1] });
   },
   beam(k) { // crackles as long as it is called again and again, then it stops by itself
     if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime, q = SHOT.buf && SHOT.T.loop.ray; let B = AU.beam;
