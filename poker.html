@@ -43,15 +43,6 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .sndbtn{padding:4px 10px;font-size:.85rem}
 .qr{background:#fff;border-radius:10px;padding:8px;width:min(220px,70vw);line-height:0;align-self:flex-start}
 .qr svg{width:100%;height:auto;display:block}
-.bidwrap{display:flex;gap:14px;align-items:center;justify-content:center;width:100%}
-.bidwrap .bids{justify-content:flex-start;flex:1;min-width:0}
-.bidtrump{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
-.bidtrump .card{--w:clamp(60px,16.5vw,87px)}
-.rt-trump{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:3px;z-index:2}
-.rt-trump .card{--w:clamp(52px,14vw,72px)}
-.rt-trump .none{width:clamp(52px,14vw,72px);aspect-ratio:1/1.45;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.7rem;color:var(--muted);padding:3px}
-.rt-trump .label{font-size:.65rem}
-.bidtrump .none{width:clamp(60px,16.5vw,87px);aspect-ratio:1/1.45;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:4px}
 .panel > input[type=text]{flex:none;width:100%;max-width:320px}
 .saved{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .saved li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:var(--felt-2)}
@@ -67,21 +58,7 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .info{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .info .item{display:flex;flex-direction:column;gap:2px}
 .info .val{font-weight:700;font-variant-numeric:tabular-nums}
-.opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.seat{background:var(--felt-2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.seat.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
-.seat.offline{opacity:.6}
-.seat .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.seat .meta{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .badge{display:inline-block;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
-.tablemid{min-height:0;align-items:center;justify-content:center;text-align:center}
-.trick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.tcard{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:96px}
-.tcard .who{font-size:.8rem;color:var(--muted);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tcard.win .who{color:var(--gold);font-weight:700}
-.tcard.win .card{box-shadow:0 0 0 3px var(--gold)}
-.msg{font-size:1.05rem}
-.msg.mine{color:var(--gold);font-weight:700}
 
 .s-H{--c1:#e2503f;--c2:#7d1a12;--glow:#ffb35c} .s-S{--c1:#3f82dc;--c2:#15386f;--glow:#9fd0ff} .s-C{--c1:#3ea862;--c2:#134726;--glow:#c9f5b0} .s-D{--c1:#f0c23a;--c2:#8c5806;--glow:#fff1a8}
 .card{--w:clamp(90px,25.5vw,132px);width:var(--w);height:calc(var(--w)*1.45);border-radius:calc(var(--w)*.1);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.02);padding:0;flex:none;font-family:var(--display);color:#fff;border:2px solid rgba(0,0,0,.45);background:var(--c2) var(--scene,none) center/cover no-repeat;box-shadow:0 2px 0 rgba(0,0,0,.4);overflow:hidden;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.7)}
@@ -115,20 +92,6 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .suitbtn .emb{line-height:0} .suitbtn .emb svg{width:30px;height:30px}
 .cpu{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:5px;vertical-align:2px}
 .players .away{color:var(--bad);font-size:.8rem;margin-left:6px}
-button.card{cursor:pointer;transition:transform .12s}
-button.card.ok:hover{transform:translateY(-6px)}
-button.card.ok{box-shadow:0 0 0 2px var(--gold),0 2px 0 rgba(0,0,0,.35)}
-button.card.no:disabled{opacity:.4;cursor:not-allowed}
-.hand .card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
-.hand button.card.no{opacity:.4}
-.hand .card.dragging{opacity:.25}
-.card.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;transform:rotate(-3deg) scale(1.08);box-shadow:0 14px 28px rgba(0,0,0,.55);transition:none}
-button.card:disabled{opacity:1;cursor:default}
-.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.seatcard{display:flex;gap:4px;margin-top:4px}
-.bids{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.bids button{min-width:44px;font-variant-numeric:tabular-nums;font-weight:700}
-.suitpick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .scroll{overflow-x:auto}
 table.sheet{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:.9rem}
 .sheet th,.sheet td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -140,116 +103,50 @@ table.sheet{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100
 details summary{cursor:pointer;color:var(--muted)}
 .rules{font-size:.92rem;color:var(--muted)}
 .rules p{max-width:65ch;margin:.3em 0}
-/* round table */
-.rt{position:relative;width:100%;max-width:540px;margin:8px auto 0;aspect-ratio:1/1.3}
-.rt-felt{position:absolute;inset:11% 9%;border-radius:50%;background:radial-gradient(ellipse at 50% 42%,var(--table),var(--table-2));border:7px solid var(--rim);box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.4)}
-.rt-seat{position:absolute;transform:translate(-50%,-50%);width:clamp(84px,25%,124px);background:var(--felt-2);border:1px solid var(--line);border-radius:12px;padding:7px 6px 5px;text-align:center;line-height:1.25;z-index:2}
-.rt-seat.me{background:var(--felt)}
-.rt-seat.turn{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(224,173,76,.55)}
-.rt-seat.offline{opacity:.55}
-.rt-name{font-weight:700;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rt-meta{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.rt-tag{position:absolute;top:0;left:50%;transform:translate(-50%,-65%);font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:var(--gold-ink);border-radius:6px;padding:1px 7px;white-space:nowrap}
-.rt-tag.next{background:var(--bg);color:var(--gold);border:1px solid var(--gold)}
-.rt-dealer{position:absolute;top:-9px;right:-9px;width:22px;height:22px;border-radius:50%;background:var(--card);color:var(--card-ink);font-weight:700;font-size:.75rem;display:flex;align-items:center;justify-content:center;border:2px solid var(--gold)}
-.rt-card{position:absolute;transform:translate(-50%,-50%);z-index:3}
-.rt-card .card{--w:clamp(60px,16.5vw,87px)}
-.rt-card.win .card{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(224,173,76,.6)}
-.rt-card.blind .card{--w:clamp(57px,15.75vw,78px)}
-.rt-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:0;color:var(--table-ink);text-align:center}
-.rt-center .card{--w:clamp(51px,13.5vw,66px)}
-.rt-lbl{font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;opacity:.85;white-space:nowrap}
 .card.sp{background:#fffdf7 var(--scene) center/100% 100% no-repeat;border:1px solid #cdbf9f;color:#2a2118;text-shadow:none;box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .card.sp::before{display:none}
 .card .vchip{position:absolute;top:calc(var(--w)*.05);right:calc(var(--w)*.05);width:calc(var(--w)*.2);height:calc(var(--w)*.2);border-radius:50%;font-size:calc(var(--w)*.13);display:flex;align-items:center;justify-content:center;line-height:1;z-index:1;font-family:var(--body)}
 .card.small .vchip{display:none}
-.rt.sep{aspect-ratio:1/.86;margin-top:0}
-.rt.sep .rt-felt{inset:7% 4% 1%}
-.rt.sep .rt-trump .card,.rt.sep .rt-trump .none{--w:40px;width:40px}
-.rt.sep .rt-trump .none{font-size:.62rem}
-.stk .card{isolation:isolate}
-.rt.sep .rt-trump .label{display:none}
-.stk{position:absolute;transform:translate(-50%,-50%);display:flex;z-index:3}
-.stk .card{--w:clamp(58px,17vw,84px)}
-.stk .card+.card{margin-left:calc(var(--w)*-.62)}
-.stk.many .card+.card{margin-left:calc(var(--w)*-.74)}
-.stk .card.win,.lastmove .card.win{box-shadow:0 0 0 4px var(--hi),0 6px 16px rgba(0,0,0,.35)}
-.rt-center{font-weight:600}
-.handbar{position:sticky;bottom:0;z-index:20;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:8px}
-.handbar .msg{text-align:center}
-.handbar .hand{flex-wrap:nowrap;gap:7px}
-.handbar .hand .card{--w:clamp(60px,20.5vw,110px)}
-.info-compact{padding:10px 14px}
-.info-compact .info{gap:4px 16px}
-.lastmove{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
-.lastmove .card{--w:44px}
 .team{display:inline-block;font-size:.65rem;font-weight:700;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:1px}
-.games{display:flex;gap:10px;flex-wrap:wrap}
-/* on a computer: the table fits above your hand */
-@media (min-width:700px){.rt.sep{max-width:clamp(330px,calc((100vh - 455px)/.86),540px)}.stk .card{--w:clamp(60px,calc((100vh - 455px)*.22),84px)}.handbar .hand .card{--w:96px}}
-@media (prefers-reduced-motion:reduce){button.card{transition:none}button.card.ok:hover{transform:none}}
 /* poker */
 .kinds{display:flex;flex-direction:column;gap:6px}.kinds .row{gap:8px}.kinds button{padding:9px 13px}
 .kindinfo{background:var(--felt-2);border-radius:14px;padding:12px 14px}.kindinfo p{margin-top:2px}
-.gline{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;justify-content:space-between;padding:0 4px}.gline strong{font-family:var(--display);font-size:1.15rem}
-.pk{display:grid;grid-template-areas:"a b c" "p p p" "k k k";grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;align-items:start;background:radial-gradient(ellipse at 50% 40%,var(--table),var(--table-2));border:6px solid var(--rim);border-radius:30px;padding:12px 8px 10px}
-.pk.two{grid-template-areas:"a b c" "d p e" "k k k"}
-.ps{position:relative;background:var(--felt-2);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:6px 5px;text-align:center;line-height:1.25;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px}
-.ps>*{max-width:100%}.ps .rt-name{padding:0 8px}
-.ps.turn{border-color:var(--hi);box-shadow:0 0 0 3px var(--hi)}
-.ps.won{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
-.ps.fold .rt-name,.ps.fold .stack,.ps.fold .say{opacity:.6}
-.ps.offline{opacity:.6}
-.stack{font-size:.82rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.say{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ps.won .say{color:var(--gold);font-weight:700}
-.ps .bet{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:var(--hi);color:var(--hi-ink);font-weight:700;font-size:.78rem;border-radius:99px;padding:0 9px;font-variant-numeric:tabular-nums;z-index:2}
-.pot{grid-area:p;align-self:center;justify-self:center;color:var(--table-ink);text-align:center;display:flex;gap:8px;align-items:baseline;padding-top:4px}
-.pk.two .pot{flex-direction:column;gap:0;align-items:center}
-.pot strong{font-size:1.35rem;font-variant-numeric:tabular-nums;color:#fff}
-.board{grid-area:k;display:flex;gap:6px;justify-content:center}
-.board .card,.slot{--w:min(15vw,72px);width:var(--w);flex:0 1 auto}
-.slot{height:calc(var(--w)*1.45);border:2px dashed rgba(255,255,255,.22);border-radius:calc(var(--w)*.1)}
-.card.win{box-shadow:0 0 0 3px var(--hi),0 6px 16px rgba(0,0,0,.35)}
 .minis{display:inline-flex;justify-content:center;margin-top:3px}
-.mini{display:block;flex:none;width:25px;height:36px;border-radius:5px;border:1px solid #cdbf9f;background:#fffdf7 0 0/100px 145px no-repeat;background-position:0 -4px;box-shadow:0 1px 2px rgba(0,0,0,.3)}
-.mini.back{width:20px;height:29px;align-self:center;background:repeating-linear-gradient(45deg,var(--wiz-a) 0 4px,#6a4cb8 4px 8px);border-color:#fff}
-.mini+.mini{margin-left:2px}.ps .mini.back+.mini{margin-left:-10px}
-.ps .mini+.mini{margin-left:-3px}.ps .minis.many{flex-wrap:wrap;gap:2px 0}.ps .minis.many .mini{margin:0 -1px}.ps .mini.back+.mini.back{margin-left:-12px}
+.mini{--m:1px;display:block;flex:none;width:calc(var(--m)*25);height:calc(var(--m)*36);border-radius:calc(var(--m)*5);border:1px solid #cdbf9f;background:#fffdf7 0 calc(var(--m)*-4)/calc(var(--m)*100) calc(var(--m)*145) no-repeat;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.mini.back{width:calc(var(--m)*20);height:calc(var(--m)*29);align-self:center;background:repeating-linear-gradient(45deg,var(--wiz-a) 0 4px,#6a4cb8 4px 8px);border-color:#fff}
+.mini+.mini{margin-left:2px}
 .mini.win{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
-.handbar .hand{gap:6px;align-items:flex-end;padding-top:12px}
-.handbar .hand .card{--w:min(66px,calc((min(100vw,700px) - 84px)/var(--n) - 6px))}
-.handbar .hand.n1 .card,.handbar .hand.n2 .card,.handbar .hand.n3 .card{--w:66px}
-.handbar .hand.n6,.handbar .hand.n7{gap:0}
-.handbar .hand.n6 .card,.handbar .hand.n7 .card{--w:66px}
-.handbar .hand.n6 .card+.card,.handbar .hand.n7 .card+.card{margin-left:min(6px,calc((min(100vw,700px) - 84px - 66px)/(var(--n) - 1) - 66px))}
-.hand .card.upc{transform:translateY(-10px)}
-.hand button.card{cursor:pointer}
-.hand .card.pick{transform:translateY(-12px);box-shadow:0 0 0 3px var(--gold),0 8px 16px rgba(0,0,0,.3)}
-.have{text-align:center}
-.mystack{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
-.acts{display:flex;gap:8px;justify-content:center}.acts button{flex:1 1 0;max-width:260px;min-height:48px;padding:8px 6px;font-weight:700}
-.sizes{display:flex;flex-direction:column;gap:6px;align-items:stretch;max-width:560px;width:100%;margin:0 auto}
-.sizes input{width:100%;height:28px;margin:0;accent-color:var(--fill)}.sizes .row{gap:6px;justify-content:center}.sizes .sndbtn{flex:1;min-height:36px;padding:4px 6px}
 .shown,.ranking{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .shown li{background:var(--felt-2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .shown .who{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
 .shown li>div:not(.who),.ranking li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .rules h2{margin:14px 0 8px;color:var(--ink)}
 .rules .ranking{color:var(--ink)}
-@media (min-width:700px){.board .card,.slot{--w:76px}.pk{padding:18px 40px 14px}.pk.two{padding:18px 24px 14px}}
-@media (prefers-reduced-motion:reduce){.hand .card.pick,.hand .card.upc{transition:none}}
-
-.pk+.handbar{padding-top:12px;gap:6px}.handbar.still{position:static}
-.handbar .msg{min-height:1.5em;padding:0 40px}
-.mystack{gap:0 14px}.mystack .sub{font-size:.9rem}
-@media (max-width:600px){body.ingame header.top{align-items:center;flex-wrap:nowrap}body.ingame h1{display:none}body.ingame #conn{font-size:.8rem;line-height:1.2;text-align:right}
-.wrap#main{gap:10px}body.ingame .wrap{gap:10px}.gline .sub{font-size:.85rem}.gline strong{font-size:1.05rem}}
-@media (max-width:380px){.ps .cpu{display:none}}
-@media (min-width:700px) and (min-height:760px){.handbar .hand.n1 .card,.handbar .hand.n2 .card,.handbar .hand.n3 .card,.handbar .hand.n4 .card,.handbar .hand.n5 .card{--w:84px}}
-.mystack .rt-dealer{position:static}
+/* at the table: --u comes from land.css */
+.ls .minis{display:flex;height:calc(var(--u)*36px)}.ls .mini{--m:calc(var(--u)*1px)}
+.ls .mini+.mini{margin-left:calc(var(--u)*-3px)}.ls .mini.back+.mini{margin-left:calc(var(--u)*-10px)}.ls .mini.back+.mini.back{margin-left:calc(var(--u)*-12px)}
+.ls .many .mini+.mini{margin-left:calc(var(--u)*-8px)}.ls .many .mini.back+.mini{margin-left:calc(var(--u)*-13px)}.ls .many .mini.back+.mini.back{margin-left:calc(var(--u)*-15px)}
+.ls .mini.win{border-color:var(--hi);box-shadow:0 0 0 calc(var(--u)*2px) var(--hi)}
+.ls .put{position:absolute;left:50%;bottom:calc(var(--u)*-9px);transform:translateX(-50%);background:var(--hi);color:var(--hi-ink);font-weight:700;border-radius:99px;padding:0 calc(var(--u)*9px);font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.ppot{position:absolute;left:50%;top:var(--y);transform:translate(-50%,-50%);text-align:center;line-height:1.15;font-size:var(--s);font-weight:600}
+.ppot strong{display:block;font-size:calc(var(--t)*1.5);font-variant-numeric:tabular-nums;color:#fff}
+.pboard{position:absolute;left:50%;top:69%;transform:translate(-50%,-50%);display:flex;gap:calc(var(--u)*5px)}
+.slot{width:calc(var(--u)*50px);height:calc(var(--u)*72.5px);border:calc(var(--u)*1.5px) dashed rgba(255,255,255,.24);border-radius:calc(var(--u)*5px)}
+.pboard .card.win{box-shadow:0 0 0 calc(var(--u)*3.5px) var(--hi),0 6px 16px rgba(0,0,0,.35)}
+#lLeft .lcorner .lword{white-space:normal;line-height:1.15;border-radius:calc(var(--u)*11px)}
+.eye{position:absolute;left:calc(var(--w)*.05);top:calc(var(--w)*.4);width:calc(var(--w)*.19);color:#1d6b78}.eye svg{display:block;width:100%}
+.pbets{display:flex;gap:calc(var(--u)*7px)}
+#land .pbets button{flex:1 1 0;min-width:0;height:calc(var(--u)*41px);padding:0 4px;font-weight:700;background:var(--felt);box-shadow:var(--shadow),0 0 0 1px var(--line)}#land .pbets button.primary{background:var(--fill)}
+.psize{display:flex;flex-direction:column;gap:calc(var(--u)*4px)}
+.psize input{width:100%;height:calc(var(--u)*30px);margin:0;accent-color:var(--fill);touch-action:none}
+:root[data-theme=dark] .psize input{color-scheme:dark}
+.psize>div{display:flex;gap:calc(var(--u)*5px)}
+#land .psize button{flex:1 1 0;height:calc(var(--u)*32px);padding:0 4px;background:var(--felt);box-shadow:0 0 0 1px var(--line)}
+.pkinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*6px);width:100%}.pkinds>div{display:flex;flex-direction:column;gap:calc(var(--u)*4px);text-align:center;font-size:var(--s);color:var(--muted)}
+#land .pkinds button{height:calc(var(--u)*32px);padding:0 2px;font-size:calc(var(--s)*1.05);line-height:1.05;letter-spacing:-.01em;background:var(--felt);box-shadow:var(--shadow),0 0 0 1px var(--line)}
 </style>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="land.css">
 </head>
 <body>
 <div class="wrap">
@@ -265,6 +162,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script src="scores.js"></script>
 <script src="chat.js"></script>
 <script src="table.js"></script>
+<script src="land.js"></script>
 <script src="store.js"></script>
 <script>if (location.protocol === 'http:' && location.port === '8080') document.write('<script src="local.js"><\/script>');</script>
 <script>
@@ -730,7 +628,7 @@ const conns = new Map();  // host only: token -> connection
 const clientConns = new Map(); // host only: player's encrypted key -> connection
 let hostMqs = [], hostKeys = null, hostPub = null, hostSid = null, freshTable = false, hostQueue = Promise.resolve();
 let connState = '';       // text in the header
-let lostHost = false, pending = false, confirmEnd = false, joinError = '';
+let lostHost = false, pending = false, joinError = '';
 let joinState = '', joinSince = 0, serverTrouble = false, lastHostMsg = 0, reconnectTimer = null;
 
 const $main = document.getElementById('main');
@@ -758,6 +656,12 @@ const chat = VGChat({
   get role() { return role; }, get V() { return V; }, get G() { return G; }, get conns() { return conns; }, get token() { return myToken; },
   get connected() { return !!(hostConn && hostConn.open && !lostHost); },
   sound() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); },
+});
+const land = VGLand({
+  h, chat, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Poker · version ${APP_VERSION}`, index: .27,
+  get V() { return V; }, get role() { return role; }, get lost() { return lostHost; },
+  book: () => V ? [V.cur || V.game, V.lim, V.bb].join() : '', // the rules change with the kind of poker
+  invite: () => LOCAL ? { address: hostAddress() && `http://${hostAddress()}:${LOCALINFO.port || 8080}`, qr: qrCode(shareLink(V.code)) } : null,
 });
 function setConn(s) { connState = s; $conn.textContent = s; }
 function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Player'; }
@@ -1312,7 +1216,6 @@ function receiveView(v) {
   if (role === 'client' && v.me >= 0) { const last = lsGet('lastjoined'); if (!last || last.name !== v.code || Date.now() - (last.at || 0) > 60000) lsSet('lastjoined', { name: v.code, at: Date.now() }); }
   const wasMyTurn = V && isMyTurn(V);
   V = v;
-  if (v.phase !== 'lobby' && (!prev || prev.phase === 'lobby')) setTimeout(() => { const l = document.querySelector('.gline'); if (l) scrollTo(0, l.getBoundingClientRect().top + scrollY - 8); }, 0); // straight to the table
   if (!wasMyTurn && isMyTurn(V)) { soundTurn(); try { navigator.vibrate && navigator.vibrate(60); } catch {} }
   render();
 }
@@ -1322,8 +1225,9 @@ function nameOf(i) { return i === V.me ? 'You' : (V.seats[i] ? V.seats[i].name :
 
 function render() {
   VGTable.screen(screenMinutes());
-  chat.show(); document.body.classList.toggle('ingame', !!(role && V && V.phase !== 'lobby'));
-  $main.replaceChildren();
+  chat.show();
+  if (role && V && V.phase !== 'lobby') { $main.replaceChildren(); renderGame(); return; }
+  land.hide(); $main.replaceChildren();
   if (!role) renderHome();
   else if (!V) {
     const p = h('section', { class: 'panel' });
@@ -1341,7 +1245,7 @@ function render() {
   }
   else {
     if (lostHost) $main.append(h('div', { class: 'banner', text: 'Lost connection to the host. Trying to reconnect… If the host closed the page, the game is paused until they reopen it.' }));
-    if (V.phase === 'lobby') renderLobby(); else renderGame();
+    renderLobby();
   }
   $main.append(rulesPanel());
   $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Poker · version ${APP_VERSION}` }));
@@ -1521,7 +1425,7 @@ function miniEl(c, win) {
   if (c !== 'X') el.style.backgroundImage = sceneURL(c);
   return el;
 }
-const minis = (cards, use) => h('span', { class: 'minis' + (cards.length > 5 ? ' many' : '') }, cards.map(c => miniEl(c, use && use.includes(c))));
+const minis = (cards, use) => h('span', { class: 'minis' + (cards.length > 4 ? ' many' : '') }, cards.map(c => miniEl(c, use && use.includes(c))));
 const chipsTxt = n => Number(n).toLocaleString('en-US');
 const gameName = id => (KINDS[id] || MIXES[id] || {}).name || '';
 const gameText = id => (KINDS[id] || MIXES[id] || {}).text || '';
@@ -1548,100 +1452,52 @@ function settingsBox(isHost) {
 }
 
 /* ---------- the game ---------- */
-let sel = new Set(), betTo = null, sizing = false, turnKey = '';
-function freshTurn() { // forget picked cards and the bet when something new has to be decided
-  const k = [V.code, V.round, V.phase, V.si, V.turn, V.opt ? V.opt.bet : ''].join(); if (k !== turnKey) { turnKey = k; sel = new Set(); betTo = null; sizing = false; }
-}
-function renderGame() {
-  const me = V.me; freshTurn();
-  const offline = V.seats.map((s, i) => s.online ? null : i).filter(x => x !== null);
-  if (offline.length && !lostHost) {
-    const b = h('div', { class: 'banner wrap', style: 'gap:8px' }, h('span', { text: `${offline.map(nameOf).join(', ')} disconnected. Their seat is kept: they can come back with the same link.` }));
-    if (role === 'host') for (const i of offline) b.append(h('div', { class: 'row' },
-      h('button', { onclick: () => act({ t: 'autoplay', i }), text: V.seats[i].autoplay ? `Stop playing for ${V.seats[i].name}` : `Let the computer play for ${V.seats[i].name}` })));
-    $main.append(b);
-  }
-  $main.append(h('div', { class: 'gline' }, h('strong', { text: V.cur ? gameName(V.cur) : gameName(V.game) }),
-    h('span', { class: 'sub', text: [V.length ? `Hand ${V.round} of ${V.length}` : `Hand ${V.round}`, V.cur && KINDS[V.cur].fam === 'stud' ? `Ante ${V.bb / 4}` : `Blinds ${V.bb / 2}/${V.bb}`].filter(Boolean).join(' · ') })));
-  $main.append(tableEl());
-  if (me >= 0) $main.append(handBar());
-  if (V.result) $main.append(resultPanel());
-  $main.append(scorePanel());
-  $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Table ${V.code}` }));
-
-  const ctl = h('div', { class: 'row' });
-  if (role === 'host') {
-    if (!confirmEnd) ctl.append(h('button', { onclick: () => { confirmEnd = true; render(); }, text: 'End game' }));
-    else ctl.append(h('span', { class: 'sub', text: 'End this game for everyone and go back to the lobby? There you can pick another kind of poker.' }),
-      h('button', { class: 'primary', onclick: () => { confirmEnd = false; act({ t: 'end' }); }, text: 'Yes, end it' }),
-      h('button', { onclick: () => { confirmEnd = false; render(); }, text: 'Keep playing' }));
-  } else ctl.append(h('button', { onclick: () => leaveTable(), text: 'Leave for now' }), h('span', { class: 'sub', text: 'Your seat is kept. Open the same link to come back to it.' }));
-  if (role === 'host' && LOCAL) {
-    const ip = hostAddress();
-    const box = h('section', { class: 'panel' }, h('h2', { text: 'Invite or bring back a player' }));
-    if (ip) {
-      box.append(h('p', { class: 'sub', text: 'Anyone who left: connect to this phone\'s hotspot, then scan the code or open the address. You get your seat and your cards back.' }),
-        h('div', { class: 'bigcode', style: 'font-size:1.2rem', text: `http://${ip}:${LOCALINFO.port || 8080}` }));
-      const q = qrCode(shareLink(V.code)); if (q) box.append(q);
-    } else box.append(h('p', { class: 'sub', text: 'Turn on this phone\'s hotspot to show the address and QR code here.' }));
-    $main.append(box);
-  }
-  $main.append(ctl);
+let betTo = null, sizing = false, turnKey = '';
+function freshTurn() { // forget the bet (and the picked cards) when something new has to be decided
+  const k = [V.code, V.round, V.phase, V.si, V.turn, V.opt ? V.opt.bet : ''].join(); if (k !== turnKey) { turnKey = k; betTo = null; sizing = false; }
 }
 const winnersOf = r => new Set(r ? r.pots.flatMap(p => [...p.hi, ...(p.lo || [])]) : []);
-// The others sit round the table in playing order, starting on your left; the shared cards lie in front of you.
-function tableEl() {
-  const n = V.seats.length, me = Math.max(0, V.me), areas = { 1: ['b'], 2: ['a', 'c'], 3: ['a', 'b', 'c'], 4: ['d', 'a', 'c', 'e'], 5: ['d', 'a', 'b', 'c', 'e'] }[n - 1];
-  const t = h('section', { class: 'pk' + (n > 4 ? ' two' : ''), 'aria-label': 'The table' });
-  for (let k = 1; k < n; k++) t.append(seatEl((me + k) % n, areas[k - 1]));
-  const mid = h('div', { class: 'pot' }, h('span', { class: 'rt-lbl', text: 'Pot' }), h('strong', { text: chipsTxt(V.result ? V.result.pots.reduce((a, p) => a + p.amt, 0) : V.pot) }));
-  t.append(mid);
-  if (V.cur && KINDS[V.cur].fam === 'board') {
-    const wins = V.result ? [...winnersOf(V.result)] : [], use = new Set(wins.length ? wins.flatMap(i => { const x = V.result.info[i]; return x ? [...(V.result.pots.some(p => p.hi.includes(i)) ? x.use : []), ...(x.loUse && V.result.pots.some(p => p.lo && p.lo.includes(i)) ? x.loUse : [])] : []; }) : []);
-    t.append(h('div', { class: 'board' }, Array.from({ length: 5 }, (_, i) => V.board[i] ? cardEl(V.board[i], { state: use.has(V.board[i]) ? 'win' : '' }) : h('div', { class: 'slot' }))));
-  }
-  return t;
+// The table lies on its side (land.js). On the left the players, the pot and the shared cards, on the right the betting and your own cards.
+const SEATS = { 2: [[50, 15]], 3: [[24, 15], [76, 15]], 4: [[17, 15], [50, 15], [83, 15]], 5: [[17, 43.5], [30, 15], [70, 15], [83, 43.5]], 6: [[17, 43.5], [17, 15], [50, 15], [83, 15], [83, 43.5]] };
+const signed = n => (n > 0 ? '+' : '') + chipsTxt(n);
+function renderGame() {
+  freshTurn();
+  const n = V.seats.length, me = V.me, off = pending || lostHost, my = isMyTurn(V), k = V.cur ? KINDS[V.cur] : null, r = V.result, winners = winnersOf(r), live = V.phase === 'play' || V.phase === 'choose', ended = !live;
+  const picking = my && V.phase === 'play' && (V.step === 'draw' || V.step === 'toss'), inHand = me >= 0 && V.dealt[me] && !V.folded[me], pot = r ? r.pots.reduce((a, p) => a + p.amt, 0) : V.pot, last = ended && V.history[V.history.length - 1];
+  const use = new Set([...winners].flatMap(i => { const x = r.info[i]; return x ? [...(r.pots.some(p => p.hi.includes(i)) ? x.use : []), ...(x.loUse && r.pots.some(p => p.lo && p.lo.includes(i)) ? x.loUse : [])] : []; }));
+  const mine = !inHand ? [] : k && k.fam === 'stud' ? V.myHand : sortHand(V.myHand, k), kinds = V.phase === 'choose' && my;
+  land.show({
+    ...status(), turn: live ? V.turn : null, key: turnKey, look: 'plain',
+    side: me < 0 ? null : [last ? land.chip('This hand', signed(last.d[me])) : null, land.chip('Your chips', chipsTxt(V.chips[me]))],
+    sub: V.have && inHand ? `You have: ${V.have}` : '', bid: my && V.phase === 'play' && !picking ? betArea(off) : null,
+    left: [...land.seats({ n, me: Math.max(0, me), place: [[50, 92.5], ...SEATS[n]],
+      seat: i => { const s = V.seats[i], turn = live && V.turn === i, won = winners.has(i), out = !V.dealt[i] && V.phase !== 'choose', away = !s.online && !s.autoplay, info = r && r.info[i];
+        return { name: nameOf(i), turn: turn || won, dealer: i === V.dealer, off: away || V.folded[i] || out, cpu: s.bot ? 'CPU' : s.autoplay ? 'auto' : null,
+          tag: turn ? V.phase === 'choose' ? 'Picks the game' : i === me ? 'Your turn' : 'Thinking' : won ? 'Wins!' : out ? 'Out' : V.said[i] || null,
+          meta: away ? 'Away' : out && !V.chips[i] ? 'No chips left' : i === me && V.put[i] && !r ? `Bet: ${chipsTxt(V.put[i])}` : `● ${chipsTxt(V.chips[i])}`, // your chips also stand on top of your cards
+          more: i === me ? null : [out ? null : V.folded[i] ? h('span', { class: 'minis' }) : minis(info && V.cards[i].length > 5 ? info.use : V.cards[i], info && won ? info.use : null), V.put[i] && !r ? h('span', { class: 'put', text: chipsTxt(V.put[i]) }) : null] }; },
+      corner: land.corner(null, null, gameName(V.cur || V.game), null, false, V.lim ? BETS[V.lim] : null) }),
+      land.corner(null, null, V.length ? `Hand ${V.round} of ${V.length}` : `Hand ${V.round}`, null, true, k && k.fam === 'stud' ? `Ante ${V.bb / 4}` : `Blinds ${V.bb / 2}/${V.bb}`),
+      h('div', { class: 'ppot', style: `--y:${k && k.fam === 'board' ? 41 : 60}%` }, 'Pot', h('strong', { text: chipsTxt(pot) })),
+      k && k.fam === 'board' ? h('div', { class: 'pboard' }, Array.from({ length: 5 }, (_, i) => V.board[i] ? cardEl(V.board[i], { state: use.has(V.board[i]) ? 'win' : '' }) : h('div', { class: 'slot' }))) : null],
+    cards: mine.map(c => ({ c, make: () => { const e = cardEl(c); if (V.myUp.includes(c)) e.append(eye()); return e; }, note: V.myUp.includes(c) ? ', open: everybody sees it' : '', open: V.myUp.includes(c), win: winners.has(me) && r.info[me] && r.info[me].use.includes(c) })), pick: picking ? 'many' : null, max: V.step === 'toss' ? 1 : 0,
+    mid: kinds ? h('div', { class: 'pkinds' }, [['board', 'Shared cards'], ['draw', 'Swap cards'], ['stud', 'Open cards']].map(([f, label]) => h('div', null, label, Object.keys(KINDS).filter(x => KINDS[x].fam === f).map(x => h('button', { type: 'button', disabled: off, onclick: () => act({ t: 'choose', v: x }), text: gameName(x) }))))) : h('p', { class: 'sub', text: V.phase === 'choose' || me < 0 ? '' : !V.dealt[me] ? 'You have no chips left. You can watch.' : V.folded[me] ? 'You folded this hand.' : '' }),
+    play: ended ? () => V.phase === 'roundEnd' ? { text: 'Deal the next hand', off: off || me < 0, go: () => act({ t: 'next' }) } : role === 'host' ? { text: 'Back to the lobby', off, go: () => act({ t: 'end' }) } : null
+      : picking ? l => V.step === 'toss' ? { text: 'Throw it away', name: l.length ? cardLabel(l[0]) : 'tap a card first', off: off || l.length !== 1, go: () => act({ t: 'draw', cards: l }) }
+        : { text: l.length ? `Swap ${l.length} card${l.length === 1 ? '' : 's'}` : 'Keep all my cards', off, go: () => act({ t: 'draw', cards: l }) } : null,
+    board: [land.points(V.chips.map((x, i) => ({ name: nameOf(i), value: chipsTxt(x), first: x === Math.max(...V.chips) }))), r ? resultPanel() : null, scorePanel()],
+    info: land.about(['Game', gameName(V.cur || V.game)], ['Hand', V.length ? `${V.round} of ${V.length}` : V.round], k && k.fam === 'stud' ? ['Ante', V.bb / 4] : ['Blinds', `${V.bb / 2}/${V.bb}`]),
+  });
 }
-function seatEl(i, area) {
-  const s = V.seats[i], turn = V.turn === i, won = V.result && winnersOf(V.result).has(i), gone = !V.dealt[i];
-  const cards = V.cards[i], info = V.result && V.result.info[i];
-  return h('div', { class: 'ps' + (turn ? ' turn' : '') + (won ? ' won' : '') + (V.folded[i] || gone ? ' fold' : '') + (s.online ? '' : ' offline'), style: `grid-area:${area}` },
-    i === V.dealer ? h('span', { class: 'rt-dealer', title: 'Dealer', 'aria-label': 'Dealer', text: 'D' }) : null,
-    h('div', { class: 'rt-name', text: s.name }),
-    h('div', { class: 'stack' }, V.phase === 'choose' || V.chips[i] || !gone ? `● ${chipsTxt(V.chips[i])}` : 'No chips left', s.bot ? h('span', { class: 'cpu', text: 'CPU' }) : (s.autoplay ? h('span', { class: 'cpu', text: 'auto' }) : null)),
-    h('div', { class: 'say', text: turn ? (V.phase === 'choose' ? 'Picks the game' : 'Thinking…') : gone ? 'Out' : won ? 'Wins!' : V.said[i] || '\u00a0' }),
-    V.folded[i] || gone ? null : minis(cards, info && won ? info.use : null),
-    V.put[i] && !V.result ? h('div', { class: 'bet', text: chipsTxt(V.put[i]) }) : null);
+function eye() { // the others see this card
+  const e = h('span', { class: 'eye' }); e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>'; return e;
 }
-function handBar() {
-  const me = V.me, my = isMyTurn(V) && !pending && !lostHost, k = V.cur ? KINDS[V.cur] : null, picking = my && (V.step === 'draw' || V.step === 'toss');
-  const bar = h('section', { class: 'panel handbar' + (V.phase === 'choose' ? ' still' : '') }, statusLine());
-  if (V.phase === 'choose' && isMyTurn(V)) { bar.append(...kindButtons(null, id => act({ t: 'choose', v: id }), false).filter(Boolean)); return bar; }
-  if (V.myHand.length && !V.folded[me]) {
-    const hand = k.fam === 'stud' ? V.myHand : sortHand(V.myHand, k), info = V.result && V.result.info[me];
-    const el = h('div', { class: 'hand n' + hand.length, style: `--n:${hand.length}` });
-    for (const c of hand) {
-      const up = V.myUp.includes(c);
-      el.append(cardEl(c, { pressed: picking ? sel.has(c) : null, state: (sel.has(c) ? 'pick' : '') + (up ? ' upc' : '') + (info && info.use.includes(c) && winnersOf(V.result).has(me) ? ' win' : ''),
-        onclick: picking ? () => { if (sel.has(c)) sel.delete(c); else { if (V.step === 'toss') sel.clear(); sel.add(c); } render(); } : null }));
-    }
-    bar.append(el);
-  }
-  bar.append(h('div', { class: 'mystack' }, V.have ? h('span', { class: 'sub', text: `You have: ${V.have}` }) : null, h('span', null, '● ', h('strong', { text: chipsTxt(V.chips[me]) }), ' chips'), me === V.dealer ? h('span', { class: 'rt-dealer', title: 'Dealer', 'aria-label': 'You are the dealer', text: 'D' }) : null, V.put[me] && !V.result ? h('span', { class: 'sub', text: `Bet: ${chipsTxt(V.put[me])}` }) : null));
-  const a = actionArea(my); if (a) bar.append(a);
-  return bar;
-}
-function actionArea(my) {
-  const off = pending || lostHost;
-  if (V.phase === 'roundEnd') return h('div', { class: 'acts' }, h('button', { class: 'primary', disabled: off, onclick: () => act({ t: 'next' }), text: 'Deal the next hand' }));
-  if (V.phase === 'over') return role === 'host' ? h('div', { class: 'acts' }, h('button', { class: 'primary', onclick: () => act({ t: 'end' }), text: 'Back to the lobby for a new game' })) : null;
-  if (!my) return null;
-  if (V.step === 'toss') return h('div', { class: 'acts' }, h('button', { class: 'primary', disabled: sel.size !== 1, onclick: () => act({ t: 'draw', cards: [...sel] }), text: sel.size ? 'Throw this card away' : 'Tap the card to throw away' }));
-  if (V.step === 'draw') return h('div', { class: 'acts' }, h('button', { class: 'primary', onclick: () => act({ t: 'draw', cards: [...sel] }), text: sel.size ? `Swap ${sel.size} card${sel.size === 1 ? '' : 's'}` : 'Keep all my cards' }));
-  const o = V.opt; if (!o) return null;
-  const to = betTo = Math.min(o.max, Math.max(o.min, betTo == null ? o.min : betTo)), box = h('div', { class: 'wrap', style: 'gap:10px' });
+// Fold, call or raise; for a raise you first choose how much.
+function betArea(off) {
+  const o = V.opt; if (!o) return [];
+  const to = betTo = Math.min(o.max, Math.max(o.min, betTo == null ? o.min : betTo)), out = [], btn = (text, go, cls) => h('button', { type: 'button', class: cls, disabled: off, onclick: go, text });
   const label = x => x === o.all ? `All in: ${chipsTxt(x)}` : `${o.bet ? 'Raise to' : 'Bet'} ${chipsTxt(x)}`;
-  const range = o.raise && o.max > o.min, go = h('button', { class: 'primary', onclick: () => { if (range && !sizing) { sizing = true; render(); } else act({ t: 'bet', to: betTo }); }, text: range && !sizing ? (o.bet ? 'Raise…' : 'Bet…') : label(to) });
+  const range = o.raise && o.max > o.min, go = btn(range && !sizing ? (o.bet ? 'Raise…' : 'Bet…') : label(to), () => { if (range && !sizing) { sizing = true; render(); } else act({ t: 'bet', to: betTo }); }, 'primary');
   if (range && sizing) {
     const step = 5, sl = h('input', { type: 'range', min: 0, max: Math.ceil((o.max - o.min) / step), step: 1, 'aria-label': 'How much to bet' });
     const set = x => { betTo = Math.min(o.max, Math.max(o.min, x)); sl.value = Math.ceil((betTo - o.min) / step); go.textContent = label(betTo); sl.setAttribute('aria-valuetext', label(betTo)); };
@@ -1650,29 +1506,27 @@ function actionArea(my) {
     if (half > o.min && half < o.max) pre.push(['Half pot', half]);
     if (full > o.min && full < o.max) pre.push(['Pot', full]);
     pre.push([o.max === o.all ? 'All in' : 'Most', o.max]);
-    box.append(h('div', { class: 'sizes' }, sl, h('div', { class: 'row' }, pre.map(([t, x]) => h('button', { type: 'button', class: 'sndbtn', onclick: () => set(x), text: t })))));
-    set(to);
+    out.push(h('div', { class: 'psize' }, h('div', null, pre.map(([t, x]) => btn(t, () => set(x), ''))), sl)); set(to);
   }
-  box.append(h('div', { class: 'acts' }, o.call ? h('button', { onclick: () => act({ t: 'fold' }), text: 'Fold' }) : null,
-    h('button', { class: o.raise ? '' : 'primary', onclick: () => act({ t: 'call' }), text: o.call ? (o.call === V.chips[V.me] ? `All in: ${chipsTxt(o.call)}` : `Call ${chipsTxt(o.call)}`) : 'Check' }), o.raise ? go : null));
-  return box;
+  out.push(h('div', { class: 'pbets' }, o.call ? btn('Fold', () => act({ t: 'fold' }), '') : null, btn(o.call ? (o.call === V.chips[V.me] ? `All in: ${chipsTxt(o.call)}` : `Call ${chipsTxt(o.call)}`) : 'Check', () => act({ t: 'call' }), o.raise ? '' : 'primary'), o.raise ? go : null));
+  return out;
 }
 const verb = (i, a, b) => i === V.me ? a : b;
 const listAnd = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-function statusLine() {
+function status() {
   let txt = '', mine = isMyTurn(V); const t = V.turn, last = V.last && V.last.p !== V.me ? `${nameOf(V.last.p)}: ${V.last.say}. ` : '';
   if (V.phase === 'choose') txt = mine ? 'You deal. Which poker for this hand?' : `${nameOf(t)} picks the game for this hand.`;
   else if (V.phase === 'play') {
     if (V.run) txt = 'All the bets are in. The rest of the cards come now.';
     else if (!mine) txt = V.folded[V.me] ? `You folded. ${last}` : !V.dealt[V.me] ? `You have no chips left. ${last}` : `${last}Waiting for ${nameOf(t)}.`;
-    else if (V.step === 'draw') txt = V.swapsLeft > 1 ? `Tap the cards you want to swap (${V.swapsLeft} swaps left).` : 'Tap the cards you want to swap.';
+    else if (V.step === 'draw') txt = V.swapsLeft > 1 ? `Swap cards (${V.swapsLeft} swaps left).` : 'Tap the cards you want to swap.';
     else if (V.step === 'toss') txt = 'Throw one of your three cards away.';
-    else txt = (V.last && /^(Bet|Raise|All)/.test(V.last.say) ? last : '') + (V.opt && V.opt.call ? `Your turn: ${chipsTxt(V.opt.call)} to stay in.` : 'Your turn: no bet yet.');
+    else txt = V.opt && V.opt.call ? `Your turn: ${chipsTxt(V.opt.call)} to stay in.` : 'Your turn: no bet yet.';
   } else if (V.phase === 'over') {
     const w = V.seats.map((_, i) => i).filter(i => V.places[i] === 1); mine = w.includes(V.me);
     txt = w.length > 1 ? `A tie: ${listAnd(w.map(nameOf))} have the most chips!` : `${nameOf(w[0])} ${verb(w[0], 'win', 'wins')} the game with ${chipsTxt(V.chips[w[0]])} chips!`;
   } else { const w = [...winnersOf(V.result)]; mine = w.includes(V.me); txt = V.result.fold ? `${nameOf(w[0])} ${verb(w[0], 'win', 'wins')} the pot. Everyone else folded.` : w.length > 1 ? `${listAnd(w.map(nameOf))} share the chips.` : `${nameOf(w[0])} ${verb(w[0], 'win', 'wins')} with ${V.result.info[w[0]].hi}.`; }
-  return h('div', { class: 'msg' + (mine ? ' mine' : ''), 'aria-live': 'polite', text: txt });
+  return { mine, say: txt };
 }
 function resultPanel() {
   const r = V.result, d = V.history[V.history.length - 1].d, sec = h('section', { class: 'panel' }, h('h2', { text: `Hand ${V.round}` }));

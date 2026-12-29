@@ -15,6 +15,9 @@ body.atland>.wrap{display:none}
 
 #lLeft::before{content:"";position:absolute;inset:15% 15%;border-radius:50%;border:calc(var(--u)*2px) solid rgba(255,255,255,.1)}
 
+#lLeft.plain::before{display:none}
+#lLeft.small .lcorner .card,#lLeft.small .lnone{--w:calc(var(--u)*36px);width:var(--w)}#lLeft.small .lnone{height:calc(var(--w)*1.45);font-size:.8em}
+
 /* held upright: the table above, your cards below */
 #land.up #lTable{grid-template:auto minmax(0,44fr) minmax(0,56fr)/minmax(0,1fr)}
 #land.up #lLeft{margin:max(var(--gap),env(safe-area-inset-top,0px)) var(--gap) 2px;grid-row:2}
@@ -24,7 +27,7 @@ body.atland>.wrap{display:none}
 #land:not(.up) #lHint{display:none}
 
 /* the seats, and what they have played */
-.ls{position:absolute;transform:translate(-50%,-50%);width:calc(var(--u)*96px);padding:calc(var(--u)*4.5px) calc(var(--u)*5px);border-radius:calc(var(--u)*12px);background:var(--felt);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.22);text-align:center;font-size:var(--s);line-height:1.22;z-index:4}
+.ls{position:absolute;transform:translate(-50%,-50%);width:calc(var(--u)*106px);padding:calc(var(--u)*4.5px) calc(var(--u)*6px);border-radius:calc(var(--u)*12px);background:var(--felt);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.22);text-align:center;font-size:var(--s);line-height:1.22;z-index:4}
 .ls.turn{box-shadow:0 0 0 calc(var(--u)*3px) var(--hi),0 4px 14px rgba(0,0,0,.3)}
 .ls.off{opacity:.62}
 .lname{display:flex;justify-content:center;align-items:center;gap:4px;font-weight:700;font-size:calc(var(--s)*1.1)}
@@ -32,12 +35,14 @@ body.atland>.wrap{display:none}
 .lbadge{flex:none;border-radius:6px;padding:0 5px;background:var(--gold);color:var(--gold-ink);font-size:calc(var(--s)*.86)}
 .lmeta{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lmeta .pos,.lmeta .neg{font-weight:800}
-.lcpu{flex:none;color:var(--muted);font-size:calc(var(--s)*.8);font-weight:600}
+.lmeta .lbadge{margin-left:calc(var(--u)*5px);font-weight:700}
+.lcpu{flex:none;color:var(--muted);font-size:calc(var(--s)*.85);font-weight:600}.lcpu svg{display:block;width:calc(var(--s)*1.05);height:calc(var(--s)*1.05);opacity:.75}
 .ltag{position:absolute;top:0;left:50%;transform:translate(-50%,-68%);background:var(--hi);color:var(--hi-ink);border-radius:7px;padding:0 7px;font-size:calc(var(--s)*.92);font-weight:700;white-space:nowrap}
 .ltag.next{background:var(--ink);color:var(--bg)}
-.ldeal{position:absolute;top:calc(var(--u)*-6px);right:calc(var(--u)*-6px);width:calc(var(--s)*1.65);height:calc(var(--s)*1.65);border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:calc(var(--s)*.95);line-height:calc(var(--s)*1.65);text-align:center;z-index:1}
+.ldeal{position:absolute;top:calc(var(--u)*-8px);right:calc(var(--u)*-6px);width:calc(var(--s)*1.65);height:calc(var(--s)*1.65);border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:calc(var(--s)*.95);line-height:calc(var(--s)*1.65);text-align:center;z-index:1}
 #lLeft .card{--w:calc(var(--u)*50px)}
 .lc{position:absolute;transform:translate(-50%,-50%);display:flex;z-index:3}
+.lc.west{transform:translate(calc(var(--u)*-25px),-50%)}.lc.east{transform:translate(calc(var(--u)*25px),-50%)}
 .lc .card{isolation:isolate}
 .lc .card+.card{margin-left:calc(var(--w)*-.6)}
 .lc.many .card+.card{margin-left:calc(var(--w)*-.72)}
@@ -45,8 +50,16 @@ body.atland>.wrap{display:none}
 #lLeft .card.wait{--w:calc(var(--u)*46px);box-shadow:0 0 0 2px rgba(255,255,255,.75)}
 .lmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-weight:600;z-index:1}
 
+.lmid.row{top:45.5%}
+.lpile{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*6px);width:calc((var(--n)*var(--c) + (var(--n) - 1)*6 + 1)*var(--u)*1px)}
+#lLeft .lpile .card{--w:calc(var(--u)*var(--c)*1px);transition:transform .15s}
+#lLeft .card.can{box-shadow:0 0 0 calc(var(--u)*2.5px) rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.3);cursor:pointer}
+#lLeft .card.took{transform:translateY(calc(var(--u)*-8px));box-shadow:0 0 0 calc(var(--u)*3.5px) var(--hi),0 8px 16px rgba(0,0,0,.4);cursor:pointer}
+#lLeft .card.dim{filter:brightness(.72) saturate(.6)}
+
 /* the bottom right corner: the trump and its colour in words */
 .lcorner{position:absolute;right:calc(var(--u)*12px);bottom:calc(var(--u)*10px);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*3px);max-width:calc(var(--u)*112px);text-align:center;font-size:var(--s);z-index:2}
+.lcorner.other{right:auto;left:calc(var(--u)*12px)}
 .llabel{font-weight:600}
 #lLeft .lcorner .card{--w:calc(var(--u)*46px)}
 .lnone{width:calc(var(--u)*46px);height:calc(var(--u)*66px);border:1.5px dashed rgba(255,255,255,.55);border-radius:calc(var(--u)*6px);display:grid;place-items:center;padding:2px;line-height:1.15}
@@ -55,7 +68,8 @@ body.atland>.wrap{display:none}
 
 /* on top of the right half: what is happening, and the bid */
 #lTop{display:flex;align-items:center;gap:calc(var(--u)*8px);min-height:calc(var(--u)*36px);position:relative;z-index:2}
-#lSay{flex:1;min-width:0;font-weight:600;font-size:calc(var(--t)*1.04);line-height:1.22}
+#lHead{flex:1;min-width:0}#lSub{color:var(--muted);font-size:var(--s);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lSub:empty{display:none}
+#lSay{font-weight:600;font-size:calc(var(--t)*1.04);line-height:1.22}
 #lSay.mine{color:var(--gold);font-weight:700}#lSay.bad{color:var(--bad)}
 #lSide{display:flex;gap:calc(var(--u)*5px);flex:none}
 #lSide:empty{display:none}
@@ -73,6 +87,30 @@ body.atland>.wrap{display:none}
 .suitpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*6px)}
 #land .suitbtn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:calc(var(--u)*6px) 4px;font-size:var(--t)}
 
+.lgroups{display:flex;flex-wrap:wrap;gap:calc(var(--u)*4px) calc(var(--u)*9px)}
+.lgroup{font-size:var(--s);color:var(--muted);line-height:1.2}.lgroup:last-child:not(:has(button)){display:none}
+.lgroup>div{display:flex;gap:calc(var(--u)*4px);margin-top:2px}
+#land .lgroup button{min-width:calc(var(--u)*36.5px);height:calc(var(--u)*37px);padding:0 calc(var(--u)*5px);background:var(--felt);box-shadow:var(--shadow),0 0 0 1px var(--line);font-weight:700;font-size:var(--t);color:var(--ink)}
+#land .lgroup button.on{box-shadow:0 0 0 calc(var(--u)*3px) var(--fill)}
+#land .lgroup button:disabled{opacity:.3}
+.lgroup .pip svg{width:calc(var(--u)*25px);height:calc(var(--u)*25px)}
+
+/* big numbers side by side: the points of everybody */
+.lpts{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*6px);width:100%}
+.lpts>div{flex:1 1 0;min-width:calc(var(--u)*72px);max-width:calc(var(--u)*150px);padding:calc(var(--u)*6px) calc(var(--u)*6px);border-radius:calc(var(--u)*13px);background:var(--felt);box-shadow:var(--shadow);text-align:center;line-height:1.2}
+.lpts span{display:block;font-size:var(--s);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpts b{font-size:calc(var(--t)*1.5);font-variant-numeric:tabular-nums}
+.lpts .first{background:var(--fill);color:var(--gold-ink)}.lpts .first span{color:inherit;opacity:.88}
+
+/* the last move, with small cards */
+.lmove{display:flex;align-items:center;gap:calc(var(--u)*5px);font-size:var(--s);min-height:calc(var(--u)*42px);white-space:nowrap;overflow:hidden;color:var(--muted)}
+.lmove b{color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+#land .lmove .card{--w:calc(var(--u)*28px);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.lmove .card+.card{margin-left:calc(var(--u)*-2px)}
+.lmove.many .card+.card{margin-left:calc(var(--u)*-14px)}
+.lmove .lcards{display:flex}
+.lmove strong{color:var(--gold)}
+
 /* the result of a round, where your cards were */
 #land table.result{width:auto;min-width:78%;font-size:var(--t)}
 #land .result th,#land .result td{padding:calc(var(--u)*3px) calc(var(--u)*8px)}
@@ -82,11 +120,12 @@ body.atland>.wrap{display:none}
 /* your cards */
 #lFan{position:relative;flex:1;min-height:0;isolation:isolate;z-index:1}
 #lCards{position:absolute;inset:0;pointer-events:none}#lCards .fc{pointer-events:auto}
-#lMid{position:absolute;inset:0 0 calc(var(--u)*46px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*6px);overflow-y:auto}
-#lMid:empty{display:none}
+#lMid{position:absolute;inset:0 0 calc(var(--u)*46px);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*6px);overflow-y:auto}
+#lMid:empty{display:none}#lMid>:first-child{margin-top:auto}#lMid>:last-child{margin-bottom:auto}#lFan.free #lMid{bottom:0}
 #land .fc{position:absolute;left:0;top:0;display:block;width:var(--w);height:calc(var(--w)*1.45);padding:0;border:0;background:none;border-radius:calc(var(--w)*.1);cursor:pointer;transition:transform .2s cubic-bezier(.3,.9,.4,1);-webkit-touch-callout:none;filter:none}
 #land .fc:active{scale:none}
 .fc>.card{--w:inherit;pointer-events:none;box-shadow:0 0 0 .5px rgba(0,0,0,.35),-2px 2px 7px rgba(0,0,0,.28);transition:none}
+.fc>.card .vchip{right:auto;left:calc(var(--w)*.045);top:calc(var(--w)*.41)}
 .fc.no>.card{filter:brightness(.6) saturate(.55)}
 .fc.sel>.card{box-shadow:0 0 0 calc(var(--u)*3px) var(--hi),0 8px 20px rgba(0,0,0,.4)}
 .fc.win>.card{box-shadow:0 0 0 calc(var(--u)*3px) var(--hi)}

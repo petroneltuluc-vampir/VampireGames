@@ -11,7 +11,7 @@ $('toast').insertAdjacentHTML('beforebegin', `<div id="land" hidden>
   <div id="lHint" hidden><span>Turn your phone on its side.</span><button id="lTurn" type="button" hidden>Turn the table</button><button id="lHintX" type="button" aria-label="Close this hint">✕</button></div>
   <div id="lLeft"></div>
   <div id="lRight">
-    <div id="lTop"><div id="lSay" role="status"></div><div id="lSide"></div></div>
+    <div id="lTop"><div id="lHead"><div id="lSay" role="status"></div><div id="lSub"></div></div><div id="lSide"></div></div>
     <div id="lBid"></div>
     <div id="lFan"><div id="lMid"></div><div id="lCards"></div><div id="lAct"></div></div>
     <div id="lLine"><button id="lFull" type="button" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="lScores" type="button">Scores<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -69,7 +69,7 @@ function where() { // which screen is it now? The other one can't be reached wit
   page = p; $('lTable').inert = p === 1; $('lBoard').inert = p === 0; your();
 }
 box.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(where, 120); }, { passive: true });
-const your = () => { $('lYour').hidden = !(now && now.mine && now.say); };
+const your = () => { $('lYour').hidden = !(now && now.mine && now.turn === T.V.me); };
 $('lScores').onclick = () => go(1); $('lBack').onclick = $('lYour').onclick = () => go(0);
 $('lTurn').onclick = $('lFull').onclick = turn; $('lHintX').onclick = () => { hintOff = true; size(); };
 
@@ -87,30 +87,43 @@ function size() {
 addEventListener('resize', size);
 
 /* ---------- the left half: seats round the table, you at the bottom, play goes clockwise ----------
-   For every number of players: where the seat is and where its cards lie, in percent, going round from you. */
+   For every number of players: where the seat is and where its (first) card lies, in percent, going round from you.
+   At the sides several cards of one player lie next to each other towards the middle: -1 from the left, 1 from the right. */
 const PLACE = {
-  2: [[50, 92.5, 50, 67], [50, 8, 50, 34]],
-  3: [[50, 92.5, 50, 68], [15.5, 27, 36, 45], [84.5, 27, 64, 45]],
-  4: [[50, 92.5, 50, 71], [15.5, 47, 36, 52], [50, 8, 50, 33], [84.5, 44, 64, 52]],
-  5: [[50, 92.5, 50, 71], [15.5, 57, 36, 60], [28, 8, 39, 33], [72, 8, 61, 33], [84.5, 50, 64, 60]],
-  6: [[50, 92.5, 50, 71], [15.5, 62, 36, 62], [15.5, 28, 36, 36], [50, 8, 50, 31], [84.5, 26, 64, 36], [84.5, 57, 64, 62]],
+  2: [[50, 92.5, 50, 67], [50, 8, 50, 33]],
+  3: [[50, 92.5, 50, 69], [16.5, 27, 39, 45, -1], [83.5, 27, 61, 45, 1]],
+  4: [[50, 92.5, 50, 72.5], [16.5, 47, 39, 52, -1], [50, 8, 50, 31.5], [83.5, 44, 61, 52, 1]],
+  5: [[50, 92.5, 50, 72.5], [16.5, 57, 39, 60, -1], [28, 8, 38, 31.5], [72, 8, 62, 31.5], [83.5, 50, 61, 60, 1]],
+  6: [[50, 92.5, 50, 72.5], [16.5, 62, 39, 63, -1], [16.5, 28, 39, 38, -1], [50, 8, 50, 30], [83.5, 26, 61, 38, 1], [83.5, 57, 61, 63, 1]],
 };
-function seats(t) { // t: n, me, seat(i), cards(i), mid, corner
+function robot() { // a computer player
+  const e = h('span', { class: 'lcpu', title: 'Computer', 'aria-label': 'Computer' });
+  e.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M11 1h2v3h4a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h4zM1 9h2v5H1zm20 0h2v5h-2zM8.5 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 14v2h8v-2zm0 7h8v2H8z"/></svg>'; return e;
+}
+const ROW = { 2: [50], 3: [27, 73], 4: [17, 50, 83] }; // the others in a row on top, when the cards lie in the middle
+function seats(t) { // t: n, me, seat(i), cards(i), mid, corner, and row or place for other places
   const at = (x, y) => `left:${x}%;top:${y}%`, out = [];
-  if (t.mid) out.push(h('div', { class: 'lmid' }, t.mid));
+  if (t.mid) out.push(h('div', { class: 'lmid' + (t.row ? ' row' : '') }, t.mid));
   for (let i = 0; i < t.n; i++) {
-    const [sx, sy, cx, cy] = PLACE[t.n][t.me >= 0 ? (i - t.me + t.n) % t.n : i], cs = t.cards ? t.cards(i) : null, s = t.seat(i);
-    if (cs && cs.length) out.push(h('div', { class: 'lc' + (cs.length > 2 ? ' many' : ''), style: at(cx, cy) }, cs));
+    const k = t.me >= 0 ? (i - t.me + t.n) % t.n : i, [sx, sy, cx, cy, from] = t.place ? t.place[k] : t.row && k ? [ROW[t.n][k - 1], 8] : PLACE[t.n][k], cs = t.cards ? t.cards(i) : null, s = t.seat(i);
+    if (cs && cs.length) out.push(h('div', { class: 'lc' + (cs.length > 2 ? ' many' : '') + (from < 0 ? ' west' : from ? ' east' : ''), style: from > 0 ? `right:${100 - cx}%;top:${cy}%` : at(cx, cy) }, cs));
     out.push(h('div', { class: 'ls' + (s.turn ? ' turn' : '') + (s.off ? ' off' : '') + (i === t.me ? ' me' : ''), style: at(sx, sy) },
       s.tag ? h('span', { class: 'ltag' + (s.turn ? '' : ' next'), text: s.tag }) : null, s.dealer ? h('span', { class: 'ldeal', title: 'Dealer', 'aria-label': 'Dealer', text: 'D' }) : null,
-      h('div', { class: 'lname' }, h('span', { text: s.name }), s.badge ? h('span', { class: 'lbadge', text: s.badge }) : null, s.cpu ? h('span', { class: 'lcpu', text: s.cpu }) : null),
-      h('div', { class: 'lmeta' }, s.meta)));
+      h('div', { class: 'lname' }, h('span', { text: s.name }), s.badge ? h('span', { class: 'lbadge', text: s.badge }) : null, s.cpu === 'CPU' ? robot() : s.cpu ? h('span', { class: 'lcpu', text: s.cpu }) : null),
+      h('div', { class: 'lmeta' }, s.meta), s.more));
   }
   if (t.corner) out.push(t.corner);
   return out;
 }
-// The bottom right corner of the table: a word on top, a card, and the colour in words. No card: only its outline with a text inside.
-const corner = (label, card, word, none) => h('div', { class: 'lcorner' }, label ? h('span', { class: 'llabel', text: label }) : null, card || (none ? h('div', { class: 'lnone', text: none }) : null), word ? h('span', { class: 'lword' }, word) : null);
+// The bottom right corner of the table (or the left one): a word on top, a card, and the colour in words. No card: only its outline with a text inside.
+const corner = (label, card, word, none, other, more) => h('div', { class: 'lcorner' + (other ? ' other' : '') }, label ? h('span', { class: 'llabel', text: label }) : null, card || (none ? h('div', { class: 'lnone', text: none }) : null), word ? h('span', { class: 'lword' }, word) : null, more ? h('span', { class: 'llabel', text: more }) : null);
+// Big numbers side by side: [{ name, value, sub, first }]
+const points = list => h('div', { class: 'lpts' }, list.map(p => h('div', { class: p.first ? 'first' : '' }, h('span', { text: p.name }), h('b', { text: p.value }), p.sub ? h('span', { text: p.sub }) : null)));
+// Cards in rows in the middle of the table, as big as they fit: els in a field of w x hh (in --u), not wider than most.
+function pile(els, w = 336, hh = 206, most = 72) {
+  let c = 0, cols = 1; for (let k = 1; k <= els.length; k++) { const r = Math.ceil(els.length / k), x = Math.min(most, (w - 6 * (k - 1)) / k, (hh - 6 * (r - 1)) / r / 1.45); if (x > c + .5) { c = x; cols = k; } }
+  return h('div', { class: 'lpile', style: `--n:${cols};--c:${c.toFixed(1)}` }, els);
+}
 const chip = (label, value) => h('div', { class: 'lchip' }, h('span', { text: label }), h('b', { text: value }));
 
 /* ---------- your cards: a folding fan ---------- */
@@ -222,7 +235,7 @@ cards.addEventListener('keydown', e => { // the arrow keys go from card to card
 });
 
 /* ---------- on the second screen of every game: who is away, what table this is, the way out ---------- */
-let ending = false;
+let ending = false, book = '';
 function about(...facts) {
   const V = T.V, host = T.role === 'host', away = V.seats.map((s, i) => s.online ? -1 : i).filter(i => i >= 0), out = [];
   if (T.lost) out.push(h('div', { class: 'banner', text: 'Lost connection to the host. Trying to reconnect… If the host closed the page, the game is paused until they reopen it.' }));
@@ -241,7 +254,7 @@ function about(...facts) {
 const standIn = i => { const s = T.V.seats[i]; return h('button', { type: 'button', onclick: () => T.act({ t: 'autoplay', i }), text: s.autoplay ? `Stop playing for ${s.name}` : `Let the computer play for ${s.name}` }); };
 
 /* ---------- everything together ----------
-   say: what is happening, mine: it's up to you, turn: whose turn it is. side: small boxes next to it. bid: what stands below.
+   say: what is happening, sub: a small line below it, mine: it's up to you, turn: whose turn it is. side: small boxes next to it. bid: what stands below.
    left: what lies on the table. cards: [{ c, make(), sig, no, open, win }], mid: what stands there when you have none.
    pick: 'one', 'many' or nothing, key: a new key forgets what was picked, only: your last card pops up by itself.
    play(selection): the button. sort(), moved(order): arranging the hand. board, info: the two columns of the score board. */
@@ -251,13 +264,14 @@ function show(o) {
   if (selKey !== o.key || !o.pick) { selKey = o.key; sel.clear(); }
   const wait = !T.lost && !o.mine && T.V.seats[o.turn], gone = wait && !wait.online && !wait.autoplay && !wait.bot; // the game waits for somebody who is not there
   const text = T.lost ? 'Lost the connection to the host. Trying again…' : gone ? `${wait.name} is away. The game waits.` : o.say || '';
-  if (say.textContent !== text) say.textContent = text; say.className = T.lost || gone ? 'bad' : o.mine ? 'mine' : '';
+  if (say.textContent !== text) say.textContent = text; say.className = T.lost || gone ? 'bad' : o.mine ? 'mine' : ''; $('lSub').textContent = o.sub || '';
   side.replaceChildren(...(gone && T.role === 'host' ? [h('button', { type: 'button', class: 'primary', onclick: () => T.act({ t: 'autoplay', i: o.turn }), text: 'Computer plays' })] : [o.side].flat().filter(Boolean))); bid.replaceChildren(...[o.bid].flat().filter(Boolean)); bid.hidden = !bid.firstChild;
   left.replaceChildren(...[o.left].flat().filter(Boolean)); left.className = o.look || '';
   const list = o.cards || []; if (o.only && list.length === 1) sel.add(list[0].c); // your last card: nothing to choose
-  $('lMid').replaceChildren(...(list.length ? [] : [o.mid].flat().filter(Boolean))); hand(list); buttons(); size0();
+  fan.classList.toggle('free', !o.play); $('lMid').replaceChildren(...(list.length ? [] : [o.mid].flat().filter(Boolean))); hand(list); buttons(); size0();
+  const k = T.book?.() || ''; if (k !== book) { book = k; const d = $('lB').querySelector('details'), n = rules(); n.open = d.open; d.replaceWith(n); } // the rules of the kind of poker that is being played
   $('lA').replaceChildren(...[o.board].flat().filter(Boolean)); $('lInfo').replaceChildren(...[o.info].flat().filter(Boolean)); your();
 }
 const size0 = () => { if (innerWidth !== W || innerHeight !== H) size(); now.sized?.(); place(); };
-return { show, hide, seats, corner, chip, about, picked, get on() { return !box.hidden; }, unpick() { sel.clear(); if (now) { for (const f of all.values()) f.classList.remove('sel'); } } };
+return { show, hide, seats, corner, pile, chip, points, about, picked, get on() { return !box.hidden; }, unpick() { sel.clear(); if (now) { for (const f of all.values()) f.classList.remove('sel'); } } };
 };

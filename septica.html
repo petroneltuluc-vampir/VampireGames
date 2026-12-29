@@ -43,15 +43,6 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .sndbtn{padding:4px 10px;font-size:.85rem}
 .qr{background:#fff;border-radius:10px;padding:8px;width:min(220px,70vw);line-height:0;align-self:flex-start}
 .qr svg{width:100%;height:auto;display:block}
-.bidwrap{display:flex;gap:14px;align-items:center;justify-content:center;width:100%}
-.bidwrap .bids{justify-content:flex-start;flex:1;min-width:0}
-.bidtrump{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
-.bidtrump .card{--w:clamp(60px,16.5vw,87px)}
-.rt-trump{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:3px;z-index:2}
-.rt-trump .card{--w:clamp(52px,14vw,72px)}
-.rt-trump .none{width:clamp(52px,14vw,72px);aspect-ratio:1/1.45;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.7rem;color:var(--muted);padding:3px}
-.rt-trump .label{font-size:.65rem}
-.bidtrump .none{width:clamp(60px,16.5vw,87px);aspect-ratio:1/1.45;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:4px}
 .panel > input[type=text]{flex:none;width:100%;max-width:320px}
 .saved{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .saved li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:var(--felt-2)}
@@ -67,21 +58,7 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .info{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .info .item{display:flex;flex-direction:column;gap:2px}
 .info .val{font-weight:700;font-variant-numeric:tabular-nums}
-.opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.seat{background:var(--felt-2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.seat.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
-.seat.offline{opacity:.6}
-.seat .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.seat .meta{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .badge{display:inline-block;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
-.tablemid{min-height:0;align-items:center;justify-content:center;text-align:center}
-.trick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.tcard{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:96px}
-.tcard .who{font-size:.8rem;color:var(--muted);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tcard.win .who{color:var(--gold);font-weight:700}
-.tcard.win .card{box-shadow:0 0 0 3px var(--gold)}
-.msg{font-size:1.05rem}
-.msg.mine{color:var(--gold);font-weight:700}
 
 .s-H{--c1:#e2503f;--c2:#7d1a12;--glow:#ffb35c} .s-S{--c1:#3f82dc;--c2:#15386f;--glow:#9fd0ff} .s-C{--c1:#3ea862;--c2:#134726;--glow:#c9f5b0} .s-D{--c1:#f0c23a;--c2:#8c5806;--glow:#fff1a8}
 .card{--w:clamp(90px,25.5vw,132px);width:var(--w);height:calc(var(--w)*1.45);border-radius:calc(var(--w)*.1);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.02);padding:0;flex:none;font-family:var(--display);color:#fff;border:2px solid rgba(0,0,0,.45);background:var(--c2) var(--scene,none) center/cover no-repeat;box-shadow:0 2px 0 rgba(0,0,0,.4);overflow:hidden;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.7)}
@@ -115,20 +92,6 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .suitbtn .emb{line-height:0} .suitbtn .emb svg{width:30px;height:30px}
 .cpu{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:5px;vertical-align:2px}
 .players .away{color:var(--bad);font-size:.8rem;margin-left:6px}
-button.card{cursor:pointer;transition:transform .12s}
-button.card.ok:hover{transform:translateY(-6px)}
-button.card.ok{box-shadow:0 0 0 2px var(--gold),0 2px 0 rgba(0,0,0,.35)}
-button.card.no:disabled{opacity:.4;cursor:not-allowed}
-.hand .card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
-.hand button.card.no{opacity:.4}
-.hand .card.dragging{opacity:.25}
-.card.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;transform:rotate(-3deg) scale(1.08);box-shadow:0 14px 28px rgba(0,0,0,.55);transition:none}
-button.card:disabled{opacity:1;cursor:default}
-.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.seatcard{display:flex;gap:4px;margin-top:4px}
-.bids{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.bids button{min-width:44px;font-variant-numeric:tabular-nums;font-weight:700}
-.suitpick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .scroll{overflow-x:auto}
 table.sheet{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:.9rem}
 .sheet th,.sheet td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -140,56 +103,14 @@ table.sheet{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100
 details summary{cursor:pointer;color:var(--muted)}
 .rules{font-size:.92rem;color:var(--muted)}
 .rules p{max-width:65ch;margin:.3em 0}
-/* round table */
-.rt{position:relative;width:100%;max-width:540px;margin:8px auto 0;aspect-ratio:1/1.3}
-.rt-felt{position:absolute;inset:11% 9%;border-radius:50%;background:radial-gradient(ellipse at 50% 42%,var(--table),var(--table-2));border:7px solid var(--rim);box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.4)}
-.rt-seat{position:absolute;transform:translate(-50%,-50%);width:clamp(84px,25%,124px);background:var(--felt-2);border:1px solid var(--line);border-radius:12px;padding:7px 6px 5px;text-align:center;line-height:1.25;z-index:2}
-.rt-seat.me{background:var(--felt)}
-.rt-seat.turn{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(224,173,76,.55)}
-.rt-seat.offline{opacity:.55}
-.rt-name{font-weight:700;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rt-meta{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.rt-tag{position:absolute;top:0;left:50%;transform:translate(-50%,-65%);font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:var(--gold-ink);border-radius:6px;padding:1px 7px;white-space:nowrap}
-.rt-tag.next{background:var(--bg);color:var(--gold);border:1px solid var(--gold)}
-.rt-dealer{position:absolute;top:-9px;right:-9px;width:22px;height:22px;border-radius:50%;background:var(--card);color:var(--card-ink);font-weight:700;font-size:.75rem;display:flex;align-items:center;justify-content:center;border:2px solid var(--gold)}
-.rt-card{position:absolute;transform:translate(-50%,-50%);z-index:3}
-.rt-card .card{--w:clamp(60px,16.5vw,87px)}
-.rt-card.win .card{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(224,173,76,.6)}
-.rt-card.blind .card{--w:clamp(57px,15.75vw,78px)}
-.rt-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:0;color:var(--table-ink);text-align:center}
-.rt-center .card{--w:clamp(51px,13.5vw,66px)}
-.rt-lbl{font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;opacity:.85;white-space:nowrap}
 .card.sp{background:#fffdf7 var(--scene) center/100% 100% no-repeat;border:1px solid #cdbf9f;color:#2a2118;text-shadow:none;box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .card.sp::before{display:none}
 .card .vchip{position:absolute;top:calc(var(--w)*.05);right:calc(var(--w)*.05);width:calc(var(--w)*.2);height:calc(var(--w)*.2);border-radius:50%;font-size:calc(var(--w)*.13);display:flex;align-items:center;justify-content:center;line-height:1;z-index:1;font-family:var(--body)}
 .card.small .vchip{display:none}
-.rt.sep{aspect-ratio:1/.86;margin-top:0}
-.rt.sep .rt-felt{inset:7% 4% 1%}
-.rt.sep .rt-trump .card,.rt.sep .rt-trump .none{--w:40px;width:40px}
-.rt.sep .rt-trump .none{font-size:.62rem}
-.stk .card{isolation:isolate}
-.rt.sep .rt-trump .label{display:none}
-.stk{position:absolute;transform:translate(-50%,-50%);display:flex;z-index:3}
-.stk .card{--w:clamp(58px,17vw,84px)}
-.stk .card+.card{margin-left:calc(var(--w)*-.62)}
-.stk.many .card+.card{margin-left:calc(var(--w)*-.74)}
-.stk .card.win,.lastmove .card.win{box-shadow:0 0 0 4px var(--hi),0 6px 16px rgba(0,0,0,.35)}
-.rt-center{font-weight:600}
-.handbar{position:sticky;bottom:0;z-index:20;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:8px}
-.handbar .msg{text-align:center}
-.handbar .hand{flex-wrap:nowrap;gap:7px}
-.handbar .hand .card{--w:clamp(60px,20.5vw,110px)}
-.info-compact{padding:10px 14px}
-.info-compact .info{gap:4px 16px}
-.lastmove{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
-.lastmove .card{--w:44px}
 .team{display:inline-block;font-size:.65rem;font-weight:700;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:1px}
-.games{display:flex;gap:10px;flex-wrap:wrap}
-/* on a computer: the table fits above your hand */
-@media (min-width:700px){.rt.sep{max-width:clamp(330px,calc((100vh - 455px)/.86),540px)}.stk .card{--w:clamp(60px,calc((100vh - 455px)*.22),84px)}.handbar .hand .card{--w:96px}}
-@media (prefers-reduced-motion:reduce){button.card{transition:none}button.card.ok:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="land.css">
 </head>
 <body>
 <div class="wrap">
@@ -205,6 +126,7 @@ details summary{cursor:pointer;color:var(--muted)}
 <script src="scores.js"></script>
 <script src="chat.js"></script>
 <script src="table.js"></script>
+<script src="land.js"></script>
 <script src="store.js"></script>
 <script>if (location.protocol === 'http:' && location.port === '8080') document.write('<script src="local.js"><\/script>');</script>
 <script>
@@ -418,7 +340,7 @@ const conns = new Map();  // host only: token -> connection
 const clientConns = new Map(); // host only: player's encrypted key -> connection
 let hostMqs = [], hostKeys = null, hostPub = null, hostSid = null, freshTable = false, hostQueue = Promise.resolve();
 let connState = '';       // text in the header
-let lostHost = false, pending = false, confirmEnd = false, joinError = '';
+let lostHost = false, pending = false, joinError = '';
 let joinState = '', joinSince = 0, serverTrouble = false, lastHostMsg = 0, lastTrickSeen, holdUntil = 0, reconnectTimer = null;
 
 const $main = document.getElementById('main');
@@ -446,6 +368,11 @@ const chat = VGChat({
   get role() { return role; }, get V() { return V; }, get G() { return G; }, get conns() { return conns; }, get token() { return myToken; },
   get connected() { return !!(hostConn && hostConn.open && !lostHost); },
   sound() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); },
+});
+const land = VGLand({
+  h, chat, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Șeptică · version ${APP_VERSION}`, index: .27,
+  get V() { return V; }, get role() { return role; }, get lost() { return lostHost; },
+  invite: () => LOCAL ? { address: hostAddress() && `http://${hostAddress()}:${LOCALINFO.port || 8080}`, qr: qrCode(shareLink(V.code)) } : null,
 });
 function setConn(s) { connState = s; $conn.textContent = s; }
 function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Player'; }
@@ -997,7 +924,7 @@ function receiveView(v) {
 }
 function isMyTurn(v) { return v && v.me >= 0 && v.phase === 'play' && v.turn === v.me; }
 /* ---------- rearranging your hand ---------- */
-let handOrder = null, handKey = null, drag = null, renderPending = false, suppressClick = 0;
+let handOrder = null, handKey = null;
 function orderedHand() {
   if (V.blind) return V.myHand;
   const key = V.code + ':' + V.round;
@@ -1007,70 +934,6 @@ function orderedHand() {
   for (const c of sortHand(V.myHand, V.trump)) if (!handOrder.includes(c)) handOrder.push(c);
   return handOrder.slice();
 }
-function enableHandDrag(handEl) {
-  handEl.addEventListener('contextmenu', e => e.preventDefault());
-  handEl.addEventListener('touchmove', e => { if (drag && drag.active) e.preventDefault(); }, { passive: false });
-  handEl.addEventListener('pointerdown', e => {
-    const card = e.target.closest('.card');
-    if (!card || !handEl.contains(card) || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    drag = { card, handEl, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, active: false, touch: e.pointerType !== 'mouse', timer: null };
-    // on a touch screen a short hold starts the drag, so a quick swipe still scrolls the page
-    if (drag.touch) drag.timer = setTimeout(() => { if (drag && !drag.active) startDrag(drag.x, drag.y); }, 250);
-  });
-  handEl.addEventListener('pointermove', e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    drag.x = e.clientX; drag.y = e.clientY;
-    const dist = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
-    if (!drag.active) {
-      if (drag.touch) { if (dist > 10) { clearTimeout(drag.timer); drag = null; if (renderPending) { renderPending = false; render(); } } return; }
-      if (dist < 6) return;
-      startDrag(e.clientX, e.clientY);
-    }
-    moveDrag(e.clientX, e.clientY);
-  });
-  const end = e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    clearTimeout(drag.timer);
-    if (drag.active) finishDrag();
-    drag = null;
-    if (renderPending) { renderPending = false; render(); }
-  };
-  handEl.addEventListener('pointerup', end);
-  handEl.addEventListener('pointercancel', end);
-}
-function startDrag(x, y) {
-  const d = drag, r = d.card.getBoundingClientRect();
-  d.active = true; d.offX = x - r.left; d.offY = y - r.top;
-  d.ghost = d.card.cloneNode(true);
-  d.ghost.classList.add('ghost'); d.ghost.classList.remove('ok', 'no');
-  Object.assign(d.ghost.style, { left: r.left + 'px', top: r.top + 'px' });
-  document.body.append(d.ghost);
-  d.card.classList.add('dragging');
-  try { d.handEl.setPointerCapture(d.id); } catch {}
-  try { navigator.vibrate && navigator.vibrate(15); } catch {}
-  moveDrag(x, y);
-}
-function moveDrag(x, y) {
-  const d = drag;
-  d.ghost.style.left = (x - d.offX) + 'px'; d.ghost.style.top = (y - d.offY) + 'px';
-  let best = null, bestDist = Infinity;
-  for (const el of d.handEl.children) {
-    if (el === d.card) continue;
-    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const dd = Math.hypot((x - cx) / r.width, (y - cy) / r.height);
-    if (dd < bestDist) { bestDist = dd; best = { el, cx }; }
-  }
-  if (!best || bestDist > 1.2) return;
-  const ref = x < best.cx ? best.el : best.el.nextSibling;
-  if (ref !== d.card && ref !== d.card.nextSibling) d.handEl.insertBefore(d.card, ref);
-}
-function finishDrag() {
-  const d = drag;
-  d.ghost.remove(); d.card.classList.remove('dragging');
-  handOrder = [...d.handEl.children].map(el => el.dataset.card).filter(Boolean);
-  suppressClick = Date.now();
-}
-
 function nameOf(i) { return i === V.me ? 'You' : (V.seats[i] ? V.seats[i].name : 'Player ' + (i + 1)); }
 
 function cardEl(c, opts = {}) {
@@ -1085,8 +948,8 @@ function cardEl(c, opts = {}) {
 function render() {
   VGTable.screen(screenMinutes());
   chat.show();
-  if (drag) { renderPending = true; return; } // don't redraw while a finger or the mouse is on a card
-  $main.replaceChildren();
+  if (role && V && V.phase !== 'lobby') { $main.replaceChildren(); renderGame(); return; }
+  land.hide(); $main.replaceChildren();
   if (!role) renderHome();
   else if (!V) {
     const p = h('section', { class: 'panel' });
@@ -1104,7 +967,7 @@ function render() {
   }
   else {
     if (lostHost) $main.append(h('div', { class: 'banner', text: 'Lost connection to the host. Trying to reconnect… If the host closed the page, the game is paused until they reopen it.' }));
-    if (V.phase === 'lobby') renderLobby(); else renderGame();
+    renderLobby();
   }
   $main.append(rulesPanel());
   $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Șeptică · version ${APP_VERSION}` }));
@@ -1279,152 +1142,57 @@ function renderLobby() {
 
 function sideName(s) { return V.teams ? [s, s + 2].map(nameOf).join(' & ') : nameOf(s); }
 const sideOfV = i => V.teams ? i % 2 : i;
-function renderGame() {
-  const n = V.seats.length, me = V.me;
-  const offline = V.seats.map((s, i) => s.online ? null : i).filter(x => x !== null);
-  if (offline.length && !lostHost) {
-    const b = h('div', { class: 'banner wrap', style: 'gap:8px' }, h('span', { text: `${offline.map(nameOf).join(', ')} disconnected. Their seat is kept: they can come back with the same link.` }));
-    if (role === 'host') for (const i of offline) b.append(h('div', { class: 'row' },
-      h('button', { onclick: () => act({ t: 'autoplay', i }), text: V.seats[i].autoplay ? `Stop playing for ${V.seats[i].name}` : `Let the computer play for ${V.seats[i].name}` })));
-    $main.append(b);
-  }
-  $main.append(h('section', { class: 'panel info-compact' }, h('div', { class: 'info' },
-    item('Game', String(V.round)),
-    ...V.scores.map((sc, s) => item(sideName(s), `${sc} won`)))));
-
-  $main.append(roundTable());
-
-  // your hand stays at the bottom of the screen, under the table
-  if (me >= 0) $main.append(handBar());
-  else { const mid = h('section', { class: 'panel tablemid' }); mid.append(statusLine()); $main.append(mid); }
-
-  const lm = lastMoveEl();
-  if (lm) {
-    const mid = h('section', { class: 'panel tablemid' });
-    if (lm) mid.append(lm);
-    $main.append(mid);
-  }
-
-  $main.append(scorePanel());
-  $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Table ${V.code}` }));
-
-  const ctl = h('div', { class: 'row' });
-  if (role === 'host') {
-    if (!confirmEnd) ctl.append(h('button', { onclick: () => { confirmEnd = true; render(); }, text: 'End game' }));
-    else ctl.append(h('span', { class: 'sub', text: 'End this game for everyone and go back to the lobby?' }),
-      h('button', { class: 'primary', onclick: () => { confirmEnd = false; act({ t: 'end' }); }, text: 'Yes, end it' }),
-      h('button', { onclick: () => { confirmEnd = false; render(); }, text: 'Keep playing' }));
-  } else ctl.append(h('button', { onclick: () => leaveTable(), text: 'Leave for now' }), h('span', { class: 'sub', text: 'Your seat is kept. Open the same link to come back to it.' }));
-  if (role === 'host' && LOCAL) {
-    const ip = hostAddress();
-    const box = h('section', { class: 'panel' }, h('h2', { text: 'Invite or bring back a player' }));
-    if (ip) {
-      box.append(h('p', { class: 'sub', text: 'Anyone who left: connect to this phone\'s hotspot, then scan the code or open the address. You get your seat and your cards back.' }),
-        h('div', { class: 'bigcode', style: 'font-size:1.2rem', text: `http://${ip}:${LOCALINFO.port || 8080}` }));
-      const q = qrCode(shareLink(V.code)); if (q) box.append(q);
-    } else box.append(h('p', { class: 'sub', text: 'Turn on this phone\'s hotspot to show the address and QR code here.' }));
-    $main.append(box);
-  }
-  $main.append(ctl);
-}
-function item(label, val) { return h('div', { class: 'item' }, h('span', { class: 'label', text: label }), val instanceof Node ? h('span', { class: 'val' }, val) : h('span', { class: 'val', text: val })); }
-
-const listOr = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
+const listOr = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1], points = n => `${n} point${n === 1 ? '' : 's'}`;
 // "a 9 or a 7": the cards that cut the trick on the table
 function cutWords() { const r = [rankOf(V.trick[0].c), 7]; if (V.seats.length === 3) r.push(8); return listOr([...new Set(r)].map(x => RANKWORD[x])); }
 const holderNow = () => V.trick[winIndex(V.trick, V.seats.length)].p;
-function playCard(c) {
-  if (!isMyTurn(V) || pending || lostHost) return;
-  if (V.decide && !cuts(c, V.trick[0].c, V.seats.length)) { toast(`To go on you need ${cutWords()}.`); return; }
-  act({ t: 'play', c });
-}
-function handBar() {
-  const me = V.me, n = V.seats.length, myTurn = isMyTurn(V) && !pending && !lostHost;
-  const hand = orderedHand(), handEl = h('div', { class: 'hand' });
-  for (const c of hand) {
-    const cut = V.trick.length > 0 && cuts(c, V.trick[0].c, n);
-    const el = cardEl(c, { onclick: () => { if (Date.now() - suppressClick < 400) return; playCard(c); }, state: !myTurn ? '' : !V.trick.length || cut ? 'ok' : V.decide ? 'no' : '' });
-    el.dataset.card = c;
-    if (!myTurn || (V.decide && !cut)) el.setAttribute('aria-disabled', 'true');
-    handEl.append(el);
-  }
-  if (hand.length > 1) enableHandDrag(handEl);
-  const bar = h('section', { class: 'panel handbar' }, statusLine());
-  const ms = sideOfV(me), p = V.points[ms];
-  if (V.phase !== 'play') { const a = actionArea(); if (a) bar.append(h('div', { class: 'row', style: 'justify-content:center' }, a)); }
-  bar.append(hand.length ? handEl : '',
-    h('div', { class: 'row', style: 'justify-content:space-between' },
-      h('span', { class: 'sub', text: `${V.teams ? 'Your team has' : 'You have'} ${p} of 8 points` }),
-      V.decide && isMyTurn(V) ? h('button', { class: 'primary', disabled: !myTurn, onclick: () => act({ t: 'stop' }), text: 'Let it go' })
-        : hand.length > 1 ? h('button', { class: 'sndbtn', onclick: () => { handOrder = sortHand(V.myHand); render(); }, text: 'Sort' }) : null));
-  return bar;
-}
-// Players sit around the table in playing order, you at the bottom; play goes clockwise.
+// The table lies on its side (land.js): the players and the trick on the left, your cards on the right.
 // Each player's cards of the trick lie in front of them, the one that takes it is marked.
-function roundTable() {
-  const n = V.seats.length, me = V.me;
-  // [seat, cards] for every place, going round from you; in % of the table
-  const PLACE = { 2: [[[50, 95], [50, 78]], [[50, 9], [50, 38]]], 3: [[[50, 95], [50, 78]], [[17, 14], [27, 47]], [[83, 14], [73, 47]]], 4: [[[50, 95], [50, 79]], [[14, 26], [22, 62]], [[50, 9], [50, 39]], [[86, 26], [78, 62]]] };
-  const at = (i, what) => { const [x, y] = PLACE[n][me >= 0 ? (i - me + n) % n : i][what]; return `left:${x}%;top:${y}%`; };
-  const t = h('section', { class: 'rt sep', 'aria-label': 'The table' }, h('div', { class: 'rt-felt' }));
-  t.append(h('div', { class: 'rt-trump' }, h('span', { class: 'label', text: 'Deck' }), V.deckCount ? cardEl('X', { small: true }) : h('span', { class: 'none', text: 'Empty' }), h('span', { class: 'sub', style: 'font-size:.75rem', text: `${V.deckCount} left` })));
-  const old = !V.trick.length && V.lastTrick && (Date.now() < holdUntil || V.phase !== 'play'); // the finished trick stays a moment
-  const trick = V.trick.length ? V.trick : old ? V.lastTrick.cards : [], wi = trick.length ? winIndex(trick, n) : -1;
-  for (let i = 0; i < n; i++) {
-    const mine = trick.map((x, k) => ({ x, k })).filter(o => o.x.p === i);
-    if (mine.length) t.append(h('div', { class: 'stk' + (mine.length > 2 ? ' many' : ''), style: at(i, 1) }, mine.map(o => cardEl(o.x.c, { state: o.k === wi ? 'win' : '' }))));
-  }
-  if (!trick.length && V.phase === 'play') t.append(h('div', { class: 'rt-center' }, h('span', { text: V.turn === me ? 'You lead' : `${nameOf(V.turn)} leads` })));
-  const nxt = V.phase === 'play' && !V.decide && (V.trick.length + 1) % n ? (V.turn + 1) % n : null;
-  for (let i = 0; i < n; i++) {
-    if (i === me) continue; // your place is the panel with your cards, right below
-    const s = V.seats[i], turn = V.phase === 'play' && V.turn === i, side = sideOfV(i);
-    const tag = turn ? 'Playing' : (i === nxt ? 'Next' : null);
-    t.append(h('div', { class: 'rt-seat' + (turn ? ' turn' : '') + (i === me ? ' me' : '') + (s.online ? '' : ' offline'), style: at(i, 0) },
-      tag ? h('span', { class: 'rt-tag' + (turn ? '' : ' next'), text: tag }) : null,
-      i === V.dealer ? h('span', { class: 'rt-dealer', title: 'Dealer', 'aria-label': 'Dealer', text: 'D' }) : null,
-      h('div', { class: 'rt-name' }, nameOf(i), V.teams ? h('span', { class: 'team', text: side ? 'B' : 'A' }) : null),
-      h('div', { class: 'rt-meta' }, s.online || s.autoplay ? `${V.handCounts[i]} in hand` : 'Disconnected',
-        s.bot ? h('span', { class: 'cpu', text: 'CPU' }) : (s.autoplay ? h('span', { class: 'cpu', text: 'auto' }) : null)),
-      h('div', { class: 'rt-meta', text: `${V.teams ? `Team ${side ? 'B' : 'A'}: ` : ''}${V.points[side]} pts` })));
-  }
-  return t;
+function renderGame() {
+  const n = V.seats.length, me = V.me, off = pending || lostHost, ended = V.phase !== 'play', myTurn = isMyTurn(V) && !off, mine = me >= 0 ? sideOfV(me) : -1;
+  const old = !V.trick.length && V.lastTrick && (Date.now() < holdUntil || ended), trick = V.trick.length ? V.trick : old ? V.lastTrick.cards : [], wi = trick.length ? winIndex(trick, n) : -1; // the finished trick stays a moment
+  const cut = c => V.trick.length > 0 && cuts(c, V.trick[0].c, n), nxt = !ended && !V.decide && (V.trick.length + 1) % n ? (V.turn + 1) % n : null, pts = pointsIn(trick.map(x => x.c)), last = ended && V.history[V.history.length - 1];
+  land.show({
+    ...status(old), turn: ended ? null : V.turn, key: V.code + ':' + V.round, look: 'small',
+    side: ended ? null : [trick.length ? land.chip('In trick', pts) : null, mine < 0 ? null : land.chip(V.teams ? 'Your team' : 'You have', V.points[mine])],
+    bid: lastTrick(old),
+    left: [...land.seats({ n, me,
+      seat: i => { const s = V.seats[i], turn = !ended && V.turn === i, side = sideOfV(i);
+        return { name: nameOf(i), turn, dealer: i === V.dealer, off: !s.online && !s.autoplay, cpu: s.bot ? 'CPU' : s.autoplay ? 'auto' : null, badge: V.teams ? 'AB'[side] : null, tag: turn ? V.decide ? 'Goes on?' : 'Playing' : i === nxt ? 'Next' : null,
+          meta: !s.online && !s.autoplay ? 'Away' : `${V.handCounts[i]} card${V.handCounts[i] === 1 ? '' : 's'} · ${V.points[side]} pts` }; },
+      cards: i => trick.map((x, k) => x.p === i ? cardEl(x.c, { state: k === wi ? 'win' : '' }) : null).filter(Boolean),
+      mid: !trick.length && !ended ? h('span', { text: V.turn === me ? 'You lead' : `${nameOf(V.turn)} leads` }) : null,
+      corner: ended ? null : land.corner('What cuts', null, V.trick.length ? cutWords().replace(/\ban? /g, '') : n === 3 ? '7 or 8' : '7') }),
+      land.corner(null, V.deckCount ? cardEl('X') : null, `${V.deckCount} left`, 'Deck empty', true)],
+    cards: me < 0 ? [] : orderedHand().map(c => ({ c, make: () => cardEl(c), no: myTurn && V.decide && !cut(c), open: myTurn && cut(c) })), pick: 'one', only: myTurn && !V.decide,
+    mid: ended ? [h('p', { class: 'sub', text: `Points in game ${last.round}` }), land.points(last.pts.map((x, i) => ({ name: sideName(i), value: x, first: i === last.win })))] : null,
+    play: ended ? () => V.phase === 'roundEnd' ? { text: `Deal game ${V.round + 1}`, off: off || me < 0, go: () => act({ t: 'next' }) } : role === 'host' ? { text: 'Back to the lobby', off, go: () => act({ t: 'end' }) } : null
+      : me < 0 ? null : c => {
+        const stop = V.decide && V.turn === me ? { text: 'Let it go', name: `${nameOf(holderNow())} takes it`, second: !!c, off, go: () => act({ t: 'stop' }) } : null;
+        if (!c) return stop;
+        if (stop && !cut(c)) return [{ note: `You need ${cutWords()} to go on.` }, stop];
+        return [{ text: stop ? 'Go on' : 'Play', name: cardWord(c) + (cut(c) ? ', cuts' : ''), off: !myTurn, go: () => act({ t: 'play', c }) }, stop]; },
+    sort: () => { handOrder = sortHand(V.myHand); render(); }, moved: o => { handOrder = o; },
+    board: [land.points(V.scores.map((x, i) => ({ name: sideName(i), value: x, sub: x === 1 ? 'game won' : 'games won', first: x > 0 && x === Math.max(...V.scores) }))), scorePanel()],
+    info: land.about(['Game', V.round], ['To win', `${V.target} game${V.target === 1 ? '' : 's'}`], ['Deck', `${V.deckCount} left`]),
+  });
 }
-function lastMoveEl() {
-  const m = V.lastTrick;
-  if (!m || Date.now() < holdUntil) return null;
-  const row = h('div', { class: 'lastmove' }, m.cards.map((x, i) => cardEl(x.c, { small: true, state: i === m.win ? 'win' : '' })));
-  return h('div', { class: 'wrap', style: 'gap:6px;align-items:center' }, h('span', { class: 'label', text: 'Last trick' }), row,
-    h('p', { class: 'sub', text: `${nameOf(m.by)} took it: ${m.pts ? `${m.pts} point${m.pts === 1 ? '' : 's'}` : 'no points'}.` }));
+const cardWord = c => `${{ 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' }[rankOf(c)] || rankOf(c)} of ${SUITNAME[suitOf(c)]}`;
+function lastTrick(old) {
+  const m = V.lastTrick; if (!m || old || V.phase !== 'play') return null;
+  return h('div', { class: 'lmove' + (m.cards.length > 4 ? ' many' : '') }, h('b', { text: nameOf(m.by) }), 'took', h('span', { class: 'lcards' }, m.cards.map((x, i) => cardEl(x.c, { small: true, state: i === m.win ? 'win' : '' }))), m.pts ? h('strong', { text: points(m.pts) }) : 'no points');
 }
-function statusLine() {
-  let txt = '', mine = false;
+function status(old) {
   if (V.phase === 'play') {
-    mine = V.turn === V.me;
-    const pts = pointsIn(V.trick.map(x => x.c)), pile = pts ? ` ${pts} point${pts === 1 ? '' : 's'} on the table.` : '';
-    if (!V.trick.length) txt = mine ? 'Your turn: play any card.' : `Waiting for ${nameOf(V.turn)} to play.`;
-    else if (V.decide) txt = mine ? `${nameOf(holderNow())} cut. Go on with ${cutWords()}, or let it go.${pile}` : `${nameOf(V.turn)} can go on or let it go.${pile}`;
-    else {
-      const w = cutWords(), only = rankOf(V.trick[0].c) === 7 && V.seats.length !== 3;
-      txt = mine ? `Your turn. ${only ? 'Only a 7 cuts.' : `${w[0].toUpperCase()}${w.slice(1)} cuts.`}${pile}` : `Waiting for ${nameOf(V.turn)} to play.${pile}`;
-    }
-  } else if (V.phase === 'roundEnd' || V.phase === 'over') {
-    const r = V.history[V.history.length - 1];
-    if (V.phase === 'over') {
-      const top = Math.max(...V.scores), name = sideName(V.scores.indexOf(top));
-      txt = `${name} ${V.teams || name === 'You' ? 'win' : 'wins'} the match with ${top} game${top === 1 ? '' : 's'}!`;
-      mine = true;
-    } else if (r.win < 0) txt = `Game ${V.round} is a draw: ${r.pts.join(' to ')}. Nobody scores.`;
-    else { const name = sideName(r.win); txt = `${name} ${V.teams || name === 'You' ? 'win' : 'wins'} game ${V.round}, ${r.pts[r.win]} to ${r.pts.filter((_, i) => i !== r.win).join(' and ')}.`; }
+    const mine = V.turn === V.me;
+    if (old) return { mine, say: `${nameOf(V.lastTrick.by)} took the trick${V.lastTrick.pts ? ` with ${points(V.lastTrick.pts)}` : ''}.` + (mine ? ' You lead.' : '') };
+    if (V.decide) return mine ? { mine, say: `${nameOf(holderNow())} cut. Go on, or let it go?` } : { say: `${nameOf(V.turn)} can go on or let it go.` };
+    return mine ? { mine, say: V.trick.length ? 'Your turn. Tap a card, then Play.' : 'Your lead. Play any card.' } : { say: `Waiting for ${nameOf(V.turn)} to play.` };
   }
-  return h('div', { class: 'msg' + (mine ? ' mine' : ''), text: txt });
-}
-function actionArea() {
-  const off = pending || lostHost;
-  if (V.me < 0) return null;
-  if (V.phase === 'roundEnd') return h('button', { class: 'primary', disabled: off, onclick: () => act({ t: 'next' }), text: `Deal game ${V.round + 1}` });
-  if (V.phase === 'over' && role === 'host') return h('button', { class: 'primary', onclick: () => act({ t: 'end' }), text: 'Back to the lobby for a new match' });
-  return null;
+  const r = V.history[V.history.length - 1];
+  if (V.phase === 'over') { const top = Math.max(...V.scores), name = sideName(V.scores.indexOf(top)); return { mine: true, say: `${name} ${V.teams || name === 'You' ? 'win' : 'wins'} the match with ${top} game${top === 1 ? '' : 's'}!` }; }
+  if (r.win < 0) return { say: `Game ${V.round} is a draw. Nobody scores.` };
+  const name = sideName(r.win); return { say: `${name} ${V.teams || name === 'You' ? 'win' : 'wins'} game ${V.round}, ${r.pts[r.win]} to ${r.pts.filter((_, i) => i !== r.win).join(' and ')}.` };
 }
 function scorePanel() {
   const S = V.scores.length;
