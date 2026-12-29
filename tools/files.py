@@ -12,7 +12,7 @@ import glob, hashlib, json, os, sys
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 LISTS = {
-    'start': 'index.html theme.css theme.js store.js font-bricolage.woff2 font-figtree.woff2 manifest.webmanifest icon-192.png apple-touch-icon.png cards-hero.webp vampire-hero.webp racing/hero.webp',
+    'start': 'index.html theme.css theme.js store.js font-bricolage.woff2 font-figtree.woff2 manifest.webmanifest icon-192.png apple-touch-icon.png cards-hero.webp vampire-hero.webp racing-hero.webp',
     'cards': 'cards.html oracle.html escoba.html septica.html schafkopf.html poker.html chess.html scores.html app.js mqtt.min.js qrcode.js scores.js chat.js table.js land.js land.css tile-*.webp font-alegreya-500.woff2 font-alegreya-700.woff2 '
              'icon-cards-192.png icon-oracle-192.png icon-escoba-192.png icon-septica-192.png icon-schafkopf-192.png icon-poker-192.png icon-chess-192.png '
              'manifest-cards.webmanifest manifest-oracle.webmanifest manifest-escoba.webmanifest manifest-septica.webmanifest manifest-schafkopf.webmanifest manifest-poker.webmanifest manifest-chess.webmanifest',

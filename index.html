@@ -35,8 +35,7 @@ header h1{font-size:clamp(1.4rem,7vw,2rem);white-space:nowrap}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 a.tile img{width:100%;aspect-ratio:1.12;object-fit:cover;display:block}
 @media (min-width:760px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}a.tile img{aspect-ratio:1.6}}
-.tiles a.wide{grid-column:1/-1}.tiles a.wide img{aspect-ratio:1.75;object-position:50% 30%}
-@media (min-width:760px){.tiles a.wide img{aspect-ratio:2.5;object-position:50% 34%}}
+.tiles a.wide{grid-column:1/-1}.tiles a.wide img{aspect-ratio:16/9;object-position:50% 30%}
 a.tile{display:flex;flex-direction:column;border-radius:24px;overflow:hidden;text-decoration:none;color:#fff;background:var(--c);box-shadow:var(--shadow);transition:transform .15s}
 a.tile:active{transform:scale(.975)}
 @media (hover:hover){a.tile:hover{transform:translateY(-3px)}}
@@ -45,6 +44,8 @@ a.tile .t{display:flex;flex-direction:column;gap:3px;padding:12px 14px 16px;flex
 a.tile .name{font-family:var(--display);font-weight:800;font-size:1.28rem;letter-spacing:-.02em;line-height:1.1}
 a.tile .sub{font-size:.9rem;line-height:1.35;color:rgba(255,255,255,.88)}
 a.tile .who{margin-top:auto;padding-top:8px;font-size:.85rem;font-weight:700}
+/* a wide screen: the whole picture on the left, the text beside it */
+@media (min-width:760px){.tiles a.wide{flex-direction:row}.tiles a.wide img{width:58%;flex:none}.tiles a.wide .t{justify-content:center;gap:8px;padding:20px 24px}.tiles a.wide .name{font-size:1.8rem}.tiles a.wide .sub{font-size:1.02rem}.tiles a.wide .who{margin-top:0;font-size:.95rem}}
 .panel{display:flex;flex-direction:column;gap:12px}
 .panel p{margin:0;color:var(--muted);font-size:.95rem;max-width:65ch}
 a.scores{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;text-decoration:none;color:var(--ink)}
@@ -72,7 +73,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
 
   <section class="tiles" aria-label="Pick a game">
     <a class="tile wide" href="flight.html" style="--c:#2b2470">
-      <img src="racing/hero.webp" alt="" style="object-position:50% 80%">
+      <img src="racing-hero.webp" alt="">
       <span class="t"><span class="name">Vampire Racing</span><span class="sub">2 vampires, 12 aliens, 11 strange vehicles, 7 worlds. Race and shoot, alone or with friends.</span><span class="who">1 to 6 players</span></span>
     </a>
     <a class="tile wide" href="vampire.html" style="--c:#7d1626">
