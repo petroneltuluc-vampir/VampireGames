@@ -71,7 +71,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     gloss: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: '#3a3a3a' }), matte: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 16, specular: '#262626' }),
     metal: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 130, specular: '#8a8a8a', envMap: mirror || null, combine: THREE.MixOperation, reflectivity: .17 }), chrome: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 160, specular: '#ffffff', envMap: mirror || null, combine: THREE.MixOperation, reflectivity: .72 }),
     silver: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 220, specular: '#ffffff', envMap: polish || mirror || null, combine: THREE.MixOperation, reflectivity: .78 }),
-    glass: new THREE.MeshPhongMaterial({ color: '#a8dcec', shininess: 160, specular: '#ffffff', transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false }), glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), wing: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: '#446', side: THREE.DoubleSide, transparent: true, opacity: .55, depthWrite: false }) };
+    glass: new THREE.MeshPhongMaterial({ color: '#a8dcec', shininess: 160, specular: '#ffffff', transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false }), glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), shade: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), wing: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: '#446', side: THREE.DoubleSide, transparent: true, opacity: .55, depthWrite: false }) };
   // several shapes as one, each with its own colour
   function join(list) {
     let nv = 0, ni = 0; for (const [g] of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
@@ -122,6 +122,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       P.put(plate, L.plate, spike(mix(el, hd, .22), mix(el, hd, .84), .092, .068, 12)); for (const [t, r] of [[.22, .09], [.84, .067]]) { const q = mix(el, hd, t), d = V(hd[0] - el[0], hd[1] - el[1], hd[2] - el[2]).normalize(); P.put('metal', L.gold, plain(new THREE.TorusGeometry(r, .013, 4, 11).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d))), ...q); }
       if (legs) { const ft = [sd < 0 && leftFoot ? F[0] : sd * F[0], F[1], F[2]], th = [hip[0] + sd * .13, hip[1], hip[2]], kn = [(th[0] + ft[0]) / 2 + sd * .06, (th[1] + ft[1]) / 2 + knee * .35, (th[2] + ft[2]) / 2 + knee]; P.limb(body, L.legs || L.suit, th, kn, .13 * w, .1, 8); P.limb(body, L.legs || L.suit, kn, ft, .095, .07, 8); P.put(plate, L.plate, spike(mix(kn, ft, .12), mix(kn, ft, .78), .112, .082, 12)); P.put('metal', L.gold, plain(ball(.05, 1.1, 1.1, .8, 8)), kn[0], kn[1] + .02, kn[2] + .075); P.put('matte', '#17151c', loft([[.2, -.05, .03, .03], [.1, -.03, .062, .055], [-.08, -.02, .066, .075], [-.14, -.02, .04, .05]], 10, 2), ...ft); }
     }
+    if (B.own) P.l = B.own.l; // seen through the own eyes: from here on only the shadow is left
     if (cape && L.cape) { // black outside, red inside
       const neck = T(0, .6, -.19), at = (u, t) => [neck[0] + u * (.36 + .16 * t) * w, neck[1] - t * .62 * cape + .05 * Math.cos(u * 6 + 1) * t, neck[2] - t * .62 * cape - (1 - u * u) * .07 - .03 * Math.sin(u * 7) * t], rows = []; for (let i = 0; i <= 5; i++) rows.push(Array.from({ length: 9 }, (_, j) => at(j / 4 - 1, i / 5)));
       const g = cloth(rows); P.put('matte', L.cape, g.clone()); const hem = cloth([4.55, 5].map(q => rows[4].map((p, j) => { const u = q - 4, r = rows[5][j]; return [p[0] + (r[0] - p[0]) * u, p[1] + (r[1] - p[1]) * u - .004, p[2] + (r[2] - p[2]) * u - .012]; }))); hem.userData.noInk = true; P.put('matte', L.lining, hem); const g2 = flip(g); g2.translate(0, 0, .012); g2.userData.noInk = true; P.put('matte', L.lining, g2); g.dispose();
@@ -133,6 +134,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     }
     // the sculpted head and chest, bent at the neck: the chest leans with the driver, the head looks ahead
     const k = .178, nk = T(0, .56 + .6 * k, -.1 * k), hp = lean * .16, hcos = Math.cos(hp), hsin = Math.sin(hp);
+    { const y = 1.9 * k, z = 1.5 * k, e = V(nk[0], nk[1] + y * hcos - z * hsin, nk[2] + y * hsin + z * hcos).applyMatrix4(P.at); B.eye = [e.x, e.y, e.z]; }
     const bust = bustOf(who), N = new Float32Array(bust.points * 3), shapes = bust.filter(b => wings || (b.kind !== 'wing' && b.kind !== 'rib')).map(b => {
       const A = new Float32Array(b.P.length); for (let i = 0; i < A.length; i += 3) { const x = b.P[i] * k, y = b.P[i + 1], z = b.P[i + 2] * k; let t = clamp((y - 6.1) / 1.1, 0, 1); t = t * t * (3 - 2 * t); const q = T(x, .56 + (y - 5.95) * k, z), hy = (y - 6.55) * k, hz = z + .1 * k; A[i] = nk[0] + x; A[i + 1] = q[1] + (nk[1] + hy * hcos - hz * hsin - q[1]) * t; A[i + 2] = q[2] + (nk[2] + hy * hsin + hz * hcos - q[2]) * t; }
       for (let i = 0; i < b.I.length; i += 3) { const p = b.I[i] * 3, q = b.I[i + 1] * 3, r = b.I[i + 2] * 3, ax = A[q] - A[p], ay = A[q + 1] - A[p + 1], az = A[q + 2] - A[p + 2], bx = A[r] - A[p], by = A[r + 1] - A[p + 1], bz = A[r + 2] - A[p + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; for (let j = 0; j < 3; j++) { const o = b.same[b.I[i + j]] * 3; N[o] += nx; N[o + 1] += ny; N[o + 2] += nz; } } return [b, A];
@@ -228,7 +230,8 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
   };
 
   // car, who: from the lists above; team: the colour of the team (paints the whole vehicle) or null; light: the colour of the racer, for the lights
-  function make({ car = 'bike', who = 'vlad', team = null, light = null, paint = null, trim = null } = {}) {
+  // eyes: this one is seen from inside, through the eyes of its driver
+  function make({ car = 'bike', who = 'vlad', team = null, light = null, paint = null, trim = null, eyes = false } = {}) {
     const K = carOf(car), veh = new THREE.Group(), body = new THREE.Group(); veh.add(body); const col = new THREE.Color(light || team || K.light || K.trim), C = { paint: paint || K.paint, trim: trim || K.trim, light: col.clone().lerp(new THREE.Color('#ffffff'), K.id === 'cube' ? .12 : .3) };
     if (team) {
       const T = new THREE.Color(team), W = new THREE.Color('#ffffff'), own = k => new THREE.Color(K[k]); C.paint = T; let b = '#f4f4f0';
@@ -237,7 +240,8 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       if (b && !trim) C.trim = b;
     }
     C.skin = { a: paint || team ? C.paint : null, b: trim || (team && !['egg', 'cube', 'needle'].includes(K.id)) ? C.trim : null, light: C.light };
-    C.team = team; const B = new Parts(), r = BUILD[K.id](B, who && charOf(who).id, C, body); B.into(body);
+    C.team = team; const B = new Parts(); if (eyes) B.own = new Parts(); const r = BUILD[K.id](B, who && charOf(who).id, C, body); B.into(body);
+    if (eyes) { const L = ['gloss', 'matte', 'metal'].flatMap(k => (B.own.l[k] || []).map(([g]) => [g, null])); if (L.length) { const m = new THREE.Mesh(join(L), M.shade); m.castShadow = true; body.add(m); } }
     if (r.parts) { // the light copy of the sculpted vehicle; it comes as soon as it is loaded
       const nodes = r.parts.map(o => (o.pair ? [1, -1] : [0]).map(side => { const g = new THREE.Group(), [x, y, z] = o.at || [0, 0, 0]; g.position.set(side < 0 ? -x : x, y, z); g.userData.side = side; body.add(g); return g; })); r.nodes = nodes;
       const fill = () => { if (veh.userData.gone) return; const m = coat(K.id, C.skin || {}); veh.userData.coat = m; const S = SHAPE[K.id] = SHAPE[K.id] || (L => r.parts.map((o, i) => (o.pair ? [1, -1] : [0]).map(side => shapeOf(L[i], side))))(partsOf(K.id));
@@ -246,7 +250,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     }
     const [gw, gl, gz] = r.glow || [1.6, 3.6, 0], under = new THREE.Mesh(new THREE.PlaneGeometry(gw, gl).translate(0, -gz, 0), new THREE.MeshBasicMaterial({ map: glowTex, color: '#7fd8ff', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false })); under.rotation.x = -PI / 2; veh.add(under); // glow on the ground
     const flames = r.jets.map(([x, y, z, k = 1]) => { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: r.jetCol || '#ffa040', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.set(x, y, z); f.scale.setScalar(.7 * k); f.userData.k = k; body.add(f); return f; });
-    Object.assign(veh.userData, { body, under, flames, anim: r.anim ? (t, v) => r.anim(t, v, r.nodes) : null, car: K.id }); return veh;
+    Object.assign(veh.userData, { body, under, flames, anim: r.anim ? (t, v) => r.anim(t, v, r.nodes) : null, car: K.id, eye: r.eye || B.eye }); return veh;
   }
   const free = veh => { veh.userData.gone = true; veh.userData.coat?.dispose(); veh.traverse(o => { if (o.isMesh && !o.geometry.userData.keep) o.geometry.dispose(); if (o.isSprite) o.material.dispose(); }); };
   return { make, free, loaded, materials: M };
