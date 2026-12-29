@@ -107,6 +107,7 @@
   #garage p { margin:5px 0 12px; font-size:.9rem; min-height:2.7em; line-height:1.35; } #garage p b { color:#fff; } ul.pl li .face { width:30px; height:30px; border-radius:50%; flex:none; background-color:#2a2468; margin:-3px 0; }
   .mcol { position:relative; max-width:520px; margin:0 auto; padding:calc(50vh - 34px) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
   .mcol h1 { font-size:2.7rem; text-shadow:0 2px 16px #111042,0 0 36px #111042; }
+  @media (max-aspect-ratio:1/1) { #menu .stage { position:absolute; } } /* upright, the picture scrolls away with the page, so no text runs over it */
   details { margin:10px 0; } summary { cursor:pointer; font-weight:700; padding:10px 0; font-size:.98rem; }
   @media (min-aspect-ratio:1/1) {
     #hero { width:54%; height:100%; object-position:40% 50%; -webkit-mask-image:linear-gradient(90deg,#000 80%,transparent); mask-image:linear-gradient(90deg,#000 80%,transparent); }
@@ -164,7 +165,7 @@
     </div>
     <p class="small" id="coolTxt" style="margin-top:0">Less heat and battery use: 30 pictures a second and a simpler picture.</p>
     <div class="row"><span class="small">Camera</span>
-      <div class="seg camSeg"><button data-c="low">Low</button><button data-c="high">High</button></div>
+      <div class="seg camSeg"><button data-c="low">Low</button><button data-c="high">High</button><button data-c="helmet">Helmet</button></div>
     </div>
     <div class="row"><span class="small">Sound</span>
       <div class="seg" id="snd"><button data-s="1">On</button><button data-s="0">Off</button></div>
@@ -176,6 +177,7 @@
       <li><b>Tip the top away from you</b> to go faster, <b>towards you</b> to slow down.</li>
       <li>Hold the phone sideways, the way you like. When you start, that position counts as straight ahead. Tap <b>Re-center</b> to reset it.</li>
       <li>No tilt sensor? Then hold the left or the right side of the screen to steer.</li>
+      <li>The camera <b>Low</b> or <b>High</b> shows your vehicle from behind. <b>Helmet</b> shows the race through the eyes of your driver.</li>
       <li class="rule">Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.</li>
       <li class="lane">The arrow at the top shows the way to the next gate. It turns red when you fly in the wrong direction.</li>
     </ul>
@@ -183,6 +185,7 @@
       <li><b>Move the mouse left or right</b> to steer. The further from the middle of the screen, the sharper the turn.</li>
       <li><b>Move it up</b> to go faster, <b>down</b> to slow down.</li>
       <li>You can also use the arrow keys, or W A S D. Press Esc to pause and C to change the camera.</li>
+      <li>The camera <b>Low</b> or <b>High</b> shows your vehicle from behind. <b>Helmet</b> shows the race through the eyes of your driver.</li>
       <li class="rule">Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.</li>
       <li class="lane">The arrow at the top shows the way to the next gate. It turns red when you fly in the wrong direction.</li>
     </ul>
@@ -246,7 +249,7 @@
     <p class="small" id="pInfo"></p>
     <button class="go" id="bResume">Continue</button>
     <div class="row"><span class="small">Camera</span>
-      <div class="seg camSeg"><button data-c="low">Low</button><button data-c="high">High</button></div>
+      <div class="seg camSeg"><button data-c="low">Low</button><button data-c="high">High</button><button data-c="helmet">Helmet</button></div>
     </div>
     <div class="row"><button class="rb hide" id="bEnd">End the game</button><button class="rb" id="bRestart">Start over</button><button class="rb" id="bMenu">Menu</button><button class="rb hide" id="bLeaveRace">Leave the room</button></div>
   </div>
@@ -276,7 +279,7 @@ import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 import { COURSES, layCourse, layCut } from './racing/courses.js';
 
-const APP_VERSION = '55';
+const APP_VERSION = '56';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -2456,7 +2459,7 @@ const ME = { who: charOf(store.get('who', 'vlad')).id, car: carOf(store.get('car
 { const moves = new Set([sun, sun.target, scene.userData.sky, SKY_OBJECTS, ...FLAGS.flatMap(f => [f.mesh, f.sign])]), still = o => { o.updateMatrix(); o.matrixAutoUpdate = false; };
   scene.matrixAutoUpdate = false; for (const o of [...scene.children, ...SKY_OBJECTS.children]) if (!moves.has(o)) o.traverse(still); }
 let bike = FLEET.make(ME); scene.add(bike);
-function setMyVehicle(look) { const k = JSON.stringify(look); if (bike.userData.key === k) return; scene.remove(bike); FLEET.free(bike); bike = FLEET.make(look); bike.userData.key = k; scene.add(bike); }
+function setMyVehicle(look) { look = { ...look, eyes: cam === 'helmet' && RACE.on }; const k = JSON.stringify(look); if (bike.userData.key === k) return; scene.remove(bike); FLEET.free(bike); bike = FLEET.make(look); bike.userData.key = k; scene.add(bike); }
 // what everybody else drives, picked at random, and as different as possible
 function mixUp(racers) {
   const mix = L => { const a = L.map(x => x.id); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -3137,11 +3140,14 @@ function renderAll() {
   if (soft) BLOOM.draw(world); else world();
 }
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-let camHigh = store.get('cam', 'low') === 'high';
-function setCam(high, save = true) { camHigh = high; if (save) store.set('cam', high ? 'high' : 'low'); for (const b of document.querySelectorAll('.camSeg button')) b.classList.toggle('on', (b.dataset.c === 'high') === high); }
-for (const s of document.querySelectorAll('.camSeg')) s.addEventListener('click', e => { const c = e.target.dataset && e.target.dataset.c; if (c) setCam(c === 'high'); });
-addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) setCam(!camHigh); });
-setCam(camHigh, false);
+const CAMS = ['low', 'high', 'helmet']; let cam = 'low', camHigh = false; // low and high: behind the vehicle; helmet: through the eyes of the driver
+function setCam(c, save = true) {
+  cam = CAMS.includes(c) ? c : 'low'; camHigh = cam === 'high'; if (save) store.set('cam', cam); for (const b of document.querySelectorAll('.camSeg button')) b.classList.toggle('on', b.dataset.c === cam);
+  const mine = save && RACE.list.find(r => r.me); if (mine) { setMyVehicle(lookOf(mine)); snapCamera(); shown = 0; wake(); }
+}
+for (const s of document.querySelectorAll('.camSeg')) s.addEventListener('click', e => { const c = e.target.dataset && e.target.dataset.c; if (c) setCam(c); });
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) setCam(CAMS[(CAMS.indexOf(cam) + 1) % 3]); });
+setCam(store.get('cam', 'low'), false);
 function camTarget(out, look) {
   const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0; // high: far behind and high up
   const long = carOf(bike.userData.car).cam || 0, back = lerp(7.2 + 2 * long, 14.5 + long, far), up = lerp(2.6 + 2.1 * long, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back); if (CY?.flag) CY.keep(out, 1.5, S);
@@ -3157,6 +3163,13 @@ function camClear(dt) { // a stone or a stem between the camera and the bike: th
   camK = k < camK ? lerp(camK, k, 1 - Math.exp(-dt * 11)) : lerp(camK, k, 1 - Math.exp(-dt * 3)); if (camK > .995) return; c.x = lerp(S.x, c.x, camK); c.z = lerp(S.z, c.z, camK); c.y = Math.max(lerp(y0, c.y, camK) + (1 - camK) * .9, floorY(c.x, c.z, S.y + 1) + .9);
 }
 const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
+// the view from inside the helmet: the head moves with the vehicle, but it leans and nods less than the vehicle does, so that the horizon stays calm
+const inHelmet = () => !!bike.userData.eye && cam === 'helmet' && RACE.on && S.state !== 'menu', eyeE = new THREE.Euler(0, 0, 0, 'YXZ');
+function eyeCam(B) {
+  const c = camera.position; bike.updateMatrixWorld(); B.body.localToWorld(c.set(...B.eye)); const j = Math.max(0, S.shake || 0) * .05, r = () => (Math.random() - .5) * j;
+  const roof = deckAbove(S.x, S.z, S.y) - .45; if (c.y > roof) c.y = Math.max(S.y + .4, roof); if (DUST) shipCam(c); if (CANYON) CY.keep(c, .5); tubeCam(c, true); // the head does not go through a roof or a wall
+  camera.up.set(0, 1, 0); camera.quaternion.setFromEuler(eyeE.set((S.pitch || 0) * .7 - .09 + r(), S.yaw + Math.PI - S.bank * .12 + r(), -S.bank * .5 + r()));
+}
 const PUT = {}, put = (id, t) => { if (PUT[id] !== t) $(id).textContent = PUT[id] = t; };
 function visuals(dt, now) {
   // bike
@@ -3165,27 +3178,30 @@ function visuals(dt, now) {
   const B = bike.userData;
   B.body.rotation.set(-(S.pitch || 0), 0, S.bank);
   if (S.state === 'crash') { B.body.rotation.z += Math.sin(now / 40) * .25 * S.crashT; B.body.rotation.x += .3 * S.crashT; }
-  bike.visible = !S.dead && !(S.invuln > 0 && Math.floor(now / 90) % 2 === 0);
+  bike.visible = !S.dead && !(S.invuln > 0 && !inHelmet() && Math.floor(now / 90) % 2 === 0);
   B.under.position.y = floorY(S.x, S.z, S.y) - S.y + .06;
   B.under.material.opacity = .25 + .2 * Math.sin(now / 90);
   const fl = .55 + S.v / MAXV * .9 + Math.random() * .15;
   B.flames.forEach(f => f.scale.setScalar(fl * f.userData.k)); B.anim?.(now, S.v);
   // camera
-  camTarget(tmpV, tmpL);
-  const k = 1 - Math.exp(-dt * 7.5);
-  camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
-  camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position); if (CANYON) CY.keep(camera.position, .9, S); tubeCam(camera.position, true);
-  if (S.shake > 0) { S.shake -= dt * 1.5; camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
-  camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
-  aimCam();
-  const fov = 68 + 14 * clamp((S.v - BASEV * .6) / (MAXV - BASEV * .6), 0, 1.7);
+  const helmet = inHelmet(); if (S.shake > 0) S.shake -= dt * 1.5;
+  if (helmet) eyeCam(B); else {
+    camTarget(tmpV, tmpL);
+    const k = 1 - Math.exp(-dt * 7.5);
+    camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
+    camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position); if (CANYON) CY.keep(camera.position, .9, S); tubeCam(camera.position, true);
+    if (S.shake > 0) { camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
+    camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
+    aimCam();
+  }
+  const fast = clamp((S.v - BASEV * .6) / (MAXV - BASEV * .6), 0, 1.7), fov = helmet && camera.aspect > 1 ? 62 + 12 * fast : 68 + 14 * fast; // through the eyes, the others should not look too small
   if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix(); }
   // sun follows (shadow area around the bike)
   sun.position.set(S.x + SUN_DIR.x * SUN_D, S.y + SUN_DIR.y * SUN_D, S.z + SUN_DIR.z * SUN_D);
   sun.target.position.set(S.x + Math.sin(S.yaw) * 20, S.y, S.z + Math.cos(S.yaw) * 20);
   scene.userData.sky.position.copy(camera.position); SKY_OBJECTS.position.copy(camera.position);
   for (const [a, x, z, tx, tz, fin] of GATE_TOPS) { const dx = camera.position.x - x, dz = camera.position.z - z, d = dx * tx + dz * tz; a.visible = !((camHigh || fin && carOf(B.car).cam) && d > -11 && d < 2 && Math.abs(dx * tz - dz * tx) < 14); }
-  aimCam(); scatterUpdate(); mistDraw(); if (DUST) shipsDraw();
+  if (!helmet) aimCam(); scatterUpdate(); mistDraw(); if (DUST) shipsDraw();
   if (CY) { // only the pieces of rock that can be seen; in the shade and in the cave less light falls on the vehicles
     LOOK.draw(camera.position, LOD.far); const [s, a] = LOOK.lightAt(S.x, S.z), k = 1 - Math.exp(-dt * 5); visuals.a = (visuals.a ?? a) + (a - (visuals.a ?? a)) * k; visuals.s = (visuals.s ?? s) + (s - (visuals.s ?? s)) * k * 1.6;
     hemi.intensity = 1.7 * lerp(.42, 1, visuals.a); sun.intensity = sun.castShadow ? 2.3 : 2.3 * visuals.s;
@@ -3414,7 +3430,7 @@ function togglePause() {
   else if (S.state === 'paused') { S.state = S.prevState; $('pause').classList.add('hide'); last = performance.now(); recenter(); }
 }
 function toMenu() { menuFlight.on = false;
-  S.state = 'menu'; S.t = 0; clearRacers();
+  S.state = 'menu'; S.t = 0; clearRacers(); if (cam === 'helmet') setMyVehicle(ME); // the driver gets the head back
   ['pause', 'done', 'hud', 'lobby', 'roomEntry', 'garage'].forEach(id => $(id).classList.add('hide')); $('menu').classList.remove('hide'); refreshMenu();
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
 }
@@ -3441,7 +3457,7 @@ const garage = (() => {
     if (back === 'lobby') { if (!NET.role || RACE.on) return; const p = NET.players.get(NET.id); if (NET.role === 'host' && p) { Object.assign(p, ME); publishRoom(); } else netSend({ t: 'join', id: NET.id, name: NET.name, ...ME }); showLobby(); return; }
     $(back).classList.remove('hide'); if (!then) { setMyVehicle(ME); drawn = 1; wake(); } then?.(); // a few pictures behind the menu, so the new vehicle is ready when the race begins
   };
-  $('gDone').onclick = close; const st = $('stage'); st.onclick = () => open('menu'); $('menu').querySelector('.mcol').addEventListener('click', e => { if (e.target === e.currentTarget) open('menu'); }); /* on an upright phone the empty top of the column lies over the picture */ st.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open('menu'); } }; $('lLook').onclick = () => open('lobby'); show();
+  $('gDone').onclick = close; const st = $('stage'); st.onclick = () => open('menu'); $('menu').querySelector('.mcol').addEventListener('click', e => { const q = st.getBoundingClientRect(); if (e.target === e.currentTarget && e.clientY < q.bottom && e.clientX < q.right) open('menu'); }); /* on an upright phone the empty top of the column lies over the picture */ st.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open('menu'); } }; $('lLook').onclick = () => open('lobby'); show();
   return { open, close, face, show, get chosen() { return store.get('who', null) != null; } };
 })();
 $('bStart').onclick = () => { if (garage.chosen) start(); else garage.open('menu', start); }; // the first time: who do you want to be?
@@ -3619,6 +3635,8 @@ function racersStep(dt, now) {
     else if (d > 14) r.near = false;
   }
 }
+// flying right through somebody: as long as the eyes are inside the other vehicle, it is not drawn
+const insideOf = r => { const c = camera.position, x = c.x - r.dx, z = c.z - r.dz, s = Math.sin(r.dyaw), k = Math.cos(r.dyaw), f = x * s + z * k, l = carOf(r.car).cam ? 1 : 0; return Math.abs(x * k - z * s) < 1.2 && f > -2.5 - l && f < 2.7 + 2.8 * l && Math.abs(c.y - r.dy - .7) < 1.8; };
 function racersDraw(dt, now) {
   const k = 1 - Math.exp(-dt * 10);
   for (const r of RACE.list) {
@@ -3632,7 +3650,7 @@ function racersDraw(dt, now) {
       r.dx += (tx - r.dx) * k; r.dz += (tz - r.dz) * k; r.dy += (r.y - r.dy) * k;
       let da = r.yaw - r.dyaw; da = Math.atan2(Math.sin(da), Math.cos(da)); r.dyaw += da * k; r.dbank += (r.bank - r.dbank) * k;
     }
-    r.mesh.position.set(r.dx, r.dy, r.dz); r.mesh.rotation.set(0, r.dyaw, 0);
+    r.mesh.position.set(r.dx, r.dy, r.dz); r.mesh.rotation.set(0, r.dyaw, 0); if (inHelmet() && insideOf(r)) r.mesh.visible = false;
     const B = r.mesh.userData; { const vy = clamp((r.dy - (r.py ?? r.dy)) / Math.max(dt, .008), -14, 14); r.py = r.dy; r.dp = (r.dp || 0) + (clamp(vy * .03, -.32, .4) - (r.dp || 0)) * k * .6; } B.body.rotation.set(-r.dp, 0, r.dbank);
     if (r.crash) { B.body.rotation.z += Math.sin(now / 40) * .3; B.body.rotation.x = .3; }
     B.under.position.y = floorY(r.dx, r.dz, r.dy) - r.dy + .06;
@@ -4472,7 +4490,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
+window.__FLIGHT = { setCam, inHelmet, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
 
 VGStore.keep('racing');
 </script>
