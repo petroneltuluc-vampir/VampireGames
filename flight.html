@@ -203,7 +203,7 @@
   </div>
 </div>
 <script>
-const APP_VERSION = '57';
+const APP_VERSION = '58';
 /* The menu works before its world is there. It shows the selected track at once: its picture, what it is like, the times. The world of that track is
    built a moment later, by opening the page again: the new page begins with the same picture at the same place, so nothing seems to happen.
    What is tapped before the world is ready is remembered, and done then. */
@@ -1837,17 +1837,18 @@ function flyRock(o, dt, swing) {
   o.y += (Math.max(F + clamp(o.gv, -9, 14) / 8, Math.min(F + 5, F + up(6) * 6) - .6) + 2 + swing - o.y) * (1 - Math.exp(-dt * 8)); return '';
 }
 // the walls of a deck lead a bike along them; on top, its edge holds back whoever only drifts towards it. Returns how hard it was hit
-const slide = (o, nx, nz, k, dt) => { const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); o.x += nx * k; o.z += nz * k; if (into <= 0) return 0; along(o, nx, nz, 7 * dt, .15); o.v = Math.max(9, o.v * Math.exp(-dt * 3 * into)); return into; };
+const slide = (o, nx, nz, k, dt) => { const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); o.x += nx * k; o.z += nz * k; if (into <= 0) return 0; along(o, nx, nz, dt, 7, .15); o.v = Math.max(9, o.v * Math.exp(-dt * 3 * into)); return into; };
 // What a vehicle touches turns it along itself. Two things at the same moment are a corner: each of them alone would turn it towards the other one, for ever. There it turns to the open side.
-// o.ax, o.az, o.at: the last thing it touched (the way that leads off it) and when; o.bx, o.bz, o.bt: the one before; o.corner: when it was last between two
-function along(o, nx, nz, most, out, touch = true) {
-  const now = o.t, fresh = t => Math.abs(now - t) < .15, other = (x, z) => x * nx + z * nz < .8; let want;
+// o.ax, o.az, o.at: the last thing it touched (the way that leads off it) and when; o.bx, o.bz, o.bt: the one before; o.corner: when it was last between two; o.cside: which way round it turns there
+function along(o, nx, nz, dt, rate, out, touch = true) {
+  const now = o.t, fresh = t => Math.abs(now - t) < .15, other = (x, z) => x * nx + z * nz < .75;
   if (touch) { if (fresh(o.at) && other(o.ax, o.az)) { o.bx = o.ax; o.bz = o.az; o.bt = o.at; } o.ax = nx; o.az = nz; o.at = now; }
   if (touch && fresh(o.bt) && other(o.bx, o.bz)) {
     let mx = nx + o.bx, mz = nz + o.bz; if (Math.hypot(mx, mz) < .3) { const room = k => collide(o.x - nz * k, o.z + nx * k, 0), k = room(5) > room(-5) ? 1 : -1; mx = -nz * k; mz = nx * k; } // between two parallel walls: to where there is more room
-    want = Math.atan2(mx, mz); o.corner = now;
-  } else { const s = Math.sin(o.yaw) * -nz + Math.cos(o.yaw) * nx >= 0 ? 1 : -1; want = Math.atan2(-nz * s + nx * out, nx * s + nz * out); }
-  o.yaw += clamp(wrapA0(want - o.yaw), -most, most);
+    const a = wrapA0(Math.atan2(mx, mz) - o.yaw), st = o === S ? IN.steer : o.steer || 0; if (!cornered(o)) o.cside = Math.abs(st) > .3 ? -Math.sign(st) : a < 0 ? -1 : 1; // it keeps to one side: the one its driver steers to, or the shorter one
+    o.corner = now; o.yaw += Math.abs(a) > 2 ? o.cside * 7 * dt : clamp(a, -7 * dt, 7 * dt); return;
+  }
+  const s = Math.sin(o.yaw) * -nz + Math.cos(o.yaw) * nx >= 0 ? 1 : -1; o.yaw += clamp(wrapA0(Math.atan2(-nz * s + nx * out, nx * s + nz * out) - o.yaw), -rate * dt, rate * dt);
 }
 const cornered = o => Math.abs(o.t - o.corner) < .3;
 // a hollow ship or trunk, or the pass through a mountain: whoever comes in at an end stays between the walls, everybody else stays outside. o.tube: the one a bike is in
@@ -2964,8 +2965,14 @@ const NOOKS = CANYON ? [...COLL.values()].flat().filter(c => CY.free(c[0], c[1])
 function brush(o, dt) {
   const [t, gap] = nearSolid(o.x, o.z, o.y); if (!t || gap > 2.6) return 0;
   const dx = o.x - t[0], dz = o.z - t[1], d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); if (into > .86 && !cornered(o)) return 0; // straight at it
-  if (into > 0 && !(o.nook === t || gap >= 1.05 && cornered(o))) along(o, nx, nz, 4.2 * dt, .1, gap < 1.05);
+  if (into > 0 && !(o.nook === t || gap >= 1.05 && cornered(o))) along(o, nx, nz, dt, 4.2, .1, gap < 1.05);
   if (gap < 1.05) { o.x += nx * (1.05 - gap); o.z += nz * (1.05 - gap); if (into > 0) o.v *= Math.exp(-dt * 1.2 * into); return Math.max(0, into) + .01; } return 0;
+}
+// The last guarantee against getting stuck, in every world: even the slowest vehicle in its tightest turn is further away after a second. Whoever is not, is put on a free place close by.
+// That is no crash: a flag stays, and there is no penalty. o.hx, o.hz: the place, o.hT: for how long
+function held(o, dt) {
+  if (!(Math.hypot(o.x - o.hx, o.z - o.hz) < 5)) { o.hx = o.x; o.hz = o.z; o.hT = 0; return false; }
+  if ((o.hT += dt) < 1.8) return false; o.hT = 0; o.hx = NaN; o.freed = (o.freed || 0) + 1; return true;
 }
 // ================================================================ capture the flag
 // Fly through the flag of the other team to take it and carry it to your own base. Whoever carries a flag loses it when shot
@@ -3188,6 +3195,7 @@ function step(dt) {
   { const k = deckStep(S, dt); if (k > .3 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } if (!CTF && !DUST && !CANYON) S.scrape = Math.max(0, (S.scrape || 0) - dt); }
   hover(dt, S.v);
   if (CTF || CANYON) { const k = brush(S, dt); if (k > .45 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } S.scrape = Math.max(0, (S.scrape || 0) - dt); }
+  if (held(S, dt)) { if (CTF) putBack(S); else placeAt(S.idx, 14, 0, S.cut); S.invuln = Math.max(S.invuln, 1.5); snapCamera(); }
   if (CTF) { edgeStep(S, dt); if (S.state === 'fly') hitTrees(dt); return; }
   // progress along the trail, gates
   const prev = S.idx;
@@ -3689,7 +3697,7 @@ function botStep(b, dt) {
   deckStep(b, dt); fly(b, dt);
   b.bank += (b.steer * .55 - b.bank) * (1 - Math.exp(-dt * 7));
   if (CTF) {
-    brush(b, dt); edgeStep(b, dt);
+    brush(b, dt); edgeStep(b, dt); if (held(b, dt)) { putBack(b); b.invuln = 1.5; b.goalT = 0; }
     const ram = b.ram; b.ram = false; if (b.invuln > 0) b.invuln -= dt; else if (ram || collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; }
     return;
   }
@@ -3704,7 +3712,8 @@ function botStep(b, dt) {
   if (b.gate < GATES.length && b.idx > GATES[b.gate].i + 30) { b.pen += 5; b.misses++; b.gate++; }
   if (b.idx >= FINISH_I && b.gate >= GATES.length) { b.fin = b.t + b.pen; onRacerFinished(b); return; }
   if (off > 75) { const i = Math.max(0, b.idx - 5); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.pen += 3; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
-  if (CANYON) brush(b, dt); const ram = DUST && hullStep(b, dt) < 0 || b.ram; b.ram = false;
+  if (CANYON) brush(b, dt); if (held(b, dt)) { const [x, z, tx, tz] = wayAt(b.idx, b.cut); b.x = x; b.z = z; b.yaw = Math.atan2(tx, tz); b.v = 14; b.invuln = 1.5; landed(b, topY(x, z) + 2); }
+  const ram = DUST && hullStep(b, dt) < 0 || b.ram; b.ram = false;
   if (b.invuln > 0) b.invuln -= dt;
   else if (ram || collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; b.pen += 2; }
 }
@@ -4609,7 +4618,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { setCam, inHelmet, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
+window.__FLIGHT = { NOOKS, held, setCam, inHelmet, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
 
 MENU.ready();
 VGStore.keep('racing');
