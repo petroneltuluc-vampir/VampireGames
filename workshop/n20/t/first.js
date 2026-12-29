@@ -1,0 +1,22 @@
+// round 1 on the real pages: host and dealer with the new or the old version. node first.js [port new] [port old]
+const { S, browser, table, sleep, until, errs } = require(process.env.S + '/n18/t/lib.js'), NEW = +(process.argv[2] || 8766), OLD = +(process.argv[3] || 8771); let bad = 0, good = 0;
+const ok = (x, t) => { if (x) good++; else { bad++; console.log('  WRONG', t); } };
+const CARDS = [['S13'], ['H2'], ['D3']]; // the first of these wins (trump is blue)
+async function set(A, dealer, others, winner) { await A.evaluate(({ dealer, others, winner, CARDS }) => { const n = G.seats.length, h = Array.from({ length: n }, (_, i) => i === winner ? CARDS[0] : i === (winner + 1) % n ? CARDS[1] : CARDS[2]); let k = 0; const bids = Array(n).fill(null); for (let i = 1; i < n; i++) bids[(dealer + i) % n] = others[k++];
+  Object.assign(G, { round: 1, dealer, turn: dealer, phase: 'bid', trump: 'S', trumpCard: 'S5', hands: h.map(x => [...x]), bids, won: Array(n).fill(0), trick: [], lastTrick: null, scores: Array(n).fill(0), history: [] }); broadcast(); }, { dealer, others, winner, CARDS }); }
+const see = P => P.evaluate(() => ({ nums: [...document.querySelectorAll('.bids button')].filter(b => b.offsetParent).map(b => b.textContent + (b.disabled ? '-' : '+')).join(' '), text: [...document.querySelectorAll('p.sub')].filter(p => p.offsetParent && /bid/i.test(p.textContent)).map(p => p.textContent).join(' | ') }));
+(async () => { const b = await browser();
+  for (const [name, hp, gp] of [['host new, guest new', NEW, NEW], ['host new, guest old', NEW, OLD], ['host old, guest new', OLD, NEW]]) { console.log(name); const t = table(b, name), A = await t.page('Ana', { how: 'create', port: hp, fast: 6 }), B = await t.page('Ben', { port: gp, fast: 6 }), old = hp === OLD, oldUi = gp === OLD;
+    await A.evaluate(() => { act({ t: 'addbot' }); }); await until(A, () => V.seats.length === 3 && V.seats.every(s => s.online)); await A.evaluate(() => act({ t: 'start' })); await until(A, () => V.phase !== 'lobby'); await until(B, () => V.phase !== 'lobby');
+    for (const [who, P, dealer] of [['the guest deals', B, 1], ['the host deals', A, 0]]) for (const others of [[0, 0], [0, 1], [1, 0], [1, 1]]) { const sum = others[0] + others[1];
+      for (const press of [0, 1]) for (const winner of [dealer, (dealer + 1) % 3, (dealer + 2) % 3]) { const tag = `${name}, ${who}, others ${others}, presses ${press}, ${winner === dealer ? 'dealer' : 'other'} wins`;
+        await set(A, dealer, others, winner); await until(P, o => V.phase === 'bid' && V.turn === V.me && V.bids.filter(x => x !== null).reduce((a, x) => a + x, 0) === o.sum && document.querySelectorAll('.bids button').length === 2 && [...document.querySelectorAll('.bids button')].some(x => !x.disabled), { sum }, 6000); const s = await see(P);
+        const oldRule = old || (oldUi && P === B), no = oldRule ? (sum === 0 ? 0 : null) : sum === 0 ? 1 : sum === 1 ? 0 : null, want = [0, 1].map(x => x + (x === no ? '-' : '+')).join(' '); ok(s.nums === want, `${tag}: buttons ${s.nums}, expected ${want}`); if (winner === dealer && press === 0) console.log(`   ${who}, others ${others}: ${s.nums}  ${s.text}`);
+        if (press === no) break; // greyed out, cannot be pressed
+        await P.evaluate(x => { [...document.querySelectorAll('.bids button')].find(b => b.textContent === String(x)).click(); }, press); await P.evaluate(() => { [...document.querySelectorAll('button')].find(b => /^Accept/.test(b.textContent) && b.offsetParent && !b.disabled).click(); });
+        const went = await until(A, () => V.phase !== 'bid', null, 6000); ok(went, tag + ': the game stands still after the bid'); if (!went) continue; const total = await A.evaluate(() => G.bids.reduce((a, x) => a + x, 0));
+        if (!old) ok(total !== 1, `${tag}: bids add up to ${total}`); else ok(await A.evaluate(d => G.bids[d], dealer) === press, tag + ': the old host did not take the bid');
+        for (let k = 0; k < 40 && !await A.evaluate(() => G.history.length); k++) { for (const Q of [A, B]) await Q.evaluate(() => { if (V.phase === 'play' && V.turn === V.me) act({ t: 'play', c: 'X' }); }); await sleep(60); }
+        const d = await A.evaluate(() => G.history[0] && G.history[0].deltas); ok(d, tag + ': the round does not end'); if (d && !old) ok(d.some(x => x < 0), `${tag}: everyone wins ${d}`); } }
+    await A.close(); await B.close(); t.close(); }
+  console.log(`${good} checks good, ${bad} wrong; ${errs.length ? errs.slice(0, 4).join('\n') : 'no page errors'}`); await b.close(); process.exit(0); })();
