@@ -1,14 +1,17 @@
-Vampire Racing: preview of the selected track in the menu
+Vampire Racing: nobody gets stuck between a rock tower and the wall
 
-The background of the menu shows the selected track: 14 new pictures, one
-for every world and game. It changes at once when another track is tapped,
-and it also stands behind the choice of character and vehicle.
+In Canyon Run some rock towers and boulders stand only one to three metres
+from the rock wall. The wall turned a vehicle one way and the tower turned it
+the other way, both stronger than the steering, so it stayed there for good.
+Two of these places are behind the blue base in capture the flag.
 
-The world itself is loaded a moment later behind the menu, without a flash
-and without moving the page. It is built in small pieces now, so the menu
-answers while it loads. Fly, a room or the choice of character tapped too
-early is remembered. The worlds are the same as before, so rooms between
-old and new versions fit together.
+- Towers and boulders close to the rock count as one with it, with wide round
+  hollows between them, so a vehicle is led around them
+- In every world a vehicle that touches several things at once keeps turning
+  the same way round until it is out
+- The cliffs of the canyon race push back from below in every step
+- Last guarantee in every world: whoever stays on one spot for 1.8 seconds is
+  put on a free place close by, without a crash and without losing the flag
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Qqm64aNUYNSX4y9So3uHmF
