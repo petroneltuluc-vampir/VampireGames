@@ -7,7 +7,7 @@ const HOOK = o => { if (o.fast) { const F = o.fast, st = window.setTimeout, si =
   if (o.theme) localStorage.setItem('vg-theme', o.theme);
   if (o.app) { window.__WIZ_LOCAL = { app: true, port: 8080, addresses: [] }; localStorage.setItem('wizard-mode', '"online"'); window.VGApp = { version: () => '1.999', setDark() {}, update() {}, screen(x) { window.__app = x; }, turn(x) { (window.__turns = window.__turns || []).push(x); } }; } };
 const NAMES = ['V', 'G', 'role', 'lostHost', 'pending', 'myToken', 'broadcast', 'cardEl', 'render', 'act', 'legal', 'isLegal', 'land', 'legalMoves', 'botChoose', 'sel', 'aim', 'chat', 'botBid', 'botPlay', 'botTrump', 'botMove', 'botCard', 'seatOfColor', 'applyAction', 'render'];
-async function browser(o = {}) { return chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'], ...o }); }
+async function browser(o = {}) { return chromium.launch({ args: ['--window-size=1600,1500', '--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'], ...o }); }
 function table(b, name = 'x') {
   const port = base; base += 10; const s1 = server(port), s2 = server(port + 5), url = [`ws://127.0.0.1:${port}`, `ws://127.0.0.1:${port + 5}`], T = 'T' + port;
   const ctx = async (c = {}) => { const x = await b.newContext({ viewport: c.size || { width: 760, height: 360 }, deviceScaleFactor: c.dpr || 1, hasTouch: c.touch !== false, isMobile: !!c.mobile, serviceWorkers: 'block' }); await x.addInitScript(HOOK, { brokers: url, app: c.app, theme: c.theme, fast: c.fast });
