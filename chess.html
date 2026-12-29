@@ -161,7 +161,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '16';
+const APP_VERSION = '17';
 const MAX_SEATS = 2, MIN_SEATS = 2;
 const ID_PREFIX = 'chess-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -506,7 +506,7 @@ const chat = VGChat({
 const land = VGLand({
   h, chat, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Chess · version ${APP_VERSION}`, index: .27,
   get V() { return V; }, get role() { return role; }, get lost() { return lostHost; },
-  how: 'on the left the board, on the right both players and the moves. Tap one of your pieces, tap the square where it goes, and then the Play button. Until then you can choose another square or another piece. Swipe left for the score board, swipe right to come back.',
+  how: 'on the left the board, on the right both players and the moves. Tap one of your pieces, tap the square where it goes, and then the Play button. Until then you can choose another square or another piece. Swipe left for the score board and the Menu, swipe right to come back.',
   invite: () => LOCAL ? { address: hostAddress() && `http://${hostAddress()}:${LOCALINFO.port || 8080}`, qr: qrCode(shareLink(V.code)) } : null,
 });
 function setConn(s) { connState = s; $conn.textContent = s; }
@@ -1155,12 +1155,14 @@ function nameOf(i) { return i === V.me ? 'You' : (V.seats[i] ? V.seats[i].name :
 const wins = name => name === 'You' ? 'win' : 'wins';
 let drag = null, renderPending = false, suppressClick = 0;
 
+let stage = '';
 function render() {
   VGTable.screen(screenMinutes()); clearTimeout(clockT); clockT = setTimeout(clockTick, 50);
   chat.show();
   if (drag) { renderPending = true; return; } // don't redraw while a finger or the mouse is on a card
   if (role && V && V.phase !== 'lobby') { $main.replaceChildren(); renderGame(); return; }
   land.hide(); $main.replaceChildren();
+  const now = !role ? 'start' : V ? 'lobby' : 'wait'; if (now !== stage) { stage = now; scrollTo(0, 0); } // a new page begins at its top
   if (!role) renderHome();
   else if (!V) {
     const p = h('section', { class: 'panel' });
@@ -1638,7 +1640,11 @@ VGStore.keep('cards');
 if (!LOCAL && (typeof mqtt === 'undefined' || !window.crypto || !crypto.subtle)) {
   $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Could not load the connection library' }),
     h('p', { class: 'sub', text: 'Check your internet connection and reload the page. Some ad or content blockers stop it from loading.' })));
-} else render();
+} else { // the menu (cards.html) leads straight back to a table that you have left
+  const name = cleanTable(new URLSearchParams(location.search).get('back')), mine = savedGames()[normName(name)];
+  if (name) history.replaceState(null, '', location.pathname);
+  if (mine) continueGame(mine); else if (name && myName) clientJoin(name); else render();
+}
 })();
 </script>
 </body>

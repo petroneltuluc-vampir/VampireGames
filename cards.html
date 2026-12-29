@@ -160,15 +160,21 @@ footer{text-align:center;color:var(--muted);font-size:.85rem}
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; show(); });
   window.addEventListener('appinstalled', () => { prompt = null; show(); });
   show();
-  // the last table this phone joined, in each game
-  const rj = document.getElementById('rejoin'), row = document.getElementById('rejoinRow');
-  for (const [key, page, game] of [['wizard-lastjoined', 'oracle.html', 'Robot Oracle'], ['escoba-lastjoined', 'escoba.html', 'Escoba'], ['septica-lastjoined', 'septica.html', 'Șeptică'], ['schafkopf-lastjoined', 'schafkopf.html', 'Schafkopf'], ['poker-lastjoined', 'poker.html', 'Poker'], ['chess-lastjoined', 'chess.html', 'Chess']]) {
-    let last = null; try { last = JSON.parse(localStorage.getItem(key)); } catch {}
-    if (!last || !last.name || Date.now() - (last.at || 0) > 24 * 3600 * 1000) continue;
-    const a = document.createElement('a'); a.className = 'btn'; a.href = page + '?table=' + encodeURIComponent(last.name);
-    a.textContent = `Rejoin "${last.name}" (${game})`;
-    row.append(a); rj.hidden = false;
-  }
+  // the tables of the last day, in each game: those that this phone keeps and those that it has joined. One tap leads back to the seat
+  const rj = document.getElementById('rejoin'), row = document.getElementById('rejoinRow'), DAY = 24 * 3600 * 1000;
+  const lastTables = () => {
+    const all = [];
+    for (const [key, page, game] of [['wizard', 'oracle.html', 'Robot Oracle'], ['escoba', 'escoba.html', 'Escoba'], ['septica', 'septica.html', 'Șeptică'], ['schafkopf', 'schafkopf.html', 'Schafkopf'], ['poker', 'poker.html', 'Poker'], ['chess', 'chess.html', 'Chess']]) {
+      const get = k => { try { return JSON.parse(localStorage.getItem(key + '-' + k)); } catch {} }, add = (what, name, at) => all.push({ at, href: page + '?back=' + encodeURIComponent(name), text: `${what} "${name}" (${game})` });
+      const mine = get('games') || {}, last = get('lastjoined');
+      for (const g of Object.values(mine)) if (g?.code && g.phase !== 'lobby' && g.phase !== 'over') add('Continue', g.code, g.savedAt);
+      if (last?.name && !mine[last.name.replace(/\s+/g, ' ').trim().toLowerCase()]) add('Rejoin', last.name, last.at);
+    }
+    const list = all.filter(t => Date.now() - (t.at || 0) < DAY).sort((a, b) => b.at - a.at).slice(0, 4);
+    rj.hidden = !list.length; rj.querySelector('h2').textContent = list.length > 1 ? 'Your last tables' : 'Your last table';
+    row.replaceChildren(...list.map((t, i) => { const a = document.createElement('a'); a.className = i ? 'btn' : 'btn primary'; a.href = t.href; a.textContent = t.text; return a; }));
+  };
+  lastTables(); window.addEventListener('pageshow', e => { if (e.persisted) lastTables(); }); // also when the browser had only kept this page
   VGStore.keep('cards');
 
   // ---- the other two games: on the website their pages, in the Android app their own apps

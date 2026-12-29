@@ -140,7 +140,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '7';
+const APP_VERSION = '8';
 const MAX_SEATS = 4, MIN_SEATS = 4;
 const ID_PREFIX = 'schafkopf-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1099,11 +1099,13 @@ function cardEl(c, opts = {}) {
   return el;
 }
 
+let stage = '';
 function render() {
   VGTable.screen(screenMinutes());
   chat.show();
   if (role && V && V.phase !== 'lobby') { $main.replaceChildren(); renderGame(); return; }
   land.hide(); $main.replaceChildren();
+  const now = !role ? 'start' : V ? 'lobby' : 'wait'; if (now !== stage) { stage = now; scrollTo(0, 0); } // a new page begins at its top
   if (!role) renderHome();
   else if (!V) {
     const p = h('section', { class: 'panel' });
@@ -1575,7 +1577,11 @@ VGStore.keep('cards');
 if (!LOCAL && (typeof mqtt === 'undefined' || !window.crypto || !crypto.subtle)) {
   $main.append(h('section', { class: 'panel' }, h('h2', { text: 'Could not load the connection library' }),
     h('p', { class: 'sub', text: 'Check your internet connection and reload the page. Some ad or content blockers stop it from loading.' })));
-} else render();
+} else { // the menu (cards.html) leads straight back to a table that you have left
+  const name = cleanTable(new URLSearchParams(location.search).get('back')), mine = savedGames()[normName(name)];
+  if (name) history.replaceState(null, '', location.pathname);
+  if (mine) continueGame(mine); else if (name && myName) clientJoin(name); else render();
+}
 })();
 </script>
 </body>
