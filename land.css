@@ -79,7 +79,7 @@ body.atland>.wrap{display:none}
 #lSay.mine{color:var(--gold);font-weight:700}#lSay.bad{color:var(--bad)}
 #lSide{display:flex;gap:calc(var(--u)*5px);flex:none}
 #lSide:empty{display:none}
-#lSide button{padding:calc(var(--u)*8px) calc(var(--u)*15px);white-space:nowrap}
+#lSide button{padding:calc(var(--u)*8px) calc(var(--u)*15px);white-space:nowrap}#lSide button:not(.primary){background:var(--felt);box-shadow:var(--shadow)}
 .lchip{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:calc(var(--u)*44px);padding:calc(var(--u)*3px) calc(var(--u)*8px);border-radius:calc(var(--u)*11px);background:var(--felt);box-shadow:var(--shadow);font-size:var(--s);line-height:1.15;color:var(--muted);white-space:nowrap}
 .lchip b{color:var(--ink);font-size:calc(var(--t)*1.12);font-variant-numeric:tabular-nums}
 #lBid{display:flex;flex-direction:column;gap:calc(var(--u)*5px);position:relative;z-index:2}
@@ -113,11 +113,12 @@ body.atland>.wrap{display:none}
 /* the last move, with small tiles for the cards */
 .lmove{display:flex;align-items:center;gap:calc(var(--u)*5px);height:calc(var(--u)*30px);padding-left:1px;font-size:var(--s);white-space:nowrap;overflow:hidden;color:var(--muted)}
 .lmove>b{color:var(--ink);overflow:hidden;text-overflow:ellipsis;min-width:calc(var(--s)*2.2)}
-.lcards{display:flex}.lcards .ltile+.ltile{margin-left:calc(var(--u)*(var(--step) - 19)*1px)}
+.lcards{flex:none;display:flex}.lcards .ltile+.ltile{margin-left:calc(var(--u)*(var(--step) - 19)*1px)}
 .ltile{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:calc(var(--u)*19px);height:calc(var(--u)*27px);padding:calc(var(--u)*2px) 0;border-radius:calc(var(--u)*4px);background:#fffdf4;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
 .ltile b{font:700 calc(var(--u)*12.5px)/.95 var(--body);letter-spacing:-.05em}
 .ltile svg{width:calc(var(--u)*11px);height:calc(var(--u)*11px)}
 .ltile.win{box-shadow:0 0 0 1px rgba(0,0,0,.3),0 0 0 calc(var(--u)*2.2px) var(--hi)}
+.tight .ltile:not(:last-child){align-items:flex-start;padding-left:calc(var(--u)*1.2px)} /* many cards: number and suit stand at the left edge, the only part you see */
 .lmove strong{color:var(--gold)}
 
 /* the result of a round, where your cards were */

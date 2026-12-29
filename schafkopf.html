@@ -26,6 +26,7 @@ body{font-family:var(--body);font-size:16px;line-height:1.45;padding-left:max(16
 .wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font-family:var(--display);font-weight:700;font-size:1.9rem;margin:0;letter-spacing:.02em;color:var(--gold)}
+@media (max-width:400px){header.top .brand h1{font-size:1.36rem}} /* a long word: it must not touch the sound button */
 h2{font-family:var(--display);font-weight:500;font-size:1.25rem;margin:0;text-wrap:balance}
 p{margin:0}
 .sub{color:var(--muted);font-size:.92rem}
@@ -139,7 +140,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '6';
+const APP_VERSION = '7';
 const MAX_SEATS = 4, MIN_SEATS = 4;
 const ID_PREFIX = 'schafkopf-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

@@ -170,7 +170,7 @@ function pile(els, w = 336, hh = 194, most = 72) {
 }
 // The last move in one line: who, what, and the cards as small tiles with number and suit, like the corner of a card. Many tiles lie closer together.
 const tile = (rank, svg, color, label, win) => { const e = h('span', { class: 'ltile' + (win ? ' win' : ''), role: 'img', 'aria-label': label, title: label, style: `color:${color}` }, h('b', { text: rank })); e.insertAdjacentHTML('beforeend', svg); return e; };
-const move = (...kids) => h('div', { class: 'lmove' }, ...kids.map(k => Array.isArray(k) ? h('span', { class: 'lcards', style: `--step:${Math.min(21.5, 86 / Math.max(1, k.length - 1)).toFixed(1)}` }, k) : k));
+const move = (...kids) => h('div', { class: 'lmove' }, ...kids.map(k => Array.isArray(k) ? h('span', { class: 'lcards' + (k.length > 5 ? ' tight' : ''), style: `--step:${Math.min(21.5, 66 / Math.max(1, k.length - 1)).toFixed(1)}` }, k) : k));
 const chip = (label, value) => h('div', { class: 'lchip' }, h('span', { text: label }), h('b', { text: value }));
 
 /* ---------- your cards: a folding fan ---------- */
