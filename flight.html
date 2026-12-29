@@ -276,7 +276,7 @@ import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 import { COURSES, layCourse, layCut } from './racing/courses.js';
 
-const APP_VERSION = '53';
+const APP_VERSION = '54';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -3315,13 +3315,13 @@ const DESC = {
   'forest-flag': 'Capture the flag on a strange bright planet. Two teams, two flags, three wide paths, and trees made of balls, bowls and spirals.',
   'desert-race': 'Race across an alien desert under a ringed planet. Weave between the stone pinnacles, fly through every gate and don\'t hit the rocks.',
   'desert-flag': 'Capture the flag under a ringed planet. Two teams, two flags, and three wide tracks through a field of tall rocks.',
-  'dust-race': 'A dead world of dust. After a battle in orbit, five giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.',
+  'dust-race': 'A dead world of dust. After a battle in orbit, seven giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.',
   'dust-flag': 'Capture the flag between five crashed spaceships. The three ways to the other base lead right through the wrecks.',
   'darkmega-race': 'Black sand under a dead sun. Something that was not human has built these statues, and their eyes still glow. Race under the great worm, and up the spine of a stone giant and out through its jaws.',
   'darkmega-flag': 'Capture the flag in the dark, at the feet of alien statues. The four-armed watcher guards one base, the king on the throne the other.',
   'megalith-race': 'The planet of a lost race. Only its gigantic statues are left. Race past the minotaur and the knight, between the legs of the titan, and up the fallen obelisks.',
   'megalith-flag': 'Capture the flag at the feet of gigantic statues that a lost race has left behind. The minotaur guards one base, the knight the other.',
-  'canyon-race': 'A narrow canyon of layered rock, with violet and blue crystals on its walls. Race up and down on a sandy road, under natural arches, through a cave, and jump off three cliffs.',
+  'canyon-race': 'A narrow canyon of layered rock, with violet and blue crystals on its walls. Race up and down on a sandy road, under natural arches, through a cave, and jump off four cliffs.',
   'canyon-flag': 'Capture the flag in a labyrinth of rock. Three canyons lead from base to base, and high above them you can jump from one table mountain to the next.',
   'mushroom-race': 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.',
   'mushroom-flag': 'Capture the flag in a wide valley of glowing mushrooms. Two teams, two flags, ponds and crystals, and a giant mushroom behind each base.'
@@ -4122,7 +4122,7 @@ addEventListener('keydown', e => {
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
     add(`<b>Shield walls</b> are round and shine <b>blue</b>. There are only a few: ${CTF ? 'at the high places' : 'on the shortcuts and in the air behind some jumps'}. ${id === 'howTilt' ? 'Tap the <b>blue button on the left</b>' : 'Press <b>Q</b> or the right mouse button'}, and a round, see-through blue shield stays behind you, as wide as the ${CTF ? 'path' : 'road'}. The first one who runs into it blows up, even with a full shield. That can also be ${CTF ? 'somebody of your own team, or you' : 'you, one lap later'}. It also stops shots.`);
     if (!CTF) add('Look for the <b>shortcuts</b>: narrow side ways that save a few seconds.');
-    if (CANYON && !CTF) add('The road goes <b>up and down</b>. At three cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else add(`${CANYON ? 'Drive up the <b>ramps of rock</b> onto the table mountains' : FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
+    if (CANYON && !CTF) add('The road goes <b>up and down</b>. At four cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields and some shield walls hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else add(`${CANYON ? 'Drive up the <b>ramps of rock</b> onto the table mountains' : FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields and some shield walls hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
     if (CANYON && CTF) add('Three <b>canyons</b> lead from base to base, and narrow gorges join them. The <b>ramps</b> are beside the two bases. Up there, jump from one mountain to the next. Two bridges cross the middle canyon. If you only touch the rock, it leads you along. You crash when you hit it head-on.');
     else if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
   }
@@ -4200,10 +4200,12 @@ function netSend(msg, qos = 1) {
   const m = NET.mq, b = NET.base; if (!m) return;
   sendChain = sendChain.then(async () => m.publish(b + '/m', await seal(msg), { qos })).catch(() => {});
 }
-const ROOMS = ['/r', '/r7'], roomTopic = () => NET.base + ROOMS[+CANYON]; // versions before 1.115 do not know the canyon and would load it again and again: they do not see such a room
+// A room says which track it plays. From version 1.124 on (longer tracks, shield walls) the name ends in '2': versions from 1.115 on then say that the game needs an update.
+// Versions before 1.115 would load the page again and again: they only listen to '/r' and do not see the room.
+const ROOMS = ['/r', '/r7'], TRACKS_NOW = '2', roomTopic = () => NET.base + '/r7';
 function publishRoom() {
   if (NET.role !== 'host' || !NET.mq) return;
-  const info = { host: NET.id, room: NET.room, track: TRACK, bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
+  const info = { host: NET.id, room: NET.room, track: TRACK + TRACKS_NOW, bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
     players: [...NET.players.values()].map(p => ({ id: p.id, name: p.name, who: p.who, car: p.car })) };
   NET.info = info;
   const m = NET.mq, to = roomTopic();
@@ -4254,10 +4256,12 @@ async function onNet(topic, str) {
     }
     const firstTime = !NET.info;
     NET.info = info; NET.from = topic; NET.lastHost = Date.now();
-    if (!KNOWN.test(info.track)) return roomError('This room plays a world that your version of the game does not have yet. Update the game, then join again.');
-    if (info.track !== TRACK) { // the room plays something else: load it, then join again
+    const track = String(info.track).replace(/2$/, '');
+    if (KNOWN.test(info.track)) return roomError('The host of this room has an older version of the game. The host has to update it first.');
+    if (track + TRACKS_NOW !== info.track || !KNOWN.test(track)) return roomError('This room needs a newer version of the game. Update the game, then join again.');
+    if (track !== TRACK) { // the room plays something else: load it, then join again
       try { sessionStorage.setItem('flight-autojoin', JSON.stringify({ room: NET.room, name: NET.name, at: Date.now() })); } catch (e) {}
-      netClose(true); location.replace('flight.html?track=' + info.track + '&room=' + encodeURIComponent(NET.room)); return;
+      netClose(true); location.replace('flight.html?track=' + track + '&room=' + encodeURIComponent(NET.room)); return;
     }
     if (firstTime || !info.players.some(p => p.id === NET.id)) { NET.joined = true; netSend({ t: 'join', id: NET.id, name: NET.name, ...ME }); }
     if (firstTime) showLobby();
