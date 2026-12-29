@@ -2,10 +2,11 @@
    --u is 1 when half of the screen is 360 x 330 points, as on a small phone; on a tablet or computer it grows. */
 body.atland{overflow:hidden;padding:0;overscroll-behavior:none}
 body.atland>.wrap{display:none}
-#land{position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;background:var(--bg);color:var(--ink);--t:clamp(13.5px,calc(var(--u)*14.5px),21px);--s:clamp(11px,calc(var(--u)*11.8px),17px);font-size:var(--t);line-height:1.25;-webkit-user-select:none;user-select:none}
-#land::-webkit-scrollbar{display:none}
+#land{position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;display:flex;overflow:hidden;background:var(--bg);color:var(--ink);--t:clamp(13.5px,calc(var(--u)*14.5px),21px);--s:clamp(11px,calc(var(--u)*11.8px),17px);font-size:var(--t);line-height:1.25;-webkit-user-select:none;user-select:none}
+/* the swipes between the two screens, the cards and the chess pieces are moved by the page itself */
+#land,#land *{touch-action:pan-y}#land .fc,#land .fc *,#land .board,#land .board *{touch-action:none}
 #land [hidden],#land[hidden]{display:none!important}
-.lp{flex:none;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;min-width:0}
+.lp{flex:none;width:100%;height:100%;min-width:0}
 #land button{min-height:0;font-size:inherit}
 
 /* ---------- first screen: table on the left, your cards on the right ---------- */

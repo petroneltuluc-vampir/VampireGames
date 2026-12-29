@@ -23,7 +23,7 @@ $('toast').insertAdjacentHTML('beforebegin', `<div id="land" hidden>
 </section></div>`);
 const box = $('land'), left = $('lLeft'), right = $('lRight'), say = $('lSay'), side = $('lSide'), bid = $('lBid'), fan = $('lFan'), cards = $('lCards'), acts = $('lAct');
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-let now = null, late = null, W = 0, H = 0, up = false, page = 0, hintOff = false;
+let now = null, late = false, W = 0, H = 0, up = false, page = 0, hintOff = false;
 
 /* ---------- entering and leaving ---------- */
 const phone = () => matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
@@ -41,7 +41,7 @@ function turnBack() {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) turned = false; size(); });
 const home = [...document.querySelectorAll('header.top>.row>*')], row = document.querySelector('header.top>.row'); // sound, light or dark, the state of the connection
 function enter() {
-  document.body.classList.add('atland'); box.hidden = false; hintOff = false; page = 0; box.scrollLeft = 0;
+  document.body.classList.add('atland'); box.hidden = false; hintOff = false; page = 0; swipe = null; box.scrollLeft = 0;
   for (const el of home) (el.id === 'conn' ? $('lConn') : $('lSet')).append(el);
   if (!$('lB').firstChild) $('lB').append(h('div', { id: 'lInfo' }), rules(), h('p', { class: 'sub', text: T.title }));
   T.chat.table($('lLine'), right); $('lTable').inert = false; $('lBoard').inert = true;
@@ -55,7 +55,7 @@ function rules() {
 }
 function hide() {
   if (box.hidden) return;
-  if (drag) { clearTimeout(drag.timer); drag = null; } now = late = null; ending = false; sel.clear(); selKey = null; for (const f of all.values()) f.remove(); all.clear(); order = [];
+  if (drag) { clearTimeout(drag.timer); drag = null; } now = null; late = false; ending = false; sel.clear(); selKey = null; for (const f of all.values()) f.remove(); all.clear(); order = [];
   for (const el of home) row.append(el);
   T.chat.table(null); document.body.classList.remove('atland'); box.hidden = true; left.replaceChildren(); $('lA').replaceChildren(); $('lInfo').replaceChildren();
   try { app?.turn?.(false); } catch {} turnBack(); scrollTo(0, 0);
@@ -73,14 +73,46 @@ addEventListener('popstate', () => {
 });
 window.VGBack = back; // the Android app asks here first
 
-/* ---------- the two screens ---------- */
-function go(p, how) { box.scrollTo({ left: p * box.clientWidth, behavior: how || (calm.matches ? 'auto' : 'smooth') }); }
-let settle = 0;
-function where() { // which screen is it now? The other one can't be reached with the keyboard.
-  const p = Math.round(box.scrollLeft / (box.clientWidth || 1)); if (p === 1 && page === 0) T.chat.close();
-  page = p; $('lTable').inert = p === 1; $('lBoard').inert = p === 0; your();
+/* ---------- the two screens ----------
+   The screen follows your finger, and a short swipe is enough, also a slow one
+   (the browser's own paging wants half of the way or a quick flick). */
+let slide = 0, settle = 0, swipe = null;
+function go(p, now) {
+  if (p !== page) {
+    const had = box.contains(document.activeElement); page = p; if (p) T.chat.close();
+    $('lTable').inert = p === 1; $('lBoard').inert = p === 0; your(); if (had) $(p ? 'lBack' : 'lScores').focus({ preventScroll: true }); // the other screen can't be reached with the keyboard
+  }
+  cancelAnimationFrame(slide); const from = box.scrollLeft, way = p * box.clientWidth - from, t0 = performance.now(), ms = now || calm.matches ? 0 : 110 + 170 * Math.min(1, Math.abs(way) / box.clientWidth);
+  const step = t => { const k = ms ? clamp((t - t0) / ms, 0, 1) : 1; slide = k < 1 ? requestAnimationFrame(step) : 0; box.scrollLeft = from + way * (1 - (1 - k) ** 3); };
+  step(t0);
 }
-box.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(where, 120); }, { passive: true });
+box.addEventListener('scroll', () => { // moved by the browser itself, for example to show what it has found
+  if (slide || (swipe && swipe.on) || Math.abs(box.scrollLeft / (box.clientWidth || 1) - page) < .02) return;
+  clearTimeout(settle); settle = setTimeout(() => { if (!slide && !swipe) go(Math.round(box.scrollLeft / (box.clientWidth || 1))); }, 150);
+}, { passive: true });
+// A table that is wider than its place moves first, as far as it can.
+const inner = (e, way) => { const t = e.target.closest('.scroll'); return t && (way < 0 ? t.scrollLeft > 0 : t.scrollLeft < t.scrollWidth - t.clientWidth - 1) ? t : null; };
+box.addEventListener('pointerdown', e => { // e.grab: a chess piece that you can drag
+  if (e.pointerType !== 'mouse' && e.isPrimary && !e.grab && !e.target.closest('input')) swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, t: e.timeStamp, v: 0, on: false };
+});
+box.addEventListener('pointermove', e => {
+  const s = swipe; if (!s || e.pointerId !== s.id) return; if (drag && drag.on) { swipe = null; return; }
+  if (!s.on) {
+    const dx = Math.abs(e.clientX - s.x0), dy = Math.abs(e.clientY - s.y0); if (Math.hypot(dx, dy) < 10) return; if (dx < dy * 1.2) { swipe = null; return; }
+    s.on = true; s.el = inner(e, s.x0 - e.clientX) || box; if (s.el === box) { cancelAnimationFrame(slide); slide = 0; } s.from = s.el.scrollLeft; s.x0 = s.x = e.clientX; try { box.setPointerCapture(s.id); } catch {}
+  }
+  const dt = e.timeStamp - s.t; if (dt > 0) s.v = .5 * s.v + .5 * (e.clientX - s.x) / dt; s.x = e.clientX; s.t = e.timeStamp;
+  s.el.scrollLeft = s.from - (s.x - s.x0);
+});
+for (const n of ['pointerup', 'pointercancel']) box.addEventListener(n, e => {
+  const s = swipe; if (!s || e.pointerId !== s.id) return; swipe = null; if (!s.on) return;
+  quiet = Date.now(); if (s.el !== box) return; const way = s.x - s.x0; go(way < -25 && s.v < .2 ? 1 : way > 25 && s.v > -.2 ? 0 : page); // moved back again at the end: it stays
+});
+let wheeled = 0;
+box.addEventListener('wheel', e => { // two fingers on a touchpad
+  if (Math.abs(e.deltaX) < 12 || Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.5 || inner(e, e.deltaX)) return;
+  const quick = e.timeStamp - wheeled < 250; wheeled = e.timeStamp; if (!quick) go(e.deltaX > 0 ? 1 : 0);
+}, { passive: true });
 const your = () => { $('lYour').hidden = !(now && now.mine && now.turn === T.V.me); };
 $('lScores').onclick = () => go(1); $('lBack').onclick = $('lYour').onclick = () => go(0);
 $('lTurn').onclick = $('lFull').onclick = turn; $('lHintX').onclick = () => { hintOff = true; size(); };
@@ -93,7 +125,7 @@ function size() {
   W = innerWidth; H = innerHeight; up = H > W * 1.05; box.style.height = H + 'px'; box.classList.toggle('up', up);
   $('lHint').hidden = !(up && !app && phone() && !hintOff); $('lTurn').hidden = $('lFull').hidden = !canFull(); if (up) $('lFull').hidden = true;
   const u = clamp(Math.min(left.clientWidth / 360, left.clientHeight / 330), .55, 2.1); box.style.setProperty('--u', u.toFixed(3));
-  if (Math.abs(box.scrollLeft - page * box.clientWidth) > 1) go(page, 'instant');
+  if (Math.abs(box.scrollLeft - page * box.clientWidth) > 1) go(page, true);
   now?.sized?.(); place();
 }
 addEventListener('resize', size);
@@ -214,7 +246,6 @@ function buttons() {
 
 /* hold and drag: a card takes another place in your hand */
 cards.addEventListener('contextmenu', e => e.preventDefault());
-cards.addEventListener('touchmove', e => { if (drag && drag.on) e.preventDefault(); }, { passive: false });
 cards.addEventListener('pointerdown', e => {
   const f = e.target.closest('.fc'); if (!f || !now || !now.moved || order.length < 2 || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const d = drag = { c: f.dataset.c, f, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false, touch: e.pointerType !== 'mouse' };
@@ -239,7 +270,7 @@ function follow() {
 function stopDrag() {
   const d = drag; if (!d) return; drag = null; clearTimeout(d.timer); if (!d.on) return;
   d.f.classList.remove('drag'); quiet = Date.now(); place(); if (d.moved && now?.moved) now.moved(order.slice());
-  if (late) { const o = late; late = null; show(o); }
+  if (late) { late = null; T.redraw(); } // something has happened on the table meanwhile
 }
 for (const n of ['pointerup', 'pointercancel']) cards.addEventListener(n, e => { if (drag && e.pointerId === drag.id) stopDrag(); });
 cards.addEventListener('keydown', e => { // the arrow keys go from card to card
@@ -272,7 +303,7 @@ const standIn = i => { const s = T.V.seats[i]; return h('button', { type: 'butto
    pick: 'one', 'many' or nothing, key: a new key forgets what was picked, only: your last card pops up by itself.
    play(selection): the button. sort(), moved(order): arranging the hand. board, info: the two columns of the score board. */
 function show(o) {
-  if (drag && drag.on) { late = o; return; } // not while a card is in the air
+  if (drag && drag.on) { late = true; return; } // not while a card is in the air
   now = o; if (box.hidden) enter();
   if (selKey !== o.key || !o.pick) { selKey = o.key; sel.clear(); }
   const wait = !T.lost && !o.mine && T.V.seats[o.turn], gone = wait && !wait.online && !wait.autoplay && !wait.bot; // the game waits for somebody who is not there

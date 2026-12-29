@@ -134,6 +134,7 @@ button.sq:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 #land .become button.on{box-shadow:0 0 0 calc(var(--u)*4px) var(--hi)}
 .become .pc{position:absolute;inset:6%;background:center/contain no-repeat}
 .pcprev{display:inline-block;width:30px;height:30px;background:center/contain no-repeat}
+:root[data-theme=dark] .pcprev,:root[data-theme=dark] .taken .tk{filter:drop-shadow(0 0 .8px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(255,255,255,.55))}
 </style>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="land.css">
@@ -1470,7 +1471,7 @@ function enableBoardDrag(board) {
     const el = e.target.closest('.sq'); if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const sq = +el.dataset.sq, p = V.pos.b[sq];
     if (!p || colorOf(p) !== myColor() || !legalFrom(sq).length) return;
-    drag = { sq, el, id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, board };
+    drag = { sq, el, id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, board }; e.grab = true; // not a swipe to the score board
   });
   board.addEventListener('pointermove', e => {
     const d = drag; if (!d || e.pointerId !== d.id) return;
@@ -1497,7 +1498,6 @@ function enableBoardDrag(board) {
   };
   board.addEventListener('pointerup', end);
   board.addEventListener('pointercancel', end);
-  board.addEventListener('touchmove', e => { if (drag && drag.active) e.preventDefault(); }, { passive: false });
 }
 function showTargets(board, sq) { // mark the squares while dragging, without redrawing the board
   for (const el of board.querySelectorAll('.dot,.ring')) el.remove();
