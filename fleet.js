@@ -17,7 +17,7 @@ export const CHARS = [
   { id: 'rigel', kind: 'Star alien', name: 'Rigel', sex: 'm', text: 'A blue giant with a short temper. Blue giants explode.' },
   { id: 'vega', kind: 'Star alien', name: 'Vega', sex: 'f', text: 'Every freckle is a star that stood in her way.' }
 ];
-// ammo: how a shot looks (see AMMO); col: its colour; gun: where the shots start (side, up, forward); cam: the camera stays this much further behind (long ships); hides: the driver is inside and cannot be seen
+// ammo: how a shot looks (see AMMO); col: its colour; gun: where the shots start (side, up, forward); cam: 1: a long ship, the camera stays further behind and higher, so that its length can be seen; hides: the driver is inside and cannot be seen
 export const CARS = [
   { id: 'bike', name: 'Hover bike', ammo: 'pulse', shoots: 'pulse lasers', text: 'The classic.', paint: '#4e682c', trim: '#de4012' },
   { id: 'needle', name: 'Needle fighter', ammo: 'spike', shoots: 'needles', text: 'It was not built. It grew.', cam: 1, paint: '#88a69c', trim: '#261438', light: '#d8f06a' },
