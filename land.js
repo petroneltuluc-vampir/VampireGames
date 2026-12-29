@@ -1,7 +1,7 @@
 // The card table for a phone on its side. All six games of Vampire Cards use it.
 //  Left half:   the table, with the trump in the bottom right corner.
 //  Right half:  on top the bid, in the middle your cards as a fan, at the bottom the line of the chat (chat.js).
-//  Next screen: swipe left for the score board, with the buttons for sound and light or dark on top.
+//  Next screen: swipe left for the score board, with the buttons for sound, light or dark and the Menu on top.
 // A tapped card pops up, and only the Play button plays it. Hold a card and drag it to move it in your hand.
 // The game calls show({...}) whenever something has changed, and hide() for its start page and lobby. Nothing runs in between.
 window.VGLand = T => { // T: h(), chat, V, role, lost, act(), leave(), redraw(), rules(), title, invite()
@@ -18,8 +18,9 @@ $('toast').insertAdjacentHTML('beforebegin', `<div id="land" hidden>
   </div>
 </section>
 <section class="lp" id="lBoard" aria-label="Score board">
-  <div id="lBar"><button id="lBack" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Table</button><h2>Score board</h2><button id="lYour" type="button" class="primary" hidden>It's your turn</button><span id="lConn"></span><div id="lSet"></div></div>
-  <div id="lBody"><div id="lA"></div><div id="lB"></div></div>
+  <div id="lBar"><button id="lBack" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Table</button><button id="lYour" type="button" class="primary" hidden>It's your turn</button><h2><span>Score board</span></h2><div id="lSet"></div><button id="lMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7M6 10v9.5h12V10"/></svg>Menu</button></div>
+  <div id="lAsk" class="banner" role="alert" hidden></div>
+  <div id="lBody"><div id="lA"></div><div id="lB"><div id="lInfo"></div><p id="lConn" class="sub"></p></div></div>
 </section></div>`);
 const box = $('land'), left = $('lLeft'), right = $('lRight'), say = $('lSay'), side = $('lSide'), bid = $('lBid'), fan = $('lFan'), cards = $('lCards'), acts = $('lAct');
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -41,20 +42,20 @@ function turnBack() {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) turned = false; size(); });
 const home = [...document.querySelectorAll('header.top>.row>*')], row = document.querySelector('header.top>.row'); // sound, light or dark, the state of the connection
 function enter() {
-  document.body.classList.add('atland'); box.hidden = false; hintOff = false; page = 0; swipe = null; box.scrollLeft = 0;
+  document.body.classList.add('atland'); box.hidden = false; hintOff = false; page = 0; swipe = null; box.scrollLeft = 0; $('lAsk').hidden = true;
   for (const el of home) (el.id === 'conn' ? $('lConn') : $('lSet')).append(el);
-  if (!$('lB').firstChild) $('lB').append(h('div', { id: 'lInfo' }), rules(), h('p', { class: 'sub', text: T.title }));
+  if (!$('lB').children[2]) $('lB').append(rules(), h('p', { class: 'sub', text: T.title }));
   T.chat.table($('lLine'), right); $('lTable').inert = false; $('lBoard').inert = true;
   try { app?.turn?.(true); } catch {}
   if (navigator.userActivation?.isActive) turn(); // the table opens right after a tap (Start game, Join)
   guard(); size();
 }
 function rules() {
-  const d = T.rules(); d.querySelector('summary').after(h('p', { text: 'The table: ' + (T.how || 'on the left the players and the cards on the table, on the right your own cards. Tap a card and it pops up, then tap the button under it. Hold a card and drag it to move it in your hand. Swipe left for the score board, swipe right to come back.') }));
+  const d = T.rules(); d.querySelector('summary').after(h('p', { text: 'The table: ' + (T.how || 'on the left the players and the cards on the table, on the right your own cards. Tap a card and it pops up, then tap the button under it. Hold a card and drag it to move it in your hand. Swipe left for the score board and the Menu, swipe right to come back.') }));
   return d;
 }
 function hide() {
-  if (box.hidden) return;
+  if (box.hidden || leaving) return;
   if (drag) { clearTimeout(drag.timer); drag = null; } now = null; late = false; ending = false; sel.clear(); selKey = null; for (const f of all.values()) f.remove(); all.clear(); order = [];
   for (const el of home) row.append(el);
   T.chat.table(null); document.body.classList.remove('atland'); box.hidden = true; left.replaceChildren(); $('lA').replaceChildren(); $('lInfo').replaceChildren();
@@ -62,10 +63,29 @@ function hide() {
   if (guarded) { guarded = false; history.back(); }
 }
 
+/* ---------- the Menu: the page with all the other games ----------
+   The table is saved and your seat is kept, and the menu has a button that leads back to it. */
+let leaving = false;
+function menu() {
+  const V = T.V, over = V.phase === 'over', friends = T.role === 'host' && V.seats.some((s, i) => i !== V.me && s.online && !s.bot);
+  const why = over ? '' : friends ? 'You keep this table open. The others have to wait until you come back.' : T.role !== 'host' && !T.lost && V.me >= 0 && V.clock ? 'Your clock keeps running while you are away.' : '';
+  if (!why) return toMenu(); // nobody has to wait, or they can play on without you
+  $('lAsk').replaceChildren(h('span', { text: why }), h('button', { type: 'button', class: 'primary', onclick: toMenu, text: 'Go to the menu' }), h('button', { type: 'button', onclick: stay, text: 'Stay here' }));
+  $('lAsk').hidden = false;
+}
+const stay = () => { $('lAsk').hidden = true; };
+function toMenu() {
+  leaving = true; box.inert = true; $('lAsk').replaceChildren(h('span', { text: 'Opening the menu…' })); $('lAsk').hidden = false; // the table stays in view until the menu is there
+  T.leave(); let went = false; const off = () => { if (!went) { went = true; location.href = 'cards.html'; } };
+  if (!guarded) return off(); guarded = false; addEventListener('popstate', off, { once: true }); setTimeout(off, 400); history.back(); // our own step in the history goes first
+}
+addEventListener('pageshow', e => { if (e.persisted && leaving) location.reload(); }); // the browser has kept the page that was left
+$('lMenu').onclick = menu;
+
 /* ---------- the phone's Back, also as a swipe from the edge of the screen ----------
    It never leaves a running table by mistake: it closes the chat, or it goes to the other screen. */
 let guarded = false; // our own step in the browser's history lies on top
-function back() { if (box.hidden) return false; if (!$('chat').hidden) T.chat.close(); else go(page ? 0 : 1); return true; }
+function back() { if (box.hidden) return false; if (!$('chat').hidden) T.chat.close(); else if (!$('lAsk').hidden) stay(); else go(page ? 0 : 1); return true; }
 function guard() { if (!app && !guarded) { guarded = true; history.pushState({ land: 1 }, ''); } }
 addEventListener('popstate', () => {
   if (guarded) { guarded = false; if (back()) guard(); }
@@ -79,7 +99,7 @@ window.VGBack = back; // the Android app asks here first
 let slide = 0, settle = 0, swipe = null;
 function go(p, now) {
   if (p !== page) {
-    const had = box.contains(document.activeElement); page = p; if (p) T.chat.close();
+    const had = box.contains(document.activeElement); page = p; if (p) T.chat.close(); else stay();
     $('lTable').inert = p === 1; $('lBoard').inert = p === 0; your(); if (had) $(p ? 'lBack' : 'lScores').focus({ preventScroll: true }); // the other screen can't be reached with the keyboard
   }
   cancelAnimationFrame(slide); const from = box.scrollLeft, way = p * box.clientWidth - from, t0 = performance.now(), ms = now || calm.matches ? 0 : 110 + 170 * Math.min(1, Math.abs(way) / box.clientWidth);
@@ -120,7 +140,7 @@ $('lTurn').onclick = $('lFull').onclick = turn; $('lHintX').onclick = () => { hi
 /* ---------- sizes ----------
    --u is 1 for a table half of 360 x 330 points, the size on a small phone. Everything on the table follows it. */
 function size() {
-  if (box.hidden) return;
+  if (box.hidden || leaving) return;
   if (document.activeElement?.id === 'chatText' && innerWidth === W && innerHeight < H) return; // the keyboard is open: the table keeps its size
   W = innerWidth; H = innerHeight; up = H > W * 1.05; box.style.height = H + 'px'; box.classList.toggle('up', up);
   $('lHint').hidden = !(up && !app && phone() && !hintOff); $('lTurn').hidden = $('lFull').hidden = !canFull(); if (up) $('lFull').hidden = true;
@@ -306,7 +326,7 @@ const standIn = i => { const s = T.V.seats[i]; return h('button', { type: 'butto
    pick: 'one', 'many' or nothing, key: a new key forgets what was picked, only: your last card pops up by itself.
    play(selection): the button. sort(), moved(order): arranging the hand. board, info: the two columns of the score board. */
 function show(o) {
-  if (drag && drag.on) { late = true; return; } // not while a card is in the air
+  if (leaving) return; if (drag && drag.on) { late = true; return; } // not while a card is in the air
   now = o; if (box.hidden) enter();
   if (selKey !== o.key || !o.pick) { selKey = o.key; sel.clear(); }
   const wait = !T.lost && !o.mine && T.V.seats[o.turn], gone = wait && !wait.online && !wait.autoplay && !wait.bot; // the game waits for somebody who is not there
