@@ -134,7 +134,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '6';
+const APP_VERSION = '7';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'septica-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1189,7 +1189,7 @@ function status(old) {
     const mine = V.turn === V.me;
     if (old) return { mine, say: `${nameOf(V.lastTrick.by)} took the trick${V.lastTrick.pts ? ` with ${points(V.lastTrick.pts)}` : ''}.` + (mine ? ' You lead.' : '') };
     if (V.decide) return mine ? { mine, say: `${nameOf(holderNow())} cut. Go on, or let it go?` } : { say: `${nameOf(V.turn)} can go on or let it go.` };
-    return mine ? { mine, say: V.trick.length ? 'Your turn. Tap a card, then Play.' : 'Your lead. Play any card.' } : { say: `Waiting for ${nameOf(V.turn)} to play.` };
+    return mine ? { mine, say: V.trick.length ? 'Your turn. Tap a card.' : 'Your lead. Play any card.' } : { say: `Waiting for ${nameOf(V.turn)} to play.` };
   }
   const r = V.history[V.history.length - 1];
   if (V.phase === 'over') { const top = Math.max(...V.scores), name = sideName(V.scores.indexOf(top)); return { mine: true, say: `${name} ${V.teams || name === 'You' ? 'win' : 'wins'} the match with ${top} game${top === 1 ? '' : 's'}!` }; }

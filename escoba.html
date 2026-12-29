@@ -140,7 +140,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '28';
+const APP_VERSION = '29';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1234,7 +1234,7 @@ function status(c, ways, done) {
   if (V.phase === 'play') {
     if (V.turn !== V.me) return { say: `Waiting for ${nameOf(V.turn)} to play.` };
     if (!c) return { mine: true, say: 'Your turn. Tap a card, then Play.' };
-    if (!ways.length) return { mine: true, say: 'This card can\'t make 15. It stays on the table.' };
+    if (!ways.length) return { mine: true, say: 'This card can\'t make 15.' };
     const sum = picked.reduce((a, x) => a + valueOf(x), 0) + valueOf(c);
     return { mine: true, say: done ? 'That makes 15.' : picked.length ? `That makes ${sum}. Tap ${15 - sum} more on the table.` : `Tap open cards that make ${15 - valueOf(c)}.` };
   }
