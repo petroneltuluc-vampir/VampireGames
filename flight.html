@@ -106,7 +106,12 @@
   .face { background-image:url(racing/faces.webp); background-size:1400% 100%; } .veh { background-image:url(racing/cars.webp); background-size:1100% 100%; } .grid .face, .grid .veh { position:absolute; inset:0; }
   #garage p { margin:5px 0 12px; font-size:.9rem; min-height:2.7em; line-height:1.35; } #garage p b { color:#fff; } ul.pl li .face { width:30px; height:30px; border-radius:50%; flex:none; background-color:#2a2468; margin:-3px 0; }
   .mcol { position:relative; max-width:520px; margin:0 auto; padding:calc(50vh - 34px) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
-  .mcol h1 { font-size:2.7rem; text-shadow:0 2px 16px #111042,0 0 36px #111042; }
+  .mcol h1 { font-size:min(2.7rem,11.4vw); text-shadow:0 2px 16px #111042,0 0 36px #111042; }
+  /* The menu shows the selected track: its picture is as large as possible, the character and the vehicle stand small in front of it */
+  #menu.first > * { visibility:hidden; } /* when the page is opened again for another track, the browser leaves the old one standing until the new one is complete */
+  @view-transition { navigation:auto; } ::view-transition-group(root), ::view-transition-new(root) { animation:none; } ::view-transition-old(root) { z-index:1; mix-blend-mode:normal; animation:stay 1s; } @keyframes stay { from, to { opacity:1; } }
+  #menu .stage .bg { object-position:28% 50%; } #menu .stage .who { left:0; height:74%; bottom:-2%; transform:translateX(-14%); } #menu .stage .car { width:min(52%,54vh); right:3%; bottom:8%; } #menu .stage .car.long { width:min(62%,64vh); right:1%; bottom:7%; }
+  #bStart { position:sticky; bottom:8px; z-index:1; box-shadow:0 0 10px 8px rgba(17,16,66,.85); } /* always in view; no text shows close to its edge */
   @media (max-aspect-ratio:1/1) { #menu .stage { position:absolute; } } /* upright, the picture scrolls away with the page, so no text runs over it */
   details { margin:10px 0; } summary { cursor:pointer; font-weight:700; padding:10px 0; font-size:.98rem; }
   @media (min-aspect-ratio:1/1) {
@@ -114,9 +119,12 @@
     .stage { width:54%; height:100%; -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent); mask-image:linear-gradient(90deg,#000 84%,transparent); } .stage .who { height:100%; bottom:0; transform:translateX(-66%); } .stage .car { width:min(60%,78vh); right:3%; bottom:2%; } .stage .car.long { width:min(74%,98vh); right:1%; bottom:2%; } .stage .cap { left:max(16px,env(safe-area-inset-left)); bottom:16px; } .stage .chg { right:auto; left:max(16px,env(safe-area-inset-left)); }
     #garage .mcol { padding-top:calc(12px + env(safe-area-inset-top)); }
     .mcol { margin:0 0 0 53%; max-width:560px; min-height:100%; display:flex; flex-direction:column; justify-content:center; padding:calc(16px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 10px; }
+    #menu .stage { width:100%; -webkit-mask-image:none; mask-image:none; } #menu .stage .bg { object-position:50% 50%; } #menu .stage .who { height:66%; bottom:0; transform:translateX(-10%); } #menu .stage .car { width:min(25%,56vh); right:auto; left:26%; bottom:4%; } #menu .stage .car.long { width:min(29%,64vh); left:24%; bottom:4%; }
+    #menu .mcol { margin-left:54%; padding-left:20px; max-width:none; background:linear-gradient(90deg,transparent,rgba(17,16,66,.68) 24px); } #menu .mcol > * { max-width:560px; }
   }
-  @media (min-aspect-ratio:1/1) and (max-height:560px) { .mcol h1 { font-size:1.9rem; } .mcol p { margin:.25em 0; font-size:.88rem; } .mcol .row { margin:5px 0; } .mcol .go { margin:6px 0; padding:11px; } .mcol .seg button { padding:7px 10px; } details { margin:4px 0; } summary { padding:6px 0; } #garage p { min-height:0; margin:3px 0 6px; font-size:.82rem; } #garage .go { position:sticky; bottom:8px; } #garage .mcol { max-width:520px; } #gWho button { aspect-ratio:1.18; } #gCar button { aspect-ratio:1.7; } .grid { gap:5px; } }
+  @media (min-aspect-ratio:1/1) and (max-height:560px) { .mcol h1 { font-size:1.9rem; } .mcol p { margin:.25em 0; font-size:.88rem; } .mcol .row { margin:5px 0; } .mcol .go { margin:6px 0; padding:11px; } .mcol .seg button { padding:7px 10px; } details { margin:4px 0; } summary { padding:6px 0; } #garage p { min-height:0; margin:3px 0 6px; font-size:.82rem; } #garage .go { position:sticky; bottom:8px; } #garage .mcol { max-width:520px; } #menu .mcol { padding-top:calc(9px + env(safe-area-inset-top)); } #menu .wl { display:none; } #menu .seg button { padding:6px 10px; } #mDesc { line-height:1.3; } #gWho button { aspect-ratio:1.18; } #gCar button { aspect-ratio:1.7; } .grid { gap:5px; } }
 </style>
+<script>const OLDPAGE = { gone: false, end() { this.gone = true; if (this.vt) { this.vt.skipTransition(); this.vt = null; } } }; addEventListener('pagereveal', e => { OLDPAGE.vt = e.viewTransition; if (e.viewTransition) for (const k of ['ready', 'finished']) e.viewTransition[k].catch(() => {}); if (OLDPAGE.gone) OLDPAGE.end(); });</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -138,20 +146,20 @@
   <div class="btns r"><button class="rb" id="bCenter">Re-center</button></div>
 </div>
 
-<div class="screen" id="menu"><div class="stage" id="stage" role="button" tabindex="0" aria-label="Choose character and vehicle"><img class="bg" src="racing/bg.webp" alt=""><img class="who" alt=""><img class="car" alt=""><div class="cap"><b></b><span></span></div><span class="chg">Choose character and vehicle</span></div>
+<div class="screen" id="menu"><div class="stage" id="stage" role="button" tabindex="0" aria-label="Choose character and vehicle"><img class="bg" alt=""><img class="who" alt=""><img class="car" alt=""><div class="cap"><b></b><span></span></div><span class="chg">Choose character and vehicle</span></div>
   <div class="mcol">
     <h1>Vampire Racing</h1>
-    <p id="mDesc">Race through an old forest.</p>
-    <div class="row"><span class="small">World</span>
-      <div class="seg" id="trk"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="dust">Ship graveyard</button><button data-t="mushroom">Mushrooms</button><button data-t="megalith">Forgotten Megaliths</button><button data-t="darkmega">Dark Megaliths</button><button data-t="canyon">Canyon Run</button></div>
+    <div class="row"><span class="small wl">World</span>
+      <div class="seg" id="trk" role="group" aria-label="World"><button data-t="forest">Alien forest</button><button data-t="desert">Alien desert</button><button data-t="dust">Ship graveyard</button><button data-t="mushroom">Mushrooms</button><button data-t="megalith">Forgotten Megaliths</button><button data-t="darkmega">Dark Megaliths</button><button data-t="canyon">Canyon Run</button></div>
     </div>
     <div class="row"><span class="small">Game</span>
       <div class="seg" id="mode"><button data-m="race">Race</button><button data-m="flag">Capture the flag</button></div>
     </div>
+    <p id="mDesc" aria-live="polite"></p>
     <button class="go" id="bStart">Fly</button>
     <button class="go alt" id="bRoom" style="margin-top:0">Race with others (create or join a room)</button>
     <div class="row"><span class="small">Computer players</span>
-      <div class="seg" id="botsSeg"><button data-b="0">None</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button><button data-b="4" class="hide more">4</button><button data-b="5" class="hide more">5</button></div>
+      <div class="seg" id="botsSeg"><button data-b="0">None</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button><button data-b="4">4</button><button data-b="5">5</button></div>
     </div>
     <div class="row"><span class="small">Laps</span>
       <div class="seg" id="lapSeg"><button data-l="1">1</button><button data-l="2">2</button><button data-l="3">3</button><button data-l="4">4</button><button data-l="5">5</button><button data-l="99" class="hide">No end</button></div>
@@ -178,7 +186,7 @@
       <li>Hold the phone sideways, the way you like. When you start, that position counts as straight ahead. Tap <b>Re-center</b> to reset it.</li>
       <li>No tilt sensor? Then hold the left or the right side of the screen to steer.</li>
       <li>The camera <b>Low</b> or <b>High</b> shows your vehicle from behind. <b>Helmet</b> shows the race through the eyes of your driver.</li>
-      <li class="rule">Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.</li>
+      <li class="rule"></li>
       <li class="lane">The arrow at the top shows the way to the next gate. It turns red when you fly in the wrong direction.</li>
     </ul>
     <ul class="how hide" id="howKeys">
@@ -186,7 +194,7 @@
       <li><b>Move it up</b> to go faster, <b>down</b> to slow down.</li>
       <li>You can also use the arrow keys, or W A S D. Press Esc to pause and C to change the camera.</li>
       <li>The camera <b>Low</b> or <b>High</b> shows your vehicle from behind. <b>Helmet</b> shows the race through the eyes of your driver.</li>
-      <li class="rule">Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.</li>
+      <li class="rule"></li>
       <li class="lane">The arrow at the top shows the way to the next gate. It turns red when you fly in the wrong direction.</li>
     </ul>
     </details>
@@ -194,8 +202,137 @@
     <div class="row" style="justify-content:space-between"><a class="back home" href="index.html">‹ All games</a><span class="small" id="ver"></span></div>
   </div>
 </div>
+<script>
+const APP_VERSION = '57';
+/* The menu works before its world is there. It shows the selected track at once: its picture, what it is like, the times. The world of that track is
+   built a moment later, by opening the page again: the new page begins with the same picture at the same place, so nothing seems to happen.
+   What is tapped before the world is ready is remembered, and done then. */
+const MENU = (() => {
+  const $ = id => document.getElementById(id), menu = $('menu'), stage = $('stage'), all = (e, q) => [...e.querySelectorAll(q)];
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('flight-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('flight-' + k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem('flight-' + k); } catch (e) {} }
+  };
+  // a phone or tablet; a laptop with a touch screen counts as a PC, because its main pointer is a mouse or touchpad
+  const isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && !matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!isTouch) { $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide'); }
+  $('ver').textContent = 'v' + APP_VERSION;
 
-<div class="screen hide" id="garage"><div class="stage"><img class="bg" src="racing/bg.webp" alt=""><img class="who" alt=""><img class="car" alt=""><div class="cap"><b></b><span></span></div></div>
+  // Seven worlds, and in each of them two games: a race along a course with gates, or capture the flag in an open world.
+  // A track is both together, for example 'desert-race'. The names from before there were two games everywhere still work.
+  const KNOWN = /^(forest|desert|dust|mushroom|megalith|darkmega|canyon)-(race|flag)$/, OLD = { forest: 'forest-flag', open: 'mushroom-flag', desert: 'desert-race', dust: 'dust-race', mushroom: 'mushroom-race' };
+  const DESC = {
+    'forest-race': 'Race through a strange bright forest. Fly through every gate, under the arches and around trees made of balls, bowls and spirals.',
+    'forest-flag': 'Capture the flag on a strange bright planet. Two teams, two flags, three wide paths, and trees made of balls, bowls and spirals.',
+    'desert-race': 'Race across an alien desert under a ringed planet. Weave between the stone pinnacles, fly through every gate and don\'t hit the rocks.',
+    'desert-flag': 'Capture the flag under a ringed planet. Two teams, two flags, and three wide tracks through a field of tall rocks.',
+    'dust-race': 'A dead world of dust. After a battle in orbit, seven giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.',
+    'dust-flag': 'Capture the flag between five crashed spaceships. The three ways to the other base lead right through the wrecks.',
+    'mushroom-race': 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.',
+    'mushroom-flag': 'Capture the flag in a wide valley of glowing mushrooms. Two teams, two flags, ponds and crystals, and a giant mushroom behind each base.',
+    'megalith-race': 'The planet of a lost race. Only its gigantic statues are left. Race past the minotaur and the knight, between the legs of the titan, and up the fallen obelisks.',
+    'megalith-flag': 'Capture the flag at the feet of gigantic statues that a lost race has left behind. The minotaur guards one base, the knight the other.',
+    'darkmega-race': 'Black sand under a dead sun. Something that was not human has built these statues, and their eyes still glow. Race under the great worm, and up the spine of a stone giant and out through its jaws.',
+    'darkmega-flag': 'Capture the flag in the dark, at the feet of alien statues. The four-armed watcher guards one base, the king on the throne the other.',
+    'canyon-race': 'A narrow canyon of layered rock, with violet and blue crystals on its walls. Race up and down on a sandy road, under natural arches, through a cave, and jump off four cliffs.',
+    'canyon-flag': 'Capture the flag in a labyrinth of rock. Three canyons lead from base to base, and high above them you can jump from one table mountain to the next.'
+  };
+  const RULE = {
+    race: 'Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.',
+    flag: '<b>Fly through the flag of the other team, then carry it to your own base.</b> The flag falls down when its carrier is shot down or crashes. Touch a carrier with your vehicle, or fly over your fallen flag, and it goes back home.'
+  };
+
+  // where the page before this one stopped: its track, how far it was scrolled, and what was tapped
+  let note = null; try { note = JSON.parse(sessionStorage.getItem('flight-menu')); sessionStorage.removeItem('flight-menu'); } catch (e) {}
+  if (!note || !KNOWN.test(note.track) || !(Date.now() - note.at < 8000)) note = null;
+  const link = new URLSearchParams(location.search).get('track'), TRACK = [note && note.track, link, store.get('track', null)].map(t => OLD[t] || t).find(t => KNOWN.test(t)) || 'forest-flag'; // the track whose world this page builds
+  if (note && link && link !== TRACK) history.replaceState(null, '', 'flight.html?track=' + TRACK); // another one was tapped while this page was on its way
+
+  let sel = TRACK, want = note && note.want, ready = false, going = false, timer = 0; // sel: the selected track. want: the button that was tapped too early. going: another page is on its way
+  if (want === 'bStart' && typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) want = null; // an iPhone only allows steering by tilting right after a tap: it has to be tapped again
+  const laps = mode => { const n = store.get(mode === 'flag' ? 'flags' : 'laps', 3) | 0; return mode === 'flag' && n === 99 ? n : Math.max(1, Math.min(5, n)); }, bots = mode => store.get(mode === 'flag' ? 'bots-flag' : 'bots', 3);
+  const timesKey = (world, n) => '-' + world + '-long' + (n > 1 ? '-' + n + 'laps' : ''); // best times are kept per world and number of laps; the ones from before the courses became longer don't compare
+  const fmt = t => { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
+  const cool = () => { try { return (localStorage.getItem('flight-cool') ?? localStorage.getItem('vg-cool')) === '1'; } catch (e) { return false; } }; // (vg-cool: from the time when two games shared the switch.)
+
+  function view() { // everything in the menu, as it is stored for the selected track
+    const [world, mode] = sel.split('-'), flag = mode === 'flag', n = laps(mode), mark = (q, k, v) => { for (const b of all(menu, q + ' button')) b.classList.toggle('on', b.dataset[k] === '' + v); }, wait = (id, t) => want === id ? 'Loading…' : t;
+    mark('#trk', 't', world); mark('#mode', 'm', mode); mark('#botsSeg', 'b', bots(mode)); mark('#lapSeg', 'l', n); mark('#qual', 'q', store.get('gfx', 'auto')); mark('#cool', 'v', +cool()); mark('.camSeg', 'c', store.get('cam', 'low')); mark('#snd', 's', store.get('sound', 1));
+    $('mDesc').textContent = DESC[sel]; $('lapSeg').previousElementSibling.textContent = flag ? 'Flags to win' : 'Laps'; $('lapSeg').lastElementChild.classList.toggle('hide', !flag);
+    for (const e of all(menu, '.lane')) e.classList.toggle('hide', flag); for (const e of all(menu, '.rule')) e.innerHTML = RULE[mode];
+    $('bStart').textContent = wait('bStart', 'Fly'); $('bRoom').textContent = wait('bRoom', (flag ? 'Play' : 'Race') + ' with others (create or join a room)'); stage.querySelector('.chg').textContent = wait('stage', 'Choose character and vehicle');
+    const key = timesKey(world, n), best = store.get('best' + key, null), won = store.get('ctf', { n: 0, w: 0 }), l = n + (n === 1 ? ' lap' : ' laps');
+    $('mBest').innerHTML = flag ? (won.n ? 'Rounds won: <b>' + won.w + ' of ' + won.n + '</b>' : '') : best != null ? 'Your best time for ' + l + ': <b>' + fmt(best) + '</b>' : 'No time for ' + l + ' yet. Fly your first run!';
+    $('mTimes').innerHTML = (flag ? [] : store.get('times' + key, [])).slice(0, 5).map((r, i) => `<tr><td>${i + 1}.</td><td><b>${fmt(r.t)}</b></td><td class="small">${new Date(r.at).toLocaleDateString()}</td><td class="small">${r.c ? r.c + ' crash' + (r.c > 1 ? 'es' : '') : ''}</td></tr>`).join('');
+  }
+
+  // ---------------- the picture of the selected track, and in front of it the character and the vehicle
+  const pic = t => 'racing/track-' + t + '.webp', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function picture() { // the new picture comes softly over the one before
+    const t = sel, i = new Image(); i.className = 'bg'; i.alt = ''; i.src = pic(t);
+    i.decode().catch(() => {}).then(() => {
+      if (t !== sel) return; const before = all(stage, '.bg'), done = () => before.forEach(b => b.remove()); before.at(-1).after(i);
+      if (calm || !i.animate) done(); else i.animate({ opacity: [0, 1] }, 250).finished.then(done, done);
+    });
+  }
+  function dress(s, { who, car, name, kind, vehicle, long }) {
+    const set = (q, src, alt) => { const i = s.querySelector(q); if (i.getAttribute('src') !== src) i.src = src; i.alt = alt; }; set('.who', 'racing/' + who + '.webp', name + ', ' + kind); set('.car', 'racing/car-' + car + '.webp', vehicle);
+    s.querySelector('.car').classList.toggle('long', !!long); s.querySelector('.cap b').textContent = name; s.querySelector('.cap span').textContent = vehicle;
+  }
+  view(); stage.querySelector('.bg').src = pic(sel); const look = store.get('look', null); if (look && look.who === store.get('who', 'vlad') && look.car === store.get('car', 'bike')) dress(stage, look); // written down the last time, because the lists of all characters and vehicles come later
+  menu.scrollTop = note ? note.y : 0;
+  // until its pictures are ready, the page stays empty (not for long): so the page before can stand until then
+  menu.classList.add('first'); { const show = () => { menu.classList.remove('first'); requestAnimationFrame(() => requestAnimationFrame(() => OLDPAGE.end())); }; Promise.all(all(stage, 'img').map(i => i.getAttribute('src') && i.decode().catch(() => {}))).then(show); setTimeout(show, 500); }
+  function others() { // the pictures of the other tracks come quietly, one after the other, so that a tap can show them at once. First those of the same game
+    if (navigator.connection && navigator.connection.saveData) return; const game = TRACK.split('-')[1], L = Object.keys(DESC).filter(t => t !== TRACK).sort((a, b) => b.endsWith(game) - a.endsWith(game));
+    const next = () => { if (!L.length || going) return; const i = new Image(); i.fetchPriority = 'low'; i.onload = i.onerror = next; i.src = pic(L.shift()); }; next();
+  }
+
+  // ---------------- another track
+  let fingers = 0, moved = -1e9; for (const ev of ['touchstart', 'touchend', 'touchcancel']) addEventListener(ev, e => { fingers = e.touches.length; }, { capture: true, passive: true }); menu.addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
+  const save = () => { try { sessionStorage.setItem('flight-menu', JSON.stringify({ track: sel, y: menu.scrollTop, want, at: Date.now() })); } catch (e) {} };
+  function load() { clearTimeout(timer); going = true; save(); location.replace('flight.html?track=' + sel); }
+  const later = ms => { clearTimeout(timer); timer = setTimeout(() => fingers || performance.now() - moved < 400 ? later(300) : load(), ms); }; // not while a finger moves the page
+  function pick(t) {
+    if (t === sel) return; sel = t; want = null; store.set('track', t); view(); picture(); clearTimeout(timer);
+    if (going) save(); else if (t !== TRACK) later(1000); else hop.port2.postMessage(0);
+  }
+  addEventListener('pagehide', () => { if (going) save(); }); addEventListener('pageshow', e => { if (e.persisted && going) load(); });
+  // The world is built in small pieces. In between, taps are answered; and nothing more is built when another track has been selected.
+  const hop = new MessageChannel(); let since = 0, resume = null;
+  hop.port1.onmessage = () => { if (!resume || sel !== TRACK || going) return; const f = resume; resume = null; since = performance.now(); f(); };
+  const pause = () => performance.now() - since < 40 ? null : new Promise(ok => { resume = ok; hop.port2.postMessage(0); });
+
+  // ---------------- taps
+  const seg = (id, k, f) => $(id).addEventListener('click', e => { const v = e.target.dataset && e.target.dataset[k]; if (v != null) f(v); }), mode = () => sel.split('-')[1];
+  seg('trk', 't', t => pick(t + '-' + mode())); seg('mode', 'm', m => pick(sel.split('-')[0] + '-' + m));
+  seg('lapSeg', 'l', n => { store.set(mode() === 'flag' ? 'flags' : 'laps', +n); view(); }); seg('botsSeg', 'b', n => { store.set(mode() === 'flag' ? 'bots-flag' : 'bots', +n); view(); });
+  seg('qual', 'q', q => { if (q === store.get('gfx', 'auto')) return; store.set('gfx', q); store.del('gfxLevel'); view(); load(); });
+  seg('cool', 'v', v => { if ((v === '1') === cool()) return; try { localStorage.setItem('flight-cool', v); } catch (e) {} view(); load(); });
+  seg('snd', 's', s => { store.set('sound', +s); view(); if (api.sound) api.sound(s === '1'); });
+  for (const s of all(menu, '.camSeg')) s.addEventListener('click', e => { const c = e.target.dataset && e.target.dataset.c; if (c) { store.set('cam', c); view(); } });
+  menu.addEventListener('click', e => { // too early for these three: remembered
+    const b = e.target.closest('#bStart, #bRoom, #stage'); if (!b || ready && sel === TRACK && !going) return;
+    e.stopPropagation(); want = b.id; view(); if (going) save(); else if (sel !== TRACK) load(); else if (want === 'bStart' && store.get('who', null) != null) { motion(); full(); }
+  }, true);
+  menu.querySelector('.mcol').addEventListener('click', e => { if (e.target === e.currentTarget && innerHeight > innerWidth && e.clientY < stage.getBoundingClientRect().bottom) stage.click(); }); // on an upright phone the empty top of the column lies over the picture
+  stage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stage.click(); } });
+
+  // ---------------- what a browser only allows during a tap: to feel how the phone is held (iPhone), and the full screen
+  let felt = null; const motion = () => felt ||= (async () => { try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') throw 0; return true; } catch (e) { felt = null; return false; } })();
+  function full(again) {
+    const d = document.documentElement; if (!isTouch || !d.requestFullscreen || document.fullscreenElement) return;
+    try { d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => { if (!again && document.fullscreenEnabled) addEventListener('touchend', () => full(true), { once: true, capture: true, passive: true }); }); } catch (e) {} // the tap was on the page before this one: the next touch asks again
+  }
+
+  const api = { store, isTouch, KNOWN, TRACK, laps, bots, timesKey, fmt, cool, view, pic, dress, pause, motion, full, sound: null, get selected() { return sel; },
+    ready() { if (ready) return; ready = true; if (sel !== TRACK || going) return; const b = want; want = null; view(); if (b) $(b).click(); setTimeout(others, 1200); } }; // the world is there
+  return api;
+})();
+</script>
+
+<div class="screen hide" id="garage"><div class="stage"><img class="bg" alt=""><img class="who" alt=""><img class="car" alt=""><div class="cap"><b></b><span></span></div></div>
   <div class="mcol">
     <h2 id="gWhoT">Character</h2><div class="grid" id="gWho" role="group" aria-labelledby="gWhoT"></div><p id="gWhoP"></p>
     <h2 id="gCarT">Vehicle</h2><div class="grid" id="gCar" role="group" aria-labelledby="gCarT"></div><p id="gCarP"></p>
@@ -228,7 +365,7 @@
     <ul class="pl" id="lPlayers"></ul>
     <div class="row"><button class="rb" id="lLook">Change my character or vehicle</button></div>
     <div class="row" id="lBotsRow"><span class="small">Computer players</span>
-      <div class="seg" id="lBots"><button data-b="0">None</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button><button data-b="4" class="hide more">4</button><button data-b="5" class="hide more">5</button></div>
+      <div class="seg" id="lBots"><button data-b="0">None</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button><button data-b="4">4</button><button data-b="5">5</button></div>
     </div>
     <div class="row hide" id="lSideRow"><span class="small">Teams</span>
       <div class="seg" id="lSide"><button data-v="mix">Mixed</button><button data-v="one">Friends against computer</button></div>
@@ -279,33 +416,15 @@ import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 import { COURSES, layCourse, layCut } from './racing/courses.js';
 
-const APP_VERSION = '56';
-const $ = id => document.getElementById(id);
-$('ver').textContent = 'v' + APP_VERSION;
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('flight-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('flight-' + k, JSON.stringify(v)); } catch (e) {} },
-  del(k) { try { localStorage.removeItem('flight-' + k); } catch (e) {} }
-};
-// a phone or tablet; a laptop with a touch screen counts as a PC, because its main pointer is a mouse or touchpad
-const isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && !matchMedia('(hover: hover) and (pointer: fine)').matches;
-// Seven worlds, and in each of them two games: a race along a course with gates, or capture the flag in an open world.
-// TRACK is both together, for example 'desert-race'. The names from before there were two games everywhere still work.
-const KNOWN = /^(forest|desert|dust|mushroom|megalith|darkmega|canyon)-(race|flag)$/;
-const TRACK = (() => {
-  const old = { forest: 'forest-flag', open: 'mushroom-flag', desert: 'desert-race', dust: 'dust-race', mushroom: 'mushroom-race' };
-  for (const t of [new URLSearchParams(location.search).get('track'), store.get('track', null)]) { const q = old[t] || t; if (KNOWN.test(q)) return q; }
-  return 'forest-flag';
-})();
+const $ = id => document.getElementById(id), { store, isTouch, KNOWN, TRACK, fmt, pause } = MENU;
 const [WORLD, MODE] = TRACK.split('-'), CTF = MODE === 'flag'; // CTF: capture the flag, a wide world without a course
 const FOREST = WORLD === 'forest', SHROOM = WORLD === 'mushroom', DUST = WORLD === 'dust', DARKW = WORLD === 'darkmega', MEGA = WORLD === 'megalith' || DARKW, DESERT = WORLD === 'desert' || DUST || MEGA, // the ship graveyard and the meadows of the megaliths are built like the desert
   CANYON = WORLD === 'canyon', // its shape comes from racing/canyon.js, its look from racing/canyonlook.js
   VALLEY = SHROOM && CTF; // the mushroom world without a road, with ponds, crystals and two giants
 const WORLD_NAMES = { forest: 'Alien forest', desert: 'Alien desert', dust: 'Ship graveyard', mushroom: 'Glowing mushrooms', megalith: 'Forgotten Megaliths', darkmega: 'Dark Megaliths', canyon: 'Canyon Run' };
 const trackName = WORLD_NAMES[WORLD] + (CTF ? ', capture the flag' : ', race');
-const KEY = '-' + WORLD + '-long'; // best times are kept per world; the ones from before the courses became longer don't compare
-if (!isTouch) { $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide'); }
 
+await pause(); // here and in many other places: a tap in the menu is answered before the building goes on
 // ---------------------------------------------------------------- random & noise
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let R = mulberry(20261217);
@@ -349,12 +468,13 @@ const GPU = (() => { // the graphics card's name, to spot browsers that draw wit
   } catch { return ''; }
 })();
 const NO_GPU = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(GPU);
-// "Cool phone": 30 pictures a second and a simpler picture. (vg-cool: from the time when two games shared the switch.)
-const COOL = (() => { try { return (localStorage.getItem('flight-cool') ?? localStorage.getItem('vg-cool')) === '1'; } catch { return false; } })(), setCool = on => { try { localStorage.setItem('flight-cool', on ? '1' : '0'); } catch {} location.reload(); };
+// "Cool phone": 30 pictures a second and a simpler picture.
+const COOL = MENU.cool();
 let level = COOL ? Math.max(gfx === 'low' ? 3 : 2, store.get('coolLevel', 2)) : gfx === 'high' ? 0 : gfx === 'low' ? Math.max(2, store.get('gfxLevel', 2)) : store.get('gfxLevel', NO_GPU ? 4 : 0);
 const BEST = isTouch && gfx === 'auto' ? 1 : 0; // on the small screen of a phone the last step can hardly be seen, but it costs warmth: only with "High"
 level = Math.min(LEVELS.length - 1, Math.max(BEST, level | 0));
 const DETAILED = level < 2; // how finely the ground and the undergrowth are built (fixed while the page is open)
+await pause();
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !NO_GPU, powerPreference: COOL ? 'low-power' : 'high-performance' });
@@ -407,6 +527,7 @@ scene.add(sun, sun.target);
   const m = sun.shadow.map = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: z }), gl = renderer.getContext(); SC.updateProjectionMatrix(); renderer.setRenderTarget(m); // only the depth is kept: no colour is written, and its memory is given back
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); renderer.clear(); renderer.setRenderTarget(null); gl.deleteTexture(renderer.properties.get(m.texture).__webglTexture); renderer.resetState(); }
 
+await pause();
 // sky dome
 {
   const g = new THREE.SphereGeometry(DESERT ? 360 : 300, 32, 16);
@@ -582,6 +703,7 @@ function needleSpray(g, x0, y0, len, ang, scale, cols, droop = 0.25) {
     x = nx; y = ny; a += droop / steps * (R() - .3);
   }
 }
+await pause();
 const SPRUCE_COLS = ['#1d3a22', '#2c5232', '#5d8a46'];
 const texBranch = canvasTex(256, 128, (g, w, h) => {
   // a fir branch seen from above: main twig left->right, side twigs
@@ -653,6 +775,7 @@ const texFern = canvasTex(512, 512, (g, w, h) => {
     }
   }
 });
+await pause();
 const texBark = canvasTex(128, 512, (g, w, h) => {
   g.fillStyle = '#c8c0b4'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 2600; i++) { const v = 150 + R() * 90 | 0; g.fillStyle = `rgba(${v},${v - 8},${v - 18},.5)`; g.fillRect(R() * w, R() * h, 2 + R() * 4, 6 + R() * 18); }
@@ -778,6 +901,7 @@ if (DUST) {
   for (const [o, s] of [[-.5, 60], [.15, 85], [.62, 55]]) { const a = CITY_AZ + o, p = new THREE.Mesh(new THREE.PlaneGeometry(s * .5, s), skyMat(new THREE.MeshBasicMaterial({ map: st, transparent: true, opacity: .6, side: THREE.DoubleSide }))); p.renderOrder = -900; p.position.set(Math.cos(a) * 218, s * .5 + 8, Math.sin(a) * 218); p.rotation.y = -a - Math.PI / 2; CITY.add(p); }
   SKY_OBJECTS.add(CITY);
 }
+await pause();
 // ---------------- the canyon: where its course runs, its floor, its walls and roofs
 const CY = CANYON ? (await import('./racing/canyon.js'))[CTF ? 'makeFlag' : 'makeRace']() : null;
 // the course: one point per metre, and the direction there. Those of the other worlds are in racing/courses.js
@@ -794,6 +918,7 @@ let LAPS = 1, FINISH_I = LOOP + LINE_I; // set for each race by setLaps()
 const lapOf = idx => clamp(Math.floor((idx - LINE_I) / LOOP), 0, LAPS - 1); // 0 = first lap
 const HALF_W = 7.5; // trail half width
 
+await pause();
 // how far each place is from the road (from the middle of a shortcut 3 m more: it is that much narrower), on a 4 m grid. DFI: which metre of the course is the nearest
 const DF_C = 4, DF_MIN = DESERT || CTF || FOREST || CANYON ? -560 : -460, DF_N = -DF_MIN / 2 + 1;
 const DF = new Float32Array(DF_N * DF_N).fill(1e18), DFI = new Int32Array(DF_N * DF_N).fill(-1);
@@ -871,6 +996,7 @@ if (MEGA) {
 }
 function statueGap(x, z) { let n = 1e9; for (const q of STATUES) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > 90 || Math.abs(dz) > 90) continue; const c = Math.cos(q.yaw), e = Math.sin(q.yaw), a = dx * c - dz * e, b = dx * e + dz * c; for (const f of q.feet) n = Math.min(n, Math.hypot(Math.max(0, Math.abs(a - f.a) - f.w), Math.max(0, Math.abs(b - f.b) - f.d)) || Math.max(Math.abs(a - f.a) - f.w, Math.abs(b - f.b) - f.d)); } return n; }
 
+await pause();
 // ---------------------------------------------------------------- ground (tiles, so the ones out of view are skipped)
 const GROUND_TILES = [];
 if (!CY) {
@@ -884,6 +1010,7 @@ if (!CY) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }); if (DESERT) sandy(m); if (SHROOM) glowing(m, 'ground'); if (FOREST) alienGround(m);
   GROUND_TILES.grid = { S, T, size, segs };
   for (let ti = 0; ti < T; ti++) for (let tj = 0; tj < T; tj++) {
+    await pause();
     const ox = -S / 2 + (ti + .5) * size, oz = -S / 2 + (tj + .5) * size;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs); geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
@@ -926,7 +1053,7 @@ if (!CY) {
     const g = new THREE.CircleGeometry(1500, 48); g.rotateX(-Math.PI / 2); g.translate(0, -9, 0); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(.4).map((v, i) => i % 3 ? v : 0), 3)); scene.add(new THREE.Mesh(g, m));
   }
 }
-const LOOK = CY ? await (await import('./racing/canyonlook.js')).makeLook(CY, { THREE, scene, renderer, SC, SUN_DIR, name: MODE }) : null; // the canyon has no hills but walls, floor and arches in one
+const LOOK = CY ? await (await import('./racing/canyonlook.js')).makeLook(CY, { THREE, scene, renderer, SC, SUN_DIR, name: MODE, pause }) : null; // the canyon has no hills but walls, floor and arches in one
 // Painted sand: three flat tones with soft shapes, wind lines in some places, the road a little redder. Its colour attribute carries patterns.
 function sandy(mat) {
   mat.onBeforeCompile = sh => {
@@ -1507,7 +1634,9 @@ function canyonTypes() {
   [[21, 1.15], [22, .8], [23, 1.4]].forEach(([seed, wide], k) => thing('crystal' + k, .4, LOOK.crystalGeo(seed, 26, 6, 12, wide), LOOK.crystalGeo(seed, 11, 4, 0, wide), LOOK.crystalMat, inkC)); [31, 32, 33].forEach((seed, k) => thing('boulder' + k, 1, LOOK.boulderGeo(seed, 3, vnoise), LOOK.boulderGeo(seed, 1, vnoise), LOOK.blockMat));
   return T;
 }
+await pause();
 const TYPES = CANYON ? canyonTypes() : SHROOM ? shroomTypes() : DUST ? dustTypes() : MEGA ? megaTypes() : DESERT ? desertTypes() : alienTypes();
+await pause();
 
 const fern = (() => {
   const B = new GeoBuilder(), n = V3(0, 1, 0);
@@ -2019,7 +2148,9 @@ function hulkDeck(D, at, show, steel, road, lamp) { // a crashed ship, nose up: 
 }
 const MIST = []; // things that nobody sees from far away in the mist: [object, x, z, radius]
 const inMist = m => { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const { center: c, radius: r } = g.boundingSphere; MIST.push([m, c.x, c.z, r]); };
+await pause();
 { const n = scene.children.length; buildDecks(); scene.children.slice(n).forEach(inMist); }
+await pause();
 function mistDraw() { const { x, z } = camera.position, far = LOD.far * 1.3; for (const [m, a, b, r] of MIST) m.visible = Math.hypot(a - x, b - z) - r < far; }
 
 let TREE_COUNT = 0;
@@ -2045,11 +2176,12 @@ if (FOREST) {
   // the trees: groves and clearings, always far enough apart to fly between them; a thick belt outside the world
   const TREES = [], kinds = ['balls', 'bowls', 'beads', 'spiral', 'balloon'];
   for (let k = 0; k < (CTF ? 9000 : 26000) && TREES.length < (CTF ? 420 : 840); k++) {
+    if (!(k & 63)) await pause();
     const a = R() * 6.2832, d = Math.sqrt(R()) * (WORLD_R + 130), x = Math.cos(a) * d, z = Math.sin(a) * d, out = d > WORLD_R + 12, road = trailDist(x, z), beside = !CTF && road < 46, on = !CTF && road < HALF_W, gap = beside ? 13 : out ? 27 : 30 + 26 * vnoise(x / 80 + 4, z / 80);
     if (d > WORLD_R - 10 && !out || !out && CTF && (road < LANE_W + 9 || Math.hypot(x, z) < DOME_R + 18 || nearBase(x, z, 44)) || !CTF && (on ? road < 3.5 || R() > .22 || nearGate(trailIndex(x, z)) || road < 5 && inBend(trailIndex(x, z)) || nearCut(x, z, 7) : road < HALF_W + 3) || TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < gap) || deckGap(x, z) < (on || beside ? 5 : 8)) continue;
     TREES.push([x, z]); const near = !out && road < 30, s = rnd(.72, 1.2) * (on ? .6 : near ? .9 : 1.1), kind = kinds[Math.floor(clamp(vnoise(x / 60 + 30, z / 60) * 1.5 - .25 + rnd(-.18, .18), 0, .999) * 5)]; put(kind, x, z, s, R() * 6.28, tintAt(x), rnd(.88, 1.15)); collAdd(x, z, (kind === 'balloon' ? 1 : 1.8) * s, 22);
   }
-  for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 160); T.farPool = makePool(T.far, 260); }
+  for (const t in TYPES) { await pause(); const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 160); T.farPool = makePool(T.far, 260); }
   if (CTF) { // the middle of the world: three crossing arches, and a small shining planet that hangs under them
     const g = new THREE.Group(), y = groundH(0, 0), crown = TYPES.arch.near[1][1], mat = crown.clone(); mat.onBeforeCompile = crown.onBeforeCompile; mat.customProgramCacheKey = crown.customProgramCacheKey; g.position.y = y;
     const add = (B, col) => { const m = new THREE.Mesh(bare(B), mat.clone()); m.material.onBeforeCompile = mat.onBeforeCompile; m.material.customProgramCacheKey = mat.customProgramCacheKey; m.material.color.set(col); m.castShadow = m.receiveShadow = true; const o = new THREE.Group(); o.add(m, inked(m)); g.add(o); return o; };
@@ -2084,6 +2216,7 @@ if (FOREST) {
     const free = (x, z, m) => deckGap(x, z) > 9 + m && trailDist(x, z) > HALF_W + 5 && !nearBase(x, z, 40) && GIANTS.every(g => Math.hypot(x - g.x, z - g.z) > 40 + m) && PONDS.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + 3 + m) && RINGS.every(p => Math.hypot(x - p[0], z - p[1]) > 24 + m) && CRYSTALS.every(p => Math.hypot(x - p[0], z - p[1]) > 13 + m);
     const STEP = 27;
     for (let gx = -540; gx <= 540; gx += STEP) for (let gz = -540; gz <= 540; gz += STEP) {
+      if (gz === -540) await pause();
       const x = gx + (R() - .5) * STEP * .75, z = gz + (R() - .5) * STEP * .75, far = Math.hypot(x, z), keep = R(), belt = far > WORLD_R + 38;
       if (far > 530 || (far > WORLD_R - 12 && !belt)) continue;
       const region = fbm(x / 150 + 20, z / 150 - 7, 2), crowd = vnoise(x / 95 + 8, z / 95);  // groves and clearings
@@ -2097,6 +2230,7 @@ if (FOREST) {
     }
     RINGS.forEach(([x, z], n) => { for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, sx = x + Math.cos(a) * 16, sz = z + Math.sin(a) * 16; q.setFromAxisAngle(Y, R() * 6); putSmall(sx, groundH(sx, sz) - .15, sz, rnd(1.5, 1.9), TINTS[1 + n % 5]); } });
   } else for (let gx = DF_MIN + 8; gx < -DF_MIN - 8; gx += SP) for (let gz = DF_MIN + 8; gz < -DF_MIN - 8; gz += SP) {
+    if (gz === DF_MIN + 8) await pause();
     const x = gx + (R() - .5) * SP * .8, z = gz + (R() - .5) * SP * .8;
     const d = trailDist(x, z); if (d > 112) continue;
     const idx = trailIndex(x, z), region = fbm(x / 70 + 5, z / 70 - 2, 2);
@@ -2114,7 +2248,7 @@ if (FOREST) {
     const type = region < .33 ? (R() < .7 ? 'aqua' : pick(['violet', 'bell'])) : region > .41 ? (R() < .62 ? 'fire' : pick(['violet', 'bell'])) : pick(['fire', 'violet', 'aqua', 'bell']);
     putBig(x, y, z, type, d < HALF_W + 4 ? rnd(13, 22) : R() < .12 ? rnd(26, 36) : rnd(9.5, 23), rnd(.85, 1.25));
   }
-  for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 900); T.farPool = makePool(T.far, 3000); }
+  for (const t in TYPES) { await pause(); const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 900); T.farPool = makePool(T.far, 3000); }
   // the shine around the caps: soft round pictures that always face the camera
   const geo = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(2, 2); geo.index = quad.index; geo.setAttribute('position', quad.attributes.position);
   const at = new Float32Array(halos.length * 4), co = new Float32Array(halos.length * 4);
@@ -2143,13 +2277,14 @@ if (FOREST) {
   for (const t in TYPES) TYPES[t].store = makeStore();
   const SP = 15, E = CTF ? 440 : 555, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = V3(0, 1, 0), names = Object.keys(TYPES);
   for (let gx = -E; gx < E; gx += SP) for (let gz = -E; gz < E; gz += SP) {
+    if (gz === -E) await pause();
     const x = gx + (R() - .5) * SP * .85, z = gz + (R() - .5) * SP * .85, d = trailDist(x, z); if ((CTF ? Math.hypot(x, z) > WORLD_R + 50 || nearBase(x, z, 40) || Math.hypot(x, z) < 20 : d > 118) || inShip(x, z, 12) || deckGap(x, z) < 5) continue;
     const idx = trailIndex(x, z), near = nearGate(idx), group = fbm(x / 45 + 11, z / 45 - 3, 2), on = d < HALF_W + 2; if (on && (near || !CTF && inBend(idx)) || d < HALF_W + 4 && nearCut(x, z, 7.5)) continue;
     if (R() > (on ? CTF ? 0 : .4 : clamp((group - .3) * 1.5, .1, .62) * (CTF ? .5 : 1))) continue;
     const name = on ? pick(['beam', 'plate', 'rib', 'beam']) : pick(names), T = TYPES[name], s = on ? rnd(.6, .85) : R() < .16 && d > 24 ? rnd(1.6, 2.6) : rnd(.7, 1.3), y = groundH(x, z) - .25 * s, a = R() * 6.28;
     q.setFromAxisAngle(Y, a).multiply(q2.setFromEuler(new THREE.Euler(rnd(-.12, .12), 0, rnd(-.12, .12)))); m4.compose(V3(x, y, z), q, V3(s, s, s)); const c = new THREE.Color().setHSL(rnd(.05, .13), rnd(0, .25), rnd(.72, .95)); storeAdd(T.store, m4, c, c, x, y + 2 * s, z, 7 * s); collAdd(x, z, T.rad * s, 4 * s); TREE_COUNT++;
   }
-  for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 160); T.farPool = makePool(T.far, 400); }
+  for (const t in TYPES) { await pause(); const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 160); T.farPool = makePool(T.far, 400); }
   buildShips();
   // capture the flag: the hulls are solid for everything, so nobody and no laser gets through the walls
   if (CTF) for (const [s, a, b] of HULLS) for (const k of [-1, 1]) { const at = (u, w, r) => collAdd(s.x + s.tx * u - s.tz * w * k, s.z + s.tz * u + s.tx * w * k, r, 27), m = (s.tw + s.hw) / 2, q = (s.hw - s.tw) / 2; for (let u = a + 1.6; u <= b - 1.4; u += 1.6) { at(u, s.tw + 1.6, 1.6); at(u, s.hw - 1.6, 1.6); } if (q > 1.6) for (let u = a + q; u <= b - q + 1; u += 3) at(u, m, q); for (let w = s.tw + 1.6; w <= s.hw - 1.6; w += 1.6) { at(a + 1.6, w, 1.6); at(b - 1.6, w, 1.6); } }
@@ -2158,6 +2293,7 @@ if (FOREST) {
   for (const t in TYPES) TYPES[t].store = makeStore();
   const SP = 8.5, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), names = Object.keys(TYPES);
   for (let gx = DF_MIN + 8; gx < -DF_MIN - 8; gx += SP) for (let gz = DF_MIN + 8; gz < -DF_MIN - 8; gz += SP) {
+    if (gz === DF_MIN + 8) await pause();
     const x = gx + (R() - .5) * SP * .8, z = gz + (R() - .5) * SP * .8;
     const d = trailDist(x, z); if (CTF ? Math.hypot(x, z) > WORLD_R + 70 || nearBase(x, z, 40) || Math.hypot(x, z) < 26 || d < HALF_W + 3 : d > 120) continue;
     const idx = trailIndex(x, z);
@@ -2181,14 +2317,14 @@ if (FOREST) {
     storeAdd(T.store, m4, tint, tint, x, y + h * .5, z, h * .6);
     collAdd(x, z, T.rad * h * w * .9 + 0.1, h * .9); TREE_COUNT++;
   }
-  for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 900); T.farPool = makePool(T.far, 3000); }
+  for (const t in TYPES) { await pause(); const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 900); T.farPool = makePool(T.far, 3000); }
 }
 if (MEGA) {
   for (const q of STATUES) { // solid: circles along the edge of each foot, and big ones inside
     const c = Math.cos(q.yaw), e = Math.sin(q.yaw), at = (a, b, r) => collAdd(q.x + a * c + b * e, q.z - a * e + b * c, r, 40);
     for (const f of q.feet) { for (let a = -f.w + 1.8; ; a = Math.min(a + 2.6, f.w - 1.8)) { at(f.a + a, f.b - f.d + 1.8, 1.8); at(f.a + a, f.b + f.d - 1.8, 1.8); if (a >= f.w - 1.81) break; } for (let b = -f.d + 1.8; ; b = Math.min(b + 2.6, f.d - 1.8)) { at(f.a - f.w + 1.8, f.b + b, 1.8); at(f.a + f.w - 1.8, f.b + b, 1.8); if (b >= f.d - 1.81) break; } const r = Math.min(f.w, f.d) - 1.5, l = Math.max(0, Math.max(f.w, f.d) - Math.min(f.w, f.d)); for (let t = -l; t <= l + .01; t += Math.max(3, r * .8)) f.w > f.d ? at(f.a + t, f.b, r) : at(f.a, f.b + t, r); }
   }
-  await buildStatues();
+  await pause(); await buildStatues(); await pause();
 }
 const fernStore = makeStore(), rockStore = makeStore();
 if (CANYON) { // crystals, boulders, loose stones, dry bushes. Where the sun does not reach, they are darker
@@ -2200,7 +2336,7 @@ if (CANYON) { // crystals, boulders, loose stones, dry bushes. Where the sun doe
   for (const [x, z, s, c] of CY.stones()) { const [k, l] = LOOK.lightAt(x, z); q.setFromEuler(new THREE.Euler(R() * .5, R() * 6, R() * .5)); add(rockStore, dim(new THREE.Color().setHSL(.05 + .03 * R(), .42 + .12 * c, .27 + .32 * c * c + .08 * R()), k, l), x, groundH(x, z) + s * .12, z, s * rnd(.9, 1.4), s, s, s * 1.5); }
   for (const [x, z, s] of CY.shrubs()) { const [k, l] = LOOK.lightAt(x, z); q.setFromAxisAngle(Y1, R() * 6); add(fernStore, dim(new THREE.Color(1.25, 1.2, 1.15), k, l), x, groundH(x, z) - .05, z, s * 1.5, s * 1.25, s * 1.5, s); }
   for (const t of CY.towers) collAdd(t.x, t.z, t.r, t.h);
-  for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 60); T.farPool = makePool(T.far, 160); for (const m of [...T.nearPool.meshes, ...T.farPool.meshes]) m.receiveShadow = false; }
+  for (const t in TYPES) { await pause(); const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 60); T.farPool = makePool(T.far, 160); for (const m of [...T.nearPool.meshes, ...T.farPool.meshes]) m.receiveShadow = false; }
 }
 const FLORA = (SHROOM ? shroomFlora() : FOREST ? alienFlora() : []).map((geo, k) => ({ geo, k, store: makeStore() }));
 {
@@ -2208,6 +2344,7 @@ const FLORA = (SHROOM ? shroomFlora() : FOREST ? alienFlora() : []).map((geo, k)
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), one = new THREE.Color(1, 1, 1);
   const tries = CANYON ? 0 : (DETAILED ? 30000 : 15000) * (CTF || FOREST ? 1.7 : 1.5), inPond = (x, z) => PONDS.some(p => Math.hypot(x - p[0], z - p[1]) < p[2] * 1.02);
   for (let k = 0; k < tries; k++) {
+    if (!(k & 255)) await pause();
     const i = Math.floor(R() * LOOP), side = R() < .5 ? -1 : 1, off = HALF_W - 0.5 + Math.pow(R(), 1.6) * 60;
     let x = PATH_X[i] - PATH_TZ[i] * off * side + (R() - .5) * 3, z = PATH_Z[i] + PATH_TX[i] * off * side + (R() - .5) * 3;
     if (CTF || FOREST) { [x, z] = inWorld(); if (vnoise(x / 26 + 3, z / 26) < (FOREST ? .62 : .42) || (FOREST && R() < .55) || inPond(x, z) || nearBase(x, z, 12) || (FOREST && collide(x, z, .3) < 0)) continue; } // in patches
@@ -2229,12 +2366,14 @@ const FLORA = (SHROOM ? shroomFlora() : FOREST ? alienFlora() : []).map((geo, k)
   }
   finishStore(fernStore); finishStore(rockStore);
   if (FOREST) for (let k = 0; k < 9000; k++) { // small plants grow in beds of one kind and one colour
+    if (!(k & 255)) await pause();
     const [x, z] = inWorld(), bed = vnoise(x / 17 + 60, z / 17); if (bed < .55 || trailDist(x, z) < LANE_W + 2 || nearBase(x, z, 20) || collide(x, z, .6) < 0) continue;
     const F = FLORA[Math.floor(clamp(vnoise(x / 30 + 9, z / 30) * 1.6 - .3, 0, .999) * 3)], s = rnd(.9, 2.1), y = groundH(x, z), cols = x < -90 ? ['#ffb04a', '#ff7a58', '#ffe07a'] : x > 90 ? ['#4ac8f0', '#7a94ff', '#5fe8d0'] : ['#ff7aa8', '#ffa8c8', '#ffd86a'];
     q.setFromAxisAngle(Y, R() * 6); m4.compose(V3(x, y - .04, z), q, V3(s, s * rnd(.85, 1.2), s)); storeAdd(F.store, m4, new THREE.Color(cols[Math.floor(clamp(vnoise(x / 13 + 70, z / 13) * 1.5 - .25, 0, .999) * 3)]).multiplyScalar(rnd(.9, 1.1)), one, x, y + s * .6, z, s * 1.4);
   }
   const FCOL = ['#35f0cc', '#4fc8ff', '#ff5fc8', '#ffb347', '#a77bff', '#ff7a5a', '#8dff9a'];
   if (SHROOM) for (let k = 0; k < tries * .42; k++) { // plants grow in patches of one kind and one colour
+    if (!(k & 255)) await pause();
     const i = Math.floor(R() * LOOP), side = R() < .5 ? -1 : 1, off = HALF_W + .6 + Math.pow(R(), 1.7) * 40;
     let x = PATH_X[i] - PATH_TZ[i] * off * side + (R() - .5) * 2, z = PATH_Z[i] + PATH_TX[i] * off * side + (R() - .5) * 2;
     if (VALLEY) { // most of them in beds, and rings of plants around the ponds
@@ -2367,6 +2506,7 @@ if (!CTF) makeGate(LINE_I, true);
 const beamMat = col => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(col) }, a: { value: 1 }, uT: GT },
       vertexShader: 'varying float vY; varying float vE; void main(){ vY = position.y; vec3 n = normalize(normalMatrix*normal); vec4 p = modelViewMatrix*vec4(position, 1.); vE = abs(dot(n, normalize(-p.xyz))); gl_Position = projectionMatrix*p; }',
       fragmentShader: 'varying float vY; varying float vE; uniform vec3 c; uniform float a; uniform float uT; void main(){ float k = pow(1. - vY, 1.6)*vE*vE*(.85 + .15*sin(vY*40. - uT*3.)); gl_FragColor = vec4(c*k*a, 1.); }' });
+await pause();
 // ---------------------------------------------------------------- the two bases and their flags
 const FLAGS = CTF ? TEAMS.map((T, k) => {
   const y = groundH(T.x, T.z), col = new THREE.Color(T.col), rg = mulberry(300 + k), geo = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true); geo.translate(0, .5, 0); T.y = y;
@@ -2452,13 +2592,16 @@ const makeMirror = plain => {
   [0, .38, .5, .56, 1].forEach((t, i) => l.addColorStop(t, P[i])); g.fillStyle = l; g.fillRect(0, 0, 256, 128); if (plain) { l = g.createLinearGradient(0, 0, 0, 128); [['#ffffff', 0, .75], ['#dfe6f0', .36, .7], ['#ffffff', .49, .9], ['#5a6472', .57, .6], ['#aab4c0', 1, .55]].forEach(([c, t, k]) => l.addColorStop(t, c + Math.round(k * 255).toString(16))); g.fillStyle = l; g.fillRect(0, 0, 256, 128); } else g.globalAlpha = .5; for (let k = plain ? 14 : 0; k < 14; k++) { g.fillStyle = k % 2 ? P[3] : P[0]; g.fillRect(k * 19 + 3, 30, 4 + k % 4 * 2, 34); }
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 };
+await pause();
 const FLEET = makeFleet({ THREE, ink: BIKE_INK, glowTex: texGlow, mirror: makeMirror(), polish: makeMirror(true) });
 // my own choice: the character and the vehicle
 const ME = { who: charOf(store.get('who', 'vlad')).id, car: carOf(store.get('car', 'bike')).id };
 /* The world stands still: where its things are is worked out once, here, and not anew for every picture. Only the things in "moves" do move. */
 { const moves = new Set([sun, sun.target, scene.userData.sky, SKY_OBJECTS, ...FLAGS.flatMap(f => [f.mesh, f.sign])]), still = o => { o.updateMatrix(); o.matrixAutoUpdate = false; };
   scene.matrixAutoUpdate = false; for (const o of [...scene.children, ...SKY_OBJECTS.children]) if (!moves.has(o)) o.traverse(still); }
+await pause();
 let bike = FLEET.make(ME); scene.add(bike);
+await pause(); // the last one: from here on, keys and fingers are listened to
 function setMyVehicle(look) { look = { ...look, eyes: cam === 'helmet' && RACE.on }; const k = JSON.stringify(look); if (bike.userData.key === k) return; scene.remove(bike); FLEET.free(bike); bike = FLEET.make(look); bike.userData.key = k; scene.add(bike); }
 // what everybody else drives, picked at random, and as different as possible
 function mixUp(racers) {
@@ -2623,14 +2766,6 @@ function readTilt() {
   const pitch = (Math.atan2(z, flat) - IN.neutralPitch) * 180 / Math.PI;
   return { roll, pitch };
 }
-async function askMotion() {
-  try {
-    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-      const r = await DeviceOrientationEvent.requestPermission(); return r === 'granted';
-    }
-  } catch (e) { return false; }
-  return true;
-}
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); IN.keys[k] = true;
   if (STEER_KEYS.includes(k)) IN.useMouse = false; // the keys take over until the mouse moves again
   if (e.key === 'Escape' || e.key === 'p') togglePause(); });
@@ -2702,9 +2837,9 @@ async function screenOn(on) {
   try { const l = await navigator.wakeLock.request('screen'); if (!scrWant || scrLock) { l.release(); return; } scrLock = l; l.addEventListener('release', () => { if (scrLock === l) scrLock = null; }); } catch {}
 }
 const NO_END = 99, CTFLAPS = n => n === NO_END || n === 1e6 ? 'no end' : n === 1 ? 'the first flag wins' : 'first to ' + n + ' flags'; let ENDLESS = false; // capture the flag only: play until somebody ends it
-let TKEY = KEY; // best times are kept per track and number of laps
+let TKEY = ''; // where the best times of this world and this number of laps are
 function setLaps(n) {
-  ENDLESS = CTF && n === NO_END; LAPS = ENDLESS ? 1e6 : clamp(Math.round(n) || 1, 1, MAX_LAPS); FINISH_I = LAPS * LOOP + LINE_I; TKEY = KEY + (LAPS > 1 ? '-' + LAPS + 'laps' : '');
+  ENDLESS = CTF && n === NO_END; LAPS = ENDLESS ? 1e6 : clamp(Math.round(n) || 1, 1, MAX_LAPS); FINISH_I = LAPS * LOOP + LINE_I; TKEY = MENU.timesKey(WORLD, LAPS);
   GATES.length = 0; S.best = null; if (CTF) return;
   for (let l = 0; l < LAPS; l++) for (const G of LAP_GATES) GATES.push({ i: G.i + l * LOOP, passed: false, missed: false });
   S.best = store.get('best' + TKEY, null);
@@ -2717,7 +2852,6 @@ function penalty(seconds) { S.penalty += seconds; blip($('tTime').parentElement,
 function lamps(n) { const l = $('lamps'); l.className = n > 3 ? 'on green' : 'on'; [...l.children].forEach((e, k) => { e.className = k < n && n < 4 ? 'r' : ''; }); if (n > 3) setTimeout(() => { if (l.className === 'on green') l.className = ''; }, 900); }
 function steerSign() { $('steer').classList.remove('hide'); clearTimeout(steerSign.t); steerSign.t = setTimeout(() => $('steer').classList.add('hide'), 4500); } // hold the left or the right side of the screen
 const wrongWay = on => { if (S.bad !== on) { S.bad = on; $('arrow').classList.toggle('bad', on); } };
-function fmt(t) { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); }
 function placeAt(i, speed, lat = 0, C = null) {
   i = clamp(i, 0, NP - 1); const [x, z, tx, tz] = wayAt(i, C);
   S.x = x - tz * lat; S.z = z + tx * lat; S.yaw = Math.atan2(tx, tz); S.v = speed; S.idx = i; S.bank = 0;
@@ -3272,7 +3406,7 @@ function frame(now) {
     }
   }
   if (quiet) return;
-  drawn++; shown++;
+  drawn++; shown++; if (drawn === 3) MENU.ready(); // by now everything has been drawn once: a race can begin without a stop
   visuals(dt, now);
   racersDraw(dt, now);
   audioUpdate(S.v, playing());
@@ -3309,7 +3443,7 @@ function watchSpeed(real) {
   } else FPS.good = 0;
 }
 requestAnimationFrame(frame);
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setResolution(); wake(); });
+{ const fit = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setResolution(); wake(); }; addEventListener('resize', fit); if (Math.abs(camera.aspect - innerWidth / innerHeight) > .01) fit(); } // or turned while the world was built
 document.addEventListener('visibilitychange', () => { if (document.hidden && !NET.role && (S.state === 'fly' || S.state === 'count')) togglePause(); if (document.hidden) hush(); else wake(); });
 
 // ---------------------------------------------------------------- menus
@@ -3319,78 +3453,19 @@ function showSpeed() {
     ? 'This browser is drawing without your graphics card, so the game can\'t run smoothly. In the browser\'s settings, search for "graphics acceleration" (or "hardware acceleration"), turn it on and restart the browser.'
     : Math.round(FPS.now) + ' pictures a second' + (card && !isTouch ? ' on ' + card : '') + '.';
 }
-const LAPKEY = CTF ? 'flags' : 'laps';
-const BOTKEY = CTF ? 'bots-flag' : 'bots', myBots = () => store.get(BOTKEY, 3);
-const myLaps = () => { const n = store.get(LAPKEY, 3) | 0; return CTF && n === NO_END ? n : clamp(n, 1, MAX_LAPS); };
-for (const b of document.querySelectorAll('.more')) b.classList.remove('hide');
+const LAPKEY = CTF ? 'flags' : 'laps', BOTKEY = CTF ? 'bots-flag' : 'bots', myBots = () => MENU.bots(MODE), myLaps = () => MENU.laps(MODE);
 if (CTF) {
-  for (const b of document.querySelectorAll('[data-l="99"]')) b.classList.remove('hide');
-  for (const e of document.querySelectorAll('.lane')) e.remove();
-  for (const e of document.querySelectorAll('.rule')) e.innerHTML = '<b>Fly through the flag of the other team, then carry it to your own base.</b> The flag falls down when its carrier is shot down or crashes. Touch a carrier with your vehicle, or fly over your fallen flag, and it goes back home.';
   $('radar').classList.remove('hide'); $('prog').classList.add('hide'); $('hud').classList.add('open');
-  for (const id of ['lapSeg', 'lLaps']) $(id).previousElementSibling.textContent = 'Flags to win'; $('bRoom').textContent = 'Play with others (create or join a room)'; $('roomEntry').querySelector('h1').textContent = 'Play with others'; $('lStart').textContent = 'Start the game';
+  $('lLaps').lastElementChild.classList.remove('hide'); $('lLaps').previousElementSibling.textContent = 'Flags to win'; $('roomEntry').querySelector('h1').textContent = 'Play with others'; $('lStart').textContent = 'Start the game';
 }
-const DESC = {
-  'forest-race': 'Race through a strange bright forest. Fly through every gate, under the arches and around trees made of balls, bowls and spirals.',
-  'forest-flag': 'Capture the flag on a strange bright planet. Two teams, two flags, three wide paths, and trees made of balls, bowls and spirals.',
-  'desert-race': 'Race across an alien desert under a ringed planet. Weave between the stone pinnacles, fly through every gate and don\'t hit the rocks.',
-  'desert-flag': 'Capture the flag under a ringed planet. Two teams, two flags, and three wide tracks through a field of tall rocks.',
-  'dust-race': 'A dead world of dust. After a battle in orbit, seven giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.',
-  'dust-flag': 'Capture the flag between five crashed spaceships. The three ways to the other base lead right through the wrecks.',
-  'darkmega-race': 'Black sand under a dead sun. Something that was not human has built these statues, and their eyes still glow. Race under the great worm, and up the spine of a stone giant and out through its jaws.',
-  'darkmega-flag': 'Capture the flag in the dark, at the feet of alien statues. The four-armed watcher guards one base, the king on the throne the other.',
-  'megalith-race': 'The planet of a lost race. Only its gigantic statues are left. Race past the minotaur and the knight, between the legs of the titan, and up the fallen obelisks.',
-  'megalith-flag': 'Capture the flag at the feet of gigantic statues that a lost race has left behind. The minotaur guards one base, the knight the other.',
-  'canyon-race': 'A narrow canyon of layered rock, with violet and blue crystals on its walls. Race up and down on a sandy road, under natural arches, through a cave, and jump off four cliffs.',
-  'canyon-flag': 'Capture the flag in a labyrinth of rock. Three canyons lead from base to base, and high above them you can jump from one table mountain to the next.',
-  'mushroom-race': 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.',
-  'mushroom-flag': 'Capture the flag in a wide valley of glowing mushrooms. Two teams, two flags, ponds and crystals, and a giant mushroom behind each base.'
-};
-function refreshMenu() {
-  setLaps(myLaps()); for (const b of $('lapSeg').children) b.classList.toggle('on', +b.dataset.l === myLaps());
-  $('mBest').innerHTML = CTF ? (w => w.n ? 'Rounds won: <b>' + w.w + ' of ' + w.n + '</b>' : '')(store.get('ctf', { n: 0, w: 0 })) : S.best != null ? 'Your best time for ' + lapText(LAPS) + ': <b>' + fmt(S.best) + '</b>' : 'No time for ' + lapText(LAPS) + ' yet. Fly your first run!';
-  const times = CTF ? [] : store.get('times' + TKEY, []);
-  const tb = $('mTimes'); tb.innerHTML = '';
-  times.slice(0, 5).forEach((r, i) => {
-    const tr = document.createElement('tr');
-    const d = new Date(r.at);
-    tr.innerHTML = `<td>${i + 1}.</td><td><b>${fmt(r.t)}</b></td><td class="small">${d.toLocaleDateString()}</td><td class="small">${r.c ? r.c + ' crash' + (r.c > 1 ? 'es' : '') : ''}</td>`;
-    tb.append(tr);
-  });
-  for (const b of $('qual').children) b.classList.toggle('on', b.dataset.q === gfx);
-  for (const b of $('cool').children) b.classList.toggle('on', (b.dataset.v === '1') === COOL);
-  for (const b of $('trk').children) b.classList.toggle('on', b.dataset.t === WORLD);
-  for (const b of $('mode').children) b.classList.toggle('on', b.dataset.m === MODE);
-  $('mDesc').textContent = DESC[TRACK];
-  for (const b of $('snd').children) b.classList.toggle('on', (b.dataset.s === '1') === AU.on);
-  for (const b of $('botsSeg').children) b.classList.toggle('on', +b.dataset.b === myBots());
-}
+function refreshMenu() { setLaps(myLaps()); MENU.view(); }
 refreshMenu();
-$('lapSeg').addEventListener('click', e => { const l = e.target.dataset && e.target.dataset.l; if (l == null) return; store.set(LAPKEY, +l); refreshMenu(); });
-$('botsSeg').addEventListener('click', e => { const b = e.target.dataset && e.target.dataset.b; if (b == null) return; store.set(BOTKEY, +b); refreshMenu(); });
-$('qual').addEventListener('click', e => {
-  const q = e.target.dataset && e.target.dataset.q; if (!q || q === gfx) return;
-  store.set('gfx', q); store.del('gfxLevel'); location.reload();
-});
-$('cool').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (v != null && (v === '1') !== COOL) setCool(v === '1'); });
-const goTrack = t => { if (t === TRACK) return; store.set('track', t); location.replace('flight.html?track=' + t); };
-$('trk').addEventListener('click', e => { const t = e.target.dataset && e.target.dataset.t; if (t) goTrack(t + '-' + MODE); });
-$('mode').addEventListener('click', e => { const m = e.target.dataset && e.target.dataset.m; if (m) goTrack(WORLD + '-' + m); });
-$('snd').addEventListener('click', e => {
-  const s = e.target.dataset && e.target.dataset.s; if (s == null) return;
-  AU.on = s === '1'; store.set('sound', AU.on ? 1 : 0);
-  if (AU.ctx) AU.master.gain.value = AU.on ? .8 : 0; hush();
-  refreshMenu();
-});
+MENU.sound = on => { AU.on = on; if (AU.ctx) AU.master.gain.value = on ? .8 : 0; hush(); };
 // Things that need a tap on the screen (motion sensors on iPhone, full screen, sound).
 async function prepareControls() {
   if (isTouch && IN.mode !== 'mouse') {
-    const ok = await askMotion(); sense(true); setTimeout(() => sense(playing()), 6000);
-    IN.mode = ok || IN.tiltOK ? 'tilt' : 'touch';
-    try {
-      if (document.documentElement.requestFullscreen && !document.fullscreenElement)
-        document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
-    } catch (e) {}
+    const ok = await MENU.motion(); sense(true); setTimeout(() => sense(playing()), 6000);
+    IN.mode = ok || IN.tiltOK ? 'tilt' : 'touch'; MENU.full();
   }
   audioInit(); hush(true);
 }
@@ -3440,7 +3515,7 @@ const garage = (() => {
   const face = id => { const d = document.createElement('span'); d.className = 'face'; d.style.backgroundPosition = facePos(id); return d; };
   const show = () => {
     const c = charOf(ME.who), k = carOf(ME.car);
-    for (const s of document.querySelectorAll('.stage')) { const set = (q, src, alt) => { const i = s.querySelector(q); if (i.getAttribute('src') !== src) i.src = src; i.alt = alt; }; set('.who', 'racing/' + c.id + '.webp', c.name + ', ' + c.kind.toLowerCase()); set('.car', 'racing/car-' + k.id + '.webp', k.name); s.querySelector('.car').classList.toggle('long', !!k.cam); s.querySelector('.cap b').textContent = c.name; s.querySelector('.cap span').textContent = k.name; }
+    const look = { who: c.id, car: k.id, name: c.name, kind: c.kind.toLowerCase(), vehicle: k.name, long: !!k.cam }; store.set('look', look); for (const s of document.querySelectorAll('.stage')) MENU.dress(s, look);
     const line = (p, b, t) => { p.replaceChildren(Object.assign(document.createElement('b'), { textContent: b }), ' ' + t); };
     line($('gWhoP'), c.name + ', ' + c.kind.toLowerCase() + '.', c.text); line($('gCarP'), k.name + ': shoots ' + k.shoots + '.', k.text + (k.hides ? ' Nobody sees the driver.' : ''));
     for (const [g, id] of [['gWho', c.id], ['gCar', k.id]]) for (const b of $(g).children) { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
@@ -3451,13 +3526,13 @@ const garage = (() => {
     for (const k of CARS) { const b = document.createElement('button'), i = document.createElement('span'); b.dataset.id = k.id; b.setAttribute('aria-label', k.name + ', shoots ' + k.shoots); i.className = 'veh'; i.style.backgroundPosition = CARS.indexOf(k) / (CARS.length - 1) * 100 + '% 0'; b.append(i); $('gCar').append(b); }
     for (const [g, key] of [['gWho', 'who'], ['gCar', 'car']]) $(g).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ME[key] = b.dataset.id; store.set(key, ME[key]); show(); });
   };
-  const open = (from, next = null) => { back = from; then = next; build(); show(); $(from).classList.add('hide'); $('garage').classList.remove('hide'); $('garage').scrollTop = 0; $('gDone').textContent = next ? 'Race' : 'Done'; };
+  const open = (from, next = null) => { back = from; then = next; build(); show(); $('garage').querySelector('.bg').src = MENU.pic(TRACK); $(from).classList.add('hide'); $('garage').classList.remove('hide'); $('garage').scrollTop = 0; $('gDone').textContent = next ? 'Race' : 'Done'; };
   const close = () => {
     if ($('garage').classList.contains('hide')) return; $('garage').classList.add('hide'); store.set('who', ME.who); store.set('car', ME.car);
     if (back === 'lobby') { if (!NET.role || RACE.on) return; const p = NET.players.get(NET.id); if (NET.role === 'host' && p) { Object.assign(p, ME); publishRoom(); } else netSend({ t: 'join', id: NET.id, name: NET.name, ...ME }); showLobby(); return; }
     $(back).classList.remove('hide'); if (!then) { setMyVehicle(ME); drawn = 1; wake(); } then?.(); // a few pictures behind the menu, so the new vehicle is ready when the race begins
   };
-  $('gDone').onclick = close; const st = $('stage'); st.onclick = () => open('menu'); $('menu').querySelector('.mcol').addEventListener('click', e => { const q = st.getBoundingClientRect(); if (e.target === e.currentTarget && e.clientY < q.bottom && e.clientX < q.right) open('menu'); }); /* on an upright phone the empty top of the column lies over the picture */ st.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open('menu'); } }; $('lLook').onclick = () => open('lobby'); show();
+  $('gDone').onclick = close; $('stage').onclick = () => open('menu'); $('lLook').onclick = () => open('lobby'); show();
   return { open, close, face, show, get chosen() { return store.get('who', null) != null; } };
 })();
 $('bStart').onclick = () => { if (garage.chosen) start(); else garage.open('menu', start); }; // the first time: who do you want to be?
@@ -4492,6 +4567,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
 
 window.__FLIGHT = { setCam, inHelmet, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
 
+setTimeout(() => { if (!document.hidden) MENU.ready(); }, 4000); // in case nothing can be drawn
 VGStore.keep('racing');
 </script>
 </body>
