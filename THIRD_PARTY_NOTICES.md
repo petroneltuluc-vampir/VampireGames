@@ -38,6 +38,14 @@ fantasy sound effects (Tinysized SFX).
 Footsteps: Kenney Impact Sounds (https://kenney.nl, CC0). Cut, mixed and levelled for this game; the vampires' hissing, the motors, propellers and signals
 of the robots were made for it.
 
+## Shots (`racing/shots.bin`, used by Vampire Racing)
+Sound effects from Pixabay (https://pixabay.com/sound-effects/), used under the Pixabay Content License — https://pixabay.com/service/license-summary/
+Hover bike: "Laser zap" (freesound_community). Needle fighter: "Machine gun" (dragon-studio). Silver egg: "SFX - Sci-Fi Gunshots Set, Style #01" (Fronbondi_Skegs).
+Flying surfboard: "Laser weld" (freesound_community). T-rex skull: "Plasma Gun Fire" (LordSonny). Ancient cube: "Laser zap 2" (freesound_community).
+Flying horseshoe: "Flash laser gun" (freesound_community). Heavy fighter: "Laser gun shot" (kalsstockmedia). Flying squid: "Sci-fi gun shot" (soundreality).
+Flying saucer: "FF ray gun blast #3" (flutie8211). Dragon skull: "SciFi laser gun shot sizzling" (kalsstockmedia).
+Cut, mixed, shaped and levelled for this game. They are part of the game and may not be passed on by themselves.
+
 ## Voice in the film (`vampire-film.mp3`, used by Hungry Vampire)
 Spoken by a computer voice: Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
 Made lower and louder for this game. It is not the voice of a real person. The music and the noises of the film were calculated for it.
