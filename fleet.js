@@ -71,7 +71,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     gloss: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: '#3a3a3a' }), matte: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 16, specular: '#262626' }),
     metal: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 130, specular: '#8a8a8a', envMap: mirror || null, combine: THREE.MixOperation, reflectivity: .17 }), chrome: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 160, specular: '#ffffff', envMap: mirror || null, combine: THREE.MixOperation, reflectivity: .72 }),
     silver: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 220, specular: '#ffffff', envMap: polish || mirror || null, combine: THREE.MixOperation, reflectivity: .78 }),
-    glass: new THREE.MeshPhongMaterial({ color: '#a8dcec', shininess: 160, specular: '#ffffff', transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false }), glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), wing: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: '#446', side: THREE.DoubleSide, transparent: true, opacity: .55, depthWrite: false }) };
+    glass: new THREE.MeshPhongMaterial({ color: '#a8dcec', shininess: 160, specular: '#ffffff', transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false }), glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), shade: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), wing: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: '#446', side: THREE.DoubleSide, transparent: true, opacity: .55, depthWrite: false }) };
   // several shapes as one, each with its own colour
   function join(list) {
     let nv = 0, ni = 0; for (const [g] of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
@@ -111,17 +111,19 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
 
   // ------------------------------------------------------------ the driver
   // hip: where they sit or stand; lean: how far forward; hands and feet: where they are (the right one, the left is mirrored)
-  function rider(B, who, { hip = [0, .5, -.42], lean = .72, hands = [.43, .58, .76], feet = [.36, 0, -.2], knee = .3, scale = 1, yaw = 0, at = [0, 0, 0], legs = true, cape = 1, left = null, leftFoot = null, wings = true } = {}) { if (!who) return; // an empty vehicle, for its picture
+  function rider(B, who, { hip = [0, .5, -.42], lean = .72, hands = [.43, .58, .76], feet = [.36, 0, -.2], knee = .3, scale = 1, yaw = 0, at = [0, 0, 0], legs = true, cape = 1, left = null, leftFoot = null, wings = true, arms = true } = {}) { if (!who) return; // an empty vehicle, for its picture
     const L = LOOKS[who] || LOOKS.vlad, fem = charOf(who).sex === 'f', kind = charOf(who).kind, P = new Parts(new THREE.Matrix4().compose(V(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), V(scale, scale, scale))); P.l = B.l;
     const c = Math.cos(lean), s = Math.sin(lean), T = (x, y, z) => [hip[0] + x, hip[1] + y * c - z * s, hip[2] + y * s + z * c], w = fem ? .86 : 1, body = L.chitin ? 'gloss' : 'matte', plate = L.chitin ? 'gloss' : 'metal', plain = g => { g.userData.noInk = true; return g; }; // plain: small, without an outline
     P.put(body, L.suit, loft([[-.1, 0, .12 * w, .1], [0, 0, .2 * w, .155], [.16, 0, (fem ? .15 : .195), .14], [.3, .005, .235 * w, .165], [.42, .01, .2 * w, .13], [.5, .01, .08, .06]].map(a => [...a.slice(0, 4), 2.3]), 14, 2), ...hip, -PI / 2 + lean, 0, 0); // built along z, turned up
     P.put('metal', L.gold, plain(new THREE.TorusGeometry(.19 * w, .024, 5, 16).scale(1, .8, 1)), ...T(0, .07, 0), PI / 2 + lean); // belt
+    if (B.own && !arms) P.l = B.own.l; // only a cut-off piece of an arm would be seen
     for (const sd of [-1, 1]) {
       const H = sd < 0 && left ? left : hands, F = sd < 0 && leftFoot ? leftFoot : feet, sh = T(sd * .27 * w, .53, 0), hd = [sd < 0 && left ? H[0] : sd * H[0], H[1], H[2]], el = [(sh[0] + hd[0]) / 2 + sd * .09, (sh[1] + hd[1]) / 2 - .09, (sh[2] + hd[2]) / 2 - .02], mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), bare = L.bare ? L.skin : L.suit;
       P.limb(body, bare, sh, el, .098 * w, .072, 8); P.limb(body, bare, el, hd, .066, .05, 8); P.put('matte', L.skin, ball(.066, 1, 1, 1.15, 8), ...hd); // arm, hand, arm guard with gold rims
       P.put(plate, L.plate, spike(mix(el, hd, .22), mix(el, hd, .84), .092, .068, 12)); for (const [t, r] of [[.22, .09], [.84, .067]]) { const q = mix(el, hd, t), d = V(hd[0] - el[0], hd[1] - el[1], hd[2] - el[2]).normalize(); P.put('metal', L.gold, plain(new THREE.TorusGeometry(r, .013, 4, 11).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d))), ...q); }
       if (legs) { const ft = [sd < 0 && leftFoot ? F[0] : sd * F[0], F[1], F[2]], th = [hip[0] + sd * .13, hip[1], hip[2]], kn = [(th[0] + ft[0]) / 2 + sd * .06, (th[1] + ft[1]) / 2 + knee * .35, (th[2] + ft[2]) / 2 + knee]; P.limb(body, L.legs || L.suit, th, kn, .13 * w, .1, 8); P.limb(body, L.legs || L.suit, kn, ft, .095, .07, 8); P.put(plate, L.plate, spike(mix(kn, ft, .12), mix(kn, ft, .78), .112, .082, 12)); P.put('metal', L.gold, plain(ball(.05, 1.1, 1.1, .8, 8)), kn[0], kn[1] + .02, kn[2] + .075); P.put('matte', '#17151c', loft([[.2, -.05, .03, .03], [.1, -.03, .062, .055], [-.08, -.02, .066, .075], [-.14, -.02, .04, .05]], 10, 2), ...ft); }
     }
+    if (B.own) P.l = B.own.l; // seen through the own eyes: from here on only the shadow is left
     if (cape && L.cape) { // black outside, red inside
       const neck = T(0, .6, -.19), at = (u, t) => [neck[0] + u * (.36 + .16 * t) * w, neck[1] - t * .62 * cape + .05 * Math.cos(u * 6 + 1) * t, neck[2] - t * .62 * cape - (1 - u * u) * .07 - .03 * Math.sin(u * 7) * t], rows = []; for (let i = 0; i <= 5; i++) rows.push(Array.from({ length: 9 }, (_, j) => at(j / 4 - 1, i / 5)));
       const g = cloth(rows); P.put('matte', L.cape, g.clone()); const hem = cloth([4.55, 5].map(q => rows[4].map((p, j) => { const u = q - 4, r = rows[5][j]; return [p[0] + (r[0] - p[0]) * u, p[1] + (r[1] - p[1]) * u - .004, p[2] + (r[2] - p[2]) * u - .012]; }))); hem.userData.noInk = true; P.put('matte', L.lining, hem); const g2 = flip(g); g2.translate(0, 0, .012); g2.userData.noInk = true; P.put('matte', L.lining, g2); g.dispose();
@@ -133,6 +135,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     }
     // the sculpted head and chest, bent at the neck: the chest leans with the driver, the head looks ahead
     const k = .178, nk = T(0, .56 + .6 * k, -.1 * k), hp = lean * .16, hcos = Math.cos(hp), hsin = Math.sin(hp);
+    { const y = 1.9 * k, z = 1.5 * k, e = V(nk[0], nk[1] + y * hcos - z * hsin, nk[2] + y * hsin + z * hcos).applyMatrix4(P.at); B.eye = [e.x, e.y, e.z]; }
     const bust = bustOf(who), N = new Float32Array(bust.points * 3), shapes = bust.filter(b => wings || (b.kind !== 'wing' && b.kind !== 'rib')).map(b => {
       const A = new Float32Array(b.P.length); for (let i = 0; i < A.length; i += 3) { const x = b.P[i] * k, y = b.P[i + 1], z = b.P[i + 2] * k; let t = clamp((y - 6.1) / 1.1, 0, 1); t = t * t * (3 - 2 * t); const q = T(x, .56 + (y - 5.95) * k, z), hy = (y - 6.55) * k, hz = z + .1 * k; A[i] = nk[0] + x; A[i + 1] = q[1] + (nk[1] + hy * hcos - hz * hsin - q[1]) * t; A[i + 2] = q[2] + (nk[2] + hy * hsin + hz * hcos - q[2]) * t; }
       for (let i = 0; i < b.I.length; i += 3) { const p = b.I[i] * 3, q = b.I[i + 1] * 3, r = b.I[i + 2] * 3, ax = A[q] - A[p], ay = A[q + 1] - A[p + 1], az = A[q + 2] - A[p + 2], bx = A[r] - A[p], by = A[r + 1] - A[p + 1], bz = A[r + 2] - A[p + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; for (let j = 0; j < 3; j++) { const o = b.same[b.I[i + j]] * 3; N[o] += nx; N[o + 1] += ny; N[o + 2] += nz; } } return [b, A];
@@ -188,20 +191,20 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     },
     needle(B, who) { // grown, not built: the wings bend a little, like the fins of a ray
       rider(B, who, { hip: [0, .03, .36], lean: .4, hands: [.19, .33, 1.06], legs: false, cape: 0 });
-      return { parts: [{}, { at: [.42, .03, 0], pair: true }], jets: [[0, .08, -2.5, 1.05]], jetCol: '#c8ff5a', glow: [1.6, 7, .4], anim: (t, v, n) => { const a = .015 + Math.sin(t * .0031) * .045; n[1][0].rotation.z = a; n[1][1].rotation.z = -a; } };
+      return { lift: .3, parts: [{}, { at: [.42, .03, 0], pair: true }], jets: [[0, .08, -2.5, 1.05]], jetCol: '#c8ff5a', glow: [1.6, 7, .4], anim: (t, v, n) => { const a = .015 + Math.sin(t * .0031) * .045; n[1][0].rotation.z = a; n[1][1].rotation.z = -a; } };
     },
     egg(B, who, C) { // lies on its side, the round end behind. All silver, nothing else on it
       const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * PI, y = -Math.cos(a), r = Math.sin(a) * (y > 0 ? 1 - .16 * y * y : 1); pts.push(new THREE.Vector2(Math.max(.0005, r * .92), y * (y > 0 ? 1.56 : 1.18))); }
-      const g = new THREE.LatheGeometry(pts, 56); g.computeVertexNormals(); B.put('silver', C.paint, g, 0, .36, -.1, PI / 2); return { jets: [[0, -.42, -.2, 1.2]], jetCol: '#58a8ff' };
+      const g = new THREE.LatheGeometry(pts, 56); g.computeVertexNormals(); B.put('silver', C.paint, g, 0, .36, -.1, PI / 2); return { jets: [[0, -.42, -.2, 1.2]], jetCol: '#58a8ff', eye: [0, 1.55, .42] };
     },
     surf(B, who) {
-      B.put('glow', AMMO.ray, ball(.05, 1, 1, 2.3, 8), 0, .205, 1.88); rider(B, who, { hip: [0, .72, 0], lean: .2, hands: [.72, 1.18, .16], feet: [.5, .13, 0], knee: .3, yaw: 1.15, at: [0, 0, -.05] }); return { parts: [{}], jets: [[-.205, -.17, -1.64, .6], [.205, -.17, -1.64, .6]], jetCol: '#ff6ad8' };
+      B.put('glow', AMMO.ray, ball(.05, 1, 1, 2.3, 8), 0, .205, 1.88); rider(B, who, { hip: [0, .72, 0], lean: .2, hands: [.72, 1.18, .16], feet: [.5, .13, 0], knee: .3, yaw: 1.15, at: [0, 0, -.05], arms: false }); return { parts: [{}], jets: [[-.205, -.17, -1.64, .6], [.205, -.17, -1.64, .6]], jetCol: '#ff6ad8' };
     },
     trex(B, who) { // the jaw snaps
-      rider(B, who, { hip: [0, .8, -.82], lean: .3, hands: [.24, 1.1, -.05], feet: [.46, .2, -.7], knee: .2, cape: 1.05 }); return { parts: [{}, { at: [0, .12, -.12] }], jets: [[-.6, .085, -1.78, .9], [.6, .085, -1.78, .9]], jetCol: '#5aff8a', anim: (t, v, n) => { const k = Math.sin(t * .0042), q = Math.max(0, Math.sin(t * .0011)) > .93 ? Math.abs(Math.sin(t * .02)) : .55 + .12 * k; n[1][0].rotation.x = .1 + .26 * q - .36; } };
+      rider(B, who, { hip: [0, .8, -.82], lean: .3, hands: [.24, 1.1, -.05], feet: [.46, .2, -.7], knee: .2, cape: 1.05 }); return { lift: .15, parts: [{}, { at: [0, .12, -.12] }], jets: [[-.6, .085, -1.78, .9], [.6, .085, -1.78, .9]], jetCol: '#5aff8a', anim: (t, v, n) => { const k = Math.sin(t * .0042), q = Math.max(0, Math.sin(t * .0011)) > .93 ? Math.abs(Math.sin(t * .02)) : .55 + .12 * k; n[1][0].rotation.x = .1 + .26 * q - .36; } };
     },
     cube(B, who, C) { // old stone with a deep round light on every side; the rings in front of the lights turn. In capture the flag the light has the colour of the team
-      return { parts: [{}, { at: [0, .42, 0] }, { at: [0, .42, 0] }, { at: [0, .42, 0] }], jets: [[0, -.5, 0, 1.4]], jetCol: C.team || '#38e8ee', anim: (t, v, n) => { n[1][0].rotation.z = t * .0005; n[2][0].rotation.x = -t * .00042; n[3][0].rotation.y = t * .0006; } };
+      return { parts: [{}, { at: [0, .42, 0] }, { at: [0, .42, 0] }, { at: [0, .42, 0] }], jets: [[0, -.5, 0, 1.4]], jetCol: C.team || '#38e8ee', eye: [0, 1.78, .34], anim: (t, v, n) => { n[1][0].rotation.z = t * .0005; n[2][0].rotation.x = -t * .00042; n[3][0].rotation.y = t * .0006; } };
     },
     shoe(B, who) { // the driver sits on a floating disc in the middle, the ring of windows turns round it
       rider(B, who, { hip: [0, .3, .2], lean: .06, hands: [.33, .5, .68], feet: [.2, .06, .64], knee: .2, cape: .6 });
@@ -210,7 +213,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     heavy(B, who) { // armour, guns, rockets; the windscreen is made of flat panes
       const a = [.108, .292, 1.43], b = [.148, .585, .985], c = [.216, .562, .715], d = [.262, .356, .775], m = p => [-p[0], p[1], p[2]], g = new THREE.BufferGeometry(), P = [], quad = (p, q, r, s) => P.push(...p, ...q, ...r, ...p, ...r, ...s); quad(a, b, m(b), m(a)); quad(a, d, c, b); quad(m(a), m(b), m(c), m(d)); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.noInk = true; B.put('glass', null, g);
       rider(B, who, { hip: [0, .27, .43], lean: .13, hands: [.18, .41, .83], legs: false, cape: 0, wings: false });
-      return { parts: [{}], jets: [[0, .03, -2.62, 1.35], [-.59, -.085, -2.34, .5], [.59, -.085, -2.34, .5]], jetCol: '#ff9a4a', glow: [2.1, 7, .5] };
+      return { lift: .22, parts: [{}], jets: [[0, .03, -2.62, 1.35], [-.59, -.085, -2.34, .5], [.59, -.085, -2.34, .5]], jetCol: '#ff9a4a', glow: [2.1, 7, .5] };
     },
     squid(B, who) { // swims through the air with its tip first, the arms trail behind
       rider(B, who, { hip: [0, .7, -.12], lean: .5, hands: [.28, .74, .66], feet: [.52, .06, -.05], knee: .28 });
@@ -228,7 +231,8 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
   };
 
   // car, who: from the lists above; team: the colour of the team (paints the whole vehicle) or null; light: the colour of the racer, for the lights
-  function make({ car = 'bike', who = 'vlad', team = null, light = null, paint = null, trim = null } = {}) {
+  // eyes: this one is seen from inside, through the eyes of its driver
+  function make({ car = 'bike', who = 'vlad', team = null, light = null, paint = null, trim = null, eyes = false } = {}) {
     const K = carOf(car), veh = new THREE.Group(), body = new THREE.Group(); veh.add(body); const col = new THREE.Color(light || team || K.light || K.trim), C = { paint: paint || K.paint, trim: trim || K.trim, light: col.clone().lerp(new THREE.Color('#ffffff'), K.id === 'cube' ? .12 : .3) };
     if (team) {
       const T = new THREE.Color(team), W = new THREE.Color('#ffffff'), own = k => new THREE.Color(K[k]); C.paint = T; let b = '#f4f4f0';
@@ -237,7 +241,8 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       if (b && !trim) C.trim = b;
     }
     C.skin = { a: paint || team ? C.paint : null, b: trim || (team && !['egg', 'cube', 'needle'].includes(K.id)) ? C.trim : null, light: C.light };
-    C.team = team; const B = new Parts(), r = BUILD[K.id](B, who && charOf(who).id, C, body); B.into(body);
+    C.team = team; const B = new Parts(); if (eyes) B.own = new Parts(); const r = BUILD[K.id](B, who && charOf(who).id, C, body); if (eyes) delete B.l.glass; B.into(body); // a pane right in front of the eyes would only tint the picture
+    if (eyes) { const L = ['gloss', 'matte', 'metal'].flatMap(k => (B.own.l[k] || []).map(([g]) => [g, null])); if (L.length) { const m = new THREE.Mesh(join(L), M.shade); m.castShadow = true; body.add(m); } }
     if (r.parts) { // the light copy of the sculpted vehicle; it comes as soon as it is loaded
       const nodes = r.parts.map(o => (o.pair ? [1, -1] : [0]).map(side => { const g = new THREE.Group(), [x, y, z] = o.at || [0, 0, 0]; g.position.set(side < 0 ? -x : x, y, z); g.userData.side = side; body.add(g); return g; })); r.nodes = nodes;
       const fill = () => { if (veh.userData.gone) return; const m = coat(K.id, C.skin || {}); veh.userData.coat = m; const S = SHAPE[K.id] = SHAPE[K.id] || (L => r.parts.map((o, i) => (o.pair ? [1, -1] : [0]).map(side => shapeOf(L[i], side))))(partsOf(K.id));
@@ -246,7 +251,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     }
     const [gw, gl, gz] = r.glow || [1.6, 3.6, 0], under = new THREE.Mesh(new THREE.PlaneGeometry(gw, gl).translate(0, -gz, 0), new THREE.MeshBasicMaterial({ map: glowTex, color: '#7fd8ff', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false })); under.rotation.x = -PI / 2; veh.add(under); // glow on the ground
     const flames = r.jets.map(([x, y, z, k = 1]) => { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: r.jetCol || '#ffa040', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.set(x, y, z); f.scale.setScalar(.7 * k); f.userData.k = k; body.add(f); return f; });
-    Object.assign(veh.userData, { body, under, flames, anim: r.anim ? (t, v) => r.anim(t, v, r.nodes) : null, car: K.id }); return veh;
+    Object.assign(veh.userData, { body, under, flames, anim: r.anim ? (t, v) => r.anim(t, v, r.nodes) : null, car: K.id, eye: r.eye || B.eye && [B.eye[0], B.eye[1] + (r.lift || 0), B.eye[2]] }); return veh;
   }
   const free = veh => { veh.userData.gone = true; veh.userData.coat?.dispose(); veh.traverse(o => { if (o.isMesh && !o.geometry.userData.keep) o.geometry.dispose(); if (o.isSprite) o.material.dispose(); }); };
   return { make, free, loaded, materials: M };

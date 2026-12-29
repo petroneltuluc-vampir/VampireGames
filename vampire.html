@@ -109,6 +109,7 @@
   .mcol { position:relative; box-sizing:border-box; max-width:520px; margin:0 auto; padding:calc(47vh - 26px) calc(22px + var(--sr)) calc(20px + var(--sb)) calc(22px + var(--sl)); }
   .mcol h1 { font-size:2.7rem; text-shadow:0 2px 18px #12050b,0 0 40px #12050b; } .mcol .best { margin:.2em 0 0; min-height:1.4em; }
   details { margin:14px 0; } summary { cursor:pointer; font-weight:700; padding:10px 0; font-size:.98rem; }
+  @media (max-aspect-ratio:1/1) { #hero { position:absolute; } } /* upright, the picture scrolls away with the page, so no text runs over it */
   @media (min-aspect-ratio:1/1) {
     #hero { width:58%; height:100%; object-position:50% 30%; -webkit-mask-image:linear-gradient(90deg,#000 76%,transparent); mask-image:linear-gradient(90deg,#000 76%,transparent); }
     .mcol { margin:0 0 0 56%; max-width:560px; min-height:100%; display:flex; flex-direction:column; justify-content:center; padding:calc(16px + var(--st)) calc(26px + var(--sr)) calc(16px + var(--sb)) 10px; }
@@ -195,7 +196,7 @@
 <script src="app.js" data-apk="HungryVampire"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
-const APP_VERSION = '30';
+const APP_VERSION = '31';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = { get(k, d) { try { const v = localStorage.getItem('vampire-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vampire-' + k, JSON.stringify(v)); } catch {} } };
