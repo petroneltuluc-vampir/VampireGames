@@ -140,7 +140,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '29';
+const APP_VERSION = '30';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'escoba-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1244,7 +1244,7 @@ function status(c, ways, done) {
 function lastMove() { // the last move, with small cards
   const m = V.lastMove; if (!m || V.phase !== 'play') return null;
   const esc = m.deal > 1 ? 'Two escobas!' : m.deal || m.escoba ? '¡Escoba!' : null, tile = x => land.tile(rankOf(x), EMBLEM[suitOf(x)], { O: '#b07a00', C: '#c4142b', E: '#2459ad', B: '#1c7a37' }[suitOf(x)], `${FIGNAME[rankOf(x)] || rankOf(x)} de ${SUITNAME[suitOf(x)].toLowerCase()}`), small = m.take.map(tile);
-  return land.move(h('b', { text: nameOf(m.by) }), m.deal ? 'took the first cards' : tile(m.c), m.deal ? null : small.length ? 'took' : 'stays on the table', small.length ? small : null, esc ? h('strong', { text: esc }) : null);
+  return land.move(h('b', { text: nameOf(m.by) }), m.deal ? 'took' : tile(m.c), m.deal ? null : small.length ? 'took' : 'stays on the table', small.length ? small : null, esc ? h('strong', { text: esc }) : null);
 }
 function handResult(last, cls = '') { // what every side got for the finished hand
   const S = V.scores.length, plus = (k, s) => last.win[k] === s ? ' +1' : '', rows = [['Escobas', s => last.escobas[s] ? `+${last.escobas[s]}` : '0'], ['Most cards', s => `${last.cards[s]}${plus('cards', s)}`], ['Most oros', s => `${last.oros[s]}${plus('oros', s)}`],

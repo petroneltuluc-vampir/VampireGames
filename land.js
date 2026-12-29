@@ -126,7 +126,7 @@ function size() {
   $('lHint').hidden = !(up && !app && phone() && !hintOff); $('lTurn').hidden = $('lFull').hidden = !canFull(); if (up) $('lFull').hidden = true;
   const u = clamp(Math.min(left.clientWidth / 360, left.clientHeight / 330), .55, 2.1); box.style.setProperty('--u', u.toFixed(3));
   if (Math.abs(box.scrollLeft - page * box.clientWidth) > 1) go(page, true);
-  now?.sized?.(); place();
+  long(); now?.sized?.(); place();
 }
 addEventListener('resize', size);
 
@@ -138,7 +138,7 @@ const PLACE = {
   3: [[50, 92.5, 50, 69], [16.5, 27, 39, 45, -1], [83.5, 27, 61, 45, 1]],
   4: [[50, 92.5, 50, 72.5], [16.5, 47, 39, 52, -1], [50, 8, 50, 31.5], [83.5, 44, 61, 52, 1]],
   5: [[50, 92.5, 50, 73.5], [16.5, 55, 39, 54, -1], [28, 8, 38, 31.5], [72, 8, 62, 31.5], [83.5, 48, 61, 54, 1]],
-  6: [[50, 92.5, 50, 73.5], [16.5, 62, 39, 61, -1], [16.5, 28, 39, 39.5, -1], [50, 8, 50, 28], [83.5, 26, 61, 39.5, 1], [83.5, 57, 61, 61, 1]],
+  6: [[50, 92.5, 50, 73.5], [16.5, 60, 39, 61, -1], [16.5, 26, 39, 39.5, -1], [50, 8, 50, 28], [83.5, 22.5, 61, 39.5, 1], [83.5, 52.5, 61, 61, 1]],
 };
 function robot() { // a computer player
   const e = h('span', { class: 'lcpu', title: 'Computer', 'aria-label': 'Computer' });
@@ -312,15 +312,16 @@ function show(o) {
   const wait = !T.lost && !o.mine && T.V.seats[o.turn], gone = wait && !wait.online && !wait.autoplay && !wait.bot; // the game waits for somebody who is not there
   const text = T.lost ? 'Lost the connection to the host. Trying again…' : gone ? `${wait.name} is away. The game waits.` : o.say || '';
   if (say.textContent !== text) say.textContent = text; say.className = T.lost || gone ? 'bad' : o.mine ? 'mine' : ''; $('lSub').textContent = o.sub || '';
-  const head = $('lHead'); head.className = o.last === undefined ? '' : 'last' + (o.sub ? ' sub' : ''); $('lLast').replaceChildren(...[o.last].flat().filter(Boolean)); // its place is always kept, so that your cards never change their size in the middle of a hand
+  const head = $('lHead'); head.className = o.last === undefined ? '' : 'last' + (o.sub ? ' more' : ''); $('lLast').replaceChildren(...[o.last].flat().filter(Boolean)); // its place is always kept, so that your cards never change their size in the middle of a hand
   side.replaceChildren(...(gone && T.role === 'host' ? [h('button', { type: 'button', class: 'primary', onclick: () => T.act({ t: 'autoplay', i: o.turn }), text: 'Computer plays' })] : [o.side].flat().filter(Boolean))); bid.replaceChildren(...[o.bid].flat().filter(Boolean)); bid.hidden = !bid.firstChild;
-  head.classList.toggle('two', say.offsetHeight > parseFloat(getComputedStyle(say).lineHeight) * 1.5); // a long text needs the place of the last move
+  long();
   left.replaceChildren(...[o.left].flat().filter(Boolean)); left.className = o.look || '';
   const list = o.cards || []; if (o.only && list.length === 1) sel.add(list[0].c); // your last card: nothing to choose
   fan.classList.toggle('free', !o.play); $('lMid').replaceChildren(...(list.length ? [] : [o.mid].flat().filter(Boolean))); hand(list); buttons(); size0();
   const k = T.book?.() || ''; if (k !== book) { book = k; const d = $('lB').querySelector('details'), n = rules(); n.open = d.open; d.replaceWith(n); } // the rules of the kind of poker that is being played
   $('lA').replaceChildren(...[o.board].flat().filter(Boolean)); $('lInfo').replaceChildren(...[o.info].flat().filter(Boolean)); your();
 }
+const long = () => $('lHead').classList.toggle('two', say.offsetHeight > parseFloat(getComputedStyle(say).lineHeight) * 1.5); // a text in two lines needs the place of the last move
 const size0 = () => { if (innerWidth !== W || innerHeight !== H) size(); now.sized?.(); place(); };
 return { show, hide, seats, robot, corner, pile, tile, move, chip, points, about, picked, get on() { return !box.hidden; }, unpick() { sel.clear(); if (now) { for (const f of all.values()) f.classList.remove('sel'); } } };
 };
