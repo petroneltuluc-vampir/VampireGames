@@ -17,16 +17,16 @@ export const CHARS = [
   { id: 'rigel', kind: 'Star alien', name: 'Rigel', sex: 'm', text: 'A blue giant with a short temper. Blue giants explode.' },
   { id: 'vega', kind: 'Star alien', name: 'Vega', sex: 'f', text: 'Every freckle is a star that stood in her way.' }
 ];
-// ammo: how a shot looks (see AMMO); col: its colour; hides: the driver is inside and cannot be seen
+// ammo: how a shot looks (see AMMO); col: its colour; gun: where the shots start (side, up, forward); cam: the camera stays this much further behind (long ships); hides: the driver is inside and cannot be seen
 export const CARS = [
   { id: 'bike', name: 'Hover bike', ammo: 'pulse', shoots: 'pulse lasers', text: 'The classic.', paint: '#4e682c', trim: '#de4012' },
-  { id: 'needle', name: 'Needle fighter', ammo: 'spike', shoots: 'needles', text: 'It was not built. It grew.', paint: '#88a69c', trim: '#261438', light: '#d8f06a' },
+  { id: 'needle', name: 'Needle fighter', ammo: 'spike', shoots: 'needles', text: 'It was not built. It grew.', cam: 1, paint: '#88a69c', trim: '#261438', light: '#d8f06a' },
   { id: 'egg', name: 'Silver egg', ammo: 'blue', shoots: 'blue plasma balls', text: 'Solid silver, perfectly smooth.', paint: '#dfe4ec', trim: '#58b8ff', hides: true },
   { id: 'surf', name: 'Flying surfboard', ammo: 'ray', shoots: 'one long laser beam', text: 'Hold the button and keep the beam on the target.', paint: '#ff7a3a', trim: '#ffe04a', light: '#ff3ad0' },
   { id: 'trex', name: 'T-rex skull', ammo: 'green', shoots: 'green plasma balls', text: '66 million years old, and still hungry.', paint: '#bd9668', trim: '#4aff7a' },
   { id: 'cube', name: 'Ancient cube', ammo: 'aqua', shoots: 'turquoise plasma balls', text: 'Older than the stars. Nobody knows who switched it on.', paint: '#302f30', trim: '#2ff0e0', light: '#2fe4f0', hides: true },
   { id: 'shoe', name: 'Flying horseshoe', ammo: 'ring', shoots: 'energy rings', text: 'Brings luck. Mostly to the driver.', paint: '#7c6e5a', trim: '#7a583c', light: '#ffb048' },
-  { id: 'heavy', name: 'Heavy fighter', ammo: 'rocket', shoots: 'rockets', text: 'Three tons of rockets and one small seat.', paint: '#54090b', trim: '#c45812', light: '#ffb45a' },
+  { id: 'heavy', name: 'Heavy fighter', ammo: 'rocket', shoots: 'rockets', text: 'Three tons of rockets and one small seat.', gun: [.72, -.14, 1.3], cam: 1, paint: '#54090b', trim: '#c45812', light: '#ffb45a' },
   { id: 'squid', name: 'Flying squid', ammo: 'ink', shoots: 'ink blobs', text: 'Ten arms, no brakes, very good eyes.', paint: '#ba0e2e', trim: '#ff9660', light: '#28beff' },
   { id: 'saucer', name: 'Flying saucer', ammo: 'bolt', shoots: 'lightning', text: 'Borrowed. The owner does not know yet.', paint: '#8f9db4', trim: '#45c29e', light: '#5affd0' },
   { id: 'skull', name: 'Dragon skull', ammo: 'fire', shoots: 'fireballs', text: 'The dragon is gone. The fire is not.', paint: '#decca6', trim: '#ff7a1a' }
@@ -187,8 +187,8 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       B.put('glass', null, pane([0, .3, .6], [.262, .5, .715], .51)); rider(B, who); return { parts: [{}], jets: [[-.5, -.04, -2.02], [.5, -.04, -2.02]] };
     },
     needle(B, who) { // grown, not built: the wings bend a little, like the fins of a ray
-      rider(B, who, { hip: [0, .15, -.27], lean: .3, hands: [.2, .4, .35], legs: false, cape: 0 });
-      return { parts: [{}, { at: [.42, .03, 0], pair: true }], jets: [[0, .1, -1.9, 1.1]], jetCol: '#c8ff5a', anim: (t, v, n) => { const a = .015 + Math.sin(t * .0031) * .045; n[1][0].rotation.z = a; n[1][1].rotation.z = -a; } };
+      rider(B, who, { hip: [0, .03, .36], lean: .4, hands: [.19, .33, 1.06], legs: false, cape: 0 });
+      return { parts: [{}, { at: [.42, .03, 0], pair: true }], jets: [[0, .08, -2.5, 1.05]], jetCol: '#c8ff5a', glow: [1.6, 7, .4], anim: (t, v, n) => { const a = .015 + Math.sin(t * .0031) * .045; n[1][0].rotation.z = a; n[1][1].rotation.z = -a; } };
     },
     egg(B, who, C) { // lies on its side, the round end behind. All silver, nothing else on it
       const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * PI, y = -Math.cos(a), r = Math.sin(a) * (y > 0 ? 1 - .16 * y * y : 1); pts.push(new THREE.Vector2(Math.max(.0005, r * .92), y * (y > 0 ? 1.56 : 1.18))); }
@@ -208,9 +208,9 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       return { parts: [{}, { at: [0, 0, .42] }], jets: [[-1.095, -.115, -1.12, .8], [1.095, -.115, -1.12, .8]], jetCol: '#ffb45a', anim: (t, v, n) => { n[1][0].rotation.y = t * .0011; } };
     },
     heavy(B, who) { // armour, guns, rockets; the windscreen is made of flat panes
-      const a = [.13, .355, 1.205], b = [.158, .655, .905], c = [.222, .625, .69], d = [.262, .375, .76], m = p => [-p[0], p[1], p[2]], g = new THREE.BufferGeometry(), P = [], quad = (p, q, r, s) => P.push(...p, ...q, ...r, ...p, ...r, ...s); quad(a, b, m(b), m(a)); quad(a, d, c, b); quad(m(a), m(b), m(c), m(d)); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.noInk = true; B.put('glass', null, g);
-      rider(B, who, { hip: [0, .36, .42], lean: .1, hands: [.185, .47, .8], legs: false, cape: 0, wings: false });
-      return { parts: [{}], jets: [[0, .03, -1.95, 1.5], [-.655, -.105, -1.55, .55], [.655, -.105, -1.55, .55]], jetCol: '#ff9a4a' };
+      const a = [.108, .292, 1.43], b = [.148, .585, .985], c = [.216, .562, .715], d = [.262, .356, .775], m = p => [-p[0], p[1], p[2]], g = new THREE.BufferGeometry(), P = [], quad = (p, q, r, s) => P.push(...p, ...q, ...r, ...p, ...r, ...s); quad(a, b, m(b), m(a)); quad(a, d, c, b); quad(m(a), m(b), m(c), m(d)); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.noInk = true; B.put('glass', null, g);
+      rider(B, who, { hip: [0, .27, .43], lean: .13, hands: [.18, .41, .83], legs: false, cape: 0, wings: false });
+      return { parts: [{}], jets: [[0, .03, -2.62, 1.35], [-.59, -.085, -2.34, .5], [.59, -.085, -2.34, .5]], jetCol: '#ff9a4a', glow: [2.1, 7, .5] };
     },
     squid(B, who) { // swims through the air with its tip first, the arms trail behind
       rider(B, who, { hip: [0, .7, -.12], lean: .5, hands: [.28, .74, .66], feet: [.52, .06, -.05], knee: .28 });
@@ -244,7 +244,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
         nodes.forEach((N, i) => N.forEach((g, j) => { const h = new THREE.Mesh(S[i][j].skin, m); h.castShadow = true; h.position.copy(g.position).negate(); g.add(h); if (ink) { const o = new THREE.Mesh(S[i][j].ink, ink); o.position.copy(h.position); o.userData.ink = true; g.add(o); } })); };
       when(fill);
     }
-    const under = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 3.6), new THREE.MeshBasicMaterial({ map: glowTex, color: '#7fd8ff', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false })); under.rotation.x = -PI / 2; veh.add(under); // glow on the ground
+    const [gw, gl, gz] = r.glow || [1.6, 3.6, 0], under = new THREE.Mesh(new THREE.PlaneGeometry(gw, gl).translate(0, -gz, 0), new THREE.MeshBasicMaterial({ map: glowTex, color: '#7fd8ff', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false })); under.rotation.x = -PI / 2; veh.add(under); // glow on the ground
     const flames = r.jets.map(([x, y, z, k = 1]) => { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: r.jetCol || '#ffa040', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.set(x, y, z); f.scale.setScalar(.7 * k); f.userData.k = k; body.add(f); return f; });
     Object.assign(veh.userData, { body, under, flames, anim: r.anim ? (t, v) => r.anim(t, v, r.nodes) : null, car: K.id }); return veh;
   }

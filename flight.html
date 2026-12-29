@@ -93,7 +93,7 @@
   .stage { position:fixed; left:0; top:0; width:100%; height:52vh; overflow:hidden; cursor:pointer; border:0; padding:0; background:none; color:inherit; font:inherit; text-align:left; -webkit-mask-image:linear-gradient(#000 80%,transparent); mask-image:linear-gradient(#000 80%,transparent); }
   .stage .bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 40%; }
   .stage .who { position:absolute; left:50%; bottom:-6%; height:104%; transform:translateX(-62%); filter:drop-shadow(0 0 26px rgba(10,6,40,.6)); }
-  .stage .car { position:absolute; right:0; bottom:13%; width:min(62%,56vh); filter:drop-shadow(0 10px 14px rgba(6,4,30,.65)); }
+  .stage .car { position:absolute; right:0; bottom:13%; width:min(62%,56vh); filter:drop-shadow(0 10px 14px rgba(6,4,30,.65)); } .stage .car.long { width:min(84%,72vh); right:0; bottom:9%; filter:drop-shadow(0 0 5px rgba(8,5,40,.85)) drop-shadow(0 10px 14px rgba(6,4,30,.65)); }
   .stage .cap { position:absolute; left:16px; bottom:15%; text-shadow:0 1px 8px #0a0628,0 0 3px #0a0628; line-height:1.25; } .stage .cap b { display:block; font-family:"Bricolage Grotesque",system-ui,sans-serif; font-weight:800; font-size:1.35rem; } .stage .cap span { font-size:.88rem; display:block; }
   .stage .chg { position:absolute; right:12px; top:max(12px,env(safe-area-inset-top)); background:#fff; color:#17181b; border-radius:999px; padding:9px 15px; font-weight:700; font-size:.9rem; }
   #garage { background:#111042; padding:0; display:block; z-index:5; } #garage.hide { display:none; } #garage .stage { cursor:default; } #garage h2 { font-size:1rem; margin:0 0 5px; }
@@ -106,7 +106,7 @@
   details { margin:10px 0; } summary { cursor:pointer; font-weight:700; padding:10px 0; font-size:.98rem; }
   @media (min-aspect-ratio:1/1) {
     #hero { width:54%; height:100%; object-position:40% 50%; -webkit-mask-image:linear-gradient(90deg,#000 80%,transparent); mask-image:linear-gradient(90deg,#000 80%,transparent); }
-    .stage { width:54%; height:100%; -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent); mask-image:linear-gradient(90deg,#000 84%,transparent); } .stage .who { height:100%; bottom:0; transform:translateX(-66%); } .stage .car { width:min(60%,78vh); right:3%; bottom:2%; } .stage .cap { left:max(16px,env(safe-area-inset-left)); bottom:16px; } .stage .chg { right:auto; left:max(16px,env(safe-area-inset-left)); }
+    .stage { width:54%; height:100%; -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent); mask-image:linear-gradient(90deg,#000 84%,transparent); } .stage .who { height:100%; bottom:0; transform:translateX(-66%); } .stage .car { width:min(60%,78vh); right:3%; bottom:2%; } .stage .car.long { width:min(74%,98vh); right:1%; bottom:2%; } .stage .cap { left:max(16px,env(safe-area-inset-left)); bottom:16px; } .stage .chg { right:auto; left:max(16px,env(safe-area-inset-left)); }
     #garage .mcol { padding-top:calc(12px + env(safe-area-inset-top)); }
     .mcol { margin:0 0 0 53%; max-width:560px; min-height:100%; display:flex; flex-direction:column; justify-content:center; padding:calc(16px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 10px; }
   }
@@ -267,7 +267,7 @@
 import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 
-const APP_VERSION = '52';
+const APP_VERSION = '53';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -2833,8 +2833,8 @@ function shareTeams(list, side) {
   for (const r of list) if (r.bot) { r.team = n[1] < n[0] ? 1 : n[0] < n[1] ? 0 : k++ % 2; n[r.team]++; }
   return list;
 }
-function spawnPose(r) { // in front of the own flag, three side by side, looking into the forest
-  const T = TEAMS[r.team], d = r.team ? -1 : 1, row = Math.floor(r.nth / 3), x = T.x + d * (11.5 - row * 6), z = T.z + [0, -3.6, 3.6][r.nth % 3]; return { x, z, yaw: d > 0 ? Math.PI / 2 : -Math.PI / 2, y: groundH(x, z) + 2.1 };
+function spawnPose(r) { // in front of the own flag, three side by side, looking into the forest. The second row stands in the gaps of the first, so that long ships do not touch
+  const T = TEAMS[r.team], d = r.team ? -1 : 1, row = Math.floor(r.nth / 3), x = T.x + d * (13 - row * 7.5), z = T.z + [0, -3.6, 3.6][r.nth % 3] + (row % 2) * 1.8; return { x, z, yaw: d > 0 ? Math.PI / 2 : -Math.PI / 2, y: groundH(x, z) + 2.1 };
 }
 function ctfReset() { CT.score = [0, 0]; CT.ev = 0; CT.last = null; CT.st = {}; CT.over = false; CT.saved = false; for (const f of FLAGS) flagHome(f); }
 function flagHome(f) { const T = TEAMS[f.k]; f.at = 'home'; f.by = null; f.x = T.x; f.z = T.z; f.t = 0; f.lockT = 0; }
@@ -3155,7 +3155,7 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat 
 setCam(camHigh, false);
 function camTarget(out, look) {
   const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0; // high: far behind and high up
-  const back = lerp(7.2, 14.5, far), up = lerp(2.6, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back); if (CY?.flag) CY.keep(out, 1.5, S);
+  const long = carOf(bike.userData.car).cam || 0, back = lerp(7.2 + long, 14.5 + long, far), up = lerp(2.6 + .22 * long, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back); if (CY?.flag) CY.keep(out, 1.5, S);
   const gh = floorY(out.x, out.z, S.y + 1) + 1.2; if (out.y < gh) out.y = gh; const roof = Math.min(deckAbove(S.x, S.z, S.y), deckAbove(out.x, out.z, S.y)) - .9; if (out.y > roof) out.y = Math.max(roof, S.y + .8);
   if (CANYON) CY.keep(out, 1.5, S); tubeCam(out); look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1, 4.2, far), S.z + fz * lerp(8, 16, far));
 }
@@ -3434,7 +3434,7 @@ const garage = (() => {
   const face = id => { const d = document.createElement('span'); d.className = 'face'; d.style.backgroundPosition = facePos(id); return d; };
   const show = () => {
     const c = charOf(ME.who), k = carOf(ME.car);
-    for (const s of document.querySelectorAll('.stage')) { const set = (q, src, alt) => { const i = s.querySelector(q); if (i.getAttribute('src') !== src) i.src = src; i.alt = alt; }; set('.who', 'racing/' + c.id + '.webp', c.name + ', ' + c.kind.toLowerCase()); set('.car', 'racing/car-' + k.id + '.webp', k.name); s.querySelector('.cap b').textContent = c.name; s.querySelector('.cap span').textContent = k.name; }
+    for (const s of document.querySelectorAll('.stage')) { const set = (q, src, alt) => { const i = s.querySelector(q); if (i.getAttribute('src') !== src) i.src = src; i.alt = alt; }; set('.who', 'racing/' + c.id + '.webp', c.name + ', ' + c.kind.toLowerCase()); set('.car', 'racing/car-' + k.id + '.webp', k.name); s.querySelector('.car').classList.toggle('long', !!k.cam); s.querySelector('.cap b').textContent = c.name; s.querySelector('.cap span').textContent = k.name; }
     const line = (p, b, t) => { p.replaceChildren(Object.assign(document.createElement('b'), { textContent: b }), ' ' + t); };
     line($('gWhoP'), c.name + ', ' + c.kind.toLowerCase() + '.', c.text); line($('gCarP'), k.name + ': shoots ' + k.shoots + '.', k.text + (k.hides ? ' Nobody sees the driver.' : ''));
     for (const [g, id] of [['gWho', c.id], ['gCar', k.id]]) for (const b of $(g).children) { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
@@ -3465,7 +3465,7 @@ $('bCenter').onclick = () => { recenter(); showMsg('Centered', '', .6); };
 const BOT_NAMES = ['Comet', 'Nova', 'Bolt', 'Flash', 'Echo'], BOT_SKILL = [.62, .78, .9, .7, .84];
 const COLORS = [['#7d8a5a', '#d8492c'], ['#3d6fb0', '#f2f2f2'], ['#b03d3d', '#2a2a2a'], ['#d9a030', '#2a6fd8'], ['#7a4bb0', '#e8c46a'], ['#2f9a8a', '#ff8a3a'], ['#c8c8c8', '#3a3a3a'], ['#6b4a2b', '#5fe6c8'], ['#e06aa0', '#ffffff']];
 const RACE = { on: false, id: 0, list: [], mySlot: 0, started: false };
-function gridSlot(k) { const row = Math.floor(k / 3), col = k % 3; return { i: START_I + 16 - row * 8, lat: [0, -3.8, 3.8][col] }; }
+function gridSlot(k) { const row = Math.floor(k / 3), col = k % 3; return { i: Math.max(START_I, START_I + 16 - row * 10), lat: [0, -3.8, 3.8][col] }; } // the rows are 10 apart: the longest ships are more than 8 long
 function labelSprite(text, color, shield = '#3f9dff') {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
   g.font = 'bold 34px system-ui, sans-serif'; const w = Math.min(240, g.measureText(text).width + 34);
@@ -3864,9 +3864,9 @@ function shoot(r, spread = .008) {
   const o = r.me ? S : r, p = posOf(r), t = laserTarget(r), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), v = LASER.speed + p.v; o.gunT = LASER.gap; o.gunSide = -(o.gunSide || 1);
   if (r.me && S.invuln > 0) S.invuln = 0; // whoever shoots is no longer protected
   if (carOf(r.car).ammo === 'ray') { r.col ||= boltColor(r); const e = r.me ? 0 : (Math.random() - .5) * 2 * spread, [x, y, z] = beamGun(p); beamOn(r, null, e); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push([r.id, t ? t.id : null, x, z, y, p.yaw + e, v].map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n)); return; }
-  const x = p.x + fx * 2.1 - fz * .4 * o.gunSide, z = p.z + fz * 2.1 + fx * .4 * o.gunSide; let yaw = p.yaw;
+  const [side, up, ahead] = carOf(r.car).gun || [.4, 0, 2.1], x = p.x + fx * ahead - fz * side * o.gunSide, z = p.z + fz * ahead + fx * side * o.gunSide; let yaw = p.yaw;
   if (t) { const q = posOf(t); let X = q.x, Z = q.z; for (let k = 0; k < 2; k++) { const s = Math.hypot(X - x, Z - z) / v; X = q.x + Math.sin(q.yaw) * q.v * s; Z = q.z + Math.cos(q.yaw) * q.v * s; } yaw += clamp(wrapA(Math.atan2(X - x, Z - z) - yaw), -.42, .42); } // aim where it will be
-  yaw += (Math.random() - .5) * 2 * spread; const d = [r.id, t ? t.id : null, x, z, p.y, yaw, v]; addBolt(d); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push(d.map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n));
+  yaw += (Math.random() - .5) * 2 * spread; const d = [r.id, t ? t.id : null, x, z, p.y + up, yaw, v]; addBolt(d); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push(d.map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n));
 }
 function addBolt([by, target, x, z, y, yaw, v]) {
   const r = racerById(by); if (!r || GUN.bolts.length >= 90) return; r.col ||= boltColor(r); if (carOf(r.car).ammo === 'ray') return beamOn(r, target, 0);
@@ -3991,15 +3991,15 @@ function barsHud(dt) {
 const bubbleMat = (deep, light) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide, uniforms: { uT: GT, deep: { value: V3(...deep) }, light: { value: V3(...light) } },
   vertexShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vO; void main(){ vO = position; vN = normalize(normalMatrix*normal); vec4 p = modelViewMatrix*vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix*p; }',
   fragmentShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vO; uniform float uT; uniform vec3 deep, light; void main(){ float f = pow(1. - abs(dot(normalize(vN), normalize(vP))), 2.2), a = atan(vO.x, vO.z), w = pow(.5 + .5*sin(a*3. + vO.y*5. - uT*2.5), 8.); float k = clamp(f*1.25 + w*.22 + .05, 0., .9); gl_FragColor = vec4(mix(deep, light, f*f), k); }' });
-const BUB = { all: [1, 1, 1, 0], surf: [1, 1.32, 1, 0], skull: [1, 1.32, 1, 0], trex: [1, 1.32, 1, 0], squid: [1, 1.32, 1, 0], needle: [1.65, 1.06, 1.2, .5], shoe: [1.37, 1, 1.08, .6], heavy: [1.1, 1.1, 1.18, .05] }; // the shield bubble fits the ship: wide, tall, long, how far back
+const BUB = { all: [1, 1, 1, 0], surf: [1, 1.32, 1, 0], skull: [1, 1.32, 1, 0], trex: [1, 1.32, 1, 0], squid: [1, 1.32, 1, 0], needle: [1.24, 1.05, 1.7, -1.1, 1], shoe: [1.37, 1, 1.08, .6], heavy: [.9, 1.02, 1.62, -.75, 1] }; // the shield bubble fits the ship: wide, tall, long, how far back, 1: with full ends for a long ship
 const BLUE_BUBBLE = bubbleMat([.05, .3, 1], [.45, .85, 1]), TEAM_BUBBLES = [bubbleMat([1, .2, 0], [1, .62, .12]), BLUE_BUBBLE];
-const bubbleGeo = new THREE.SphereGeometry(1, 28, 18);
+const bubbleGeo = new THREE.SphereGeometry(1, 28, 18), longGeo = bubbleGeo.clone(); { const P = longGeo.attributes.position, N = longGeo.attributes.normal; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = x * x + y * y, k = (q * q + z ** 4) ** -.25, l = Math.hypot(q * x, q * y, z ** 3); P.setXYZ(i, x * k, y * k, z * k); N.setXYZ(i, q * x / l, q * y / l, z ** 3 / l); } }
 function shieldsDraw() {
   for (const f of FLAGS) f.mesh.visible = !(f.at === 'held' && racerById(f.by)?.me && camK < .8); // my own flag must not fill the picture when the camera is close
   for (const r of RACE.list) {
     const o = r.me ? S : r, on = o.sh > 0 && !r.gone && !o.dead;
     if (on && !o.bubble) { o.bubble = new THREE.Mesh(bubbleGeo, BLUE_BUBBLE); o.bubble.renderOrder = 7; scene.add(o.bubble); }
-    if (o.bubble) { o.bubble.visible = on; if (on) { o.bubble.material = CTF ? TEAM_BUBBLES[r.team] : BLUE_BUBBLE; const p = posOf(r), k = 1 + (o.hurtT || 0) * .5; o.bubble.position.set(p.x, p.y + .5, p.z); o.bubble.rotation.y = p.yaw; const [wide, tall, long, back] = BUB[r.car] || BUB.all; o.bubble.position.x -= Math.sin(p.yaw) * back; o.bubble.position.z -= Math.cos(p.yaw) * back; o.bubble.position.y += (tall - 1) * .9; o.bubble.scale.set(1.75 * k * wide, 1.45 * k * tall, 2.7 * k * long); } }
+    if (o.bubble) { o.bubble.visible = on; if (on) { o.bubble.material = CTF ? TEAM_BUBBLES[r.team] : BLUE_BUBBLE; const p = posOf(r), k = 1 + (o.hurtT || 0) * .5; o.bubble.position.set(p.x, p.y + .5, p.z); o.bubble.rotation.y = p.yaw; const [wide, tall, long, back, full] = BUB[r.car] || BUB.all; o.bubble.geometry = full ? longGeo : bubbleGeo; o.bubble.position.x -= Math.sin(p.yaw) * back; o.bubble.position.z -= Math.cos(p.yaw) * back; o.bubble.position.y += (tall - 1) * .9; o.bubble.scale.set(1.75 * k * wide, 1.45 * k * tall, 2.7 * k * long); } }
     if (!r.me && r.label?.userData.bars) r.label.userData.bars(Math.round(o.hp), Math.round(o.sh));
   }
 }
