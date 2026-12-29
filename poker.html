@@ -515,19 +515,19 @@ function botMove(g, me) {
 }
 
 const isAuto = s => s && (s.bot || (s.autoplay && !s.online));
-let botTimer = null;
+let botTimer = null, moved = 0; // moved: when the last move was made. The computer player's wait counts from there, also when a connection comes back in between
 function scheduleBots() {
   clearTimeout(botTimer);
   if (role !== 'host' || !G || !['play', 'choose'].includes(G.phase)) return;
   const g = G;
-  if (g.run) { botTimer = setTimeout(() => { if (G === g && g.run) { goOn(g); broadcast(); } }, 1900); return; } // everyone is all in: the next cards
+  if (g.run) { botTimer = setTimeout(() => { if (G === g && g.run) { goOn(g); moved = performance.now(); broadcast(); } }, 1900 - (performance.now() - moved)); return; } // everyone is all in: the next cards
   const s = g.seats[g.turn];
   if (!isAuto(s)) return;
   botTimer = setTimeout(() => {
     const i = g.turn;
     if (G !== g || !isAuto(s) || g.seats[i] !== s) return;
     applyAction(s.token, botMove(g, i));
-  }, 1300);
+  }, 1300 - (performance.now() - moved));
 }
 
 /* ================= local storage ================= */
@@ -773,7 +773,7 @@ function broadcast() {
   scheduleBots();
 }
 async function hostStart(isResume, tableName) {
-  role = 'host'; freshTable = !isResume; serverTrouble = false;
+  role = 'host'; freshTable = !isResume; serverTrouble = false; moved = performance.now();
   if (!isResume) {
     code = tableName;
     G = { code, hostToken: myToken, phase: 'lobby', ...SETUP, ...(lsGet('setup') || {}), seats: [{ token: myToken, name: myName, online: true }] };
@@ -997,7 +997,7 @@ function applyAction(token, a) {
       G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats, game: g.game, bets: g.bets, length: g.length, chat: g.chat };
       changed = true; break;
   }
-  if (changed) { VGTable.used(); broadcast(); } else if (!isHost) { const c = conns.get(token); if (c && c.open) c.send({ t: 'view', v: viewFor(token) }); } else pending = false;
+  if (changed) { moved = performance.now(); VGTable.used(); broadcast(); } else if (!isHost) { const c = conns.get(token); if (c && c.open) c.send({ t: 'view', v: viewFor(token) }); } else pending = false;
 }
 // So many minutes the screen stays on after the last touch or move (0: as long as the phone is set to). The table lives on the host's phone.
 const screenMinutes = () => role === 'host' ? (conns.size ? 20 : 8) : role === 'client' && IN_APP ? 8 : 0;

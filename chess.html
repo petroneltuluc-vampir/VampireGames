@@ -618,7 +618,7 @@ function endGame(g, winner, reason) {
   g.history.push({ round: g.round, white: g.white, winner, reason, moves: g.moves.length });
 }
 async function hostStart(isResume, tableName) {
-  role = 'host'; freshTable = !isResume; serverTrouble = false;
+  role = 'host'; freshTable = !isResume; serverTrouble = false; moved = performance.now();
   if (!isResume) {
     code = tableName;
     G = { code, hostToken: myToken, phase: 'lobby', seats: [{ token: myToken, name: myName, online: true }] };
@@ -871,7 +871,7 @@ function applyAction(token, a) {
       G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats, level: g.level, minutes: g.minutes, pieces: g.pieces, chat: g.chat };
       changed = true; break;
   }
-  if (changed) { VGTable.used(); broadcast(); }
+  if (changed) { moved = performance.now(); VGTable.used(); broadcast(); }
 }
 // Out of time: the other side wins, unless it has too little left to ever checkmate.
 function timeUp(g) {
@@ -887,7 +887,7 @@ function watchClock() { // looks again exactly when the running clock would reac
   if (left > 0) flagT = setTimeout(watchClock, left + 20); else { G.clock[G.pos.side] = 0; timeUp(G); broadcast(); }
 }
 const isAuto = s => s && (s.bot || (s.autoplay && !s.online));
-let botTimer = null;
+let botTimer = null, moved = 0; // moved: when the last move was made. The computer player's wait counts from there, also when a connection comes back in between
 function scheduleBots() {
   clearTimeout(botTimer);
   if (role !== 'host' || !G || G.phase !== 'play') return;
@@ -899,7 +899,7 @@ function scheduleBots() {
     if (!g || g.phase !== 'play' || g.moves.length !== key || !isAuto(s) || g.seats.indexOf(s) !== seatOfColor(g, g.pos.side)) return;
     const m = botChoose(g.pos, s.bot ? (g.level || 'normal') : 'normal', g.seen);
     if (m) applyAction(s.token, { t: 'move', f: m.f, to: m.t, p: m.p });
-  }, 700);
+  }, 700 - (performance.now() - moved));
 }
 // So many minutes the screen stays on after the last touch or move (0: as long as the phone is set to). The table lives on the host's phone.
 const screenMinutes = () => role === 'host' ? (conns.size ? 20 : 8) : role === 'client' && IN_APP ? 8 : 0;
