@@ -44,6 +44,7 @@ body.atland>.wrap{display:none}
 #lLeft .card{--w:calc(var(--u)*50px)}
 .lc{position:absolute;transform:translate(-50%,-50%);display:flex;z-index:3}
 .lc.west{transform:translate(calc(var(--u)*-25px),-50%)}.lc.east{transform:translate(calc(var(--u)*25px),-50%)}
+.lc.low{z-index:4}/* the card in front lies on top of its neighbours: its number is in the corner that would be covered */
 .lc .card{isolation:isolate}
 .lc .card+.card{margin-left:calc(var(--w)*-.6)}
 .lc.many .card+.card{margin-left:calc(var(--w)*-.72)}
@@ -115,7 +116,7 @@ body.atland>.wrap{display:none}
 .lmove strong{color:var(--gold)}
 
 /* the result of a round, where your cards were */
-#land table.result{width:auto;min-width:78%;font-size:var(--t)}
+#land table.result{width:auto;min-width:78%;font-size:var(--t)}#land table.result .total td{font-size:calc(var(--t)*1.07)}#lMid .sub{font-size:var(--t)}
 #land .result th,#land .result td{padding:calc(var(--u)*3px) calc(var(--u)*8px)}
 .result th{font-size:var(--s)!important}
 .result td.who{text-align:left;font-weight:700;max-width:calc(var(--u)*110px);overflow:hidden;text-overflow:ellipsis}

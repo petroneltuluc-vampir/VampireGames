@@ -137,8 +137,8 @@ const PLACE = {
   2: [[50, 92.5, 50, 67], [50, 8, 50, 33]],
   3: [[50, 92.5, 50, 69], [16.5, 27, 39, 45, -1], [83.5, 27, 61, 45, 1]],
   4: [[50, 92.5, 50, 72.5], [16.5, 47, 39, 52, -1], [50, 8, 50, 31.5], [83.5, 44, 61, 52, 1]],
-  5: [[50, 92.5, 50, 72.5], [16.5, 57, 39, 60, -1], [28, 8, 38, 31.5], [72, 8, 62, 31.5], [83.5, 50, 61, 60, 1]],
-  6: [[50, 92.5, 50, 72.5], [16.5, 62, 39, 63, -1], [16.5, 28, 39, 38, -1], [50, 8, 50, 30], [83.5, 26, 61, 38, 1], [83.5, 57, 61, 63, 1]],
+  5: [[50, 92.5, 50, 73.5], [16.5, 55, 39, 54, -1], [28, 8, 38, 31.5], [72, 8, 62, 31.5], [83.5, 48, 61, 54, 1]],
+  6: [[50, 92.5, 50, 73.5], [16.5, 62, 39, 61, -1], [16.5, 28, 39, 39.5, -1], [50, 8, 50, 28], [83.5, 26, 61, 39.5, 1], [83.5, 57, 61, 61, 1]],
 };
 function robot() { // a computer player
   const e = h('span', { class: 'lcpu', title: 'Computer', 'aria-label': 'Computer' });
@@ -150,7 +150,7 @@ function seats(t) { // t: n, me, seat(i), cards(i), mid, corner, and row or plac
   if (t.mid) out.push(h('div', { class: 'lmid' + (t.row ? ' row' : '') }, t.mid));
   for (let i = 0; i < t.n; i++) {
     const k = t.me >= 0 ? (i - t.me + t.n) % t.n : i, [sx, sy, cx, cy, from] = t.place ? t.place[k] : t.row && k ? [ROW[t.n][k - 1], 8] : PLACE[t.n][k], cs = t.cards ? t.cards(i) : null, s = t.seat(i);
-    if (cs && cs.length) out.push(h('div', { class: 'lc' + (cs.length > 2 ? ' many' : '') + (from < 0 ? ' west' : from ? ' east' : ''), style: from > 0 ? `right:${100 - cx}%;top:${cy}%` : at(cx, cy) }, cs));
+    if (cs && cs.length) out.push(h('div', { class: 'lc' + (cy > 66 ? ' low' : '') + (cs.length > 2 ? ' many' : '') + (from < 0 ? ' west' : from ? ' east' : ''), style: from > 0 ? `right:${100 - cx}%;top:${cy}%` : at(cx, cy) }, cs));
     out.push(h('div', { class: 'ls' + (s.turn ? ' turn' : '') + (s.off ? ' off' : '') + (i === t.me ? ' me' : ''), style: at(sx, sy) },
       s.tag ? h('span', { class: 'ltag' + (s.turn ? '' : ' next'), text: s.tag }) : null, s.dealer ? h('span', { class: 'ldeal', title: 'Dealer', 'aria-label': 'Dealer', text: 'D' }) : null,
       h('div', { class: 'lname' }, h('span', { text: s.name }), s.badge ? h('span', { class: 'lbadge', text: s.badge }) : null, s.cpu === 'CPU' ? robot() : s.cpu ? h('span', { class: 'lcpu', text: s.cpu }) : null),
