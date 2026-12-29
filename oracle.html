@@ -129,7 +129,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '49';
+const APP_VERSION = '50';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -187,13 +187,13 @@ function sortHand(hand, trump) {
   const key = c => isWiz(c) ? [0, 0] : isJes(c) ? [9, 0] : [1 + order.indexOf(suitOf(c)), -rankOf(c)];
   return [...hand].sort((a, b) => { const ka = key(a), kb = key(b); return ka[0] - kb[0] || ka[1] - kb[1]; });
 }
-// The bid the last bidder (the dealer) may not make:
-// round 1: if everyone else bid 0, the dealer may not bid 0 too (so they must bid 1);
-// from round 2 on: the bids may not add up to the number of tricks.
-function forbiddenBid(bids, round) {
+// The bid the last bidder (the dealer) may not make: the bids may not add up to the number of tricks,
+// in round 1 too. So it can never happen that everyone wins, at least one player loses.
+// old: this table is kept by a phone with a version before 50. There, in round 1, only "all bid 0" is not allowed.
+function forbiddenBid(bids, round, old) {
   if (bids.filter(b => b === null).length !== 1) return null;
   const sum = bids.reduce((a, b) => a + (b || 0), 0);
-  if (round === 1) return sum === 0 ? 0 : null;
+  if (old && round === 1) return sum === 0 ? 0 : null;
   const f = round - sum;
   return f >= 0 && f <= round ? f : null;
 }
@@ -459,7 +459,7 @@ function qrCode(text) {
 function viewFor(token) {
   const me = G.seats.findIndex(s => s.token === token);
   const v = {
-    code: G.code, phase: G.phase, me, figures: G.figures || 'robots',
+    code: G.code, phase: G.phase, me, figures: G.figures || 'robots', oneLoses: true, // round 1: the bids may not add up to 1
     seats: G.seats.map(s => ({ name: s.name, online: s.online, host: s.token === myToken, bot: !!s.bot, autoplay: !!(s.autoplay && !s.online) })),
   };
   if (G.phase !== 'lobby') {
@@ -731,9 +731,12 @@ function applyAction(token, a) {
       g.trump = a.s; g.phase = 'bid'; g.turn = (g.dealer + 1) % n; changed = true;
       break;
     case 'bid': {
-      const b = a.b;
+      let b = a.b;
       if (g.phase !== 'bid' || g.turn !== me || !Number.isInteger(b) || b < 0 || b > g.round) break;
-      if (b === forbiddenBid(g.bids, g.round)) break;
+      if (b === forbiddenBid(g.bids, g.round)) {
+        if (g.round > 1) break;
+        b = 1 - b; // round 1 leaves only the other number. A phone with an older version may not offer it, so it must not wait here for ever
+      }
       g.bids[me] = b;
       if (g.bids.every(x => x !== null)) { g.phase = 'play'; g.turn = (g.dealer + 1) % n; }
       else g.turn = (me + 1) % n;
@@ -1275,10 +1278,10 @@ function bidArea(off) {
   if (V.phase === 'trump' && V.dealer === me && me >= 0) return h('div', { class: 'suitpick' }, SUITS.map(s => h('button', { type: 'button', class: 'suitbtn s-' + s, disabled: off, onclick: () => act({ t: 'trump', s }) }, emblem(s), SUITNAME[s])));
   if (V.blind && me >= 0 && V.phase !== 'roundEnd' && !(V.phase === 'bid' && V.turn === me)) return h('p', { class: 'sub', text: 'Round 1 is blind: you see everyone else\'s card, but not your own.' });
   if (V.phase !== 'bid' || V.turn !== me || me < 0) return null;
-  const no = forbiddenBid(V.bids, V.round), many = V.round + 1, across = many > 11 ? Math.ceil(many / 2) : many;
+  const no = forbiddenBid(V.bids, V.round, !V.oneLoses), many = V.round + 1, across = many > 11 ? Math.ceil(many / 2) : many;
   if (bidPick === no || bidPick > V.round) bidPick = null;
   return [h('div', { class: 'bids', style: `--n:${across}` }, Array.from({ length: many }, (_, b) => h('button', { type: 'button', class: b === bidPick ? 'on' : '', 'aria-pressed': String(b === bidPick), disabled: off || b === no, title: b === no ? 'Not allowed: the bids would add up to the number of tricks' : null, onclick: () => { bidPick = b; render(); }, text: b }))),
-    no === null ? null : h('p', { class: 'sub', text: V.round === 1 ? 'You bid last and everyone else bid 0, so you have to bid 1.' : `You bid last: ${no} is not allowed, the bids would add up to ${V.round}.` })];
+    no === null ? null : h('p', { class: 'sub', text: V.round > 1 ? `You bid last: ${no} is not allowed, the bids would add up to ${V.round}.` : !V.oneLoses ? 'You bid last and everyone else bid 0, so you have to bid 1.' : no ? 'Everyone else bid 0, so you must bid 0 too: one must lose.' : 'One player bid 1, so you must bid 1 too: one must lose.' })];
 }
 function roundResult(r) { // stands where your cards were
   return h('table', { class: 'sheet result' }, h('thead', null, h('tr', null, ['', 'Bid', 'Won', 'Points', 'Total'].map(text => h('th', { text })))), h('tbody', null, V.seats.map((_, i) => i).sort((a, b) => V.scores[b] - V.scores[a]).map(i =>
@@ -1301,7 +1304,7 @@ function rulesPanel() {
     h('p', { text: 'The deck has 60 cards: four colours (red, blue, green, yellow) numbered 1 to 13, plus 4 Oracles (O) and 4 Jesters (J). Round 1 deals one card each, round 2 deals two, and so on.' }),
     h('p', { text: 'The next card in the deck sets trump. A Jester means no trump. An Oracle lets the dealer choose. In the last round there is no trump.' }),
     h('p', { text: 'Round 1 is played blind: you see everyone else\'s card but not your own, and you play it without looking.' }),
-    h('p', { text: 'Everyone bids how many tricks they will win. The dealer bids last. In round 1, if everyone else bid 0, the dealer must bid 1. From round 2 on, the dealer may not make the bids add up to the number of tricks, so someone always misses.' }),
+    h('p', { text: 'Everyone bids how many tricks they will win. The dealer bids last and may not make the bids add up to the number of tricks. So it can never happen that everyone wins: in every round, also in round 1, at least one player loses.' }),
     h('p', { text: 'You must follow the led suit if you can. Oracles and Jesters can be played at any time.' }),
     h('p', { text: 'The first Oracle played wins the trick. Otherwise the highest trump wins, then the highest card of the led suit. Jesters always lose, unless every card is a Jester.' }),
     h('p', { text: 'Hit your bid exactly: 20 points plus 10 per trick. Miss it: lose 10 points for each trick you were off.' }));
