@@ -129,7 +129,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '50';
+const APP_VERSION = '51';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -259,7 +259,7 @@ function botTrump(g, me) {
   return best;
 }
 const isAuto = s => s && (s.bot || (s.autoplay && !s.online));
-let botTimer = null;
+let botTimer = null, moved = 0; // moved: when the last move was made. The computer player's wait counts from there, also when a connection comes back in between
 function scheduleBots() {
   clearTimeout(botTimer);
   if (role !== 'host' || !G || !['bid', 'play', 'trump'].includes(G.phase)) return;
@@ -272,7 +272,7 @@ function scheduleBots() {
     if (g.phase === 'bid') applyAction(s.token, { t: 'bid', b: botBid(g, i) });
     else if (g.phase === 'play') applyAction(s.token, { t: 'play', c: botPlay(g, i) });
     else if (g.phase === 'trump') applyAction(s.token, { t: 'trump', s: botTrump(g, i) });
-  }, delay);
+  }, delay - (performance.now() - moved));
 }
 function dealRound(g) {
   const n = g.seats.length, d = shuffle(newDeck());
@@ -415,7 +415,7 @@ const chat = VGChat({
   sound() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); },
 });
 const land = VGLand({
-  h, chat, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Robot Oracle · version ${APP_VERSION}`, index: .37,
+  h, chat, toast, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Robot Oracle · version ${APP_VERSION}`, index: .37,
   get V() { return V; }, get role() { return role; }, get lost() { return lostHost; },
   invite: () => LOCAL ? { address: hostAddress() && `http://${hostAddress()}:${LOCALINFO.port || 8080}`, qr: qrCode(shareLink(V.code)) } : null,
 });
@@ -524,7 +524,7 @@ function broadcast() {
   scheduleBots();
 }
 async function hostStart(isResume, tableName) {
-  role = 'host'; freshTable = !isResume; serverTrouble = false;
+  role = 'host'; freshTable = !isResume; serverTrouble = false; moved = performance.now();
   if (!isResume) {
     code = tableName;
     G = { code, hostToken: myToken, phase: 'lobby', seats: [{ token: myToken, name: myName, online: true }] };
@@ -771,7 +771,7 @@ function applyAction(token, a) {
       G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats, figures: g.figures };
       changed = true; break;
   }
-  if (changed) { VGTable.used(); broadcast(); }
+  if (changed) { moved = performance.now(); VGTable.used(); broadcast(); }
 }
 // So many minutes the screen stays on after the last touch or move (0: as long as the phone is set to). The table lives on the host's phone.
 const screenMinutes = () => role === 'host' ? (conns.size ? 20 : 8) : role === 'client' && IN_APP ? 8 : 0;
@@ -1224,7 +1224,7 @@ function renderLobby() {
   $main.append(p);
 }
 
-// The table lies on its side (land.js): the players and their cards on the left, the bid and your cards on the right.
+// The table (land.js): the players and their cards in one half, the bid and your cards in the other.
 function renderGame() {
   const n = V.seats.length, me = V.me, off = pending || lostHost, showLast = V.trick.length === 0 && V.lastTrick && (Date.now() < holdUntil || V.phase === 'roundEnd' || V.phase === 'over');
   const active = ['bid', 'play', 'trump'].includes(V.phase), myTurn = V.phase === 'play' && V.turn === me && !off, ok = c => c === 'X' || isLegal(V.myHand, V.trick, c), nxt = nextPlayer(), shown = showLast ? V.lastTrick.cards : V.trick;

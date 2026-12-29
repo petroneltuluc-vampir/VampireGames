@@ -1,14 +1,13 @@
-// The card table for a phone on its side. All six games of Vampire Cards use it.
-//  Left half:   the table, with the trump in the bottom right corner.
-//  Right half:  on top the bid, in the middle your cards as a fan, at the bottom the line of the chat (chat.js).
-//  Next screen: swipe left for the score board, with the buttons for sound, light or dark and the Menu on top.
+// The card table for a phone, on its side or upright. All six games of Vampire Cards use it.
+//  One half:    the table, with the trump in the bottom right corner. On the left, or on top when the phone is held upright.
+//  Other half:  on top the bid, in the middle your cards as a fan, at the bottom the line of the chat (chat.js).
+//  Next screen: swipe left for the score board, with the buttons for sound, light or dark, on its side, and the Menu on top.
 // A tapped card pops up, and only the Play button plays it. Hold a card and drag it to move it in your hand.
 // The game calls show({...}) whenever something has changed, and hide() for its start page and lobby. Nothing runs in between.
 window.VGLand = T => { // T: h(), chat, V, role, lost, act(), leave(), redraw(), rules(), title, invite()
 const h = T.h, $ = id => document.getElementById(id), app = window.VGApp;
 $('toast').insertAdjacentHTML('beforebegin', `<div id="land" hidden>
 <section class="lp" id="lTable" aria-label="The table">
-  <div id="lHint" hidden><span>Turn your phone on its side.</span><button id="lTurn" type="button" hidden>Turn the table</button><button id="lHintX" type="button" aria-label="Close this hint">✕</button></div>
   <div id="lLeft"></div>
   <div id="lRight">
     <div id="lTop"><div id="lHead"><div id="lSay" role="status"></div><div id="lSub"></div><div id="lLast"></div></div><div id="lSide"></div></div>
@@ -24,15 +23,19 @@ $('toast').insertAdjacentHTML('beforebegin', `<div id="land" hidden>
 </section></div>`);
 const box = $('land'), left = $('lLeft'), right = $('lRight'), say = $('lSay'), side = $('lSide'), bid = $('lBid'), fan = $('lFan'), cards = $('lCards'), acts = $('lAct');
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-let now = null, late = false, W = 0, H = 0, up = false, page = 0, hintOff = false;
+let now = null, late = false, W = 0, H = 0, up = false, page = 0;
 
 /* ---------- entering and leaving ---------- */
 const phone = () => matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
 const canFull = () => !app && phone() && !document.fullscreenElement && !!document.documentElement.requestFullscreen && !matchMedia('(display-mode:fullscreen)').matches;
-let turned = false;
-async function turn() { // full screen and on its side, where the browser can do that
-  if (!canFull()) return;
-  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); turned = true; await screen.orientation.lock('landscape'); } catch {}
+/* The table turns with the phone, like every other page. A button on the second screen lays it on its side for good, also when the phone's own rotation is off. */
+const canTurn = () => app ? !!app.turn : phone() && !!document.documentElement.requestFullscreen && !!screen.orientation?.lock;
+let flat = false, turned = false; try { flat = localStorage.getItem('vg-flat') === '1'; } catch {}
+async function turn() { // the app turns the phone's screen itself. A browser goes to full screen first, so that the whole phone is the table
+  if (app) { try { app.turn(flat); } catch {} return true; }
+  if (canFull()) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); turned = true; } catch {} }
+  if (!flat) { try { screen.orientation.unlock(); } catch {} return true; }
+  try { await screen.orientation.lock('landscape'); return true; } catch { return false; }
 }
 function turnBack() {
   if (!turned) return; turned = false;
@@ -40,24 +43,30 @@ function turnBack() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) turned = false; size(); });
+const way = h('button', { id: 'lWay', type: 'button', class: 'sndbtn', title: 'Keep the table on its side', 'aria-label': 'Keep the table on its side', 'aria-pressed': String(flat), onclick: async () => {
+  flat = !flat; const done = await turn(); if (!done) flat = false;
+  try { if (flat) localStorage.setItem('vg-flat', '1'); else localStorage.removeItem('vg-flat'); } catch {}
+  way.setAttribute('aria-pressed', String(flat)); T.toast(!done ? 'This browser can\'t turn the table. Turn your phone.' : flat ? 'The table stays on its side.' : 'The table turns with your phone.');
+} });
+way.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="10.5" width="19" height="10.5" rx="2.4"/><path d="M5.5 14v3.5M5 6.5a9.5 9.5 0 0 1 12.5-.8M18 2.4l-.3 3.5-3.5.1"/></svg>';
 const home = [...document.querySelectorAll('header.top>.row>*')], row = document.querySelector('header.top>.row'); // sound, light or dark, the state of the connection
 function enter() {
-  document.body.classList.add('atland'); box.hidden = false; hintOff = false; page = 0; swipe = null; box.scrollLeft = 0; $('lAsk').hidden = true;
+  document.body.classList.add('atland'); box.hidden = false; page = 0; swipe = null; box.scrollLeft = 0; $('lAsk').hidden = true;
   for (const el of home) (el.id === 'conn' ? $('lConn') : $('lSet')).append(el);
+  if (canTurn()) $('lSet').append(way);
   if (!$('lB').children[2]) $('lB').append(rules(), h('p', { class: 'sub', text: T.title }));
   T.chat.table($('lLine'), right); $('lTable').inert = false; $('lBoard').inert = true;
-  try { app?.turn?.(true); } catch {}
-  if (navigator.userActivation?.isActive) turn(); // the table opens right after a tap (Start game, Join)
+  if (app ? flat : navigator.userActivation?.isActive) turn(); // in a browser the table opens right after a tap (Start game, Join)
   guard(); size();
 }
 function rules() {
-  const d = T.rules(); d.querySelector('summary').after(h('p', { text: 'The table: ' + (T.how || 'on the left the players and the cards on the table, on the right your own cards. Tap a card and it pops up, then tap the button under it. Hold a card and drag it to move it in your hand. Swipe left for the score board and the Menu, swipe right to come back.') }));
+  const d = T.rules(); d.querySelector('summary').after(h('p', { text: 'The table: ' + (T.how || 'the players and the cards on the table are on top, your own cards below them. Tap a card and it pops up, then tap the button under it. Hold a card and drag it to move it in your hand.') + ' On a computer, or when the phone lies on its side, the two halves stand next to each other. Swipe left for the score board and the Menu, swipe right to come back.' + (canTurn() ? ' The table turns with your phone. The button with the phone and the arrow on top of the score board keeps it on its side.' : '') }));
   return d;
 }
 function hide() {
   if (box.hidden || leaving) return;
   if (drag) { clearTimeout(drag.timer); drag = null; } now = null; late = false; ending = false; sel.clear(); selKey = null; for (const f of all.values()) f.remove(); all.clear(); order = [];
-  for (const el of home) row.append(el);
+  for (const el of home) row.append(el); way.remove();
   T.chat.table(null); document.body.classList.remove('atland'); box.hidden = true; left.replaceChildren(); $('lA').replaceChildren(); $('lInfo').replaceChildren();
   try { app?.turn?.(false); } catch {} turnBack(); scrollTo(0, 0);
   if (guarded) { guarded = false; history.back(); }
@@ -135,16 +144,17 @@ box.addEventListener('wheel', e => { // two fingers on a touchpad
 }, { passive: true });
 const your = () => { $('lYour').hidden = !(now && now.mine && now.turn === T.V.me); };
 $('lScores').onclick = () => go(1); $('lBack').onclick = $('lYour').onclick = () => go(0);
-$('lTurn').onclick = $('lFull').onclick = turn; $('lHintX').onclick = () => { hintOff = true; size(); };
+$('lFull').onclick = turn;
 
 /* ---------- sizes ----------
-   --u is 1 for a table half of 360 x 330 points, the size on a small phone. Everything on the table follows it. */
+   --u is 1 for a table of 350 x 326 points, about the size on a small phone. Everything follows it, and both ways of holding the phone give the same (land.css). */
 function size() {
   if (box.hidden || leaving) return;
   if (document.activeElement?.id === 'chatText' && innerWidth === W && innerHeight < H) return; // the keyboard is open: the table keeps its size
   W = innerWidth; H = innerHeight; up = H > W * 1.05; box.style.height = H + 'px'; box.classList.toggle('up', up);
-  $('lHint').hidden = !(up && !app && phone() && !hintOff); $('lTurn').hidden = $('lFull').hidden = !canFull(); if (up) $('lFull').hidden = true;
-  const u = clamp(Math.min(left.clientWidth / 360, left.clientHeight / 330), .55, 2.1); box.style.setProperty('--u', u.toFixed(3));
+  $('lFull').hidden = !canFull();
+  for (let i = 0; i < 2; i++) box.style.setProperty('--u', clamp(Math.min(left.clientWidth / 350, left.clientHeight / 326), .55, 2.1).toFixed(3)); // twice: the edge of the table follows it too
+  document.body.style.setProperty('--mid', up ? right.offsetTop + 'px' : '');
   if (Math.abs(box.scrollLeft - page * box.clientWidth) > 1) go(page, true);
   long(); now?.sized?.(); place();
 }
@@ -327,7 +337,7 @@ const standIn = i => { const s = T.V.seats[i]; return h('button', { type: 'butto
    play(selection): the button. sort(), moved(order): arranging the hand. board, info: the two columns of the score board. */
 function show(o) {
   if (leaving) return; if (drag && drag.on) { late = true; return; } // not while a card is in the air
-  now = o; if (box.hidden) enter();
+  now = o; left.className = o.look || ''; if (box.hidden) enter();
   if (selKey !== o.key || !o.pick) { selKey = o.key; sel.clear(); }
   const wait = !T.lost && !o.mine && T.V.seats[o.turn], gone = wait && !wait.online && !wait.autoplay && !wait.bot; // the game waits for somebody who is not there
   const text = T.lost ? 'Lost the connection to the host. Trying again…' : gone ? `${wait.name} is away. The game waits.` : o.say || '';
@@ -335,7 +345,7 @@ function show(o) {
   const head = $('lHead'); head.className = o.last === undefined ? '' : 'last' + (o.sub ? ' more' : ''); $('lLast').replaceChildren(...[o.last].flat().filter(Boolean)); // its place is always kept, so that your cards never change their size in the middle of a hand
   side.replaceChildren(...(gone && T.role === 'host' ? [h('button', { type: 'button', class: 'primary', onclick: () => T.act({ t: 'autoplay', i: o.turn }), text: 'Computer plays' })] : [o.side].flat().filter(Boolean))); bid.replaceChildren(...[o.bid].flat().filter(Boolean)); bid.hidden = !bid.firstChild;
   long();
-  left.replaceChildren(...[o.left].flat().filter(Boolean)); left.className = o.look || '';
+  left.replaceChildren(...[o.left].flat().filter(Boolean));
   const list = o.cards || []; if (o.only && list.length === 1) sel.add(list[0].c); // your last card: nothing to choose
   fan.classList.toggle('free', !o.play); $('lMid').replaceChildren(...(list.length ? [] : [o.mid].flat().filter(Boolean))); hand(list); buttons(); size0();
   const k = T.book?.() || ''; if (k !== book) { book = k; const d = $('lB').querySelector('details'), n = rules(); n.open = d.open; d.replaceWith(n); } // the rules of the kind of poker that is being played

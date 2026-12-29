@@ -113,7 +113,7 @@ button.sq:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 #lLeft.chess{background:none;box-shadow:none;border-radius:0;display:grid;place-items:center;container-type:size;margin-right:0}
 #lLeft.chess::before{display:none}
 .chess .board{width:min(100cqw,100cqh)}
-#land.up:has(.chess) #lTable{grid-template-rows:auto min(100vw,56vh) minmax(0,1fr)}
+#land.up:has(.chess) #lTable{grid-template-rows:min(calc(100vw + var(--top)),56%) minmax(0,1fr)}
 .pbars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*3px) calc(var(--u)*6px)}.pbars.mine{grid-template-columns:minmax(0,1.26fr) minmax(0,1fr)}
 .pbar{display:flex;align-items:center;gap:calc(var(--u)*5px);padding:calc(var(--u)*4px) calc(var(--u)*5px) calc(var(--u)*4px) calc(var(--u)*9px);border-radius:calc(var(--u)*12px);background:var(--felt);box-shadow:var(--shadow),0 0 0 1px var(--line);min-height:calc(var(--u)*37px)}
 .pbar.turn{box-shadow:0 0 0 calc(var(--u)*3px) var(--hi)}.pbar.off{opacity:.62}
@@ -161,7 +161,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '17';
+const APP_VERSION = '18';
 const MAX_SEATS = 2, MIN_SEATS = 2;
 const ID_PREFIX = 'chess-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -504,9 +504,9 @@ const chat = VGChat({
   sound() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); },
 });
 const land = VGLand({
-  h, chat, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Chess · version ${APP_VERSION}`, index: .27,
+  h, chat, toast, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Chess · version ${APP_VERSION}`, index: .27,
   get V() { return V; }, get role() { return role; }, get lost() { return lostHost; },
-  how: 'on the left the board, on the right both players and the moves. Tap one of your pieces, tap the square where it goes, and then the Play button. Until then you can choose another square or another piece. Swipe left for the score board and the Menu, swipe right to come back.',
+  how: 'the board is on top, both players and the moves below it. Tap one of your pieces, tap the square where it goes, and then the Play button. Until then you can choose another square or another piece.',
   invite: () => LOCAL ? { address: hostAddress() && `http://${hostAddress()}:${LOCALINFO.port || 8080}`, qr: qrCode(shareLink(V.code)) } : null,
 });
 function setConn(s) { connState = s; $conn.textContent = s; }
@@ -618,7 +618,7 @@ function endGame(g, winner, reason) {
   g.history.push({ round: g.round, white: g.white, winner, reason, moves: g.moves.length });
 }
 async function hostStart(isResume, tableName) {
-  role = 'host'; freshTable = !isResume; serverTrouble = false;
+  role = 'host'; freshTable = !isResume; serverTrouble = false; moved = performance.now();
   if (!isResume) {
     code = tableName;
     G = { code, hostToken: myToken, phase: 'lobby', seats: [{ token: myToken, name: myName, online: true }] };
@@ -871,7 +871,7 @@ function applyAction(token, a) {
       G = { code: g.code, hostToken: g.hostToken, phase: 'lobby', seats: g.seats, level: g.level, minutes: g.minutes, pieces: g.pieces, chat: g.chat };
       changed = true; break;
   }
-  if (changed) { VGTable.used(); broadcast(); }
+  if (changed) { moved = performance.now(); VGTable.used(); broadcast(); }
 }
 // Out of time: the other side wins, unless it has too little left to ever checkmate.
 function timeUp(g) {
@@ -887,7 +887,7 @@ function watchClock() { // looks again exactly when the running clock would reac
   if (left > 0) flagT = setTimeout(watchClock, left + 20); else { G.clock[G.pos.side] = 0; timeUp(G); broadcast(); }
 }
 const isAuto = s => s && (s.bot || (s.autoplay && !s.online));
-let botTimer = null;
+let botTimer = null, moved = 0; // moved: when the last move was made. The computer player's wait counts from there, also when a connection comes back in between
 function scheduleBots() {
   clearTimeout(botTimer);
   if (role !== 'host' || !G || G.phase !== 'play') return;
@@ -899,7 +899,7 @@ function scheduleBots() {
     if (!g || g.phase !== 'play' || g.moves.length !== key || !isAuto(s) || g.seats.indexOf(s) !== seatOfColor(g, g.pos.side)) return;
     const m = botChoose(g.pos, s.bot ? (g.level || 'normal') : 'normal', g.seen);
     if (m) applyAction(s.token, { t: 'move', f: m.f, to: m.t, p: m.p });
-  }, 700);
+  }, 700 - (performance.now() - moved));
 }
 // So many minutes the screen stays on after the last touch or move (0: as long as the phone is set to). The table lives on the host's phone.
 const screenMinutes = () => role === 'host' ? (conns.size ? 20 : 8) : role === 'client' && IN_APP ? 8 : 0;
@@ -1360,7 +1360,7 @@ function renderLobby() {
   $main.append(p);
 }
 
-// The table lies on its side (land.js). On the left the board, on the right both players, the moves, and the chosen move with the Play button.
+// The table (land.js). In one half the board, in the other both players, the moves, and the chosen move with the Play button.
 const half = x => String(x).replace('0.5', '½').replace('.5', '½');
 function renderGame() {
   const me = V.me, off = pending || lostHost, my = isMyTurn(V), bottom = myColor() || 'w', top = bottom === 'w' ? 'b' : 'w', over = V.phase === 'over', move = aimed(), focus = document.activeElement?.closest?.('.sq')?.dataset.sq;

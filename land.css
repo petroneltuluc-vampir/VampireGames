@@ -1,5 +1,5 @@
-/* The card table for a phone on its side (land.js). Loaded after theme.css.
-   --u is 1 when half of the screen is 360 x 330 points, as on a small phone; on a tablet or computer it grows. */
+/* The card table for a phone, on its side or upright (land.js). Loaded after theme.css.
+   --u is 1 when the table is 350 x 326 points, about as on a small phone; on a tablet or computer it grows. */
 body.atland{overflow:hidden;padding:0;overscroll-behavior:none}
 body.atland>.wrap{display:none}
 #land{position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;display:flex;overflow:hidden;background:var(--bg);color:var(--ink);--t:clamp(13.5px,calc(var(--u)*14.5px),21px);--s:clamp(11px,calc(var(--u)*11.8px),17px);font-size:var(--t);line-height:1.25;-webkit-user-select:none;user-select:none}
@@ -19,13 +19,11 @@ body.atland>.wrap{display:none}
 #lLeft.plain::before{display:none}
 #lLeft.small .lcorner .card,#lLeft.small .lnone{--w:calc(var(--u)*36px);width:var(--w)}#lLeft.small .lnone{height:calc(var(--w)*1.45);font-size:.8em}
 
-/* held upright: the table above, your cards below */
-#land.up #lTable{grid-template:auto minmax(0,44fr) minmax(0,56fr)/minmax(0,1fr)}
-#land.up #lLeft{margin:max(var(--gap),env(safe-area-inset-top,0px)) var(--gap) 2px;grid-row:2}
-#land.up #lRight{padding-inline:max(calc(var(--u)*9px),env(safe-area-inset-left,0px));grid-row:3}
-#lHint{grid-row:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:max(6px,env(safe-area-inset-top,0px)) 8px 0;font-weight:600}
-#lHint button{padding:7px 12px}#lHint #lHintX{background:none;padding:7px 10px}
-#land:not(.up) #lHint{display:none}
+/* held upright: the table on top, your cards and the chat below it. Both halves are as big as on the phone's side:
+   the table is as wide as the screen and keeps its shape, and it never takes more than half of the height. */
+#land.up #lTable{--top:env(safe-area-inset-top,0px);grid-template:min(calc(92.5vw + var(--top)),calc(50% + var(--top)/2 - env(safe-area-inset-bottom,0px)/2)) minmax(0,1fr)/minmax(0,1fr)}
+#land.up #lLeft{margin:max(var(--gap),var(--top)) var(--gap) 2px}
+#land.up #lRight{padding-inline:max(calc(var(--u)*9px),env(safe-area-inset-left,0px))}
 
 /* the seats, and what they have played; a sign is never too narrow for its text, and three of them fit side by side */
 #lLeft{--ls:min(32%,max(calc(var(--u)*106px),calc(var(--s)*9)))}
@@ -174,7 +172,7 @@ body.atland>.wrap{display:none}
 #chat #chatClose{padding:7px 14px;min-height:36px}
 #lRight #chatQuick button{min-height:clamp(34px,calc(var(--u)*36px),52px);font-size:1.3rem}
 #lRight #chatForm button{padding:0 16px;min-height:42px}#lRight #chatForm input{min-height:42px;padding:6px 12px}
-#lRight #chat.low{inset:auto;padding:6px 8px;gap:5px;border-radius:12px;z-index:60}
+#lRight #chat.low,#lRight #chat.up{inset:auto;z-index:60}#lRight #chat.low{padding:6px 8px;gap:5px;border-radius:12px}
 #chat.low .chathead,#chat.low #chatQuick{display:none}
 #chat.low .ct{display:none}
 
@@ -191,7 +189,8 @@ body.atland>.wrap{display:none}
 #lAsk{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:7px 9px;margin:0 max(12px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px));padding:8px 8px 8px 14px;font-size:clamp(15px,var(--t),18px);line-height:1.3}
 #lAsk span{flex:1 1 12em}#lAsk button{min-height:42px;padding:8px 14px}
 #lSet{display:flex;gap:7px;flex:none}
-#lSet #mode{width:clamp(44px,calc(var(--u)*44px),58px);padding:0}#lSet #mode svg{width:21px;height:21px}
+#lSet #mode,#lSet #lWay{width:clamp(44px,calc(var(--u)*44px),58px);padding:0}#lSet #mode svg,#lSet #lWay svg{width:21px;height:21px}
+#lSet #lWay svg{width:23px;height:23px}#lSet #lWay[aria-pressed=true]{background:var(--fill);color:var(--gold-ink)}
 :root[data-theme=dark] #lSet #mode .moon,:root:not([data-theme=dark]) #lSet #mode .sun{display:none}
 #lBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start;padding:4px max(12px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));font-size:clamp(15px,var(--t),18px);-webkit-user-select:text;user-select:text}
 #lA,#lB,#lInfo{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -206,7 +205,7 @@ details.panel:not([open]){display:block}
 
 /* short messages from the game */
 body.atland .toast{left:75%;top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;max-width:46%;width:max-content;z-index:40}
-body.atland:has(#land.up) .toast{left:50%;top:45%;max-width:92%}
+body.atland:has(#land.up) .toast{left:50%;top:calc(var(--mid) + 5px);max-width:92%}
 
 /* start page and lobby: the logo leads back to the menu */
 header.top .brand{position:relative}
