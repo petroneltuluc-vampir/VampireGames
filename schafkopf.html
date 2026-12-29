@@ -1331,7 +1331,6 @@ function lastTrick(old) {
   const m = V.lastTrick; if (!m || old) return null;
   return h('div', { class: 'lmove' }, h('b', { text: nameOf(m.by) }), 'took', h('span', { class: 'lcards' }, m.cards.map((x, i) => cardEl(x.c, { small: true, state: i === m.win ? 'win' : '' }))), h('strong', { text: `${m.pts} points` }));
 }
-function item(label, val) { return h('div', { class: 'item' }, h('span', { class: 'label', text: label }), val instanceof Node ? h('span', { class: 'val' }, val) : h('span', { class: 'val', text: val })); }
 
 function whyNot(c) { // why a card can't be played now
   const o = orderOf(V.ctr), ace = V.ctr.suit + 14, hand = V.myHand;

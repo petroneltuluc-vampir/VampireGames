@@ -157,7 +157,6 @@ function suitTag(s) { const t = document.createElement('span'); t.className = 's
 const suitOf = c => c[0];
 const rankOf = c => +c.slice(1);
 const valueOf = c => { const r = rankOf(c); return r <= 7 ? r : r - 2; }; // sota 8, caballo 9, rey 10
-const shortName = c => `${FIGNAME[rankOf(c)] || rankOf(c)} ${SUITNAME[suitOf(c)].toLowerCase()}`;
 
 function rnd(n) { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % n; }
 const normName = n => String(n || '').replace(/\s+/g, ' ').trim().toLowerCase();

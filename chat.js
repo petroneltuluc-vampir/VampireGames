@@ -80,25 +80,26 @@ function chatTable(under, over) {
   chatUI.chat.hidden = true; chatUI.chat.className = ''; chatUI.chat.style.cssText = ''; chatShow();
 }
 function chatOpen(on) {
-  chatUI.chat.hidden = !on; chatUI.chatPeek.hidden = true; if (on) chatUnread = 0;
+  chatUI.chat.hidden = !on; chatUI.chatPeek.hidden = true; if (on) { chatUnread = 0; line?.classList.remove('new'); }
   chatShow(); if (on) { chatDraw(); chatPlace(); if (!line || !matchMedia('(pointer:coarse)').matches) chatUI.chatText.focus(); } else { chatUI.chatText.blur(); chatPlace(); }
 }
 function chatReset() { chatMsgs = []; chatUnread = 0; chatReady = false; chatUI.chat.hidden = true; chatUI.chatText.value = ''; }
 // keep the chat above the phone's keyboard
-function chatPlace() {
+let told = false; // does this browser tell how much room the keyboard leaves?
+function chatPlace(guess) {
   const v = window.visualViewport, c = chatUI.chat; if (!v || (c.hidden && !line)) return;
-  if (line) { // at the card table: while you type, it fills what the keyboard leaves free
-    const r = c.parentElement.getBoundingClientRect(), low = !c.hidden && document.activeElement === chatUI.chatText && v.height < r.top + r.height - 60;
-    c.classList.toggle('low', low); c.style.cssText = low ? `position:fixed;left:${r.left}px;width:${r.width}px;top:${v.offsetTop + 3}px;height:${v.height - 6}px` : '';
+  if (line) { // at the card table: while you type, it fills what the keyboard leaves free (guess: no word about it, so the top of the screen)
+    const r = c.parentElement.getBoundingClientRect(), all = r.top + r.height, less = v.height < all - 60, on = !c.hidden && document.activeElement === chatUI.chatText, low = on && (less || (guess === true && !told)); if (on && less) told = true;
+    c.classList.toggle('low', low); c.style.cssText = low ? `position:fixed;left:${r.left}px;width:${r.width}px;top:${v.offsetTop + 3}px;height:${less ? v.height - 6 : Math.max(112, all * .36)}px` : '';
     if (low) chatUI.chatList.scrollTop = chatUI.chatList.scrollHeight; return;
   }
   const gap = Math.max(0, innerHeight - v.height - v.offsetTop); c.style.bottom = gap > 40 ? gap + 'px' : ''; c.style.maxHeight = gap > 40 ? v.height - 12 + 'px' : '';
 }
-if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, chatPlace);
+if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, () => chatPlace());
 chatUI.chatBtn.onclick = chatUI.chatPeek.onclick = () => chatOpen(true);
 chatUI.chatClose.onclick = () => chatOpen(false);
 chatUI.chat.addEventListener('keydown', e => { if (e.key === 'Escape') { chatOpen(false); (line || chatUI.chatBtn).focus(); } });
-chatUI.chatText.addEventListener('focus', () => setTimeout(chatPlace, 300)); chatUI.chatText.addEventListener('blur', () => setTimeout(chatPlace, 50));
+chatUI.chatText.addEventListener('focus', () => { setTimeout(chatPlace, 300); setTimeout(() => chatPlace(matchMedia('(pointer:coarse)').matches), 900); }); chatUI.chatText.addEventListener('blur', () => setTimeout(chatPlace, 50));
 function chatSend(x) { // true when it is on its way
   if (T.role === 'host') chatHost(T.token, x);
   else if (!T.connected) { T.toast('Not connected to the host right now.'); return false; }
