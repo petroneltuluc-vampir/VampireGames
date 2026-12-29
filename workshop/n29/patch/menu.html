@@ -1,0 +1,129 @@
+<script>
+const APP_VERSION = '57';
+/* The menu works before its world is there. It shows the selected track at once: its picture, what it is like, the times. The world of that track is
+   built a moment later, by opening the page again: the new page begins with the same picture at the same place, so nothing seems to happen.
+   What is tapped before the world is ready is remembered, and done then. */
+const MENU = (() => {
+  const $ = id => document.getElementById(id), menu = $('menu'), stage = $('stage'), all = (e, q) => [...e.querySelectorAll(q)];
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('flight-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('flight-' + k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem('flight-' + k); } catch (e) {} }
+  };
+  // a phone or tablet; a laptop with a touch screen counts as a PC, because its main pointer is a mouse or touchpad
+  const isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && !matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!isTouch) { $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide'); }
+  $('ver').textContent = 'v' + APP_VERSION;
+
+  // Seven worlds, and in each of them two games: a race along a course with gates, or capture the flag in an open world.
+  // A track is both together, for example 'desert-race'. The names from before there were two games everywhere still work.
+  const KNOWN = /^(forest|desert|dust|mushroom|megalith|darkmega|canyon)-(race|flag)$/, OLD = { forest: 'forest-flag', open: 'mushroom-flag', desert: 'desert-race', dust: 'dust-race', mushroom: 'mushroom-race' };
+  const DESC = {
+    'forest-race': 'Race through a strange bright forest. Fly through every gate, under the arches and around trees made of balls, bowls and spirals.',
+    'forest-flag': 'Capture the flag on a strange bright planet. Two teams, two flags, three wide paths, and trees made of balls, bowls and spirals.',
+    'desert-race': 'Race across an alien desert under a ringed planet. Weave between the stone pinnacles, fly through every gate and don\'t hit the rocks.',
+    'desert-flag': 'Capture the flag under a ringed planet. Two teams, two flags, and three wide tracks through a field of tall rocks.',
+    'dust-race': 'A dead world of dust. After a battle in orbit, seven giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.',
+    'dust-flag': 'Capture the flag between five crashed spaceships. The three ways to the other base lead right through the wrecks.',
+    'mushroom-race': 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.',
+    'mushroom-flag': 'Capture the flag in a wide valley of glowing mushrooms. Two teams, two flags, ponds and crystals, and a giant mushroom behind each base.',
+    'megalith-race': 'The planet of a lost race. Only its gigantic statues are left. Race past the minotaur and the knight, between the legs of the titan, and up the fallen obelisks.',
+    'megalith-flag': 'Capture the flag at the feet of gigantic statues that a lost race has left behind. The minotaur guards one base, the knight the other.',
+    'darkmega-race': 'Black sand under a dead sun. Something that was not human has built these statues, and their eyes still glow. Race under the great worm, and up the spine of a stone giant and out through its jaws.',
+    'darkmega-flag': 'Capture the flag in the dark, at the feet of alien statues. The four-armed watcher guards one base, the king on the throne the other.',
+    'canyon-race': 'A narrow canyon of layered rock, with violet and blue crystals on its walls. Race up and down on a sandy road, under natural arches, through a cave, and jump off four cliffs.',
+    'canyon-flag': 'Capture the flag in a labyrinth of rock. Three canyons lead from base to base, and high above them you can jump from one table mountain to the next.'
+  };
+  const RULE = {
+    race: 'Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.',
+    flag: '<b>Fly through the flag of the other team, then carry it to your own base.</b> The flag falls down when its carrier is shot down or crashes. Touch a carrier with your vehicle, or fly over your fallen flag, and it goes back home.'
+  };
+
+  // where the page before this one stopped: its track, how far it was scrolled, and what was tapped
+  let note = null; try { note = JSON.parse(sessionStorage.getItem('flight-menu')); sessionStorage.removeItem('flight-menu'); } catch (e) {}
+  if (!note || !KNOWN.test(note.track) || !(Date.now() - note.at < 8000)) note = null;
+  const link = new URLSearchParams(location.search).get('track'), TRACK = [note && note.track, link, store.get('track', null)].map(t => OLD[t] || t).find(t => KNOWN.test(t)) || 'forest-flag'; // the track whose world this page builds
+  if (note && link && link !== TRACK) history.replaceState(null, '', 'flight.html?track=' + TRACK); // another one was tapped while this page was on its way
+
+  let sel = TRACK, want = note && note.want, ready = false, going = false, timer = 0; // sel: the selected track. want: the button that was tapped too early. going: another page is on its way
+  if (want === 'bStart' && typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) want = null; // an iPhone only allows steering by tilting right after a tap: it has to be tapped again
+  const laps = mode => { const n = store.get(mode === 'flag' ? 'flags' : 'laps', 3) | 0; return mode === 'flag' && n === 99 ? n : Math.max(1, Math.min(5, n)); }, bots = mode => store.get(mode === 'flag' ? 'bots-flag' : 'bots', 3);
+  const timesKey = (world, n) => '-' + world + '-long' + (n > 1 ? '-' + n + 'laps' : ''); // best times are kept per world and number of laps; the ones from before the courses became longer don't compare
+  const fmt = t => { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
+  const cool = () => { try { return (localStorage.getItem('flight-cool') ?? localStorage.getItem('vg-cool')) === '1'; } catch (e) { return false; } }; // (vg-cool: from the time when two games shared the switch.)
+
+  function view() { // everything in the menu, as it is stored for the selected track
+    const [world, mode] = sel.split('-'), flag = mode === 'flag', n = laps(mode), mark = (q, k, v) => { for (const b of all(menu, q + ' button')) b.classList.toggle('on', b.dataset[k] === '' + v); }, wait = (id, t) => want === id ? 'Loading…' : t;
+    mark('#trk', 't', world); mark('#mode', 'm', mode); mark('#botsSeg', 'b', bots(mode)); mark('#lapSeg', 'l', n); mark('#qual', 'q', store.get('gfx', 'auto')); mark('#cool', 'v', +cool()); mark('.camSeg', 'c', store.get('cam', 'low')); mark('#snd', 's', store.get('sound', 1));
+    $('mDesc').textContent = DESC[sel]; $('lapSeg').previousElementSibling.textContent = flag ? 'Flags to win' : 'Laps'; $('lapSeg').lastElementChild.classList.toggle('hide', !flag);
+    for (const e of all(menu, '.lane')) e.classList.toggle('hide', flag); for (const e of all(menu, '.rule')) e.innerHTML = RULE[mode];
+    $('bStart').textContent = wait('bStart', 'Fly'); $('bRoom').textContent = wait('bRoom', (flag ? 'Play' : 'Race') + ' with others (create or join a room)'); stage.querySelector('.chg').textContent = wait('stage', 'Choose character and vehicle');
+    const key = timesKey(world, n), best = store.get('best' + key, null), won = store.get('ctf', { n: 0, w: 0 }), l = n + (n === 1 ? ' lap' : ' laps');
+    $('mBest').innerHTML = flag ? (won.n ? 'Rounds won: <b>' + won.w + ' of ' + won.n + '</b>' : '') : best != null ? 'Your best time for ' + l + ': <b>' + fmt(best) + '</b>' : 'No time for ' + l + ' yet. Fly your first run!';
+    $('mTimes').innerHTML = (flag ? [] : store.get('times' + key, [])).slice(0, 5).map((r, i) => `<tr><td>${i + 1}.</td><td><b>${fmt(r.t)}</b></td><td class="small">${new Date(r.at).toLocaleDateString()}</td><td class="small">${r.c ? r.c + ' crash' + (r.c > 1 ? 'es' : '') : ''}</td></tr>`).join('');
+  }
+
+  // ---------------- the picture of the selected track, and in front of it the character and the vehicle
+  const pic = t => 'racing/track-' + t + '.webp', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function picture() { // the new picture comes softly over the one before
+    const t = sel, i = new Image(); i.className = 'bg'; i.alt = ''; i.src = pic(t);
+    i.decode().catch(() => {}).then(() => {
+      if (t !== sel) return; const before = all(stage, '.bg'), done = () => before.forEach(b => b.remove()); before.at(-1).after(i);
+      if (calm || !i.animate) done(); else i.animate({ opacity: [0, 1] }, 250).finished.then(done, done);
+    });
+  }
+  function dress(s, { who, car, name, kind, vehicle, long }) {
+    const set = (q, src, alt) => { const i = s.querySelector(q); if (i.getAttribute('src') !== src) i.src = src; i.alt = alt; }; set('.who', 'racing/' + who + '.webp', name + ', ' + kind); set('.car', 'racing/car-' + car + '.webp', vehicle);
+    s.querySelector('.car').classList.toggle('long', !!long); s.querySelector('.cap b').textContent = name; s.querySelector('.cap span').textContent = vehicle;
+  }
+  view(); stage.querySelector('.bg').src = pic(sel); const look = store.get('look', null); if (look && look.who === store.get('who', 'vlad') && look.car === store.get('car', 'bike')) dress(stage, look); // written down the last time, because the lists of all characters and vehicles come later
+  menu.scrollTop = note ? note.y : 0;
+  // until its pictures are ready, the page stays empty (not for long): so the page before can stand until then
+  menu.classList.add('first'); { const show = () => menu.classList.remove('first'); Promise.all(all(stage, 'img').map(i => i.getAttribute('src') && i.decode().catch(() => {}))).then(show); setTimeout(show, 500); }
+  function others() { // the pictures of the other tracks come quietly, one after the other, so that a tap can show them at once. First those of the same game
+    if (navigator.connection && navigator.connection.saveData) return; const game = TRACK.split('-')[1], L = Object.keys(DESC).filter(t => t !== TRACK).sort((a, b) => b.endsWith(game) - a.endsWith(game));
+    const next = () => { if (!L.length || going) return; const i = new Image(); i.fetchPriority = 'low'; i.onload = i.onerror = next; i.src = pic(L.shift()); }; next();
+  }
+
+  // ---------------- another track
+  let fingers = 0, moved = -1e9; for (const ev of ['touchstart', 'touchend', 'touchcancel']) addEventListener(ev, e => { fingers = e.touches.length; }, { capture: true, passive: true }); menu.addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
+  const save = () => { try { sessionStorage.setItem('flight-menu', JSON.stringify({ track: sel, y: menu.scrollTop, want, at: Date.now() })); } catch (e) {} };
+  function load() { clearTimeout(timer); going = true; save(); location.replace('flight.html?track=' + sel); }
+  const later = ms => { clearTimeout(timer); timer = setTimeout(() => fingers || performance.now() - moved < 400 ? later(300) : load(), ms); }; // not while a finger moves the page
+  function pick(t) {
+    if (t === sel) return; sel = t; want = null; store.set('track', t); view(); picture(); clearTimeout(timer);
+    if (going) save(); else if (t !== TRACK) later(1000); else hop.port2.postMessage(0);
+  }
+  addEventListener('pagehide', () => { if (going) save(); }); addEventListener('pageshow', e => { if (e.persisted && going) load(); });
+  // The world is built in small pieces. In between, taps are answered; and nothing more is built when another track has been selected.
+  const hop = new MessageChannel(); let since = 0, resume = null;
+  hop.port1.onmessage = () => { if (!resume || sel !== TRACK || going) return; const f = resume; resume = null; since = performance.now(); f(); };
+  const pause = () => performance.now() - since < 40 ? null : new Promise(ok => { resume = ok; hop.port2.postMessage(0); });
+
+  // ---------------- taps
+  const seg = (id, k, f) => $(id).addEventListener('click', e => { const v = e.target.dataset && e.target.dataset[k]; if (v != null) f(v); }), mode = () => sel.split('-')[1];
+  seg('trk', 't', t => pick(t + '-' + mode())); seg('mode', 'm', m => pick(sel.split('-')[0] + '-' + m));
+  seg('lapSeg', 'l', n => { store.set(mode() === 'flag' ? 'flags' : 'laps', +n); view(); }); seg('botsSeg', 'b', n => { store.set(mode() === 'flag' ? 'bots-flag' : 'bots', +n); view(); });
+  seg('qual', 'q', q => { if (q === store.get('gfx', 'auto')) return; store.set('gfx', q); store.del('gfxLevel'); view(); load(); });
+  seg('cool', 'v', v => { if ((v === '1') === cool()) return; try { localStorage.setItem('flight-cool', v); } catch (e) {} view(); load(); });
+  seg('snd', 's', s => { store.set('sound', +s); view(); if (api.sound) api.sound(s === '1'); });
+  for (const s of all(menu, '.camSeg')) s.addEventListener('click', e => { const c = e.target.dataset && e.target.dataset.c; if (c) { store.set('cam', c); view(); } });
+  menu.addEventListener('click', e => { // too early for these three: remembered
+    const b = e.target.closest('#bStart, #bRoom, #stage'); if (!b || ready && sel === TRACK && !going) return;
+    e.stopPropagation(); want = b.id; view(); if (going) save(); else if (sel !== TRACK) load(); else if (want === 'bStart' && store.get('who', null) != null) { motion(); full(); }
+  }, true);
+  menu.querySelector('.mcol').addEventListener('click', e => { if (e.target === e.currentTarget && innerHeight > innerWidth && e.clientY < stage.getBoundingClientRect().bottom) stage.click(); }); // on an upright phone the empty top of the column lies over the picture
+  stage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stage.click(); } });
+
+  // ---------------- what a browser only allows during a tap: to feel how the phone is held (iPhone), and the full screen
+  let felt = null; const motion = () => felt ||= (async () => { try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') throw 0; return true; } catch (e) { felt = null; return false; } })();
+  function full(again) {
+    const d = document.documentElement; if (!isTouch || !d.requestFullscreen || document.fullscreenElement) return;
+    try { d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => { if (!again && document.fullscreenEnabled) addEventListener('touchend', () => full(true), { once: true, capture: true, passive: true }); }); } catch (e) {} // the tap was on the page before this one: the next touch asks again
+  }
+
+  const api = { store, isTouch, KNOWN, TRACK, laps, bots, timesKey, fmt, cool, view, pic, dress, pause, motion, full, sound: null, get selected() { return sel; },
+    ready() { if (ready) return; ready = true; if (sel !== TRACK || going) return; const b = want; want = null; view(); if (b) $(b).click(); setTimeout(others, 1200); } }; // the world is there
+  return api;
+})();
+</script>
