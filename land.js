@@ -50,7 +50,7 @@ function enter() {
   size();
 }
 function rules() {
-  const d = T.rules(); d.querySelector('summary').after(h('p', { text: 'The table: on the left the players and the cards on the table, on the right your own cards. Tap a card and it pops up, then tap the button under it. Hold a card and drag it to move it in your hand. Swipe left for the score board, swipe right to come back.' }));
+  const d = T.rules(); d.querySelector('summary').after(h('p', { text: 'The table: ' + (T.how || 'on the left the players and the cards on the table, on the right your own cards. Tap a card and it pops up, then tap the button under it. Hold a card and drag it to move it in your hand. Swipe left for the score board, swipe right to come back.') }));
   return d;
 }
 function hide() {
@@ -194,7 +194,8 @@ const picked = () => now && now.pick === 'many' ? [...sel] : [...sel][0] ?? null
 function buttons() {
   const p = now.play ? now.play(picked()) : null, list = (Array.isArray(p) ? p : [p]).filter(Boolean);
   acts.replaceChildren(...[
-    now.sort && order.length > 2 ? h('button', { type: 'button', class: 'lsort', onclick: now.sort, text: 'Sort' }) : null,
+    now.sort && order.length > 2 ? h('button', { type: 'button', class: 'lsort', onclick: now.sort, text: 'Sort' }) : null, // small: [left, right], two more small buttons in the corners
+    ...(now.small || []).map((b, i) => h('button', { type: 'button', class: 'lsort' + (i ? ' right' : ''), title: b.title, disabled: b.off, onclick: b.go, text: b.text })),
     list.length ? h('div', { class: 'lgo' }, list.map(b => b.note ? h('span', { class: 'lnote', text: b.note }) : h('button', { type: 'button', class: b.second ? 'lsecond' : 'primary', disabled: b.off, onclick: b.go }, b.text, b.name ? h('span', { class: 'lwhat', text: b.name }) : null))) : null,
   ].filter(Boolean));
 }
@@ -273,5 +274,5 @@ function show(o) {
   $('lA').replaceChildren(...[o.board].flat().filter(Boolean)); $('lInfo').replaceChildren(...[o.info].flat().filter(Boolean)); your();
 }
 const size0 = () => { if (innerWidth !== W || innerHeight !== H) size(); now.sized?.(); place(); };
-return { show, hide, seats, corner, pile, chip, points, about, picked, get on() { return !box.hidden; }, unpick() { sel.clear(); if (now) { for (const f of all.values()) f.classList.remove('sel'); } } };
+return { show, hide, seats, robot, corner, pile, chip, points, about, picked, get on() { return !box.hidden; }, unpick() { sel.clear(); if (now) { for (const f of all.values()) f.classList.remove('sel'); } } };
 };
