@@ -276,7 +276,7 @@ import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 import { COURSES, layCourse, layCut } from './racing/courses.js';
 
-const APP_VERSION = '54';
+const APP_VERSION = '55';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -2478,6 +2478,17 @@ const AU = { on: store.get('sound', 1) === 1 };
 // The bike sounds like an electric car: a low hum and a smooth motor tone that rise with the speed, without
 // gears, and a soft whine on top that comes forward when speeding up or braking. Quiet at a steady speed.
 const EN = { lastV: 0, lastT: 0, acc: 0, load: 0, f: 0 };
+// The shots are recordings, one kind for every vehicle, all in one file (racing/shots.bin, see THIRD_PARTY_NOTICES.md). A table at its start says where they are.
+// Until the file is there, every gun sounds like a simple pulse.
+const SHOT = { last: new Map() };
+const shotsLoad = () => SHOT.get ||= (async () => {
+  try {
+    const r = await fetch('./racing/shots.bin'); if (!r.ok) throw 0; const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
+    const q = await new Promise((ok, no) => { AU.ctx.decodeAudioData(b.slice(4 + n), ok, no)?.catch?.(() => {}); }), x = q.getChannelData(0);
+    let i = 0; while (i < x.length && Math.abs(x[i]) < .2) i++; // not every browser puts the same silence in front of an MP3: the first loud moment tells how much
+    SHOT.off = i / q.sampleRate - T.first; SHOT.T = T; SHOT.buf = q;
+  } catch { SHOT.get = null; }
+})();
 const motorHz = v => 58 + 9.2 * Math.max(0, v) - .018 * v * v; // 58 Hz standing still, about 440 at full speed, 750 at double speed
 // The sound system keeps a part of the phone awake even when all is quiet: outside a race it sleeps soon after the last tone.
 function hush(tone) {
@@ -2485,7 +2496,7 @@ function hush(tone) {
   if (tone && C.state !== 'running') C.resume?.(); if (!playing()) AU.nap = setTimeout(() => { if (!playing()) C.suspend?.(); }, 2500);
 }
 function audioInit() {
-  if (AU.ctx || !AU.on) return;
+  if (!AU.on) return; if (AU.ctx) return shotsLoad(); // tries again if the file did not come last time
   try {
     const C = AU.ctx = new (window.AudioContext || window.webkitAudioContext)();
     const master = AU.master = C.createGain(); master.gain.value = .8; master.connect(C.destination);
@@ -2505,7 +2516,7 @@ function audioInit() {
     // soft wind
     AU.bp = C.createBiquadFilter(); AU.bp.type = 'lowpass'; AU.bp.frequency.value = 500; AU.bp.Q.value = .3;
     AU.windGain = C.createGain(); AU.windGain.gain.value = 0;
-    loop(white).connect(AU.bp); AU.bp.connect(AU.windGain); AU.windGain.connect(master);
+    loop(white).connect(AU.bp); AU.bp.connect(AU.windGain); AU.windGain.connect(master); shotsLoad();
   } catch (e) { AU.ctx = null; }
 }
 function audioUpdate(v, active) {
@@ -2549,30 +2560,23 @@ const sfx = {
   gate() { tone(880, .25, 'sine', .18); tone(1320, .35, 'sine', .14, .08); },
   miss() { tone(220, .35, 'square', .08); tone(165, .45, 'square', .08, .12); },
   pick(k) { tone(k ? 990 : 590, .12, 'triangle', .2); tone(k ? 1480 : 880, .18, 'triangle', .16, .07); },
-  shoot() { tone(190, .12, 'triangle', .35); tone(120, .16, 'sine', .3, .03); },
   thud() { noiseBurst(.22, 500, 160, .7, .8); tone(95, .25, 'sine', .45); },
   shield(on) { (on ? [440, 660, 990] : [990, 700, 520]).forEach((f, i) => tone(f, .35, 'sine', .15, i * .06)); if (!on) noiseBurst(.25, 2600, 700, .7, .25); },
   boost() { [392, 523, 659, 880].forEach((f, i) => tone(f, .2, 'triangle', .16, i * .06)); },
-  laser(k) { // a pulse: a tone that falls very fast
+  laser(k) { // a simple pulse: a tone that falls very fast
     if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime, g = C.createGain(); g.gain.setValueAtTime(.16 * k, t); g.gain.exponentialRampToValueAtTime(.0001, t + .16); g.connect(AU.master);
     for (const [type, f, a] of [['sawtooth', 1500, .5], ['sine', 2300, .7]]) { const o = C.createOscillator(), h = C.createGain(); o.type = type; h.gain.value = a; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .13, t + .14); o.connect(h); h.connect(g); o.start(t); o.stop(t + .18); }
   },
-  shot(kind, k) { // every kind of ammo has its own sound
-    if (!AU.ctx || k <= .02) return; if (kind === 'pulse') return sfx.laser(k); const C = AU.ctx, t = C.currentTime;
-    const v = (type, f0, f1, d, a, at = 0) => { const o = C.createOscillator(), g = C.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + d); g.gain.setValueAtTime(a * k, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + d + .03); o.connect(g); g.connect(AU.master); o.start(t + at); o.stop(t + at + d + .05); };
-    if (kind === 'spike') { noiseBurst(.07, 3800, 900, .3 * k, 1.4); v('triangle', 900, 300, .06, .12); }
-    else if (kind === 'ray') { v('sawtooth', 2600, 900, .2, .055); v('sine', 1300, 1250, .2, .07); }
-    else if (kind === 'ring') { v('sine', 540, 1180, .11, .13); v('sine', 810, 1770, .12, .07, .04); v('triangle', 270, 200, .2, .08); }
-    else if (kind === 'rocket') { noiseBurst(.34, 2600, 420, .42 * k, .5); v('triangle', 230, 70, .16, .2); }
-    else if (kind === 'ink') { v('sine', 420, 90, .16, .3); v('sine', 160, 340, .08, .14, .1); noiseBurst(.12, 700, 220, .16 * k, .8); }
-    else if (kind === 'bolt') { noiseBurst(.13, 5200, 1200, .3 * k, .5); v('square', 170, 60, .12, .06); }
-    else if (kind === 'fire') { noiseBurst(.26, 900, 200, .5 * k, .6); v('sine', 150, 60, .2, .16); }
-    else { const f = kind === 'aqua' ? 320 : kind === 'green' ? 420 : 640; v('sine', f, f * 2.1, .06, .16); v('sine', f * 2, f * .6, .17, .13, .05); }
+  shot(kind, k, who) { // every vehicle has its own. The next shot of a gun lets its last one fade away faster, so that fast fire stays clear; only the last one rings out
+    if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime, q = SHOT.buf && SHOT.T.at[kind]; if (!q) return sfx.laser(k); const [gain, tail, L] = q, old = SHOT.last.get(who);
+    let n = Math.floor(Math.random() * L.length); if (old) { if (t < old.end) { old.g.gain.setTargetAtTime(0, t, tail); old.s.stop(t + tail * 7); } if (L.length > 1 && n === old.n) n = (n + 1) % L.length; }
+    const s = C.createBufferSource(), g = C.createGain(); s.buffer = SHOT.buf; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = gain * k; s.connect(g); g.connect(AU.master); s.start(t, L[n][0] + SHOT.off, L[n][1]); SHOT.last.set(who, { s, g, n, end: t + L[n][1] });
   },
-  beam(k) { // hums as long as it is called again and again
-    if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime; let B = AU.beam;
-    if (!B || B.ctx !== C) { const g = C.createGain(); g.gain.value = 0; g.connect(AU.master); for (const [type, f, a] of [['sawtooth', 880, .22], ['sawtooth', 887, .22], ['sine', 1760, .4], ['sine', 220, .5]]) { const o = C.createOscillator(), h = C.createGain(); o.type = type; o.frequency.value = f; h.gain.value = a; o.connect(h); h.connect(g); o.start(); } B = AU.beam = { ctx: C, g, k: 0, at: 0 }; }
-    if (t - B.at > .02 || k > B.k) { B.k = k; B.at = t; B.g.gain.cancelScheduledValues(t); B.g.gain.setTargetAtTime(.075 * k, t, .025); B.g.gain.setTargetAtTime(0, t + .12, .05); }
+  beam(k) { // crackles as long as it is called again and again, then it stops by itself
+    if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime, q = SHOT.buf && SHOT.T.loop.ray; let B = AU.beam;
+    if (!q) { if (!(t - AU.beamT < .13)) { AU.beamT = t; sfx.laser(k * .5); } return; }
+    if (!B || t >= B.end) { const s = C.createBufferSource(), g = C.createGain(), a = q[1] + SHOT.off, b = q[2] + SHOT.off; s.buffer = SHOT.buf; s.loop = true; s.loopStart = a; s.loopEnd = b; g.gain.value = 0; s.connect(g); g.connect(AU.master); s.start(t, a + Math.random() * (b - a)); B = AU.beam = { s, g, k: 0, at: 0, end: 0 }; }
+    if (t - B.at > .02 || k > B.k) { B.k = k; B.at = t; B.end = t + .5; B.g.gain.cancelScheduledValues(t); B.g.gain.setTargetAtTime(q[0] * k, t, .02); B.g.gain.setTargetAtTime(0, t + .12, .05); B.s.stop(B.end); }
   },
   hitmark() { tone(1650, .06, 'triangle', .2); },
   zap(soft) { noiseBurst(.16, soft ? 2400 : 1300, soft ? 900 : 260, soft ? .4 : .7, .9); tone(soft ? 520 : 130, .16, soft ? 'sine' : 'square', soft ? .16 : .12); },
@@ -3359,7 +3363,7 @@ $('mode').addEventListener('click', e => { const m = e.target.dataset && e.targe
 $('snd').addEventListener('click', e => {
   const s = e.target.dataset && e.target.dataset.s; if (s == null) return;
   AU.on = s === '1'; store.set('sound', AU.on ? 1 : 0);
-  if (AU.ctx) AU.master.gain.value = AU.on ? .7 : 0; hush();
+  if (AU.ctx) AU.master.gain.value = AU.on ? .8 : 0; hush();
   refreshMenu();
 });
 // Things that need a tap on the screen (motion sensors on iPhone, full screen, sound).
@@ -3949,7 +3953,7 @@ function shoot(r, spread = .008) {
 function addBolt([by, target, x, z, y, yaw, v]) {
   const r = racerById(by); if (!r || GUN.bolts.length >= 90) return; r.col ||= boltColor(r); if (carOf(r.car).ammo === 'ray') return beamOn(r, target, 0);
   GUN.bolts.push({ by, target, x, z, y, yaw, v, life: LASER.life, col: r.col, own: ownBike(r), ammo: carOf(r.car).ammo, age: 0 }); flash(x, y, z, r.col, 1.5, .09);
-  const d = Math.hypot(x - S.x, z - S.z); if (r.me) sfx.shot(carOf(r.car).ammo, 1); else if (d < 100) sfx.shot(carOf(r.car).ammo, .45 * (1 - d / 100));
+  const d = Math.hypot(x - S.x, z - S.z); if (r.me) sfx.shot(carOf(r.car).ammo, 1, r.id); else if (d < 100) sfx.shot(carOf(r.car).ammo, .45 * (1 - d / 100), r.id);
 }
 function heardBolts(L, from) { if (Array.isArray(L)) for (const d of L.slice(0, 20)) if (Array.isArray(d) && d.slice(2, 7).every(n => typeof n === 'number' && isFinite(n))) { const r = racerById(d[0]); if (r && !ownBike(r)) { d[6] = clamp(d[6], 20, 300); addBolt(d); } } }
 function sparks(x, y, z, col, n, v = 13) {
