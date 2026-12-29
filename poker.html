@@ -170,7 +170,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '5';
+const APP_VERSION = '6';
 const MAX_SEATS = 6, MIN_SEATS = 2;
 const ID_PREFIX = 'poker-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -660,10 +660,10 @@ const chat = VGChat({
   sound() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); },
 });
 const land = VGLand({
-  h, chat, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Poker · version ${APP_VERSION}`, index: .27,
+  h, chat, toast, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Poker · version ${APP_VERSION}`, index: .27,
   get V() { return V; }, get role() { return role; }, get lost() { return lostHost; },
   book: () => V ? [V.cur || V.game, V.lim, V.bb].join() : '', // the rules change with the kind of poker
-  how: 'on the left the players, the pot and the shared cards, on the right the betting and your own cards. An eye on a card: everybody sees it. Swipe left for the score board and the Menu, swipe right to come back.',
+  how: 'the players, the pot and the shared cards are on top, the betting and your own cards below them. An eye on a card: everybody sees it.',
   invite: () => LOCAL ? { address: hostAddress() && `http://${hostAddress()}:${LOCALINFO.port || 8080}`, qr: qrCode(shareLink(V.code)) } : null,
 });
 function setConn(s) { connState = s; $conn.textContent = s; }
@@ -1462,7 +1462,7 @@ function freshTurn() { // forget the bet (and the picked cards) when something n
   const k = [V.code, V.round, V.phase, V.si, V.turn, V.opt ? V.opt.bet : ''].join(); if (k !== turnKey) { turnKey = k; betTo = null; sizing = false; }
 }
 const winnersOf = r => new Set(r ? r.pots.flatMap(p => [...p.hi, ...(p.lo || [])]) : []);
-// The table lies on its side (land.js). On the left the players, the pot and the shared cards, on the right the betting and your own cards.
+// The table (land.js). In one half the players, the pot and the shared cards, in the other the betting and your own cards.
 const SEATS = { 2: [[50, 15]], 3: [[24, 15], [76, 15]], 4: [[17, 15], [50, 15], [83, 15]], 5: [[17, 43.5], [30, 15], [70, 15], [83, 43.5]], 6: [[17, 43.5], [17, 15], [50, 15], [83, 15], [83, 43.5]] };
 const signed = n => (n > 0 ? '+' : '') + chipsTxt(n);
 function renderGame() {

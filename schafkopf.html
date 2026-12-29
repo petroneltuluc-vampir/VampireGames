@@ -140,7 +140,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '8';
+const APP_VERSION = '9';
 const MAX_SEATS = 4, MIN_SEATS = 4;
 const ID_PREFIX = 'schafkopf-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -521,7 +521,7 @@ const chat = VGChat({
   sound() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); },
 });
 const land = VGLand({
-  h, chat, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Schafkopf · version ${APP_VERSION}`, index: .27,
+  h, chat, toast, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Schafkopf · version ${APP_VERSION}`, index: .27,
   get V() { return V; }, get role() { return role; }, get lost() { return lostHost; },
   invite: () => LOCAL ? { address: hostAddress() && `http://${hostAddress()}:${LOCALINFO.port || 8080}`, qr: qrCode(shareLink(V.code)) } : null,
 });
@@ -1303,7 +1303,7 @@ const gameName = c => c.type === 'ruf' ? `${SUITNAME[c.suit]} ace` : c.type === 
 const pipEl = s => { const e = h('span', { class: 'pip', 'aria-hidden': 'true' }); e.innerHTML = `<svg viewBox="-11 -11 22 22">${PIPS[s]}</svg>`; return e; };
 const signed = x => x > 0 ? '+' + x : x < 0 ? '−' + -x : '0';
 let pick = null, pickKey = ''; // the game you are about to announce
-// The table lies on its side (land.js): the players, the trick and the game that is played on the left, the announcing and your cards on the right.
+// The table (land.js): the players, the trick and the game that is played in one half, the announcing and your cards in the other.
 function renderGame() {
   const me = V.me, off = pending || lostHost, ended = V.phase === 'roundEnd' || V.phase === 'over', bidding = V.phase === 'bid', live = !ended, myTurn = isMyTurn(V) && !off, k = V.code + ':' + V.round + ':' + V.bids.join();
   if (pickKey !== k || !bidding) { pickKey = k; pick = null; }

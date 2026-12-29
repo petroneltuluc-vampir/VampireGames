@@ -134,7 +134,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '10';
+const APP_VERSION = '11';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'septica-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -372,7 +372,7 @@ const chat = VGChat({
   sound() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); },
 });
 const land = VGLand({
-  h, chat, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Șeptică · version ${APP_VERSION}`, index: .27,
+  h, chat, toast, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Șeptică · version ${APP_VERSION}`, index: .27,
   get V() { return V; }, get role() { return role; }, get lost() { return lostHost; },
   invite: () => LOCAL ? { address: hostAddress() && `http://${hostAddress()}:${LOCALINFO.port || 8080}`, qr: qrCode(shareLink(V.code)) } : null,
 });
@@ -1150,7 +1150,7 @@ const listOr = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' or ' + a
 // "a 9 or a 7": the cards that cut the trick on the table
 function cutWords() { const r = [rankOf(V.trick[0].c), 7]; if (V.seats.length === 3) r.push(8); return listOr([...new Set(r)].map(x => RANKWORD[x])); }
 const holderNow = () => V.trick[winIndex(V.trick, V.seats.length)].p;
-// The table lies on its side (land.js): the players and the trick on the left, your cards on the right.
+// The table (land.js): the players and the trick in one half, your cards in the other.
 // Each player's cards of the trick lie in front of them, the one that takes it is marked.
 function renderGame() {
   const n = V.seats.length, me = V.me, off = pending || lostHost, ended = V.phase !== 'play', myTurn = isMyTurn(V) && !off, mine = me >= 0 ? sideOfV(me) : -1;

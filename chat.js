@@ -88,10 +88,11 @@ function chatReset() { chatMsgs = []; chatUnread = 0; chatReady = false; chatUI.
 let told = false; // does this browser tell how much room the keyboard leaves?
 function chatPlace(guess) {
   const v = window.visualViewport, c = chatUI.chat; if (!v || (c.hidden && !line)) return;
-  if (line) { // at the card table: while you type, it fills what the keyboard leaves free (guess: no word about it, so the top of the screen)
-    const r = c.parentElement.getBoundingClientRect(), all = r.top + r.height, less = v.height < all - 60, on = !c.hidden && document.activeElement === chatUI.chatText, low = on && (less || (guess === true && !told)); if (on && less) told = true;
-    c.classList.toggle('low', low); c.style.cssText = low ? `position:fixed;left:${r.left}px;width:${r.width}px;top:${v.offsetTop + 3}px;height:${less ? v.height - 6 : Math.max(112, all * .36)}px` : '';
-    if (low) chatUI.chatList.scrollTop = chatUI.chatList.scrollHeight; return;
+  if (line) { // at the card table, while you type. Phone held upright: it keeps its size and stands on the keyboard. On its side: it fills what the keyboard leaves free (guess: no word about it, so the top of the screen)
+    const r = c.parentElement.getBoundingClientRect(), all = r.top + r.height, less = v.height < all - 60, on = !c.hidden && document.activeElement === chatUI.chatText, up = on && less && v.height > 280, low = on && !up && (less || (guess === true && !told)); if (on && less) told = true;
+    const e = up ? 4 : 0, high = up ? Math.min(r.height, v.height) - 8 : less ? v.height - 6 : Math.max(112, all * .36);
+    c.classList.toggle('low', low); c.classList.toggle('up', up); c.style.cssText = up || low ? `position:fixed;left:${r.left + e}px;width:${r.width - 2 * e}px;top:${v.offsetTop + (up ? v.height - high - 4 : 3)}px;height:${high}px` : '';
+    if (up || low) chatUI.chatList.scrollTop = chatUI.chatList.scrollHeight; return;
   }
   const gap = Math.max(0, innerHeight - v.height - v.offsetTop); c.style.bottom = gap > 40 ? gap + 'px' : ''; c.style.maxHeight = gap > 40 ? v.height - 12 + 'px' : '';
 }
