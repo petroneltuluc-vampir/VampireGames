@@ -120,3 +120,4 @@ for (const [x, name] of [['👍', 'Thumbs up'], ['😂', 'Laughing'], ['😮', '
 }
 return { host: chatHost, got: chatGot, show: chatShow, reset: chatReset, table: chatTable, close: () => { if (!chatUI.chat.hidden) chatOpen(false); } };
 };
+window.VGChat.line = 1; // knows the line below the cards: the pages ask for it, so a new page never runs with an old copy of this file

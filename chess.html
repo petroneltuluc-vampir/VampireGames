@@ -156,10 +156,12 @@ button.sq:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 <script src="land.js"></script>
 <script src="store.js"></script>
 <script>if (location.protocol === 'http:' && location.port === '8080') document.write('<script src="local.js"><\/script>');</script>
+<script>// the connection broke while the game was loading: say so instead of an empty page
+if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.VGScores && [...document.querySelectorAll('link[rel=stylesheet]')].every(l => l.sheet))) addEventListener('load', () => { document.getElementById('main').innerHTML = '<section class="panel"><h2>The game didn\'t load completely</h2><p class="sub">Check your internet connection, then load it again.</p><button class="primary">Load again</button></section>'; document.querySelector('#main button').onclick = () => Promise.all([...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => fetch(e.src || e.href, { cache: 'reload' }).catch(() => {}))).then(() => location.reload()); });</script>
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '13';
+const APP_VERSION = '14';
 const MAX_SEATS = 2, MIN_SEATS = 2;
 const ID_PREFIX = 'chess-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

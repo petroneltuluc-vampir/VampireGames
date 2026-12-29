@@ -123,10 +123,12 @@ details summary{cursor:pointer;color:var(--muted)}
 <script src="land.js"></script>
 <script src="store.js"></script>
 <script>if (location.protocol === 'http:' && location.port === '8080') document.write('<script src="local.js"><\/script>');</script>
+<script>// the connection broke while the game was loading: say so instead of an empty page
+if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.VGScores && [...document.querySelectorAll('link[rel=stylesheet]')].every(l => l.sheet))) addEventListener('load', () => { document.getElementById('main').innerHTML = '<section class="panel"><h2>The game didn\'t load completely</h2><p class="sub">Check your internet connection, then load it again.</p><button class="primary">Load again</button></section>'; document.querySelector('#main button').onclick = () => Promise.all([...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => fetch(e.src || e.href, { cache: 'reload' }).catch(() => {}))).then(() => location.reload()); });</script>
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '46';
+const APP_VERSION = '47';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
