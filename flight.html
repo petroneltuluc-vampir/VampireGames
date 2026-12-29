@@ -107,6 +107,7 @@
   #garage p { margin:5px 0 12px; font-size:.9rem; min-height:2.7em; line-height:1.35; } #garage p b { color:#fff; } ul.pl li .face { width:30px; height:30px; border-radius:50%; flex:none; background-color:#2a2468; margin:-3px 0; }
   .mcol { position:relative; max-width:520px; margin:0 auto; padding:calc(50vh - 34px) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
   .mcol h1 { font-size:2.7rem; text-shadow:0 2px 16px #111042,0 0 36px #111042; }
+  @media (max-aspect-ratio:1/1) { #menu .stage { position:absolute; } } /* upright, the picture scrolls away with the page, so no text runs over it */
   details { margin:10px 0; } summary { cursor:pointer; font-weight:700; padding:10px 0; font-size:.98rem; }
   @media (min-aspect-ratio:1/1) {
     #hero { width:54%; height:100%; object-position:40% 50%; -webkit-mask-image:linear-gradient(90deg,#000 80%,transparent); mask-image:linear-gradient(90deg,#000 80%,transparent); }
@@ -3456,7 +3457,7 @@ const garage = (() => {
     if (back === 'lobby') { if (!NET.role || RACE.on) return; const p = NET.players.get(NET.id); if (NET.role === 'host' && p) { Object.assign(p, ME); publishRoom(); } else netSend({ t: 'join', id: NET.id, name: NET.name, ...ME }); showLobby(); return; }
     $(back).classList.remove('hide'); if (!then) { setMyVehicle(ME); drawn = 1; wake(); } then?.(); // a few pictures behind the menu, so the new vehicle is ready when the race begins
   };
-  $('gDone').onclick = close; const st = $('stage'); st.onclick = () => open('menu'); $('menu').querySelector('.mcol').addEventListener('click', e => { if (e.target === e.currentTarget) open('menu'); }); /* on an upright phone the empty top of the column lies over the picture */ st.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open('menu'); } }; $('lLook').onclick = () => open('lobby'); show();
+  $('gDone').onclick = close; const st = $('stage'); st.onclick = () => open('menu'); $('menu').querySelector('.mcol').addEventListener('click', e => { const q = st.getBoundingClientRect(); if (e.target === e.currentTarget && e.clientY < q.bottom && e.clientX < q.right) open('menu'); }); /* on an upright phone the empty top of the column lies over the picture */ st.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open('menu'); } }; $('lLook').onclick = () => open('lobby'); show();
   return { open, close, face, show, get chosen() { return store.get('who', null) != null; } };
 })();
 $('bStart').onclick = () => { if (garage.chosen) start(); else garage.open('menu', start); }; // the first time: who do you want to be?
