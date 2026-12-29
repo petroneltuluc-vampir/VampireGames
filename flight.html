@@ -3165,7 +3165,8 @@ const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
 // the view from inside the helmet: the head moves with the vehicle, but it leans and nods less than the vehicle does, so that the horizon stays calm
 const inHelmet = () => !!bike.userData.eye && cam === 'helmet' && RACE.on && S.state !== 'menu', eyeE = new THREE.Euler(0, 0, 0, 'YXZ');
 function eyeCam(B) {
-  bike.updateMatrixWorld(); B.body.localToWorld(camera.position.set(...B.eye)); const j = Math.max(0, S.shake || 0) * .05, r = () => (Math.random() - .5) * j;
+  const c = camera.position; bike.updateMatrixWorld(); B.body.localToWorld(c.set(...B.eye)); const j = Math.max(0, S.shake || 0) * .05, r = () => (Math.random() - .5) * j;
+  const roof = deckAbove(S.x, S.z, S.y) - .45; if (c.y > roof) c.y = Math.max(S.y + .4, roof); if (DUST) shipCam(c); if (CANYON) CY.keep(c, .5); tubeCam(c, true); // the head does not go through a roof or a wall
   camera.up.set(0, 1, 0); camera.quaternion.setFromEuler(eyeE.set((S.pitch || 0) * .7 - .09 + r(), S.yaw + Math.PI - S.bank * .12 + r(), -S.bank * .5 + r()));
 }
 const PUT = {}, put = (id, t) => { if (PUT[id] !== t) $(id).textContent = PUT[id] = t; };
@@ -3633,6 +3634,8 @@ function racersStep(dt, now) {
     else if (d > 14) r.near = false;
   }
 }
+// flying right through somebody: as long as the eyes are inside the other vehicle, it is not drawn
+const insideOf = r => { const c = camera.position, x = c.x - r.dx, z = c.z - r.dz, s = Math.sin(r.dyaw), k = Math.cos(r.dyaw), f = x * s + z * k, l = carOf(r.car).cam ? 1 : 0; return Math.abs(x * k - z * s) < 1.2 && f > -2.5 - l && f < 2.7 + 2.8 * l && Math.abs(c.y - r.dy - .7) < 1.8; };
 function racersDraw(dt, now) {
   const k = 1 - Math.exp(-dt * 10);
   for (const r of RACE.list) {
@@ -3646,7 +3649,7 @@ function racersDraw(dt, now) {
       r.dx += (tx - r.dx) * k; r.dz += (tz - r.dz) * k; r.dy += (r.y - r.dy) * k;
       let da = r.yaw - r.dyaw; da = Math.atan2(Math.sin(da), Math.cos(da)); r.dyaw += da * k; r.dbank += (r.bank - r.dbank) * k;
     }
-    r.mesh.position.set(r.dx, r.dy, r.dz); r.mesh.rotation.set(0, r.dyaw, 0);
+    r.mesh.position.set(r.dx, r.dy, r.dz); r.mesh.rotation.set(0, r.dyaw, 0); if (inHelmet() && insideOf(r)) r.mesh.visible = false;
     const B = r.mesh.userData; { const vy = clamp((r.dy - (r.py ?? r.dy)) / Math.max(dt, .008), -14, 14); r.py = r.dy; r.dp = (r.dp || 0) + (clamp(vy * .03, -.32, .4) - (r.dp || 0)) * k * .6; } B.body.rotation.set(-r.dp, 0, r.dbank);
     if (r.crash) { B.body.rotation.z += Math.sin(now / 40) * .3; B.body.rotation.x = .3; }
     B.under.position.y = floorY(r.dx, r.dz, r.dy) - r.dy + .06;
