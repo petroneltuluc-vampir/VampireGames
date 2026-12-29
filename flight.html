@@ -108,8 +108,8 @@
   .mcol { position:relative; max-width:520px; margin:0 auto; padding:calc(50vh - 34px) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
   .mcol h1 { font-size:min(2.7rem,11.4vw); text-shadow:0 2px 16px #111042,0 0 36px #111042; }
   /* The menu shows the selected track: its picture is as large as possible, the character and the vehicle stand small in front of it */
-  #menu.first > * { visibility:hidden; } /* when the page is opened again for another track, the browser leaves the old one standing until the new one is complete */
-  @view-transition { navigation:auto; } ::view-transition-group(root), ::view-transition-new(root) { animation:none; } ::view-transition-old(root) { z-index:1; mix-blend-mode:normal; animation:stay 1s; } @keyframes stay { from, to { opacity:1; } }
+  #menu.first > * { opacity:0; } #menu.first:not(.again) > * { pointer-events:none; } /* when the page is opened again for another track, the browser leaves the old one standing until the new one is complete */
+  @view-transition { navigation:auto; } ::view-transition { pointer-events:none; } ::view-transition-group(root), ::view-transition-new(root) { animation:none; } ::view-transition-old(root) { z-index:1; mix-blend-mode:normal; animation:stay 1s; } @keyframes stay { from, to { opacity:1; } }
   #menu .stage .bg { object-position:28% 50%; } #menu .stage .who { left:0; height:74%; bottom:-2%; transform:translateX(-14%); } #menu .stage .car { width:min(52%,54vh); right:3%; bottom:8%; } #menu .stage .car.long { width:min(62%,64vh); right:1%; bottom:7%; }
   #bStart { position:sticky; bottom:8px; z-index:1; box-shadow:0 0 10px 8px rgba(17,16,66,.85); } /* always in view; no text shows close to its edge */
   @media (max-aspect-ratio:1/1) { #menu .stage { position:absolute; } } /* upright, the picture scrolls away with the page, so no text runs over it */
@@ -282,8 +282,8 @@ const MENU = (() => {
   }
   view(); stage.querySelector('.bg').src = pic(sel); const look = store.get('look', null); if (look && look.who === store.get('who', 'vlad') && look.car === store.get('car', 'bike')) dress(stage, look); // written down the last time, because the lists of all characters and vehicles come later
   menu.scrollTop = note ? note.y : 0;
-  // until its pictures are ready, the page stays empty (not for long): so the page before can stand until then
-  menu.classList.add('first'); { const show = () => { menu.classList.remove('first'); requestAnimationFrame(() => requestAnimationFrame(() => OLDPAGE.end())); }; Promise.all(all(stage, 'img').map(i => i.getAttribute('src') && i.decode().catch(() => {}))).then(show); setTimeout(show, 500); }
+  // until its pictures are ready, the page stays empty (not for long): so the page before can stand until then. If that was this menu too, taps count already
+  menu.classList.add('first'); menu.classList.toggle('again', !!note); { const show = () => { menu.classList.remove('first'); requestAnimationFrame(() => requestAnimationFrame(() => OLDPAGE.end())); }; Promise.all(all(stage, 'img').map(i => i.getAttribute('src') && i.decode().catch(() => {}))).then(show); setTimeout(show, 500); }
   function others() { // the pictures of the other tracks come quietly, one after the other, so that a tap can show them at once. First those of the same game
     if (navigator.connection && navigator.connection.saveData) return; const game = TRACK.split('-')[1], L = Object.keys(DESC).filter(t => t !== TRACK).sort((a, b) => b.endsWith(game) - a.endsWith(game));
     const next = () => { if (!L.length || going) return; const i = new Image(); i.fetchPriority = 'low'; i.onload = i.onerror = next; i.src = pic(L.shift()); }; next();
@@ -296,7 +296,7 @@ const MENU = (() => {
   const later = ms => { clearTimeout(timer); timer = setTimeout(() => fingers || performance.now() - moved < 400 ? later(300) : load(), ms); }; // not while a finger moves the page
   function pick(t) {
     if (t === sel) return; sel = t; want = null; store.set('track', t); view(); picture(); clearTimeout(timer);
-    if (going) save(); else if (t !== TRACK) later(1000); else hop.port2.postMessage(0);
+    if (going) save(); else if (t !== TRACK) later(1800); else hop.port2.postMessage(0);
   }
   addEventListener('pagehide', () => { if (going) save(); }); addEventListener('pageshow', e => { if (e.persisted && going) load(); });
   // The world is built in small pieces. In between, taps are answered; and nothing more is built when another track has been selected.
@@ -327,6 +327,7 @@ const MENU = (() => {
   }
 
   const api = { store, isTouch, KNOWN, TRACK, laps, bots, timesKey, fmt, cool, view, pic, dress, pause, motion, full, sound: null, get selected() { return sel; },
+    get wanted() { return !!want; },
     ready() { if (ready) return; ready = true; if (sel !== TRACK || going) return; const b = want; want = null; view(); if (b) $(b).click(); setTimeout(others, 1200); } }; // the world is there
   return api;
 })();
@@ -3386,10 +3387,30 @@ const shut = id => $(id).classList.contains('hide'), MEASURE = !COOL && gfx !== 
 const allIn = () => CTF || RACE.list.every(r => r.me || r.gone || r.fin != null); // everybody has arrived
 // Is this picture good enough to stay? The menu and the vehicle selection cover it. Behind the room screens and the results the world glides on for a while and comes to a rest.
 const RESTS = 7, enough = () => S.state === 'menu' ? shut('menu') && shut('garage') ? restS > RESTS : drawn > 3 && !(MEASURE && menuT < 9) : S.state === 'paused' ? shown > 0 && !NET.role : S.state === 'done' && restS > RESTS && allIn();
+// The first picture is the slowest: every kind of surface needs its program and its textures on the graphics chip, and every shape has to get there too.
+// So the world is drawn in portions first, with pauses, and the menu can be used meanwhile. Whoever has tapped Fly already gets everything at once.
+let portioned = false, portioning = false;
+async function portions() {
+  portioned = portioning = true; const OWN = 30, kinds = [], shapes = [], seen = new Set(), shade = renderer.shadowMap.needsUpdate, lights = []; let size = 1e9; // OWN: the layer for the things of one portion
+  scene.traverse(o => { if (o.isLight) { o.layers.enable(OWN); lights.push(o); } });
+  scene.traverseVisible(o => {
+    if (!o.material || !o.geometry) return; const g = o.geometry, mine = [o.material].flat().map(m => m.uuid + !!o.isInstancedMesh);
+    if (mine.some(k => !seen.has(k))) { for (const k of mine) seen.add(k); seen.add(g.uuid); kinds.push([o]); }
+    else if (!seen.has(g.uuid)) { seen.add(g.uuid); const n = g.attributes.position?.count || 0; if ((size += n) > 40000) { shapes.push([]); size = n; } shapes.at(-1).push(o); }
+  });
+  try {
+    for (const P of [...kinds, ...shapes]) {
+      await pause(); if (MENU.wanted) break;
+      const cull = P.map(o => { const c = o.frustumCulled; o.layers.enable(OWN); o.frustumCulled = false; return c; }); camera.layers.set(OWN);
+      try { renderAll(); } finally { camera.layers.set(0); P.forEach((o, i) => { o.layers.disable(OWN); o.frustumCulled = cull[i]; }); }
+    }
+  } finally { for (const o of lights) o.layers.disable(OWN); renderer.shadowMap.needsUpdate ||= shade; portioning = false; }
+}
 function frame(now) {
   const held = window.__FLIGHT?.hold; if (!held && enough()) { asleep = true; if (MEASURE && menuT) store.set('gfxLevel', level); return; }
   const quiet = S.state === 'done' && restS > RESTS; // the results stand, only the others are still on their way: no pictures, ten steps a second
   if (quiet) setTimeout(() => frame(performance.now()), 100); else requestAnimationFrame(frame);
+  if (portioning) return;
   if (now - last < (COOL ? 30 : 9.5)) return; // never more than about 60 pictures a second on a quick screen (90 on one with 90)
   const real = (now - last) / 1000; last = now; if (held || real <= 0) return;
   const menu = S.state === 'menu', glide = (menu || S.state === 'done') && !(menu && !shut('menu')); if (glide) restS += Math.min(real, .5); if (menu) menuT += Math.min(real, .5);
@@ -3410,6 +3431,7 @@ function frame(now) {
   visuals(dt, now);
   racersDraw(dt, now);
   audioUpdate(S.v, playing());
+  if (!portioned) { portions(); return; }
   renderAll();
   if (playing() || menu && MEASURE) watchSpeed(real);
 }
