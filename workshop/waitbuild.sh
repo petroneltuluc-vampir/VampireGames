@@ -1,1 +1,1 @@
-cd /home/user/wizard-repo || exit 1; until s=$(git fetch -q origin android-build; git show FETCH_HEAD:status.txt); echo "$s" | grep -q 4ce039acd14cefcf7ba5c51843bc763a50304bef; do sleep 10; done; echo "$s"; gh api repos/petroneltuluc-vampir/VampireGames/releases/tags/android -q .name
+cd /home/user/wizard-repo || exit 1; until s=$(git fetch -q origin android-build; git show FETCH_HEAD:status.txt); echo "$s" | grep -q 30d47e4292d4d692e8119019a5b6e74b45b0263f; do sleep 10; done; echo "$s"; gh api repos/petroneltuluc-vampir/VampireGames/releases/tags/android -q .name
