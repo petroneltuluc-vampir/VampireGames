@@ -117,7 +117,7 @@ button.sq:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 .pbars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*3px) calc(var(--u)*6px)}.pbars.mine{grid-template-columns:minmax(0,1.26fr) minmax(0,1fr)}
 .pbar{display:flex;align-items:center;gap:calc(var(--u)*5px);padding:calc(var(--u)*4px) calc(var(--u)*5px) calc(var(--u)*4px) calc(var(--u)*9px);border-radius:calc(var(--u)*12px);background:var(--felt);box-shadow:var(--shadow),0 0 0 1px var(--line);min-height:calc(var(--u)*37px)}
 .pbar.turn{box-shadow:0 0 0 calc(var(--u)*3px) var(--hi)}.pbar.off{opacity:.62}
-.pname{flex:1;display:flex;align-items:center;gap:calc(var(--u)*5px);font-weight:700;font-size:calc(var(--s)*1.13);min-width:0}.pname>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pname{flex:1;display:flex;align-items:center;gap:calc(var(--u)*5px);font-weight:700;font-size:calc(var(--s)*1.13);min-width:0}.pname>span:nth-child(2){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.08}
 .pcolor{flex:none;width:calc(var(--u)*14px);height:calc(var(--u)*14px);border-radius:50%;border:1.5px solid #2b2420}.pcolor.w{background:#fbf4e4}.pcolor.b{background:#2b2420;box-shadow:0 0 0 1px var(--muted)}
 .taken{display:flex;align-items:center;height:calc(var(--u)*18px);padding-left:calc(var(--u)*7px);min-width:0;color:var(--muted);font-size:var(--s);font-weight:700}
 .taken .tk{flex:none;width:calc(var(--u)*18px);height:calc(var(--u)*18px);margin-right:calc(var(--u)*-8px);background:center/contain no-repeat}.taken.many .tk{margin-right:calc(var(--u)*-11px)}.taken .more{margin-left:calc(var(--u)*12px)}
@@ -161,7 +161,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '14';
+const APP_VERSION = '15';
 const MAX_SEATS = 2, MIN_SEATS = 2;
 const ID_PREFIX = 'chess-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
