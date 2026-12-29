@@ -51,8 +51,8 @@ body.atland>.wrap{display:none}
 #lLeft .card.wait{--w:calc(var(--u)*46px);box-shadow:0 0 0 2px rgba(255,255,255,.75)}
 .lmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-weight:600;z-index:1}
 
-.lmid.row{top:45.5%}
-.lpile{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*6px);width:calc((var(--n)*var(--c) + (var(--n) - 1)*6 + 1)*var(--u)*1px)}
+.lmid.row{top:46.5%}
+.lpile{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*9px);width:calc((var(--n)*var(--c) + (var(--n) - 1)*9 + 1)*var(--u)*1px)}
 #lLeft .lpile .card{--w:calc(var(--u)*var(--c)*1px);transition:transform .15s}
 #lLeft .card.can{box-shadow:0 0 0 calc(var(--u)*2.5px) rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.3);cursor:pointer}
 #lLeft .card.took{transform:translateY(calc(var(--u)*-8px));box-shadow:0 0 0 calc(var(--u)*3.5px) var(--hi),0 8px 16px rgba(0,0,0,.4);cursor:pointer}
@@ -98,9 +98,11 @@ body.atland>.wrap{display:none}
 
 /* big numbers side by side: the points of everybody */
 .lpts{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*6px);width:100%}
-.lpts>div{flex:1 1 0;min-width:calc(var(--u)*72px);max-width:calc(var(--u)*150px);padding:calc(var(--u)*6px) calc(var(--u)*6px);border-radius:calc(var(--u)*13px);background:var(--felt);box-shadow:var(--shadow);text-align:center;line-height:1.2}
+.lpts>div{flex:1 1 0;min-width:calc(var(--u)*62px);max-width:calc(var(--u)*150px);padding:calc(var(--u)*6px) calc(var(--u)*6px);border-radius:calc(var(--u)*13px);background:var(--felt);box-shadow:var(--shadow);text-align:center;line-height:1.2}
 .lpts span{display:block;font-size:var(--s);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lpts b{font-size:calc(var(--t)*1.5);font-variant-numeric:tabular-nums}
+.lpts:has(>:nth-child(5))>div{padding-inline:2px}.lpts:has(>:nth-child(5)) b{font-size:calc(var(--t)*1.28)}
+#land.up .lpts:has(>:nth-child(5))>div{flex-basis:28%;max-width:none}
 .lpts .first{background:var(--fill);color:var(--gold-ink)}.lpts .first span{color:inherit;opacity:.88}
 
 /* the last move, with small cards */
@@ -186,9 +188,10 @@ body.atland>.wrap{display:none}
 #lBody .panel{padding:13px 15px;gap:9px;border-radius:18px}
 #lBody .panel h2{font-size:1.12rem}
 #lBody button{min-height:42px;padding:8px 14px}
+details.panel:not([open]){display:block}
 #lBody .card{--w:44px}
-#land.up #lBody{grid-template-columns:minmax(0,1fr)}
-#land.up #lBar{flex-wrap:wrap}#land.up #lConn{order:9;flex:1 1 100%;text-align:left}#land.up #lConn:empty{display:none}#land.up #lSet{margin-left:auto}
+#land.up #lBody{grid-template-columns:minmax(0,1fr);align-content:start}
+#land.up #lBar{flex-wrap:wrap}#land.up #lBar:has(#lYour:not([hidden])) h2{display:none}#land.up #lConn{order:9;flex:1 1 100%;text-align:left}#land.up #lConn:empty{display:none}#land.up #lSet{margin-left:auto}
 
 /* short messages from the game */
 body.atland .toast{left:75%;top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;max-width:46%;width:max-content;z-index:40}

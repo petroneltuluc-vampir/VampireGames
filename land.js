@@ -164,8 +164,8 @@ const corner = (label, card, word, none, other, more) => h('div', { class: 'lcor
 // Big numbers side by side: [{ name, value, sub, first }]
 const points = list => h('div', { class: 'lpts' }, list.map(p => h('div', { class: p.first ? 'first' : '' }, h('span', { text: p.name }), h('b', { text: p.value }), p.sub ? h('span', { text: p.sub }) : null)));
 // Cards in rows in the middle of the table, as big as they fit: els in a field of w x hh (in --u), not wider than most.
-function pile(els, w = 336, hh = 206, most = 72) {
-  let c = 0, cols = 1; for (let k = 1; k <= els.length; k++) { const r = Math.ceil(els.length / k), x = Math.min(most, (w - 6 * (k - 1)) / k, (hh - 6 * (r - 1)) / r / 1.45); if (x > c + .5) { c = x; cols = k; } }
+function pile(els, w = 336, hh = 194, most = 72) {
+  let c = 0, cols = 1; for (let k = 1; k <= els.length; k++) { const r = Math.ceil(els.length / k), x = Math.min(most, (w - 9 * (k - 1)) / k, (hh - 9 * (r - 1)) / r / 1.45); if (x > c + .5) { c = x; cols = k; } }
   return h('div', { class: 'lpile', style: `--n:${cols};--c:${c.toFixed(1)}` }, els);
 }
 const chip = (label, value) => h('div', { class: 'lchip' }, h('span', { text: label }), h('b', { text: value }));
@@ -238,7 +238,7 @@ const picked = () => now && now.pick === 'many' ? [...sel] : [...sel][0] ?? null
 function buttons() {
   const p = now.play ? now.play(picked()) : null, list = (Array.isArray(p) ? p : [p]).filter(Boolean);
   acts.replaceChildren(...[
-    now.sort && order.length > 2 ? h('button', { type: 'button', class: 'lsort', onclick: now.sort, text: 'Sort' }) : null, // small: [left, right], two more small buttons in the corners
+    now.sort && order.length > 2 && list.length < 2 ? h('button', { type: 'button', class: 'lsort', onclick: now.sort, text: 'Sort' }) : null, // small: [left, right], two more small buttons in the corners
     ...(now.small || []).map((b, i) => h('button', { type: 'button', class: 'lsort' + (i ? ' right' : ''), title: b.title, disabled: b.off, onclick: b.go, text: b.text })),
     list.length ? h('div', { class: 'lgo' }, list.map(b => b.note ? h('span', { class: 'lnote', text: b.note }) : h('button', { type: 'button', class: b.second ? 'lsecond' : 'primary', disabled: b.off, onclick: b.go }, b.text, b.name ? h('span', { class: 'lwhat', text: b.name }) : null))) : null,
   ].filter(Boolean));

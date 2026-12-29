@@ -1240,7 +1240,7 @@ function renderGame() {
     play: ended ? () => V.phase === 'roundEnd' ? { text: `Deal round ${V.round + 1}`, off: off || me < 0, go: () => act({ t: 'next' }) } : role === 'host' ? { text: 'Back to the lobby', off, go: () => act({ t: 'end' }) } : null
       : V.phase !== 'play' || me < 0 ? null : c => !c ? null : myTurn && !ok(c) ? { note: `You must follow ${leadName()}.` } : { text: 'Play', name: c === 'X' ? 'your hidden card' : cardName(c), off: !myTurn, go: () => act({ t: 'play', c }) },
     sort: V.blind ? null : () => { handOrder = sortHand(V.myHand, V.trump); render(); }, moved: V.blind ? null : o => { handOrder = o; },
-    board: scoreSheet(), info: land.about(['Round', `${V.round} of ${V.maxRounds}`], ['Dealer', nameOf(V.dealer)], ['Bids', V.phase === 'trump' ? '–' : `${bidSum} for ${V.round} trick${V.round > 1 ? 's' : ''}`]),
+    board: [land.points(V.scores.map((x, i) => ({ name: nameOf(i), value: x, first: V.history.length > 0 && x === Math.max(...V.scores) }))), scoreSheet()], info: land.about(['Round', `${V.round} of ${V.maxRounds}`], ['Dealer', nameOf(V.dealer)], ['Bids', V.phase === 'trump' ? '–' : `${bidSum} for ${V.round} trick${V.round > 1 ? 's' : ''}`]),
   });
 }
 const cardName = c => isWiz(c) ? 'Oracle' : isJes(c) ? 'Jester' : `${SUITNAME[suitOf(c)]} ${rankOf(c)}`;

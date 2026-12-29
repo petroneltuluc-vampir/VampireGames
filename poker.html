@@ -1536,11 +1536,13 @@ function resultPanel() {
     sec.append(h('p', { class: 'sub', text: `${name}, ${chipsTxt(p.amt)}: ` + (p.lo ? `high hand ${who(p.hi)}, low hand ${who(p.lo)}.` : `${who(p.hi)}.` + (KINDS[V.cur].lo && !r.fold ? ' Nobody had a low hand.' : '')) }));
   });
   const ul = h('ul', { class: 'shown' });
-  for (const i of V.seats.map((_, x) => x).filter(x => V.dealt[x]).sort((a, b) => d[b] - d[a])) {
+  const gone = V.seats.map((_, x) => x).filter(x => V.dealt[x] && V.folded[x]);
+  for (const i of V.seats.map((_, x) => x).filter(x => V.dealt[x] && !V.folded[x]).sort((a, b) => d[b] - d[a])) {
     const x = r.info[i];
     ul.append(h('li', null, h('div', { class: 'who' }, h('strong', { text: nameOf(i) }), h('span', { class: d[i] > 0 ? 'pos' : d[i] < 0 ? 'neg' : '', text: (d[i] > 0 ? '+' : '') + chipsTxt(d[i]) })),
-      x ? h('div', null, minis(x.use, winnersOf(r).has(i) ? x.use : null), h('span', { class: 'sub', text: x.hi + (KINDS[V.cur].lo ? ` · ${x.lo || 'no low hand'}` : '') })) : h('span', { class: 'sub', text: V.folded[i] ? 'Folded' : 'Didn\'t have to show' })));
+      x ? h('div', null, minis(x.use, winnersOf(r).has(i) ? x.use : null), h('span', { class: 'sub', text: x.hi + (KINDS[V.cur].lo ? ` · ${x.lo || 'no low hand'}` : '') })) : h('span', { class: 'sub', text: 'Didn\'t have to show' })));
   }
+  if (gone.length) ul.append(h('li', null, h('span', { class: 'sub', text: 'Folded: ' + gone.map(i => nameOf(i) + (d[i] ? ` (${chipsTxt(d[i])})` : '')).join(', ') })));
   sec.append(ul); return sec;
 }
 function scorePanel() {

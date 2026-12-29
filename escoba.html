@@ -1216,7 +1216,7 @@ function renderGame() {
       seat: i => { const s = V.seats[i], turn = !ended && V.turn === i, side = sideOfV(i);
         return { name: nameOf(i), turn, dealer: i === V.dealer, off: !s.online && !s.autoplay, cpu: s.bot ? 'CPU' : s.autoplay ? 'auto' : null, badge: V.teams ? 'AB'[side] : null, tag: turn ? 'Playing' : i === nxt ? 'Next' : null,
           meta: !s.online && !s.autoplay ? 'Away' : `Taken ${V.capturedCounts[side]} · ${V.escobas[side]} esc.` }; },
-      mid: V.table.length ? land.pile(V.table.map(x => cardEl(x, { onclick: tapOpen(x), state: picked.includes(x) ? 'took' : !ways.length ? '' : can(x) ? 'can' : 'dim' }))) : ended ? null : h('span', { text: 'The table is empty' }),
+      mid: V.table.length ? land.pile(V.table.map(x => cardEl(x, { onclick: tapOpen(x), state: picked.includes(x) ? 'took' : !ways.length ? '' : can(x) ? 'can' : 'dim' }))) : !ended ? h('span', { text: 'The table is empty' }) : V.lastTable ? land.pile(V.lastTable.cards.map(x => cardEl(x))) : null, // the hand is over: the cards that were left
       corner: land.corner(null, V.deckCount ? cardEl('X') : null, `${V.deckCount} left`, 'Deck empty') }),
     cards: me < 0 ? [] : orderedHand().map(x => ({ c: x, make: () => cardEl(x) })), pick: 'one', only: myTurn, picked: () => render(), mid: ended ? handResult(last, 'result') : hand.length ? null : h('p', { class: 'sub', text: 'Waiting for the next cards.' }),
     play: ended ? () => V.phase === 'roundEnd' ? { text: `Deal hand ${V.round + 1}`, off: off || me < 0, go: () => act({ t: 'next' }) } : role === 'host' ? { text: 'Back to the lobby', off, go: () => act({ t: 'end' }) } : null
@@ -1226,7 +1226,7 @@ function renderGame() {
         return [{ text: 'Play', name: !done ? 'tap the cards to take' : k === V.table.length ? 'takes all: escoba!' : `takes ${k} card${k > 1 ? 's' : ''}`, off: !myTurn || !done, go: go(picked.slice()) },
           V.mustTake ? null : { text: 'Leave it', name: 'on the table', second: true, off: !myTurn, go: go([]) }]; },
     sort: () => { handOrder = sortHand(V.myHand); render(); }, moved: o => { handOrder = o; },
-    board: scorePanel(), info: land.about(['Hand', V.round], ['Deck', `${V.deckCount} left`], ['To win', `${V.target} points`]),
+    board: [land.points(V.scores.map((x, i) => ({ name: sideName(i), value: x, first: x > 0 && x === Math.max(...V.scores) }))), scorePanel()], info: land.about(['Hand', V.round], ['Deck', `${V.deckCount} left`], ['To win', `${V.target} points`]),
   });
 }
 function status(c, ways, done) {
