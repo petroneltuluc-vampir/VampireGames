@@ -1,0 +1,5 @@
+// how many things to collect are there, and where are the high ones? high.js PORT track...
+const {chromium}=require('playwright');const [,,port,...T]=process.argv;(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+for(const t of T){const p=await b.newPage({viewport:{width:640,height:320}});await p.addInitScript(()=>{localStorage.setItem('flight-gfxLevel','0');localStorage.setItem('flight-gfx','"low"');localStorage.setItem('flight-who','"vlad"');localStorage.setItem('flight-car','"bike"')});await p.goto(`http://127.0.0.1:${port}/flight.html?track=${t}`);await p.waitForFunction(()=>window.__FLIGHT,null,{polling:200,timeout:60000});
+console.log(t,JSON.stringify(await p.evaluate(()=>{const F=__FLIGHT;return {high:F.HIGH.map(h=>[h.idx,...h.at.map(v=>Math.round(v)),h[2]?'air '+h[2].toFixed(0):'on']),cuts:F.CUTS.map(c=>[c.a,c.b,c.n]),decks:F.DECKS.map(d=>d.style+' '+d.len)}})));await p.close()}
+await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,500));process.exit(1)});
