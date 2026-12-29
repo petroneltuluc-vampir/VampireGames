@@ -327,8 +327,7 @@ const MENU = (() => {
   }
 
   const api = { store, isTouch, KNOWN, TRACK, laps, bots, timesKey, fmt, cool, view, pic, dress, pause, motion, full, sound: null, get selected() { return sel; },
-    get wanted() { return !!want; },
-    ready() { if (ready) return; ready = true; col.style.minHeight = ''; if (sel !== TRACK || going) return; const b = want; want = null; view(); if (b) $(b).click(); setTimeout(others, 1200); } }; // the world is there
+    ready() { if (ready) return; ready = true; col.style.minHeight = ''; if (sel !== TRACK || going) return; const b = want; want = null; view(); if (b) $(b).click(); setTimeout(others, 2500); } }; // the world is there
   return api;
 })();
 </script>
@@ -3388,7 +3387,7 @@ const allIn = () => CTF || RACE.list.every(r => r.me || r.gone || r.fin != null)
 // Is this picture good enough to stay? The menu and the vehicle selection cover it. Behind the room screens and the results the world glides on for a while and comes to a rest.
 const RESTS = 7, enough = () => S.state === 'menu' ? shut('menu') && shut('garage') ? restS > RESTS : drawn > 3 && !(MEASURE && menuT < 9) : S.state === 'paused' ? shown > 0 && !NET.role : S.state === 'done' && restS > RESTS && allIn();
 // The first picture is the slowest: every kind of surface needs its program and its textures on the graphics chip, and every shape has to get there too.
-// So the world is drawn in portions first, with pauses, and the menu can be used meanwhile. Whoever has tapped Fly already gets everything at once.
+// So the world is drawn in portions first, with pauses, and the menu can be used meanwhile. When a race begins, the rest comes at once.
 let portioned = false, portioning = false;
 async function portions() {
   portioned = portioning = true; const OWN = 30, kinds = [], shapes = [], seen = new Set(), shade = renderer.shadowMap.needsUpdate, lights = []; let size = 1e9; // OWN: the layer for the things of one portion
@@ -3400,7 +3399,7 @@ async function portions() {
   });
   try {
     for (const P of [...kinds, ...shapes]) {
-      await pause(); if (MENU.wanted) break;
+      await pause(); if (S.state !== 'menu') break;
       const cull = P.map(o => { const c = o.frustumCulled; o.layers.enable(OWN); o.frustumCulled = false; return c; }); camera.layers.set(OWN);
       try { renderAll(); } finally { camera.layers.set(0); P.forEach((o, i) => { o.layers.disable(OWN); o.frustumCulled = cull[i]; }); }
     }
@@ -3427,7 +3426,7 @@ function frame(now) {
     }
   }
   if (quiet) return;
-  drawn++; shown++; if (drawn === 3) MENU.ready(); // by now everything has been drawn once: a race can begin without a stop
+  drawn++; shown++;
   visuals(dt, now);
   racersDraw(dt, now);
   audioUpdate(S.v, playing());
@@ -4589,7 +4588,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
 
 window.__FLIGHT = { setCam, inHelmet, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
 
-setTimeout(() => { if (!document.hidden) MENU.ready(); }, 4000); // in case nothing can be drawn
+MENU.ready();
 VGStore.keep('racing');
 </script>
 </body>
