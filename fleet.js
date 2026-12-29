@@ -111,11 +111,12 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
 
   // ------------------------------------------------------------ the driver
   // hip: where they sit or stand; lean: how far forward; hands and feet: where they are (the right one, the left is mirrored)
-  function rider(B, who, { hip = [0, .5, -.42], lean = .72, hands = [.43, .58, .76], feet = [.36, 0, -.2], knee = .3, scale = 1, yaw = 0, at = [0, 0, 0], legs = true, cape = 1, left = null, leftFoot = null, wings = true } = {}) { if (!who) return; // an empty vehicle, for its picture
+  function rider(B, who, { hip = [0, .5, -.42], lean = .72, hands = [.43, .58, .76], feet = [.36, 0, -.2], knee = .3, scale = 1, yaw = 0, at = [0, 0, 0], legs = true, cape = 1, left = null, leftFoot = null, wings = true, arms = true } = {}) { if (!who) return; // an empty vehicle, for its picture
     const L = LOOKS[who] || LOOKS.vlad, fem = charOf(who).sex === 'f', kind = charOf(who).kind, P = new Parts(new THREE.Matrix4().compose(V(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), V(scale, scale, scale))); P.l = B.l;
     const c = Math.cos(lean), s = Math.sin(lean), T = (x, y, z) => [hip[0] + x, hip[1] + y * c - z * s, hip[2] + y * s + z * c], w = fem ? .86 : 1, body = L.chitin ? 'gloss' : 'matte', plate = L.chitin ? 'gloss' : 'metal', plain = g => { g.userData.noInk = true; return g; }; // plain: small, without an outline
     P.put(body, L.suit, loft([[-.1, 0, .12 * w, .1], [0, 0, .2 * w, .155], [.16, 0, (fem ? .15 : .195), .14], [.3, .005, .235 * w, .165], [.42, .01, .2 * w, .13], [.5, .01, .08, .06]].map(a => [...a.slice(0, 4), 2.3]), 14, 2), ...hip, -PI / 2 + lean, 0, 0); // built along z, turned up
     P.put('metal', L.gold, plain(new THREE.TorusGeometry(.19 * w, .024, 5, 16).scale(1, .8, 1)), ...T(0, .07, 0), PI / 2 + lean); // belt
+    if (B.own && !arms) P.l = B.own.l; // only a cut-off piece of an arm would be seen
     for (const sd of [-1, 1]) {
       const H = sd < 0 && left ? left : hands, F = sd < 0 && leftFoot ? leftFoot : feet, sh = T(sd * .27 * w, .53, 0), hd = [sd < 0 && left ? H[0] : sd * H[0], H[1], H[2]], el = [(sh[0] + hd[0]) / 2 + sd * .09, (sh[1] + hd[1]) / 2 - .09, (sh[2] + hd[2]) / 2 - .02], mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), bare = L.bare ? L.skin : L.suit;
       P.limb(body, bare, sh, el, .098 * w, .072, 8); P.limb(body, bare, el, hd, .066, .05, 8); P.put('matte', L.skin, ball(.066, 1, 1, 1.15, 8), ...hd); // arm, hand, arm guard with gold rims
@@ -190,20 +191,20 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     },
     needle(B, who) { // grown, not built: the wings bend a little, like the fins of a ray
       rider(B, who, { hip: [0, .03, .36], lean: .4, hands: [.19, .33, 1.06], legs: false, cape: 0 });
-      return { parts: [{}, { at: [.42, .03, 0], pair: true }], jets: [[0, .08, -2.5, 1.05]], jetCol: '#c8ff5a', glow: [1.6, 7, .4], anim: (t, v, n) => { const a = .015 + Math.sin(t * .0031) * .045; n[1][0].rotation.z = a; n[1][1].rotation.z = -a; } };
+      return { lift: .3, parts: [{}, { at: [.42, .03, 0], pair: true }], jets: [[0, .08, -2.5, 1.05]], jetCol: '#c8ff5a', glow: [1.6, 7, .4], anim: (t, v, n) => { const a = .015 + Math.sin(t * .0031) * .045; n[1][0].rotation.z = a; n[1][1].rotation.z = -a; } };
     },
     egg(B, who, C) { // lies on its side, the round end behind. All silver, nothing else on it
       const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * PI, y = -Math.cos(a), r = Math.sin(a) * (y > 0 ? 1 - .16 * y * y : 1); pts.push(new THREE.Vector2(Math.max(.0005, r * .92), y * (y > 0 ? 1.56 : 1.18))); }
-      const g = new THREE.LatheGeometry(pts, 56); g.computeVertexNormals(); B.put('silver', C.paint, g, 0, .36, -.1, PI / 2); return { jets: [[0, -.42, -.2, 1.2]], jetCol: '#58a8ff' };
+      const g = new THREE.LatheGeometry(pts, 56); g.computeVertexNormals(); B.put('silver', C.paint, g, 0, .36, -.1, PI / 2); return { jets: [[0, -.42, -.2, 1.2]], jetCol: '#58a8ff', eye: [0, 1.55, .42] };
     },
     surf(B, who) {
-      B.put('glow', AMMO.ray, ball(.05, 1, 1, 2.3, 8), 0, .205, 1.88); rider(B, who, { hip: [0, .72, 0], lean: .2, hands: [.72, 1.18, .16], feet: [.5, .13, 0], knee: .3, yaw: 1.15, at: [0, 0, -.05] }); return { parts: [{}], jets: [[-.205, -.17, -1.64, .6], [.205, -.17, -1.64, .6]], jetCol: '#ff6ad8' };
+      B.put('glow', AMMO.ray, ball(.05, 1, 1, 2.3, 8), 0, .205, 1.88); rider(B, who, { hip: [0, .72, 0], lean: .2, hands: [.72, 1.18, .16], feet: [.5, .13, 0], knee: .3, yaw: 1.15, at: [0, 0, -.05], arms: false }); return { parts: [{}], jets: [[-.205, -.17, -1.64, .6], [.205, -.17, -1.64, .6]], jetCol: '#ff6ad8' };
     },
     trex(B, who) { // the jaw snaps
-      rider(B, who, { hip: [0, .8, -.82], lean: .3, hands: [.24, 1.1, -.05], feet: [.46, .2, -.7], knee: .2, cape: 1.05 }); return { parts: [{}, { at: [0, .12, -.12] }], jets: [[-.6, .085, -1.78, .9], [.6, .085, -1.78, .9]], jetCol: '#5aff8a', anim: (t, v, n) => { const k = Math.sin(t * .0042), q = Math.max(0, Math.sin(t * .0011)) > .93 ? Math.abs(Math.sin(t * .02)) : .55 + .12 * k; n[1][0].rotation.x = .1 + .26 * q - .36; } };
+      rider(B, who, { hip: [0, .8, -.82], lean: .3, hands: [.24, 1.1, -.05], feet: [.46, .2, -.7], knee: .2, cape: 1.05 }); return { lift: .15, parts: [{}, { at: [0, .12, -.12] }], jets: [[-.6, .085, -1.78, .9], [.6, .085, -1.78, .9]], jetCol: '#5aff8a', anim: (t, v, n) => { const k = Math.sin(t * .0042), q = Math.max(0, Math.sin(t * .0011)) > .93 ? Math.abs(Math.sin(t * .02)) : .55 + .12 * k; n[1][0].rotation.x = .1 + .26 * q - .36; } };
     },
     cube(B, who, C) { // old stone with a deep round light on every side; the rings in front of the lights turn. In capture the flag the light has the colour of the team
-      return { parts: [{}, { at: [0, .42, 0] }, { at: [0, .42, 0] }, { at: [0, .42, 0] }], jets: [[0, -.5, 0, 1.4]], jetCol: C.team || '#38e8ee', anim: (t, v, n) => { n[1][0].rotation.z = t * .0005; n[2][0].rotation.x = -t * .00042; n[3][0].rotation.y = t * .0006; } };
+      return { parts: [{}, { at: [0, .42, 0] }, { at: [0, .42, 0] }, { at: [0, .42, 0] }], jets: [[0, -.5, 0, 1.4]], jetCol: C.team || '#38e8ee', eye: [0, 1.78, .34], anim: (t, v, n) => { n[1][0].rotation.z = t * .0005; n[2][0].rotation.x = -t * .00042; n[3][0].rotation.y = t * .0006; } };
     },
     shoe(B, who) { // the driver sits on a floating disc in the middle, the ring of windows turns round it
       rider(B, who, { hip: [0, .3, .2], lean: .06, hands: [.33, .5, .68], feet: [.2, .06, .64], knee: .2, cape: .6 });
@@ -212,7 +213,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     heavy(B, who) { // armour, guns, rockets; the windscreen is made of flat panes
       const a = [.108, .292, 1.43], b = [.148, .585, .985], c = [.216, .562, .715], d = [.262, .356, .775], m = p => [-p[0], p[1], p[2]], g = new THREE.BufferGeometry(), P = [], quad = (p, q, r, s) => P.push(...p, ...q, ...r, ...p, ...r, ...s); quad(a, b, m(b), m(a)); quad(a, d, c, b); quad(m(a), m(b), m(c), m(d)); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.noInk = true; B.put('glass', null, g);
       rider(B, who, { hip: [0, .27, .43], lean: .13, hands: [.18, .41, .83], legs: false, cape: 0, wings: false });
-      return { parts: [{}], jets: [[0, .03, -2.62, 1.35], [-.59, -.085, -2.34, .5], [.59, -.085, -2.34, .5]], jetCol: '#ff9a4a', glow: [2.1, 7, .5] };
+      return { lift: .22, parts: [{}], jets: [[0, .03, -2.62, 1.35], [-.59, -.085, -2.34, .5], [.59, -.085, -2.34, .5]], jetCol: '#ff9a4a', glow: [2.1, 7, .5] };
     },
     squid(B, who) { // swims through the air with its tip first, the arms trail behind
       rider(B, who, { hip: [0, .7, -.12], lean: .5, hands: [.28, .74, .66], feet: [.52, .06, -.05], knee: .28 });
@@ -240,7 +241,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       if (b && !trim) C.trim = b;
     }
     C.skin = { a: paint || team ? C.paint : null, b: trim || (team && !['egg', 'cube', 'needle'].includes(K.id)) ? C.trim : null, light: C.light };
-    C.team = team; const B = new Parts(); if (eyes) B.own = new Parts(); const r = BUILD[K.id](B, who && charOf(who).id, C, body); B.into(body);
+    C.team = team; const B = new Parts(); if (eyes) B.own = new Parts(); const r = BUILD[K.id](B, who && charOf(who).id, C, body); if (eyes) delete B.l.glass; B.into(body); // a pane right in front of the eyes would only tint the picture
     if (eyes) { const L = ['gloss', 'matte', 'metal'].flatMap(k => (B.own.l[k] || []).map(([g]) => [g, null])); if (L.length) { const m = new THREE.Mesh(join(L), M.shade); m.castShadow = true; body.add(m); } }
     if (r.parts) { // the light copy of the sculpted vehicle; it comes as soon as it is loaded
       const nodes = r.parts.map(o => (o.pair ? [1, -1] : [0]).map(side => { const g = new THREE.Group(), [x, y, z] = o.at || [0, 0, 0]; g.position.set(side < 0 ? -x : x, y, z); g.userData.side = side; body.add(g); return g; })); r.nodes = nodes;
@@ -250,7 +251,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
     }
     const [gw, gl, gz] = r.glow || [1.6, 3.6, 0], under = new THREE.Mesh(new THREE.PlaneGeometry(gw, gl).translate(0, -gz, 0), new THREE.MeshBasicMaterial({ map: glowTex, color: '#7fd8ff', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false })); under.rotation.x = -PI / 2; veh.add(under); // glow on the ground
     const flames = r.jets.map(([x, y, z, k = 1]) => { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: r.jetCol || '#ffa040', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.set(x, y, z); f.scale.setScalar(.7 * k); f.userData.k = k; body.add(f); return f; });
-    Object.assign(veh.userData, { body, under, flames, anim: r.anim ? (t, v) => r.anim(t, v, r.nodes) : null, car: K.id, eye: r.eye || B.eye }); return veh;
+    Object.assign(veh.userData, { body, under, flames, anim: r.anim ? (t, v) => r.anim(t, v, r.nodes) : null, car: K.id, eye: r.eye || B.eye && [B.eye[0], B.eye[1] + (r.lift || 0), B.eye[2]] }); return veh;
   }
   const free = veh => { veh.userData.gone = true; veh.userData.coat?.dispose(); veh.traverse(o => { if (o.isMesh && !o.geometry.userData.keep) o.geometry.dispose(); if (o.isSprite) o.material.dispose(); }); };
   return { make, free, loaded, materials: M };

@@ -176,6 +176,7 @@
       <li><b>Tip the top away from you</b> to go faster, <b>towards you</b> to slow down.</li>
       <li>Hold the phone sideways, the way you like. When you start, that position counts as straight ahead. Tap <b>Re-center</b> to reset it.</li>
       <li>No tilt sensor? Then hold the left or the right side of the screen to steer.</li>
+      <li>The camera <b>Low</b> or <b>High</b> shows your vehicle from behind. <b>Helmet</b> shows the race through the eyes of your driver.</li>
       <li class="rule">Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.</li>
       <li class="lane">The arrow at the top shows the way to the next gate. It turns red when you fly in the wrong direction.</li>
     </ul>
@@ -183,6 +184,7 @@
       <li><b>Move the mouse left or right</b> to steer. The further from the middle of the screen, the sharper the turn.</li>
       <li><b>Move it up</b> to go faster, <b>down</b> to slow down.</li>
       <li>You can also use the arrow keys, or W A S D. Press Esc to pause and C to change the camera.</li>
+      <li>The camera <b>Low</b> or <b>High</b> shows your vehicle from behind. <b>Helmet</b> shows the race through the eyes of your driver.</li>
       <li class="rule">Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.</li>
       <li class="lane">The arrow at the top shows the way to the next gate. It turns red when you fly in the wrong direction.</li>
     </ul>
@@ -276,7 +278,7 @@ import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
 import { COURSES, layCourse, layCut } from './racing/courses.js';
 
-const APP_VERSION = '55';
+const APP_VERSION = '56';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -3137,7 +3139,7 @@ function renderAll() {
   if (soft) BLOOM.draw(world); else world();
 }
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-const CAMS = ['low', 'high', 'helmet']; let cam = 'low', camHigh = false, camFov = 0; // low and high: behind the vehicle; helmet: through the eyes of the driver
+const CAMS = ['low', 'high', 'helmet']; let cam = 'low', camHigh = false; // low and high: behind the vehicle; helmet: through the eyes of the driver
 function setCam(c, save = true) {
   cam = CAMS.includes(c) ? c : 'low'; camHigh = cam === 'high'; if (save) store.set('cam', cam); for (const b of document.querySelectorAll('.camSeg button')) b.classList.toggle('on', b.dataset.c === cam);
   const mine = save && RACE.list.find(r => r.me); if (mine) { setMyVehicle(lookOf(mine)); snapCamera(); shown = 0; wake(); }
@@ -3190,7 +3192,7 @@ function visuals(dt, now) {
     camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
     aimCam();
   }
-  const fov = 68 + 14 * clamp((S.v - BASEV * .6) / (MAXV - BASEV * .6), 0, 1.7);
+  const fast = clamp((S.v - BASEV * .6) / (MAXV - BASEV * .6), 0, 1.7), fov = helmet && camera.aspect > 1 ? 62 + 12 * fast : 68 + 14 * fast; // through the eyes, the others should not look too small
   if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix(); }
   // sun follows (shadow area around the bike)
   sun.position.set(S.x + SUN_DIR.x * SUN_D, S.y + SUN_DIR.y * SUN_D, S.z + SUN_DIR.z * SUN_D);
@@ -3426,7 +3428,7 @@ function togglePause() {
   else if (S.state === 'paused') { S.state = S.prevState; $('pause').classList.add('hide'); last = performance.now(); recenter(); }
 }
 function toMenu() { menuFlight.on = false;
-  S.state = 'menu'; S.t = 0; clearRacers();
+  S.state = 'menu'; S.t = 0; clearRacers(); if (cam === 'helmet') setMyVehicle(ME); // the driver gets the head back
   ['pause', 'done', 'hud', 'lobby', 'roomEntry', 'garage'].forEach(id => $(id).classList.add('hide')); $('menu').classList.remove('hide'); refreshMenu();
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
 }
@@ -4484,7 +4486,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
+window.__FLIGHT = { setCam, inHelmet, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
 
 VGStore.keep('racing');
 </script>
