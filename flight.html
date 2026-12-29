@@ -26,15 +26,17 @@
   .hud .tr { right:max(10px,env(safe-area-inset-right)); text-align:right; }
   .big { font-size:1.6rem; font-weight:700; letter-spacing:.02em; }
   .small { font-size:.8rem; opacity:.85; }
-  #msg { position:absolute; left:0; right:0; top:28%; text-align:center; font-size:2.4rem; font-weight:800;
-    text-shadow:0 2px 12px rgba(0,0,0,.7); transition:opacity .25s; opacity:0; }
-  #msg.on { opacity:1; }
-  #msg .s { display:block; font-size:1rem; font-weight:600; margin-top:4px; }
+  /* signs without words: the start lamps; the clock turns red when seconds are added; the arrow turns red in the wrong direction */
+  #lamps { position:absolute; left:50%; top:calc(max(14px,env(safe-area-inset-top)) + 54px); transform:translateX(-50%); display:flex; gap:9px; padding:7px 10px; border-radius:99px; background:rgba(8,14,10,.55); opacity:0; transition:opacity .3s; }
+  #lamps.on { opacity:1; } #lamps i { width:20px; height:20px; border-radius:50%; background:#4a201c; } #lamps i.r { background:#ff3a2c; box-shadow:0 0 12px #ff3a2c; } #lamps.green i { background:#37e07c; box-shadow:0 0 14px #37e07c; } .hud.open #lamps { top:calc(max(6px,env(safe-area-inset-top)) + 104px); }
+  .hud .tl.pen { animation:pen 1.2s; } @keyframes pen { 0%,65% { background:#cf2417; } } #tLap.new { animation:lap 1.8s; } @keyframes lap { 0%,75% { color:var(--gold); } }
+  #arrow.bad { scale:1.6; animation:blink .3s infinite alternate; } #arrow.bad path { fill:#ff2f22; } @keyframes blink { to { opacity:.35; } }
+  #steer { position:absolute; left:0; right:0; top:40%; display:flex; justify-content:space-between; padding:0 24vw; } #steer svg { width:52px; height:52px; fill:none; stroke:#fff; stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 5px #000); animation:blink .55s infinite alternate; }
   #arrow { position:absolute; left:50%; top:max(14px,env(safe-area-inset-top)); width:44px; height:44px; margin-left:-22px; opacity:.9; }
   #radar { position:absolute; left:calc(max(10px,env(safe-area-inset-left)) + 136px); top:max(8px,env(safe-area-inset-top)); width:min(104px,28vh); height:min(104px,28vh); }
   @media (orientation:portrait) { #radar { left:max(10px,env(safe-area-inset-left)); top:calc(max(10px,env(safe-area-inset-top)) + 86px); } }
   .hud.open #arrow { width:76px; height:76px; margin-left:-38px; top:max(6px,env(safe-area-inset-top)); opacity:1; filter:drop-shadow(0 2px 6px rgba(0,0,0,.7)); }
-  #aim { position:absolute; left:0; right:0; top:calc(max(6px,env(safe-area-inset-top)) + 78px); text-align:center; font-weight:800; font-size:.95rem; line-height:1.15; text-shadow:0 1px 6px #000,0 0 3px #000; }
+  #aim { position:absolute; left:0; right:0; top:calc(max(6px,env(safe-area-inset-top)) + 78px); text-align:center; font-weight:700; font-size:.8rem; line-height:1.15; text-shadow:0 1px 6px #000,0 0 3px #000; }
   #prog { position:absolute; left:20%; right:20%; bottom:max(14px,env(safe-area-inset-bottom)); height:6px; border-radius:3px; background:rgba(0,0,0,.35); }
   #prog i { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:3px; background:var(--gold); }
   .btns { position:absolute; bottom:max(26px,calc(env(safe-area-inset-bottom) + 16px)); display:flex; gap:8px; pointer-events:auto; }
@@ -47,8 +49,9 @@
   .it:active { transform:scale(.93); } .it.none { opacity:.42; }
   .it svg { width:42px; height:42px; display:block; margin:0 auto; }
   .it b { position:absolute; right:-4px; top:-4px; min-width:26px; height:26px; padding:0 6px; border-radius:13px; background:#fff; color:#17181b; font-size:.95rem; line-height:26px; }
-  #bCone { right:max(14px,env(safe-area-inset-right)); border-color:#ff8a3a; } #bNut { left:max(14px,env(safe-area-inset-left)); border-color:#5fe6ff; }
+  #bCone { right:max(14px,env(safe-area-inset-right)); border-color:#ff8a3a; } #bNut { left:max(14px,env(safe-area-inset-left)); }
   .it.gun { border-width:3px; background:rgba(20,26,24,.5); -webkit-user-select:none; user-select:none; } .it.gun b { display:none; } .it.gun svg { width:46px; height:46px; pointer-events:none; } .it.gun.hot { background:rgba(255,255,255,.28); transform:scale(.95); }
+  .it.wall { border:3px solid #8cc4ff; background:rgba(20,98,240,.82); box-shadow:0 0 18px rgba(47,125,255,.75); -webkit-user-select:none; user-select:none; } .it.wall svg { width:44px; height:44px; pointer-events:none; } .it.wall b { min-width:30px; height:30px; line-height:30px; border-radius:15px; font-size:1.1rem; color:#0d47c4; pointer-events:none; } .it.wall.none { opacity:.5; box-shadow:none; } .it.wall.got { animation:got .55s; } @keyframes got { 35% { transform:scale(1.28); } }
   #bars { position:absolute; left:50%; bottom:max(26px,calc(env(safe-area-inset-bottom) + 16px)); width:min(230px,34vw); transform:translateX(-50%); }
   #bars div { position:relative; height:17px; margin-top:4px; border-radius:9px; overflow:hidden; background:rgba(8,12,18,.62); box-shadow:0 0 0 1.5px rgba(255,255,255,.3); }
   #bars i { position:absolute; left:0; top:0; bottom:0; width:0; background:#35c26a; transition:width .15s; } #bars div + div i { background:#2f8cff; } #bars .low i { background:#f0423a; }
@@ -73,6 +76,7 @@
   .hide { display:none !important; }
   #tiltDot { position:absolute; left:50%; bottom:max(30px,calc(env(safe-area-inset-bottom) + 20px)); width:120px; height:8px; margin-left:-60px;
     border-radius:4px; background:rgba(0,0,0,.3); }
+  #tiltDot.ok { animation:ok .6s; } @keyframes ok { 0%,60% { background:#fff; } }
   #tiltDot i { position:absolute; top:-3px; width:14px; height:14px; margin-left:-7px; left:50%; border-radius:50%; background:var(--gold); }
   label.f { display:block; margin:8px 0; font-size:.85rem; opacity:.95; }
   label.f input { display:block; width:100%; margin-top:4px; padding:11px 12px; font-size:1rem; border-radius:12px; border:1px solid rgba(255,255,255,.22);
@@ -123,10 +127,11 @@
   <svg id="arrow" viewBox="0 0 44 44"><path d="M22 4 L36 30 L22 24 L8 30 Z" fill="#ffb35c" stroke="#2a1600" stroke-width="2" stroke-linejoin="round"/></svg>
   <div id="aim"></div>
   <canvas id="radar" class="hide" width="200" height="200"></canvas>
-  <div id="msg"></div>
+  <div id="lamps"><i></i><i></i><i></i></div>
+  <div id="steer" class="hide"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></div>
   <div id="prog"><i></i></div>
   <div id="tiltDot"><i></i></div>
-  <button class="it" id="bNut"><span></span><b>0</b></button><button class="it" id="bCone"><span></span><b>0</b></button>
+  <button class="it" id="bNut"><span></span><b id="nWall">0</b></button><button class="it" id="bCone"><span></span><b>0</b></button>
   <div id="bars"><div><i></i><b></b></div><div><i></i><b></b></div></div>
   <div class="btns l"><button class="rb" id="bPause">Pause</button></div>
   <div class="btns r"><button class="rb" id="bCenter">Re-center</button></div>
@@ -170,13 +175,16 @@
       <li><b>Tilt the phone like a steering wheel</b> to turn left and right.</li>
       <li><b>Tip the top away from you</b> to go faster, <b>towards you</b> to slow down.</li>
       <li>Hold the phone sideways, the way you like. When you start, that position counts as straight ahead. Tap <b>Re-center</b> to reset it.</li>
-      <li class="rule">Missing a gate costs 5 seconds. A crash costs time too.</li>
+      <li>No tilt sensor? Then hold the left or the right side of the screen to steer.</li>
+      <li class="rule">Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.</li>
+      <li class="lane">The arrow at the top shows the way to the next gate. It turns red when you fly in the wrong direction.</li>
     </ul>
     <ul class="how hide" id="howKeys">
       <li><b>Move the mouse left or right</b> to steer. The further from the middle of the screen, the sharper the turn.</li>
       <li><b>Move it up</b> to go faster, <b>down</b> to slow down.</li>
       <li>You can also use the arrow keys, or W A S D. Press Esc to pause and C to change the camera.</li>
-      <li class="rule">Missing a gate costs 5 seconds. A crash costs time too.</li>
+      <li class="rule">Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.</li>
+      <li class="lane">The arrow at the top shows the way to the next gate. It turns red when you fly in the wrong direction.</li>
     </ul>
     </details>
     <table class="times" id="mTimes"></table>
@@ -773,7 +781,7 @@ const CY = CANYON ? (await import('./racing/canyon.js'))[CTF ? 'makeFlag' : 'mak
 const COURSE = COURSES[WORLD] || COURSES.forest, LAID = CY && !CTF ? CY : layCourse(COURSE), LOOP = LAID.X.length; // LOOP: metres in one lap
 const PATH_X = [...LAID.X], PATH_Z = [...LAID.Z], PATH_TX = [...LAID.TX], PATH_TZ = [...LAID.TZ];
 // the shortcuts: narrower side ways [metres along the course where they leave it and come back]; P: one point per metre, n: how long
-const CUT_W = 4.6, CUTS = CTF || CY ? [] : COURSE.cuts.map(c => { const P = layCut(LAID, c); return { a: c[0], b: c[1], P, n: P.length - 1 }; });
+const CUT_W = 4.6, CUTS = CTF ? [] : CY ? CY.cuts : COURSE.cuts.map(c => { const P = layCut(LAID, c); return { a: c[0], b: c[1], P, n: P.length - 1 }; });
 // The course is one closed loop; the lists simply repeat it, so a position keeps counting up lap after lap.
 const MAX_LAPS = 5;
 for (const A of [PATH_X, PATH_Z, PATH_TX, PATH_TZ]) for (let i = LOOP; i < MAX_LAPS * LOOP + 240; i++) A.push(A[i - LOOP]);
@@ -1789,6 +1797,11 @@ else if (CTF) {
 for (const q of STATUES) if (q.name === STRIDER) for (const d of CTF ? [0] : [-24, 0, 24]) CLEARWAY.push([q.x + Math.sin(q.yaw) * d, q.z + Math.cos(q.yaw) * d, 13]);
 for (const c of CAPS) { if (c.f) [c.x, c.z] = c.f(c.s); c.y = groundH(c.x, c.z) + c.top; CLEARWAY.push([c.x, c.z, c.r + 2]); addDisc(c.x, c.z, c.y, c.r, c.up); }
 for (const h of HIGH) { const [f, s, up] = h, [x, z] = f(s); h.at = [x, up ? groundH(x, z) + up : topY(x, z) + 1.6, z]; h.idx = CTF ? 0 : Math.round(s); }
+{ // the shield walls: one on every shortcut, and at some of the high places a wall takes the place of the shield
+  const air = [...HIGH.keys()].filter(k => HIGH[k][2]);
+  for (const k of CTF ? CANYON ? [0, 5, 6, 9] : DUST ? [0, 2, 4, 5] : [0, 3, 6, 7, 8] : DUST ? [air[0], air[2]] : air.filter((k, i) => i % 2)) HIGH[k].wall = true;
+  for (const C of CUTS) { const [x, z] = C.P[C.n >> 1]; HIGH.push({ at: [x, topY(x, z) + 1.6, z], idx: C.a + Math.round((C.b - C.a) / 2), wall: true, cut: C }); }
+}
 // ---------------- how the decks look
 function buildDecks() {
   const M = [], glow = SHROOM && glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', SHROOM_LOOKS.violet), flat = !SHROOM && !DUST && paint(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), FOREST ? .2 : .14), steel = DUST && metalMat(), road = DUST && metalMat(false, true), lamp = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
@@ -2564,6 +2577,10 @@ const sfx = {
   hitmark() { tone(1650, .06, 'triangle', .2); },
   zap(soft) { noiseBurst(.16, soft ? 2400 : 1300, soft ? 900 : 260, soft ? .4 : .7, .9); tone(soft ? 520 : 130, .16, soft ? 'sine' : 'square', soft ? .16 : .12); },
   boom(k) { noiseBurst(.8, 900, 60, 1.1 * k, .5); tone(60, .7, 'sine', .5 * k); tone(41, 1, 'triangle', .4 * k); },
+  wall(on, k) { // it rises and hums; it breaks like glass
+    if (!AU.ctx || k <= .02) return; if (on) { [110, 165, 220, 330, 495].forEach((f, i) => tone(f, .7 - i * .06, i < 2 ? 'triangle' : 'sine', .2 * k, i * .045)); noiseBurst(.45, 300, 2600, .34 * k, .7); }
+    else { [2093, 1760, 2637, 1397, 1175, 3136].forEach((f, i) => tone(f, .3 + .05 * i, 'triangle', .1 * k, i * .035)); noiseBurst(.5, 6200, 1500, .6 * k, .5); }
+  },
   empty() { tone(150, .08, 'square', .05); },
   lap() { [660, 880, 1320].forEach((f, i) => tone(f, .3, 'triangle', .16, i * .09)); },
   beep(hi) { tone(hi ? 1046 : 523, hi ? .5 : .18, 'sine', .22); },
@@ -2663,7 +2680,7 @@ function readInput(dt) {
 }
 
 // ---------------------------------------------------------------- game state
-const S = { hits: 0, state: 'menu', t: 0, penalty: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, idx: 0, gate: 0, crashes: 0, misses: 0, crashT: 0, invuln: 0, bank: 0, vy: 0, count: 0, lastNear: 0, msgT: 0, best: null, lapT: 0, lap: 0, bestLap: null };
+const S = { hits: 0, state: 'menu', t: 0, penalty: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, idx: 0, gate: 0, crashes: 0, misses: 0, crashT: 0, invuln: 0, bank: 0, vy: 0, count: 0, lastNear: 0, best: null, lapT: 0, lap: 0, bestLap: null };
 /* When nothing moves, nothing is worked out: the loop sleeps in the menus and in the pause. Every change of S.state wakes it.
    PLAY: the states in which somebody is flying. Only then the tilt sensor runs and the screen is kept on. */
 let asleep = false, shown = 0, restS = 0, drawn = 0; // pictures and seconds since it woke up, pictures since the start
@@ -2686,10 +2703,13 @@ function setLaps(n) {
   S.best = store.get('best' + TKEY, null);
 }
 const lapText = n => CTF ? CTFLAPS(n) : n + (n === 1 ? ' lap' : ' laps');
-function showMsg(text, sub = '', dur = 1.6) {
-  const m = $('msg'); m.innerHTML = ''; m.append(text); if (sub) { const s = document.createElement('span'); s.className = 's'; s.textContent = sub; m.append(s); }
-  m.classList.add('on'); S.msgT = dur;
-}
+// During a race no text comes up. In capture the flag there is one small line at the top: where to go, and for a moment what happened to a flag.
+function flagNote(text) { S.note = text; S.noteT = performance.now() + 2400; }
+const blip = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
+function penalty(seconds) { S.penalty += seconds; blip($('tTime').parentElement, 'pen'); }
+function lamps(n) { const l = $('lamps'); l.className = n > 3 ? 'on green' : 'on'; [...l.children].forEach((e, k) => { e.className = k < n && n < 4 ? 'r' : ''; }); if (n > 3) setTimeout(() => { if (l.className === 'on green') l.className = ''; }, 900); }
+function steerSign() { $('steer').classList.remove('hide'); clearTimeout(steerSign.t); steerSign.t = setTimeout(() => $('steer').classList.add('hide'), 4500); } // hold the left or the right side of the screen
+const wrongWay = on => { if (S.bad !== on) { S.bad = on; $('arrow').classList.toggle('bad', on); } };
 function fmt(t) { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); }
 function placeAt(i, speed, lat = 0, C = null) {
   i = clamp(i, 0, NP - 1); const [x, z, tx, tz] = wayAt(i, C);
@@ -2701,7 +2721,7 @@ function resetRace() {
   GATES.forEach(G => { G.passed = G.missed = false; });
   const g = gridSlot(RACE.mySlot || 0); placeAt(g.i, 0, g.lat); S.fin = null; if (CTF && meR()) { landed(S); Object.assign(S, spawnPose(meR()), { aimT: 0 }); }
   updateGateLooks();
-  S.state = 'count'; S.count = 3.6; S.lastBeep = 4;
+  S.state = 'count'; S.count = 3.6; S.lastBeep = 4; lamps(0); wrongWay(false); S.noteT = 0; $('tTime').parentElement.classList.remove('pen');
   snapCamera();
 }
 function updateGateLooks() {
@@ -2747,8 +2767,7 @@ function putBack(o) { // after a crash: a free place close by, with a free way a
   if (CY?.flag) { const q = CY.loc(x0, z0), k = Math.max(0, 5 - q.d); o.x = x0 + q.nx * k; o.z = z0 + q.nz * k; o.yaw = Math.atan2(-q.nz, q.nx); o.v = 10; landed(o, groundH(o.x, o.z) + 2.1); return; }
   o.x = x0 - Math.sin(y0) * 10; o.z = z0 - Math.cos(y0) * 10; o.yaw = y0 + Math.PI; o.v = 14; landed(o, topY(o.x, o.z) + 2.1);
 }
-function openStep(dt) { if (edgeStep(S, dt) && S.msgT <= 0) showMsg('The edge of the ' + PLACE, 'You are turned around', .6); }
-const PLACE = CANYON ? 'canyon' : FOREST ? 'forest' : SHROOM ? 'valley' : DARKW ? 'black sand' : MEGA ? 'meadows' : 'desert', THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : MEGA ? 'stone' : 'rock';
+const THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : MEGA ? 'stone' : 'rock';
 // The game ends for everybody at the same moment: when a team has enough flags, or when it is ended by hand.
 function flagFinish() {
   S.state = 'done'; S.fin = S.t; $('pause').classList.add('hide');
@@ -2846,11 +2865,11 @@ function ctfStep(dt) {
 }
 function ctfEvent(type, k, id) { // k: whose flag it is about, id: who did it
   const r = racerById(id), me = !!r?.me, mine = k === myTeam(), who = me ? 'You' : r ? r.name : '', c = teamWord(k), score = CT.score[myTeam()] + ' : ' + CT.score[1 - myTeam()];
-  if (type === 'take') { if (mine) { sfx.miss(); showMsg('Your flag was taken!', 'Catch ' + who + ', or shoot them down', 2); navigator.vibrate?.(120); } else { sfx.gate(); if (me) showMsg('You have the ' + c + ' flag!', 'Fly back to your base', 2); else showMsg(who + ' has the ' + c + ' flag', 'Keep the others away', 1.8); } }
-  else if (type === 'cap') { if (mine) { sfx.miss(); showMsg(who + ' got your flag home', score, 2.2); } else { sfx.lap(); showMsg((me ? 'You' : who) + ' captured the ' + c + ' flag!', score, 2.2); } }
-  else if (type === 'drop') { if (mine) { sfx.pick(1); showMsg(who + ' lost your flag', 'Fly over it to bring it back', 1.8); } else { sfx.thud(); showMsg(me ? 'You lost the flag!' : who + ' lost the flag', 'Pick it up before they do', 1.8); } }
-  else if (type === 'tag' || type === 'ret') { if (mine) { sfx.gate(); showMsg(me ? 'You saved your flag!' : who + ' saved your flag', 'It is back at your base', 1.8); } else { sfx.miss(); showMsg('They have their flag back', type === 'tag' ? who + ' caught the carrier' : '', 1.6); } }
-  else if (type === 'back') showMsg('The ' + c + ' flag is back at its base', '', 1.2);
+  if (type === 'take') { if (mine) { sfx.miss(); navigator.vibrate?.(120); } else sfx.gate(); flagNote(mine ? who + ' took your flag' : (me ? 'You have' : who + ' has') + ' the ' + c + ' flag'); }
+  else if (type === 'cap') { if (mine) sfx.miss(); else sfx.lap(); flagNote(who + ' captured ' + (mine ? 'your' : 'the ' + c) + ' flag · ' + score); }
+  else if (type === 'drop') { if (mine) sfx.pick(1); else sfx.thud(); flagNote(who + ' lost ' + (mine ? 'your' : 'the ' + c) + ' flag'); }
+  else if (type === 'tag' || type === 'ret') { if (mine) sfx.gate(); else sfx.miss(); flagNote(mine ? who + ' saved your flag' : 'The ' + c + ' flag is back at its base'); }
+  else if (type === 'back') flagNote(mine ? 'Your flag is back at your base' : 'The ' + c + ' flag is back at its base');
 }
 function ctfDraw(now) {
   const my = myTeam();
@@ -2878,8 +2897,8 @@ function ctfHud(now) {
   put('tLap', ENDLESS ? '' : LAPS === 1 ? 'The first flag wins' : 'First to ' + LAPS); put('tPlace', 'You fly for ' + TEAMS[my].name); put('tGates', ''); if (now - (PUT.radar || 0) > 60 || now < PUT.radar) { PUT.radar = now; drawRadar(now); }
   const [x, z, t, c] = ctfAim(), d = Math.hypot(x - S.x, z - S.z), s = t + ' · ' + Math.round(d / 10) * 10 + ' m';
   if (now > (S.aimT || 0) || now < S.aimT - 500) { S.aimT = now + 160; S.way = onTable(S) ? [x, z] : NAV.to(S.x, S.z, x, z, 66); } const [wx, wz] = S.way; // the arrow shows the way around the trees
-  turnArrow(-(Math.atan2(wx - S.x, wz - S.z) - S.yaw)); if (PUT.col !== c) { PUT.col = c; $('arrow').firstElementChild.setAttribute('fill', c); $('aim').style.color = c; }
-  put('aim', s);
+  turnArrow(-(Math.atan2(wx - S.x, wz - S.z) - S.yaw)); const note = now < S.noteT && now > S.noteT - 9999, k = note ? '#fff' : c; if (PUT.col !== c) { PUT.col = c; $('arrow').firstElementChild.setAttribute('fill', c); } if (PUT.aimC !== k) $('aim').style.color = PUT.aimC = k;
+  put('aim', note ? S.note : s);
 }
 function ctfRadar(g, edge, now) {
   TEAMS.forEach((T, k) => { const [a, b] = edge(T.x, T.z); g.strokeStyle = T.col; g.lineWidth = 3; g.beginPath(); g.arc(a, b, 9, 0, 7); g.stroke(); });
@@ -2952,6 +2971,8 @@ function drawRadar(now) {
   g.restore(); g.save(); g.translate(C, C); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, RAD, 0, 7); g.stroke();
   const edge = (x, z) => { let [a, b] = at(x, z); const d = Math.hypot(a, b), out = d > RAD - 4; if (out) { a *= (RAD - 4) / d; b *= (RAD - 4) / d; } return [a, b, out]; };
   ctfRadar(g, edge, now);
+  g.strokeStyle = '#7db8ff'; g.lineWidth = 4; for (const w of WALLS) { const [a, b, o] = edge(w.x - w.tz * w.R, w.z + w.tx * w.R), [c, d, q] = edge(w.x + w.tz * w.R, w.z - w.tx * w.R); if (o || q) continue; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+  g.fillStyle = '#4f9bff'; for (const it of ITEMS.list) if (it.kind === 2 && it.wait <= 0) { const [a, b] = at(it.x, it.z); if (Math.hypot(a, b) < RAD - 6) g.fillRect(a - 5, b - 3, 10, 6); }
   for (const r of RACE.list) { if (r.me || r.gone) continue; const [a, b, out] = edge(r.dx ?? r.x, r.dz ?? r.z); g.fillStyle = r.color[0]; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(a, b, out ? 5 : 7, 0, 7); g.fill(); g.stroke(); }
   g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.fill(); g.restore();
 }
@@ -2973,12 +2994,11 @@ function nearSolid(x, z, y = -1e9) { // the nearest thing that can be hit, and h
 const MAXV = 46, BASEV = 31, MINV = 17;
 function step(dt) {
   readInput(dt);
-  if (S.msgT > 0) { S.msgT -= dt; if (S.msgT <= 0) $('msg').classList.remove('on'); }
   if (S.state === 'count') {
     S.count -= dt;
     const n = Math.ceil(S.count);
-    if (n !== S.lastBeep && n >= 0) { S.lastBeep = n; if (n > 0 && n <= 3) { sfx.beep(false); showMsg(String(n), '', .8); } }
-    if (S.count <= 0) { S.state = 'fly'; sfx.beep(true); showMsg('Go!', '', .8); }
+    if (n !== S.lastBeep && n >= 0) { S.lastBeep = n; if (n > 0 && n <= 3) { sfx.beep(false); lamps(4 - n); } }
+    if (S.count <= 0) { S.state = 'fly'; sfx.beep(true); lamps(4); }
     if (IN.mode === 'tilt' && S.count > 1.2) recenter();
     hover(dt, 0);
     return;
@@ -3004,7 +3024,7 @@ function step(dt) {
   { const k = deckStep(S, dt); if (k > .3 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } if (!CTF && !DUST && !CANYON) S.scrape = Math.max(0, (S.scrape || 0) - dt); }
   hover(dt, S.v);
   if (CTF || CANYON) { const k = brush(S, dt); if (k > .45 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } S.scrape = Math.max(0, (S.scrape || 0) - dt); }
-  if (CTF) { openStep(dt); if (S.state === 'fly') hitTrees(dt); return; }
+  if (CTF) { edgeStep(S, dt); if (S.state === 'fly') hitTrees(dt); return; }
   // progress along the trail, gates
   const prev = S.idx;
   S.idx = nearestIdx(S.x, S.z, S.idx); S.cut = WAY.cut;
@@ -3013,22 +3033,21 @@ function step(dt) {
     const ox = S.x - PATH_X[G.i], oz = S.z - PATH_Z[G.i];
     const lat = Math.abs(-PATH_TZ[G.i] * ox + PATH_TX[G.i] * oz);
     if (lat <= GATE_HALF) { G.passed = true; sfx.gate(); }
-    else { G.missed = true; S.misses++; S.penalty += 5; sfx.miss(); showMsg('Missed a gate', '+5 seconds', 1.4); }
+    else { G.missed = true; S.misses++; penalty(5); sfx.miss(); }
     S.gate++; updateGateLooks();
   }
   if (S.gate < GATES.length && S.idx > GATES[S.gate].i + 30) { // skipped ahead a long way
-    const G = GATES[S.gate]; G.missed = true; S.misses++; S.penalty += 5; S.gate++; updateGateLooks(); sfx.miss(); showMsg('Missed a gate', '+5 seconds', 1.4);
+    const G = GATES[S.gate]; G.missed = true; S.misses++; penalty(5); S.gate++; updateGateLooks(); sfx.miss();
   }
   if (lapOf(S.idx) > S.lap) { // over the line: next lap
     const t = S.t + S.penalty, lt = t - S.lapT; S.bestLap = Math.min(S.bestLap ?? 1e9, lt); S.lapT = t; S.lap = lapOf(S.idx);
-    sfx.lap(); showMsg(S.lap === LAPS - 1 ? 'Last lap!' : 'Lap ' + (S.lap + 1), 'Lap time ' + fmt(lt), 1.8);
+    sfx.lap(); blip($('tLap'), 'new');
   }
   if (S.idx >= FINISH_I && S.gate >= GATES.length) { finish(); return; }
   // off course
   const off = WAY.off, dirDot = Math.sin(S.yaw) * WAY.tx + Math.cos(S.yaw) * WAY.tz;
-  if (off > 75) { S.penalty += 3; placeAt(Math.max(0, S.idx - 5), 18); S.invuln = 2; snapCamera(); showMsg('Back on the trail', '+3 seconds', 1.5); }
-  else if (off > 40) { if (S.msgT <= 0) showMsg('Too far from the trail', 'Follow the arrow', .5); }
-  else if (dirDot < -0.4 && S.msgT <= 0) showMsg('Wrong way!', 'Turn around', .5);
+  if (off > 75) { penalty(3); placeAt(Math.max(0, S.idx - 5), 18); S.invuln = 2; snapCamera(); }
+  wrongWay(off > 40 && off <= 75 || dirDot < -.4);
   if (DUST) { const k = hullStep(S, dt); if (k > .12 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, Math.min(.8, k)); } S.scrape = Math.max(0, (S.scrape || 0) - dt); if (k < 0) S.ram = true; }
   hitTrees(dt);
 }
@@ -3037,15 +3056,14 @@ function hitTrees(dt) {
   else {
     const gap = S.ram ? -1 : collide(S.x, S.z, 0.75, S.y); S.ram = false;
     if (gap < 0) {
-      S.state = 'crash'; S.crashT = 1.3; S.crashes++; if (!CTF) S.penalty += 2; sfx.crash(); S.shake = 1;
-      showMsg('Crash!', CTF ? '' : '+2 seconds', 1.3); navigator.vibrate?.(250);
+      S.state = 'crash'; S.crashT = 1.3; S.crashes++; if (!CTF) penalty(2); sfx.crash(); S.shake = 1; navigator.vibrate?.(250);
     }
   }
 }
 function hover(dt, v) {
   const e = fly(S, dt, Math.sin(performance.now() / 380) * .06);
   if (e && S.state === 'fly') {
-    if (e === 'land') { const d = Math.hypot(S.x - S.jx, S.z - S.jz); sfx.thud(); S.shake = Math.max(S.shake || 0, .25); if (d > 40 && d < 260 && S.msgT <= 0) showMsg(d > 95 ? 'Huge jump!' : d > 65 ? 'Big jump!' : 'Jump!', Math.round(d) + ' m through the air', 1.1); }
+    if (e === 'land') { sfx.thud(); S.shake = Math.max(S.shake || 0, .25); }
     else { sfx.boost(); S.shake = Math.max(S.shake || 0, .15); }
   }
   const targetBank = IN.steer * (0.35 + 0.35 * clamp(v / MAXV, 0, 1)) * (S.state === 'fly' ? 1 : 0);
@@ -3109,6 +3127,7 @@ const BLOOM = (() => {
 function renderAll() {
   GT.value = performance.now() / 1000 % 3600;
   if (LEVELS[level].shadow === 2 && (++frameNo & 1)) renderer.shadowMap.needsUpdate = true; // shadows every second frame
+  renderer.info.render.frame++; // the shadow pass of the last picture has marked the trees as done: without this, trees that just came into view had the wrong colour for one picture
   const world = () => { renderer.clear(); renderer.render(scene, camera); };
   const soft = BLOOM && level < 2; if (scene.userData.halos) scene.userData.halos.material.uniforms.k.value = soft ? .22 : 1; // light adds up differently off-screen
   if (soft) BLOOM.draw(world); else world();
@@ -3286,6 +3305,7 @@ const myLaps = () => { const n = store.get(LAPKEY, 3) | 0; return CTF && n === N
 for (const b of document.querySelectorAll('.more')) b.classList.remove('hide');
 if (CTF) {
   for (const b of document.querySelectorAll('[data-l="99"]')) b.classList.remove('hide');
+  for (const e of document.querySelectorAll('.lane')) e.remove();
   for (const e of document.querySelectorAll('.rule')) e.innerHTML = '<b>Fly through the flag of the other team, then carry it to your own base.</b> The flag falls down when its carrier is shot down or crashes. Touch a carrier with your vehicle, or fly over your fallen flag, and it goes back home.';
   $('radar').classList.remove('hide'); $('prog').classList.add('hide'); $('hud').classList.add('open');
   for (const id of ['lapSeg', 'lLaps']) $(id).previousElementSibling.textContent = 'Flags to win'; $('bRoom').textContent = 'Play with others (create or join a room)'; $('roomEntry').querySelector('h1').textContent = 'Play with others'; $('lStart').textContent = 'Start the game';
@@ -3372,8 +3392,8 @@ function beginRace(go, myId) {
   $('tBest').textContent = CTF ? '' : S.best != null ? 'best ' + fmt(S.best) : '';
   $('tiltDot').classList.toggle('hide', IN.mode === 'touch'); $('bCenter').classList.toggle('hide', IN.mode !== 'tilt');
   resetRace();
-  showMsg('Get ready', IN.mode === 'tilt' ? 'Hold the phone the way you want to fly' : IN.mode === 'touch' ? 'No tilt sensor: hold the left or right side of the screen to steer' : 'Move the mouse to steer', 1.4);
-  if (IN.mode === 'tilt') setTimeout(() => { if (IN.mode === 'tilt' && !IN.tiltOK && S.state !== 'menu') { IN.mode = 'touch'; IN.noTilt = true; $('tiltDot').classList.add('hide'); showMsg('No tilt sensor found', 'Hold the left or right side of the screen to steer', 3); } }, 1500);
+  $('steer').classList.add('hide'); if (IN.mode === 'touch') steerSign();
+  if (IN.mode === 'tilt') setTimeout(() => { if (IN.mode === 'tilt' && !IN.tiltOK && S.state !== 'menu') { IN.mode = 'touch'; IN.noTilt = true; $('tiltDot').classList.add('hide'); steerSign(); } }, 1500);
 }
 function togglePause() {
   $('bEnd').classList.toggle('hide', !CTF || NET.role === 'guest');
@@ -3426,7 +3446,7 @@ $('bPause').onclick = togglePause; $('bResume').onclick = () => { if (NET.role) 
 $('bRestart').onclick = () => { $('pause').classList.add('hide'); start(); };
 $('bEnd').onclick = () => { if (CTF && RACE.on && S.state !== 'done') finish(); };
 $('bMenu').onclick = toMenu; $('bMenu2').onclick = toMenu;
-$('bCenter').onclick = () => { recenter(); showMsg('Centered', '', .6); };
+$('bCenter').onclick = () => { recenter(); blip($('tiltDot'), 'ok'); };
 // ================================================================ other racers (computer players and friends)
 const BOT_NAMES = ['Comet', 'Nova', 'Bolt', 'Flash', 'Echo'], BOT_SKILL = [.62, .78, .9, .7, .84];
 const COLORS = [['#7d8a5a', '#d8492c'], ['#3d6fb0', '#f2f2f2'], ['#b03d3d', '#2a2a2a'], ['#d9a030', '#2a6fd8'], ['#7a4bb0', '#e8c46a'], ['#2f9a8a', '#ff8a3a'], ['#c8c8c8', '#3a3a3a'], ['#6b4a2b', '#5fe6c8'], ['#e06aa0', '#ffffff']];
@@ -3497,6 +3517,7 @@ function botStep(b, dt) {
   const G = GATES[b.gate];
   if (CANYON); else if (G && G.i - b.idx < 50) { tx = PATH_X[G.i] - PATH_TZ[G.i] * b.lane * .3; tz = PATH_Z[G.i] + PATH_TX[G.i] * b.lane * .3; }
   else if (b.gate >= GATES.length && FINISH_I - b.idx < 60) { tx = PATH_X[FINISH_I]; tz = PATH_Z[FINISH_I]; }
+  if (!CTF && WALLS.length) { const w = wallAround(b); if (w) [tx, tz] = w; }
   let high = false;
   if (CTF) { const goal = ctfGoal(b, dt), p = highWay(b, goal, dt); high = !!p || onTable(b); [tx, tz] = p || (high ? goal : wayTo(b, goal, dt)); }
   let ang = Math.atan2(tx - b.x, tz - b.z) - b.yaw; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
@@ -3534,7 +3555,7 @@ function botStep(b, dt) {
     return;
   }
   if ((b.laneT -= dt) <= 0) { b.lane = rnd2(-3, 3); b.laneT = rnd2(2, 5); }
-  if (b.sh < 75) for (const it of ITEMS.list) if (it.wait <= 0 && Math.abs(it.lat) < 4.5 && itemAhead(it, b.idx) > 8 && itemAhead(it, b.idx) < 45) { b.lane = it.lat; b.laneT = 1; break; } // go for the next item
+  if (b.sh < 75 || !b.walls) for (const it of ITEMS.list) if (it.wait <= 0 && (it.kind === 2 ? !b.walls && (!it.high.cut || it.high.cut === b.cut) : b.sh < 75) && Math.abs(it.lat) < 4.5 && itemAhead(it, b.idx) > 8 && itemAhead(it, b.idx) < 45) { b.lane = it.lat; b.laneT = 1; break; } // go for the next item
   const prev = b.idx; b.idx = nearestIdx(b.x, b.z, b.idx); const off = WAY.off;
   while (b.gate < GATES.length && b.idx >= GATES[b.gate].i && prev < GATES[b.gate].i + 1) {
     const g = GATES[b.gate], ox = b.x - PATH_X[g.i], oz = b.z - PATH_Z[g.i];
@@ -3570,13 +3591,13 @@ function wayTo(b, [x, z], dt) { if ((b.navT = (b.navT || 0) - dt) <= 0 || Math.h
 function freeWay(b, ang, dt) {
   if ((b.feelT = (b.feelT || 0) - dt) <= 0) {
     b.feelT = .1; let bs = -1e9; const far = clamp(b.v * 1.45, 34, 66);
-    const feel = o => { let c = 0; const y = b.yaw + o, sx = Math.sin(y), sz = Math.cos(y); for (let d = 3; d <= far; d += 3.5) { if (collide(b.x + sx * d, b.z + sz * d, 1.7) < 0) break; c = d; } const s = c * 1.6 - Math.abs(wrapA(o - ang)) * 20 - Math.abs(o - (b.way || 0)) * 3; if (s > bs) { bs = s; b.way = o; b.free = c / far; } };
+    const feel = o => { let c = 0; const y = b.yaw + o, sx = Math.sin(y), sz = Math.cos(y); for (let d = 3; d <= far; d += 3.5) { if (collide(b.x + sx * d, b.z + sz * d, 1.7) < 0 || WALLS.length && WALLS.some(w => crossWall(w, b.x + sx * (d - 3.5), b.z + sz * (d - 3.5), b.x + sx * d, b.z + sz * d, b.y, 1.8) >= 0 && sees(b, w, d))) break; c = d; } const s = c * 1.6 - Math.abs(wrapA(o - ang)) * 20 - Math.abs(o - (b.way || 0)) * 3; if (s > bs) { bs = s; b.way = o; b.free = c / far; } };
     if (Math.abs(ang) < 1.3) feel(ang); for (const o of WAYS) feel(o);
   }
   return [b.way, clamp((.95 - b.free) * 1.9, 0, 1)];
 }
 function racersStep(dt, now) {
-  itemsStep(dt); lasersStep(dt); if (CTF) ctfStep(dt);
+  itemsStep(dt); wallsStep(dt); lasersStep(dt); if (CTF) ctfStep(dt);
   if (!RACE.started && (S.state === 'fly' || S.state === 'crash' || S.state === 'done')) RACE.started = true;
   for (const r of RACE.list) {
     if (r.me || r.gone) continue;
@@ -3708,9 +3729,10 @@ const aimRing = (() => {
   for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(64, 64, 54, k * Math.PI / 2 + .3, (k + 1) * Math.PI / 2 - .3); g.stroke(); }
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: .85, depthTest: false, depthWrite: false, fog: false })); s.visible = false; scene.add(s); return s;
 })();
-function itemMesh(kind, glow = 3) {
+function itemMesh(kind, glow = kind === 2 ? 6 : 3) {
   const g = new THREE.Group(), m = new THREE.Mesh(ITEM_GEO[kind], ITEM_MAT[kind]); m.castShadow = true; g.add(m);
   if (glow) { const s = new THREE.Sprite(GLOW_MAT[kind]); s.scale.set(glow, glow, 1); g.add(s); }
+  if (kind === 2) { const p = new THREE.Mesh(WALL_GEO, WALL_SMALL); p.scale.set(1, 1, 1); m.add(p); const b = new THREE.Sprite(WALL_MARK); b.scale.set(1.5, 17, 1); b.position.y = 7.5; g.add(b); }
   g.userData.m = m; return g;
 }
 const ownBike = r => r.me || (r.bot && simulateBots()); // is this bike flown on this device?
@@ -3720,7 +3742,7 @@ const SPOTS = CY?.flag ? [...NAV.cost.keys()].filter(k => NAV.cost[k] === 1).map
 function placeItem(it) { // the n-th thing to appear on this stretch of road: the same for everyone
   const rg = mulberry((ITEMS.seed ^ Math.imul(it.k + 1, 2654435761) ^ Math.imul(it.n + 1, 1597334677)) | 0);
   it.kind = rg() < .66 ? 0 : 1;
-  if (it.high) { [it.x, it.y, it.z] = it.high.at; it.kind = 1; it.idx = it.high.idx; it.lat = 0; it.mesh ||= scene.add(it.mesh = itemMesh(1)) && it.mesh; it.mesh.position.set(it.x, it.y, it.z); it.mesh.visible = false; return; }
+  if (it.high) { [it.x, it.y, it.z] = it.high.at; it.kind = it.high.wall ? 2 : 1; it.idx = it.high.idx; it.lat = 0; it.mesh ||= scene.add(it.mesh = itemMesh(it.kind)) && it.mesh; it.mesh.position.set(it.x, it.y, it.z); it.mesh.visible = false; return; }
   if (CY?.flag && it.k < OPEN_ITEMS) for (let a = 0; a < 40; a++) { const q = SPOTS[Math.floor((it.k + rg()) / OPEN_ITEMS * SPOTS.length)]; it.x = q[0] + (rg() - .5) * 6; it.z = q[1] + (rg() - .5) * 6; it.idx = it.lat = 0; if (collide(it.x, it.z, 2.2) > 0) break; }
   else if (CTF) for (let a = 0; a < 40; a++) { // spread evenly over the valley; the last ones lie together; further away when something is in the way
     const c = it.k - OPEN_ITEMS, ang = c < 0 ? it.k * 2.39996 : rg() * 6.283, d = c < 0 ? Math.sqrt((it.k + .5) / OPEN_ITEMS) * (WORLD_R - 15) : rg() * (9 + a * 1.5), o = c < 0 ? [0, 0] : RINGS[Math.floor(c / 5)];
@@ -3738,6 +3760,7 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
 }
 function clearItems() {
   for (const o of ITEMS.list) if (o.mesh) scene.remove(o.mesh); ITEMS.list.length = 0;
+  for (const w of WALLS) scene.remove(w.mesh); WALLS.length = 0; WALL.gone.clear(); S.walls = 0; S.wx = null;
   S.sh = 0; GUN.bolts.length = GUN.sparks.length = GUN.flashes.length = GUN.out.length = 0; for (const r of RACE.list) r.beam = null; GUN.tap = false; lasersDraw(); if (S.bubble) S.bubble.visible = false; aimRing.visible = false;
 }
 const itemAhead = (it, idx) => { const d = (((it.idx - idx) % LOOP) + LOOP) % LOOP; return d > LOOP / 2 ? d - LOOP : d; }; // metres along the loop, whatever the lap
@@ -3747,11 +3770,13 @@ function setupItems(raceId) {
   else for (let k = 0; 66 + (k + 1) * ITEM_GAP < LOOP + LINE_I - 25; k++) { const it = { k, n: 0, wait: 0 }; placeItem(it); ITEMS.list.push(it); }
   for (const high of HIGH) { const it = { k: ITEMS.list.length, n: 0, wait: 0, high }; placeItem(it); ITEMS.list.push(it); } // the ones on the upper level
 }
-function takeItem(it, n) { it.n = Math.max(it.n, n) + 1; it.wait = 14; it.mesh.visible = false; }
+function takeItem(it, n) { it.n = Math.max(it.n, n) + 1; it.wait = it.kind === 2 ? 45 : 14; it.mesh.visible = false; }
 function fire() { if (S.state === 'fly' && RACE.on) GUN.tap = true; } // at least one shot, however short the tap
 function onItemMsg(msg) {
   const num = v => typeof v === 'number' && isFinite(v);
   if (msg.t === 'pick') { const it = ITEMS.list[msg.i]; if (it && num(msg.n) && msg.n >= it.n) takeItem(it, msg.n); return; }
+  if (msg.t === 'wall') { const w = msg.w; if (Array.isArray(w) && w.length === 9 && w.slice(2).every(num)) addWall(w); return; }
+  if (msg.t === 'burst') { WALL.gone.add(msg.w); const w = WALLS.find(w => w.id === msg.w), r = racerById(msg.v); if (w) burstWall(w, r && posOf(r)); return; }
   const r = racerById(msg.v); if (r && msg.t === 'hit' && ownBike(r)) damage(r, msg.by); else if (r && msg.t === 'down' && !ownBike(r)) down(r, msg.by);
 }
 function itemsStep(dt) {
@@ -3763,11 +3788,10 @@ function itemsStep(dt) {
     // collect: anything the bike passed over since the last step
     const ox = p.ix ?? p.x, oz = p.iz ?? p.z; p.ix = p.x; p.iz = p.z;
     for (const it of ITEMS.list) {
-      if (p.sh >= FULL) break;
-      if (it.wait > 0 || Math.abs(it.x - p.x) > 14 || Math.abs(it.z - p.z) > 14 || segDist(ox, oz, p.x, p.z, it.x, it.z) > 2.3 || Math.abs(p.y - .5 - it.y) > (it.high ? 4.2 : 2.6)) continue;
-      p.sh = Math.min(FULL, p.sh + ITEM_SHIELD[it.kind]); const n = it.n; takeItem(it, n);
+      if (it.wait > 0 || (it.kind === 2 ? p.walls >= WALL.hold : p.sh >= FULL) || Math.abs(it.x - p.x) > 14 || Math.abs(it.z - p.z) > 14 || segDist(ox, oz, p.x, p.z, it.x, it.z) > 2.3 || Math.abs(p.y - .5 - it.y) > (it.high ? 4.2 : 2.6)) continue;
+      if (it.kind === 2) { p.walls = (p.walls || 0) + 1; r.wallT = rnd2(.6, 2.5); } else p.sh = Math.min(FULL, p.sh + ITEM_SHIELD[it.kind]); const n = it.n; takeItem(it, n);
       if (NET.role) netSend({ t: 'pick', id: NET.id, raceId: RACE.id, i: it.k, n });
-      if (r.me) { sfx.shield(true); showMsg('+' + ITEM_SHIELD[it.kind] + '% shield', '', .9); }
+      if (r.me) { if (it.kind === 2) { sfx.wall(true, .7); blip($('bNut'), 'got'); } else sfx.shield(true); }
     }
   }
 }
@@ -3775,6 +3799,90 @@ const rnd2 = (a, b) => a + (b - a) * Math.random();
 function segDist(ax, az, bx, bz, px, pz) {
   const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz; if (l > 900) return Math.hypot(px - bx, pz - bz); // was put back on the trail
   const t = l ? clamp(((px - ax) * dx + (pz - az) * dz) / l, 0, 1) : 0; return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+}
+// ================================================================ shield walls
+// A round shield of blue light that stands across the whole road, cut off a bit by the ground. Whoever puts it up drives on, and it stays behind.
+// The first one who runs into it blows up, with or without a shield of their own, and it bursts. It also stops all shots. There are only a few to collect.
+// The device of whoever runs into a wall decides, and tells the others.
+const WALL = { cut: .62, back: 5.5, safe: 1.5, most: 24, hold: 9, n: 0, gone: new Set() }, WALLS = [], WALL_BLUE = new THREE.Color('#3f8cff'), WALL_PALE = new THREE.Color('#c4e2ff');
+// the disc has the radius 1; its scale is [radius, radius, how far below the middle it is cut off (1: not at all)]
+const wallMat = (cells, rim) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: GT, uK: { value: cells }, uR: { value: rim }, uFar: { value: LOD.far } },
+  vertexShader: 'varying vec2 vP; varying vec2 vS; varying float vD; void main(){ float r = length(modelMatrix[0].xyz), k = length(modelMatrix[2].xyz)/r; vec3 q = vec3(position.x, max(position.y, -k), 0.); vS = vec2(r, k*r); vP = q.xy*r; vec4 p = modelViewMatrix*vec4(q, 1.); vD = -p.z; gl_Position = projectionMatrix*p; }',
+  fragmentShader: `varying vec2 vP; varying vec2 vS; varying float vD; uniform float uT, uK, uR, uFar;
+    float cell(vec2 p){ const vec2 r = vec2(1., 1.7320508), h = vec2(.5, .8660254); vec2 a = mod(p, r) - h, b = mod(p - h, r) - h, g = abs(dot(a, a) < dot(b, b) ? a : b); return .5 - max(dot(g, h), g.x); }
+    void main(){ float l = length(vP), e = cell(vP*uK), w = fwidth(e), line = (1. - smoothstep(.015, .045 + w*1.5, e))*clamp(1.2 - w*2.6, 0., 1.), side = vS.x - l, rim = 1. - smoothstep(uR*.4, uR, side), glow = pow(clamp(l/vS.x, 0., 1.), 5.);
+      float band = pow(.5 + .5*sin(l*uK*2.2 - uT*4.), 10.), a = min(.95, .36 + line*.32 + rim*.55 + glow*.16 + band*.13);
+      a *= mix(.3, 1., smoothstep(.5, 5., vD))*(1. - smoothstep(uFar*.55, uFar*.95, vD));
+      gl_FragColor = vec4(mix(vec3(.0, .27, 1.), vec3(.62, .86, 1.), clamp(line*.5 + rim + glow*.22 + band*.4, 0., 1.)), a); }` });
+const WALL_GEO = new THREE.CircleGeometry(1, 64), WALL_BIG = wallMat(.6, .42), WALL_SMALL = wallMat(3.4, .1);
+ITEM_GEO[2] = mergeParts([[new THREE.TorusGeometry(1.02, .1, 8, 32), '#dcebff'], ...[0, 1, 2, 3, 4, 5].map(k => [new THREE.BoxGeometry(.3, .24, .3).translate(0, 1.02, 0).rotateZ(k * Math.PI / 3), '#2f7dff'])]);
+ITEM_MAT[2] = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 60, emissive: '#123f9c' }); GLOW_MAT[2] = new THREE.SpriteMaterial({ map: itemGlowTex, color: '#2f7dff', transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending });
+const WALL_MARK = new THREE.SpriteMaterial({ map: itemGlowTex, color: '#4f9bff', transparent: true, opacity: .75, depthWrite: false, blending: THREE.AdditiveBlending }); // a pillar of light over it, to be seen from far away
+// where the wall of this vehicle stands: in the middle of the road, just behind it, and as wide as the road is there. shut: rock, wood or steel on both sides, nobody gets around it
+function wallPlace(r) {
+  const o = r.me ? S : r, fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), px = o.x - fx * WALL.back, pz = o.z - fz * WALL.back, air = o.y - 2 - floorY(px, pz, o.y), q = deckFloor(px, pz, o.y);
+  let x = px, z = pz, tx = fx, tz = fz, hw = HALF_W + 1.4, top = 1e9, shut = false;
+  const along = (X, Z, TX, TZ, H) => { const a = (px - X) * TX + (pz - Z) * TZ, w = (pz - Z) * TX - (px - X) * TZ, e = TX * fx + TZ * fz < 0 ? -1 : 1; if (Math.abs(w) > H + 1.5) return false; x = X + TX * a; z = Z + TZ * a; tx = TX * e; tz = TZ * e; hw = H; return true; }; // on this road?
+  const ship = SHIPS.find(s => { const [u, w] = shipLocal(s, px, pz); return Math.abs(u) < s.h && Math.abs(w) < s.tw + 1; });
+  if (q && !q.disc) { along(q.x, q.z, q.tx, q.tz, q.hw + .3); shut = true; if (q.ow) top = q.roof + .5; }
+  else if (ship) { along(ship.x, ship.z, ship.tx, ship.tz, HALF_W + 1.4); top = ship.top - .3; shut = !ship.open; }
+  else if (CANYON) { // from rock to rock
+    const room = (a, b, y) => { let d = 0; while (d < 17 && !CY.solid(x + a * d, z + b * d, y)) d += .5; return d; }, wide = (a, b) => { const g = floorY(x, z, o.y), d = Math.max(room(a, b, g + 1.2), room(a, b, g + 4)); return d < 17 ? d + .4 : HALF_W + 1.4; };
+    if (!CTF) { const i = nearestIdx(px, pz, o.idx), [X, Z, TX, TZ] = wayAt(i, WAY.cut); along(X, Z, TX, TZ, 30); }
+    else { let best = 1e9; const yaw = o.yaw; for (let k = -3; k <= 3; k++) { const a = Math.sin(yaw + k * .26), b = Math.cos(yaw + k * .26), n = wide(-b, a) + wide(b, -a) + Math.abs(k) * .4; if (n < best) { best = n; tx = a; tz = b; } } }
+    const R = wide(-tz, tx), L = wide(tz, -tx); x += -tz * (R - L) / 2; z += tx * (R - L) / 2; hw = (R + L) / 2; shut = hw < 13; hw = Math.min(hw, 11); // in the widest places there is a little room beside it
+  }
+  else if (!CTF) { const i = nearestIdx(px, pz, o.idx), [X, Z, TX, TZ] = wayAt(i, WAY.cut); along(X, Z, TX, TZ, (WAY.cut ? CUT_W : HALF_W) + 1.4); }
+  else for (const A of LANES) { const X = clamp(px, -264, 264), k = (laneZ(A, X + 1) - laneZ(A, X - 1)) / 2, l = Math.hypot(1, k); if (along(X, laneZ(A, X), 1 / l, k / l, LANE_W + .7)) break; }
+  // so large that it covers the whole width at the height where the vehicles fly, 2 m over the ground
+  const c = WALL.cut, A = 1 - c * c, R = (-2 * c + Math.sqrt(4 * c * c + A * (hw * hw + 4))) / A; if (air > 9) return { x, z, tx, tz, R, y: o.y, k: 1, shut: false }; // put up high in the air, it hangs there
+  let lo = 1e9, hi = -1e9; for (let k = -2; k <= 2; k++) { const g = floorY(x - tz * hw * .42 * k, z + tx * hw * .42 * k, o.y); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+  const mid = (lo + hi) / 2, up = Math.max(R * .12, Math.min(R * c, top - R)); return { x, z, tx, tz, R, y: mid + up, k: Math.min(1, (mid + up - lo + (q ? .05 : .6)) / R), shut };
+}
+function useWall() { const me = RACE.list.find(r => r.me); if (!RACE.on || !me || S.state !== 'fly') return; if (S.walls > 0) setWall(me); else sfx.empty(); }
+function setWall(r) {
+  const o = r.me ? S : r, p = wallPlace(r), f = n => Math.round(n * 100) / 100, d = [r.id + ':' + ++WALL.n, r.id, f(p.x), f(p.z), Math.round(Math.atan2(p.tx, p.tz) * 1e4) / 1e4, f(p.R), f(p.y), Math.round(p.k * 1e3) / 1e3, +p.shut]; o.walls--;
+  addWall(d); if (r.me) { navigator.vibrate?.(40); blip($('bNut'), 'got'); } if (NET.role) netSend({ t: 'wall', id: NET.id, raceId: RACE.id, w: d });
+}
+function addWall([id, by, x, z, yaw, R, y, k, shut]) { // R: radius, y: height of the middle, k: how far below the middle it is cut off, in radii
+  if (WALL.gone.has(id) || WALLS.some(w => w.id === id)) return; if (WALLS.length >= WALL.most) scene.remove(WALLS.shift().mesh);
+  const w = { id, by, x, z, tx: Math.sin(yaw), tz: Math.cos(yaw), R: clamp(R, 2, 26), y, k: clamp(k, .05, 1), shut: !!shut, t: 0, eyes: {}, mesh: new THREE.Mesh(WALL_GEO, WALL_BIG) }; w.foot = y - w.k * w.R; w.gate = !CTF && LAP_GATES.some(g => Math.hypot(PATH_X[g.i] - x, PATH_Z[g.i] - z) < 13); w.mesh.rotation.y = yaw; w.mesh.renderOrder = 5; w.mesh.frustumCulled = false; scene.add(w.mesh); WALLS.push(w); wallsDraw();
+  sfx.wall(true, 1 - Math.hypot(x - S.x, z - S.z) / 130); return w;
+}
+function burstWall(w, p) {
+  const k = WALLS.indexOf(w); if (k < 0) return; WALLS.splice(k, 1); scene.remove(w.mesh); const d = Math.hypot(w.x - S.x, w.z - S.z); sfx.wall(false, 1 - d / 150); if (d > 190) return;
+  for (let i = 0; i < 26; i++) { const a = i * 2.39996, q = w.R * Math.sqrt((i + .5) / 26), c = Math.cos(a) * q, y = w.y + Math.sin(a) * q; if (y > w.foot) sparks(w.x - w.tz * c, y, w.z + w.tx * c, i % 3 ? WALL_BLUE : WALL_PALE, 2, 11); }
+  flash(p?.x ?? w.x, p?.y ?? w.foot + 3, p?.z ?? w.z, WALL_BLUE, 19, .45);
+}
+// does the way from one place to another lead through this wall? Returns how far along, 0 to 1, or -1. m: how much larger than the wall
+function crossWall(w, x0, z0, x1, z1, y, m = 0) {
+  const a = (x0 - w.x) * w.tx + (z0 - w.z) * w.tz, b = (x1 - w.x) * w.tx + (z1 - w.z) * w.tz; if (a * b > 0 || a === b || y < w.foot - 1 || y > w.y + w.R + m) return -1;
+  const t = a / (a - b), x = x0 + (x1 - x0) * t - w.x, z = z0 + (z1 - z0) * t - w.z; return Math.hypot(z * w.tx - x * w.tz, y - w.y) < w.R + m ? t : -1;
+}
+const wallStops = (x0, z0, x1, z1, y) => WALLS.length > 0 && WALLS.some(w => crossWall(w, x0, z0, x1, z1, y) >= 0); // no shot gets through
+// Computer players see a wall in time, or they do not; their own ones and those of their team they know. Then they drive around it where there is room beside the road.
+const sees = (b, w, d) => w.eyes[b.id] ??= !w.shut && !w.gate && (w.by === b.id || CTF && racerById(w.by)?.team === b.team || d > 16 && Math.random() < .25 + .5 * b.skill); // one that stands in a gate they do not avoid: a missed gate costs more
+function wallAround(b) {
+  let best = null, bd = 58; for (const w of WALLS) { const dx = w.x - b.x, dz = w.z - b.z, d = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); if (d > -3 && d < bd && Math.abs(dx * w.tz - dz * w.tx) < 22 && sees(b, w, d)) { best = w; bd = d; } }
+  if (!best) return null; const w = best; w.ways ||= [-1, 1].map(e => { const k = e * (w.R + 2.2), x = w.x - w.tz * k, z = w.z + w.tx * k, g = floorY(x, z, w.y); return collide(x, z, 1.5, g + 2) > 0 && Math.abs(g - w.foot) < 5 ? [x + w.tx * 3, z + w.tz * 3] : null; });
+  const e = (b.z - w.z) * w.tx - (b.x - w.x) * w.tz < 0 ? 0 : 1; return w.ways[e] || w.ways[1 - e];
+}
+function wallsStep(dt) {
+  for (const w of WALLS) w.t += dt;
+  for (const r of RACE.list) {
+    if (r.gone || !ownBike(r)) continue; const o = r.me ? S : r, fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), x = o.x + fx * 1.4, z = o.z + fz * 1.4, X = o.wx ?? x, Z = o.wz ?? z; o.wx = x; o.wz = z;
+    if (WALLS.length && canHit(r) && Math.abs(X - x) + Math.abs(Z - z) < 14) {
+      const w = WALLS.find(w => !(w.by === r.id && w.t < WALL.safe) && crossWall(w, X, Z, x, z, o.y, .8) >= 0);
+      if (w) { const by = w.by === r.id ? null : w.by, to = { id: NET.id, raceId: RACE.id, v: r.id }; WALL.gone.add(w.id); burstWall(w, o); down(r, by); if (NET.role) { netSend({ t: 'burst', ...to, w: w.id }); netSend({ t: 'down', ...to, by }); } continue; }
+    }
+    if (r.me || !(r.walls > 0) || r.crash || r.fin != null || !RACE.started || (r.wallT -= dt) > 0) continue; r.wallT = .35; // a computer player with a wall: is somebody close behind?
+    let foe = null, fd = 48; for (const q of RACE.list) { if (q === r || q.gone) continue; const p = posOf(q), dx = p.x - r.x, dz = p.z - r.z, d = -(dx * fx + dz * fz); if (d > 0 && d < fd && Math.abs(dx * fz - dz * fx) < 10) { fd = d; foe = q; } }
+    if (foe && fd > 15 && canHit(foe) && !(CTF && foe.team === r.team) && Math.random() < .2 + .25 * r.skill) { setWall(r); r.wallT = rnd2(4, 9); }
+  }
+}
+function wallsDraw() { // a new wall grows out of the ground
+  if (!WALLS.length) return; WALL_BIG.uniforms.uFar.value = LOD.far;
+  for (const w of WALLS) { const d = Math.hypot(w.x - camera.position.x, w.z - camera.position.z); if (!(w.mesh.visible = d < LOD.far)) continue; const g = Math.min(1, w.t / .26), q = Math.max(.06, g * (2 - g)), R = w.R * q; w.mesh.position.set(w.x, w.foot + w.k * R, w.z); w.mesh.scale.set(R, R, R * w.k); }
 }
 // ================================================================ pulse lasers, energy and shields
 // Every bike has energy (100) and a shield (0 to 100). A laser bolt takes 10, first from the shield, then from the energy.
@@ -3794,10 +3902,10 @@ function homePose(r) {
 const wallAt = (x, z, y) => collide(x, z, 0, y) < 0 || deckIn(x, z, y) || (!CTF && HULLS.some(([s, a, b]) => { const [u, w] = shipLocal(s, x, z), W = Math.abs(w); return u > a && u < b && W > s.tw && W < s.hw; }));
 function goHome(r) {
   const o = r.me ? S : r; landed(o); r.route = null; Object.assign(o, homePose(r), { v: 14, bank: 0, hp: FULL, sh: 0, dead: false, invuln: 3 });
-  if (r.me) { S.state = 'fly'; S.aimT = 0; snapCamera(); showMsg(CTF ? 'Back at your base' : S.gate ? 'Back at the last gate' : 'Back at the start', 'Full energy', 1.5); } else { r.crash = false; r.goalT = 0; r.want = null; r.burst = 0; }
+  if (r.me) { S.state = 'fly'; S.aimT = 0; snapCamera(); } else { r.crash = false; r.goalT = 0; r.want = null; r.burst = 0; }
 }
 const canHit = r => { const o = r.me ? S : r; return !r.gone && !o.dead && !(o.invuln > 0) && (r.me ? S.state === 'fly' : !r.crash && r.fin == null); };
-const clearLine = (x, z, X, Z, y, Y) => { const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 3); for (let i = 1; i < n; i++) if (wallAt(x + (X - x) * i / n, z + (Z - z) * i / n, y + (Y - y) * i / n)) return false; return true; };
+const clearLine = (x, z, X, Z, y, Y) => { if (wallStops(x, z, X, Z, (y + Y) / 2)) return false; const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 3); for (let i = 1; i < n; i++) if (wallAt(x + (X - x) * i / n, z + (Z - z) * i / n, y + (Y - y) * i / n)) return false; return true; };
 function laserTarget(r) { // the bike the guns turn to: in front, close enough, nothing in between. Looked up ten times a second
   const now = GUN.clock;
   if (r.tgT != null && Math.abs(now - r.tgT) < .1) return r.tg && canHit(r.tg) ? r.tg : null; r.tgT = now;
@@ -3823,6 +3931,7 @@ function beamStep(r, dt) {
   const k = 1 - Math.exp(-dt * 16); b.off += (want - b.off) * k; b.dy = (b.dy || 0) + (dy - (b.dy || 0)) * k;
   const fx = Math.sin(p.yaw + b.off), fz = Math.cos(p.yaw + b.off), max = Math.min(LASER.range, b.len + BEAM.speed * dt); let len = max, hit = null, wall = false;
   for (const c of RACE.list) { if (c === r || c.gone || (c.me ? S : c).dead || (c.me && !['fly', 'crash'].includes(S.state)) || (CTF && c.team === r.team)) continue; const e = posOf(c), X = e.x - x, Z = e.z - z, a = X * fx + Z * fz; if (a > 0 && a < len && Math.abs(X * fz - Z * fx) < 1.8 && Math.abs(e.y - y - b.dy * a) < 3.2) { len = a; hit = c; } }
+  for (const w of WALLS) { const k = crossWall(w, x, z, x + fx * len, z + fz * len, y); if (k >= 0) { len *= k; hit = null; wall = true; } }
   for (let a = 1.5; a < len; a += 2) { const X = x + fx * a, Y = y + b.dy * a, Z = z + fz * a; if (Y < floorY(X, Z, Y) + .1 || wallAt(X, Z, Y)) { len = a; hit = null; wall = true; break; } }
   b.len = len; b.x = x + fx * len; b.y = y + b.dy * len; b.z = z + fz * len; b.hit = hit;
   if ((b.spark -= dt) <= 0 && (hit || wall)) { b.spark = .07; const sh = hit && (hit.me ? S : hit).sh > 0, col = sh ? shieldCol(hit) : r.col; sparks(b.x, b.y, b.z, col, 3, 9); flash(b.x, b.y, b.z, col, 2.6, .1); }
@@ -3862,8 +3971,8 @@ function down(r, by) { // no energy left
   sparks(p.x, p.y + .4, p.z, FIRE, 26, 20); sparks(p.x, p.y + .4, p.z, h ? (h.col ||= boltColor(h)) : WHITE, 14, 15); flash(p.x, p.y + .6, p.z, FIRE, 13, .55); flash(p.x, p.y + .6, p.z, WHITE, 6, .25);
   if (d < 140) sfx.boom(1 - d / 160);
   if (h && ownBike(h)) (h.me ? S : h).hits++; // everyone counts for their own bikes and tells the others
-  if (r.me) { S.state = 'crash'; S.crashT = 2.4; S.deaths++; S.shake = 1.2; showMsg(h ? h.name + ' shot you down' : 'Shot down', CTF ? 'You start again at your base' : S.gate ? 'You start again at the last gate' : 'You start again at the start', 2.2); navigator.vibrate?.(300); }
-  else { r.crash = true; r.crashT = 2.4; if (h?.me) showMsg('You shot down ' + r.name + '!', '', 1.6); }
+  if (r.me) { S.state = 'crash'; S.crashT = 2.4; S.deaths++; S.shake = 1.2; navigator.vibrate?.(300); }
+  else { r.crash = true; r.crashT = 2.4; }
 }
 function lasersStep(dt) {
   GUN.clock += dt; GUN.hitT = Math.max(0, GUN.hitT - dt);
@@ -3882,7 +3991,7 @@ function lasersStep(dt) {
       if (t && !b.own) { const q = posOf(t), a = wrapA(Math.atan2(q.x - b.x, q.z - b.z) - b.yaw); if (Math.abs(a) < 1) b.yaw += clamp(a, -1.5 * h, 1.5 * h); } // on other devices it is only a picture: lead it to where the bike is seen here
       const ox = b.x, oz = b.z; b.x += Math.sin(b.yaw) * b.v * h; b.z += Math.cos(b.yaw) * b.v * h;
       const g = floorY(b.x, b.z, b.y), q = t && posOf(t), want = q && Math.hypot(q.x - b.x, q.z - b.z) < 60 ? q.y + .3 : g + 1.9; b.y = Math.max(g + .7, b.y + (want - b.y) * (1 - Math.exp(-h * 9)));
-      if (wallAt(b.x, b.z, b.y)) { sparks(b.x, b.y, b.z, b.col, 5, 8); flash(b.x, b.y, b.z, b.col, 1.8, .14); gone = true; break; }
+      if (wallAt(b.x, b.z, b.y) || wallStops(ox, oz, b.x, b.z, b.y)) { sparks(b.x, b.y, b.z, b.col, 5, 8); flash(b.x, b.y, b.z, b.col, 1.8, .14); gone = true; break; }
       for (const r of RACE.list) {
         if (r.id === b.by || r.gone || (r.me ? S : r).dead || (r.me && !['fly', 'crash'].includes(S.state)) || (CTF && racerById(b.by)?.team === r.team)) continue;
         const p = posOf(r); if (segDist(ox, oz, b.x, b.z, p.x, p.z) > 1.8 || Math.abs(p.y - b.y) > 3.2) continue;
@@ -3954,7 +4063,7 @@ function barsHud(dt) {
     e.firstElementChild.style.width = hp + '%'; s.firstElementChild.style.width = sh + '%'; s.firstElementChild.style.background = CTF && myTeam() === 0 ? '#f07a18' : ''; e.classList.toggle('low', hp <= 30);
   }
   if (S.hurtHud > 0 && (S.hurtHud -= dt) <= 0) $('hurt').className = '';
-  put('tItems', S.hits + ' shot down');
+  put('tItems', S.hits + ' shot down'); if (WALL.hud !== S.walls) { WALL.hud = S.walls; $('nWall').textContent = S.walls || 0; $('bNut').classList.toggle('none', !S.walls); }
 }
 // the shield: a bubble around the bike, in the colour of the team; in a race, without teams, all are blue
 const bubbleMat = (deep, light) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide, uniforms: { uT: GT, deep: { value: V3(...deep) }, light: { value: V3(...light) } },
@@ -3973,10 +4082,10 @@ function shieldsDraw() {
   }
 }
 function itemsDraw(dt, now) {
-  shieldsDraw(); lasersDraw();
-  const far2 = Math.min(LOD.far, 170) ** 2;
+  shieldsDraw(); lasersDraw(); wallsDraw();
+  const far2 = Math.min(LOD.far, 170) ** 2, more = Math.min(LOD.far, 260) ** 2;
   for (const it of ITEMS.list) {
-    const v = it.mesh.visible = it.wait <= 0 && (it.x - camera.position.x) ** 2 + (it.z - camera.position.z) ** 2 < far2; if (!v) continue;
+    const v = it.mesh.visible = it.wait <= 0 && (it.x - camera.position.x) ** 2 + (it.z - camera.position.z) ** 2 < (it.kind === 2 ? more : far2); if (!v) continue;
     it.mesh.position.y = it.y + Math.sin(now / 350 + it.k) * .15; it.mesh.userData.m.rotation.set(.25, now / 700 + it.k, 0);
   }
   // a ring around the vehicle that the lasers go for
@@ -3984,13 +4093,16 @@ function itemsDraw(dt, now) {
   aimRing.visible = !!tg;
   if (tg) { const p = posOf(tg), z = Math.max(3.6, Math.hypot(p.x - camera.position.x, p.z - camera.position.z) * .085); aimRing.position.set(p.x, p.y + .3, p.z); aimRing.scale.set(z, z, 1); aimRing.material.rotation = now / 900; { aimRing.material.color.set(GUN.hitT > 0 ? '#ff5a3a' : '#ffffff'); if (GUN.hitT > 0) aimRing.scale.multiplyScalar(1.18); } }
 }
-{ // both buttons fire the lasers, for either thumb
-  for (const id of ['bCone', 'bNut']) { const b = $(id); b.classList.add('gun'); b.style.borderColor = '#ff5a4a'; b.setAttribute('aria-label', 'Shoot'); b.firstElementChild.innerHTML = '<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round"><g stroke="#ff5a4a" stroke-width="3.4"><circle cx="20" cy="20" r="11.5"/><path d="M20 2.5v9M20 28.5v9M2.5 20h9M28.5 20h9"/></g><circle cx="20" cy="20" r="3" fill="#fff"/></svg>'; }
+{ // the red button on the right fires the lasers, the blue one on the left puts up a shield wall
+  const w = $('bNut'); w.classList.add('wall', 'none'); w.setAttribute('aria-label', 'Shield wall'); w.firstElementChild.innerHTML = '<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 31A14.5 14.5 0 1 1 30.2 31z" fill="#fff" fill-opacity=".28" stroke-width="3"/><path d="M20 13.2l5.6 3.3v6.5L20 26.2l-5.6-3.2v-6.5zM20 13.2V7M25.6 16.5l5.2-3M25.6 23l5.5 3.2M14.400 16.5l-5.2-3M14.400 23l-5.5 3.2M20 26.2V31" stroke-width="1.6"/><path d="M4 35.5h32" stroke-width="3"/></svg>';
+  w.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); useWall(); });
+  for (const id of ['bCone']) { const b = $(id); b.classList.add('gun'); b.style.borderColor = '#ff5a4a'; b.setAttribute('aria-label', 'Shoot'); b.firstElementChild.innerHTML = '<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round"><g stroke="#ff5a4a" stroke-width="3.4"><circle cx="20" cy="20" r="11.5"/><path d="M20 2.5v9M20 28.5v9M2.5 20h9M28.5 20h9"/></g><circle cx="20" cy="20" r="3" fill="#fff"/></svg>'; }
 }
-const holdGun = (k, on) => { if (on && S.state === 'fly') GUN.tap = true; GUN.hold[on ? 'add' : 'delete'](k); for (const id of ['bCone', 'bNut']) $(id).classList.toggle('hot', GUN.hold.size > 0); }; // lasers fire as long as something is held down
-for (const id of ['bCone', 'bNut']) $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); holdGun(e.pointerId, true); });
-// PC: the mouse buttons, Space and E fire the lasers
-$('c').addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; holdGun(e.pointerId, true); });
+const holdGun = (k, on) => { if (on && S.state === 'fly') GUN.tap = true; GUN.hold[on ? 'add' : 'delete'](k); $('bCone').classList.toggle('hot', GUN.hold.size > 0); }; // lasers fire as long as something is held down
+$('bCone').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); holdGun(e.pointerId, true); });
+// PC: the left mouse button, Space and E fire the lasers; the right mouse button and Q put up a shield wall
+$('c').addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button === 2) return; holdGun(e.pointerId, true); });
+$('c').addEventListener('mousedown', e => { if (e.button === 2) useWall(); });
 {
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (GUN.hold.has(e.pointerId)) holdGun(e.pointerId, false); }, true);
   const none = () => { GUN.hold.clear(); holdGun('', false); }; addEventListener('blur', none); document.addEventListener('visibilitychange', none);
@@ -3999,15 +4111,17 @@ $('c').addEventListener('pointerdown', e => { if (e.pointerType === 'touch') ret
 addEventListener('contextmenu', e => { if (S.state !== 'menu') e.preventDefault(); });
 addEventListener('keydown', e => {
   if (e.repeat || S.state !== 'fly' || (e.target && e.target.tagName === 'INPUT')) return;
-  if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); holdGun('key', true); }
+  if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); holdGun('key', true); } else if (e.code === 'KeyQ') useWall();
 });
 {
   const [slow, fast] = ITEM_NAMES, s = w => w + 's';
   for (const id of ['howTilt', 'howKeys']) {
     const add = h => { const l = document.createElement('li'); l.innerHTML = h; $(id).append(l); };
-    add(`<b>Your vehicle shoots.</b> Each one has its own kind of ammo, but all are equally strong. Hold ${id === 'howTilt' ? 'a red button (left or right)' : 'the mouse button or Space'} to fire. The shots aim by themselves at the vehicle with the white ring.`);
+    add(`<b>Your vehicle shoots.</b> Each one has its own kind of ammo, but all are equally strong. Hold ${id === 'howTilt' ? 'the red button on the right' : 'the left mouse button or Space'} to fire. The shots aim by themselves at the vehicle with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
+    add(`<b>Shield walls</b> are round and shine <b>blue</b>. There are only a few: ${CTF ? 'at the high places' : 'on the shortcuts and in the air behind some jumps'}. ${id === 'howTilt' ? 'Tap the <b>blue button on the left</b>' : 'Press <b>Q</b> or the right mouse button'}, and a round, see-through blue shield stays behind you, as wide as the ${CTF ? 'path' : 'road'}. The first one who runs into it blows up, even with a full shield. That can also be ${CTF ? 'somebody of your own team, or you' : 'you, one lap later'}. It also stops shots.`);
+    if (!CTF) add('Look for the <b>shortcuts</b>: narrow side ways that save a few seconds.');
     if (CANYON && !CTF) add('The road goes <b>up and down</b>. At three cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else add(`${CANYON ? 'Drive up the <b>ramps of rock</b> onto the table mountains' : FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
     if (CANYON && CTF) add('Three <b>canyons</b> lead from base to base, and narrow gorges join them. The <b>ramps</b> are beside the two bases. Up there, jump from one mountain to the next. Two bridges cross the middle canyon. If you only touch the rock, it leads you along. You crash when you hit it head-on.');
     else if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
@@ -4176,7 +4290,7 @@ async function onNet(topic, str) {
     if (t === 'b' && msg.raceId === RACE.id) for (const d of msg.bots) applyState(d[0], d.slice(1));
     if (t === 'leave') markGone(msg.id);
   }
-  if ((t === 'pick' || t === 'hit' || t === 'down') && msg.raceId === RACE.id && RACE.on) onItemMsg(msg);
+  if (['pick', 'hit', 'down', 'wall', 'burst'].includes(t) && msg.raceId === RACE.id && RACE.on) onItemMsg(msg);
   if (t === 'f' && CTF && NET.role === 'guest' && msg.raceId === RACE.id && RACE.on) ctfHeard(msg);
   if (t === 's' && msg.raceId === RACE.id) { applyState(msg.id, msg.d); if (msg.q && RACE.on) heardBolts(msg.q); }
   if (t === 'fin' && msg.raceId === RACE.id) { const r = RACE.list.find(x => x.id === msg.id); if (r) { r.fin = msg.time; onRacerFinished(r); } }
@@ -4350,7 +4464,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
+window.__FLIGHT = { WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
 
 VGStore.keep('racing');
 </script>
