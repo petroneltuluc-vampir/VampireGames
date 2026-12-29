@@ -1,0 +1,7 @@
+// Poker: every change of the phase, and what was tapped before it. node pk.js port seconds
+const L = process.env.S + '/n18/t/', { browser, table, sleep, until, errs } = require(L + 'lib.js'), { step } = require(L + 'play.js'), [port = '8766', secs = '35', app = '1'] = process.argv.slice(2);
+(async () => { const b = await browser(), t = table(b, 'pk'), A = await t.page('Player B', { how: 'create', game: 'poker', port: +port, app: app === '1', mobile: true, fast: 4, size: { width: 360, height: 664 } });
+  await A.evaluate(() => { window.__l = []; document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) __l.push('tap ' + b.innerText.replace(/\n/g, ' ')); }, true); });
+  for (let i = 0; i < 4; i++) { await A.evaluate(() => act({ t: 'addbot' })); await sleep(60); } await A.evaluate(() => act({ t: 'start' })); await until(A, () => land.on);
+  const end = Date.now() + secs * 1000; let last = '', out = []; while (Date.now() < end) { const s = await A.evaluate(() => V.phase + ' hand ' + V.round + ' chips ' + V.seats.map(s => s.chips).join('/')); if (s.split(' chips')[0] !== last.split(' chips')[0]) out.push(s + ' <- ' + (await A.evaluate(() => __l.splice(0).slice(-3))).join(', ')); last = s; if (/^lobby/.test(s)) break; await step([{ p: A }], 'poker').catch(() => {}); await sleep(25); }
+  console.log(port, out.slice(-9).join('\n')); console.log(errs.length ? errs : 'no page errors'); await b.close(); process.exit(0); })();
