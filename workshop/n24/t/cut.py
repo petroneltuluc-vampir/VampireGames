@@ -30,15 +30,15 @@ def pew(i): # one shot of the set, then the echo of the last one
 def blast(): # the plasma gun without its long loading: the punch, and at once the two falling tones
     return ends(join(seg(PLASMA, 1.494, 1.548), seg(PLASMA, 1.668, 3.0), 14), .8, .38, .95)
 CUT = { # ammo: [loudness wanted (dB), how fast the tail goes when the next shot comes (s), sounds]
-    'pulse':  [-20.0, .045, [hp(ends(seg(ZAP, .1105, .9), .5, .3, .62), 60)]],
+    'pulse':  [-20.0, .045, [hp(ends(seg(ZAP, .1172, .9), .5, .3, .62), 60)]],
     'spike':  [-20.0, .040, [hp(rounds(n), 60) for n in (0, 1, 3)]],
     'blue':   [-20.0, .050, [hp(shelf(pew(n), 160, -4), 55) for n in (0, 1, 6)]],
     'green':  [-19.5, .060, [hp(drive(shelf(blast(), 130, -5), 1.6), 50)]],
-    'aqua':   [-20.0, .060, [hp(drive(seg(ZAP2, .036, 1.4), 1.8), 50)]],
-    'ring':   [-20.0, .035, [hp(ends(seg(FLASH, .2745, 1.4), 1.5, .45, .85), 60)]],
+    'aqua':   [-20.0, .060, [hp(drive(seg(ZAP2, .0445, 1.4), 1.8), 50)]],
+    'ring':   [-20.0, .035, [hp(ends(seg(FLASH, .2870, 1.4), 1.5, .45, .85), 60)]],
     'rocket': [-19.5, .040, [hp(punch(ends(seg(SHOT, .4715, 1.5), .8, .5, 1.0), .2, .075), 55)]],
-    'ink':    [-20.0, .040, [hp(ends(seg(SCIFI, .0335, .6), .5, .3, .46), 50)]],
-    'bolt':   [-20.0, .050, [hp(ends(seg(RAY, .0135, .9), .5, .5, .8), 55)]],
+    'ink':    [-20.0, .040, [hp(ends(seg(SCIFI, .0450, .6), .5, .3, .46), 50)]],
+    'bolt':   [-20.0, .050, [hp(ends(seg(RAY, .0242, .9), .5, .5, .8), 55)]],
     'fire':   [-19.5, .040, [hp(punch(drive(shelf(ends(seg(SIZZLE, .0445, 1.6), .8, .45, 1.05), 110, -3), 1.4), .2, .085), 50)]],
 }
 CUT['aqua'][2][0] = ends(CUT['aqua'][2][0], .5, .45, .95)
