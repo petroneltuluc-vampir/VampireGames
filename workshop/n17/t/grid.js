@@ -1,0 +1,16 @@
+// grid.js track [pic] : the start with six long ships: free space round every ship, do ships touch each other, a picture from above
+const {open}=require('/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/seq/common.js');const O='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n17/g/';const [,,track,pic]=process.argv;(async()=>{const {b,e,p}=await open('?track='+track,{viewport:{width:900,height:460},deviceScaleFactor:1},`localStorage.setItem('flight-gfxLevel','2');localStorage.setItem('flight-gfx','"high"');localStorage.setItem('flight-bots','5');localStorage.setItem('flight-bots-flag','5')`);
+await p.evaluate(()=>{window.requestAnimationFrame=()=>0;const s=document.createElement('style');s.textContent='body>*:not(canvas):not(script){opacity:0!important}';document.head.appendChild(s);const F=__FLIGHT;window.ALLC=[...F.CARS];F.CARS.splice(0,99,...ALLC.filter(c=>['needle','heavy'].includes(c.id)));F.ME.car='needle';F.ME.who='vlad';document.getElementById('bStart').click()});await p.waitForTimeout(pic?5000:600);
+const r=await p.evaluate(()=>{const F=__FLIGHT,S=F.S,flag=F.MODE==='flag';F.CARS.splice(0,99,...ALLC);const L=F.RACE.list.map(r=>{const o=r.me?S:r;return{n:r.name,car:r.car,team:r.team,nth:r.nth,slot:r.slot,x:o.x,z:o.z,y:o.y,yaw:o.yaw}});
+const W={needle:z=>z>2.4?.2:z>-.4?.5:z>-3.06?.5+(-.4-z)/2.66*.95:0,heavy:z=>z>4.3?.68:z>-3.25?1.1:0};
+const pts=q=>{const a=[];for(let z=-3.2;z<=5.4;z+=.2){const w=W[q.car](z);for(const x of [-w,0,w])a.push([q.x+Math.sin(q.yaw)*z+Math.cos(q.yaw)*x,q.z+Math.cos(q.yaw)*z-Math.sin(q.yaw)*x])}return a};
+const inside=(q,x,z)=>{const dx=x-q.x,dz=z-q.z,f=dx*Math.sin(q.yaw)+dz*Math.cos(q.yaw),s=dx*Math.cos(q.yaw)-dz*Math.sin(q.yaw);return f>-3.2&&f<(q.car==='heavy'?4.7:5.4)&&Math.abs(s)<W[q.car](f)};
+const touch=[];for(const a of L)for(const c of L)if(a!==c&&pts(a).some(([x,z])=>inside(c,x,z)))touch.push(a.n+'>'+c.n);
+const free=q=>Math.min(...pts(q).map(([x,z])=>F.collide(x,z,0,q.y)));
+const out={mode:F.MODE,ships:L.map(q=>[q.n,q.car,q.team??'',q.nth??q.slot,'free',+free(q).toFixed(1)].join(' ')),touch};
+if(flag){out.places=[];F.TEAMS.forEach((T,k)=>{const d=k?-1:1;for(let n=0;n<5;n++)for(const car of ['needle','heavy']){const row=Math.floor(n/3),x=T.x+d*(13-row*7.5),z=T.z+[0,-3.6,3.6][n%3]+(row%2)*1.8;const q={car,x,z,y:F.groundH(x,z)+2.1,yaw:d>0?Math.PI/2:-Math.PI/2};out.places.push(+free(q).toFixed(1));}})}
+const me=L[F.RACE.list.findIndex(r=>r.me)],mid=flag?L.filter(q=>q.team===me.team):L;const cx=mid.reduce((s,q)=>s+q.x,0)/mid.length,cz=mid.reduce((s,q)=>s+q.z,0)/mid.length,fx=Math.sin(me.yaw),fz=Math.cos(me.yaw);F.snapCamera();const now=performance.now();for(let k=0;k<3;k++)F.visuals(.03,now+k*30);F.racersDraw(0.0001,now);
+window.PIC=(up,back,side)=>{const c=F.camera;c.fov=50;c.updateProjectionMatrix();c.position.set(cx-fx*back+fz*side,me.y+up,cz-fz*back-fx*side);c.lookAt(cx+fx*1.5,me.y,cz+fz*1.5);c.updateMatrixWorld();F.render()};return out});
+console.log(track,JSON.stringify(r));
+if(pic)for(const [k,a] of [[0,[15,9,9]],[1,[4.2,15,5]]]){await p.evaluate(a=>PIC(...a),a);await p.waitForTimeout(60);await p.screenshot({path:O+'grid-'+track+'-'+k+'.png'})}
+console.log('errors',e.slice(0,4));await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,600));process.exit(1)});

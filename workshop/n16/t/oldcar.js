@@ -1,0 +1,8 @@
+// a phone where a deleted ship is still saved as the choice
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+for(const car of ['insect','bat','needle','heavy']){const e=[],bad=[];const c=await b.newContext({viewport:{width:844,height:390},serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',x=>e.push(x.message));p.on('console',m=>m.type()==='error'&&e.push(m.text()));p.on('response',r=>r.status()>=400&&bad.push(r.url()));
+await p.addInitScript(car=>{localStorage.setItem('flight-gfxV','3');localStorage.setItem('flight-who','"nocta"');if(!localStorage.getItem('flight-car'))localStorage.setItem('flight-car',JSON.stringify(car));localStorage.setItem('flight-bots','5')},car);
+await p.goto('http://localhost:8766/flight.html?track=forest-race',{waitUntil:'commit'});await p.waitForFunction(()=>window.__FLIGHT,null,{timeout:45000});await p.waitForTimeout(1200);
+const r=await p.evaluate(()=>({car:__FLIGHT.ME.car,saved:localStorage.getItem('flight-car'),label:[...document.querySelectorAll('.veh')].length,on:[...document.querySelectorAll('#gCar button')].findIndex(x=>x.classList.contains('on')||x.getAttribute('aria-pressed')==='true'||x.getAttribute('aria-checked')==='true')}));
+await p.evaluate(()=>document.getElementById('bStart').click());await p.waitForTimeout(1500);const cars=await p.evaluate(()=>__FLIGHT.RACE.list.map(r=>r.car+(r.me?'*':'')).join(' '));console.log(car.padEnd(8),JSON.stringify(r),'| race:',cars,'| errors',e.slice(0,3),'| missing files',bad.slice(0,3));await c.close()}
+await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,500));process.exit(1)});

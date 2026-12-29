@@ -1,0 +1,4 @@
+// how do the tables of a version look on a phone lying down?  node base.js PORT OUTDIR [games]
+const { S, browser, table, start, sleep, errs } = require('./lib.js'), port = +process.argv[2], out = process.argv[3], games = (process.argv[4] || 'oracle,escoba,septica,schafkopf,poker,chess').split(',');
+require('fs').mkdirSync(out, { recursive: true });
+(async () => { const b = await browser(); await Promise.all(games.map(async g => { const t = table(b, g), A = await t.page('Ana', { how: 'create', game: g, port }); await start(A, { oracle: 3, escoba: 2, septica: 2, schafkopf: 3, poker: 3, chess: 1 }[g]).catch(e => console.log(g, e.message.split('\n')[0])); await sleep(1500); await A.screenshot({ path: `${out}/${g}.png` }); t.close(); })); console.log(errs.slice(0, 5)); await b.close(); process.exit(0); })();

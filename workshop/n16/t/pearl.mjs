@@ -1,0 +1,6 @@
+import { readFileSync } from 'fs';
+const src=readFileSync('/home/user/wizard-repo/racing/riders.js','utf8'); const m=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+const {SIGNS,DATA}=m; const SIGN=new Uint8Array(128),LAST=SIGNS.length-1; [...SIGNS].forEach((c,i)=>{SIGN[c.charCodeAt(0)]=i});
+for(const who of process.argv.slice(2)){ const s=DATA[who]; let p=0; const get=()=>SIGN[s.charCodeAt(p++)],num=()=>{const a=get(); if(a<64)return a; const b=get(); if(a<LAST)return 64+(a-64)*64+b; const c=get(); return b*4096+c*64+get()},zig=()=>{const v=num(); return v&1?-(v+1)/2:v/2};
+ for(let n=num();n>0;n--){ const kind=num(),nv=num(),nt=num(),I=[],P=[],C=[]; let top=0; for(let i=0;i<nt*3;i++){const d=num(); I[i]=d?top-d:top++;} for(let a=0;a<3;a++)for(let i=0,q=0;i<nv;i++)P[i*3+a]=(q+=zig())/100; for(let a=0;a<3;a++)for(let i=0,q=0;i<nv;i++)C[i*3+a]=(q+=zig())/63;
+  let hi=-9; for(let i=0;i<nv;i++)hi=Math.max(hi,P[i*3+1]); const k=['matte','gloss','metal','glow','wing','rib'][kind>>1]; const sel=[]; for(let i=0;i<nv;i++) if(P[i*3+1]>hi-1.2) sel.push([0,1,2].map(a=>P[i*3+a].toFixed(2)).join(' ')+' | '+[0,1,2].map(a=>C[i*3+a].toFixed(2)).join(' ')); console.log(who,k,'small',kind&1,'points',nv,'triangles',nt,'highest',hi.toFixed(2)); if(k==='glow') console.log(sel.slice(0,24).join('\n')); } }

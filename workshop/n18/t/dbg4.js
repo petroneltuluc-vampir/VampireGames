@@ -1,0 +1,4 @@
+const { S, browser, table, sleep, until, start, errs } = require('./lib.js');
+(async () => { const b = await browser();
+  await Promise.all(['oracle', 'escoba', 'septica', 'schafkopf', 'poker', 'chess'].map(async g => { const t = table(b, 'dbg'), A = await t.page('Ana', { how: 'create', game: g, size: { width: 760, height: 360 }, mobile: true, fast: 5 }); await A.evaluate(() => { for (let i = 0; i < 5; i++) act({ t: 'addbot' }); }); await sleep(100); await A.evaluate(() => act({ t: 'start' })); await until(A, () => land.on); await sleep(500); console.log(g, await A.evaluate(() => JSON.stringify([...document.querySelectorAll('#lBody .scroll')].map(e => [e.scrollWidth, e.clientWidth, e.querySelector('table')?.offsetWidth, getComputedStyle(e).overflowX])))); await A.context().close(); t.close(); }));
+  await b.close(); process.exit(0); })();

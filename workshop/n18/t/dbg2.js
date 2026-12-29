@@ -1,0 +1,7 @@
+const { S, browser, table, sleep, until, start, errs } = require('./lib.js');
+(async () => { const b = await browser(), t = table(b, 'dbg'), A = await t.page('Ana', { how: 'create', game: 'schafkopf', size: { width: 760, height: 360 }, mobile: true, fast: 1 }); await start(A, 3); await until(A, () => land.on); await sleep(900);
+  const c = await A.context().newCDPSession(A), at = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  for (const when of ['never', 'finger down', 'after']) for (const what of ['render', 'left', 'text']) { let good = 0; for (let k = 0; k < 4; k++) {
+    await A.evaluate(() => { document.getElementById('land').scrollTo({ left: 0, behavior: 'instant' }); }); await sleep(250); const act = () => A.evaluate(w => { if (w === 'render') render(); else if (w === 'left') { const l = document.getElementById('lLeft'); l.replaceChildren(...[...l.childNodes].map(n => n.cloneNode(true))); } else document.getElementById('lSay').textContent += '.'; }, what);
+    await at('touchStart', 300, 180); for (let i = 1; i <= 10; i++) { await sleep(14); await at('touchMove', 300 - 21 * i, 180); if (when === 'finger down' && i === 5) await act(); } await at('touchEnd'); if (when === 'after') { await sleep(90); await act(); } await sleep(900); if (await A.evaluate(() => document.getElementById('land').scrollLeft) > 700) good++; } console.log(when, what, good + ' of 4'); if (when === 'never') break; }
+  await b.close(); process.exit(0); })();
