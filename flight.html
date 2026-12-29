@@ -250,7 +250,6 @@ const MENU = (() => {
   if (note && link && link !== TRACK) history.replaceState(null, '', 'flight.html?track=' + TRACK); // another one was tapped while this page was on its way
 
   let sel = TRACK, want = note && note.want, ready = false, going = false, timer = 0; // sel: the selected track. want: the button that was tapped too early. going: another page is on its way
-  if (want === 'bStart' && typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) want = null; // an iPhone only allows steering by tilting right after a tap: it has to be tapped again
   const laps = mode => { const n = store.get(mode === 'flag' ? 'flags' : 'laps', 3) | 0; return mode === 'flag' && n === 99 ? n : Math.max(1, Math.min(5, n)); }, bots = mode => store.get(mode === 'flag' ? 'bots-flag' : 'bots', 3);
   const timesKey = (world, n) => '-' + world + '-long' + (n > 1 ? '-' + n + 'laps' : ''); // best times are kept per world and number of laps; the ones from before the courses became longer don't compare
   const fmt = t => { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
@@ -281,9 +280,9 @@ const MENU = (() => {
     s.querySelector('.car').classList.toggle('long', !!long); s.querySelector('.cap b').textContent = name; s.querySelector('.cap span').textContent = vehicle;
   }
   view(); stage.querySelector('.bg').src = pic(sel); const look = store.get('look', null); if (look && look.who === store.get('who', 'vlad') && look.car === store.get('car', 'bike')) dress(stage, look); // written down the last time, because the lists of all characters and vehicles come later
-  menu.scrollTop = note ? note.y : 0;
-  // until its pictures are ready, the page stays empty (not for long): so the page before can stand until then. If that was this menu too, taps count already
-  menu.classList.add('first'); menu.classList.toggle('again', !!note); { const show = () => { menu.classList.remove('first'); requestAnimationFrame(() => requestAnimationFrame(() => OLDPAGE.end())); }; Promise.all(all(stage, 'img').map(i => i.getAttribute('src') && i.decode().catch(() => {}))).then(show); setTimeout(show, 500); }
+  const col = menu.querySelector('.mcol'), there = () => { menu.scrollTop = note ? note.y : 0; }; if (note) col.style.minHeight = note.h + 'px'; there(); // as high as it was, because some lines at the end are added later
+  // until its pictures and letters are ready, the page stays empty (not for long): so the page before can stand until then. If that was this menu too, taps count already
+  menu.classList.add('first'); menu.classList.toggle('again', !!note); { const show = () => { if (!menu.classList.contains('first')) return; if (note) there(); menu.classList.remove('first'); requestAnimationFrame(() => requestAnimationFrame(() => OLDPAGE.end())); }; Promise.all([...all(stage, 'img').map(i => i.getAttribute('src') && i.decode()), ...['800 1em "Bricolage Grotesque"', '400 1em Figtree'].map(f => document.fonts.load(f))].map(x => Promise.resolve(x).catch(() => {}))).then(show); setTimeout(show, 500); }
   function others() { // the pictures of the other tracks come quietly, one after the other, so that a tap can show them at once. First those of the same game
     if (navigator.connection && navigator.connection.saveData) return; const game = TRACK.split('-')[1], L = Object.keys(DESC).filter(t => t !== TRACK).sort((a, b) => b.endsWith(game) - a.endsWith(game));
     const next = () => { if (!L.length || going) return; const i = new Image(); i.fetchPriority = 'low'; i.onload = i.onerror = next; i.src = pic(L.shift()); }; next();
@@ -291,7 +290,7 @@ const MENU = (() => {
 
   // ---------------- another track
   let fingers = 0, moved = -1e9; for (const ev of ['touchstart', 'touchend', 'touchcancel']) addEventListener(ev, e => { fingers = e.touches.length; }, { capture: true, passive: true }); menu.addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
-  const save = () => { try { sessionStorage.setItem('flight-menu', JSON.stringify({ track: sel, y: menu.scrollTop, want, at: Date.now() })); } catch (e) {} };
+  const save = () => { try { sessionStorage.setItem('flight-menu', JSON.stringify({ track: sel, y: menu.scrollTop, h: col.offsetHeight, want, at: Date.now() })); } catch (e) {} };
   function load() { clearTimeout(timer); going = true; save(); location.replace('flight.html?track=' + sel); }
   const later = ms => { clearTimeout(timer); timer = setTimeout(() => fingers || performance.now() - moved < 400 ? later(300) : load(), ms); }; // not while a finger moves the page
   function pick(t) {
@@ -316,11 +315,12 @@ const MENU = (() => {
     const b = e.target.closest('#bStart, #bRoom, #stage'); if (!b || ready && sel === TRACK && !going) return;
     e.stopPropagation(); want = b.id; view(); if (going) save(); else if (sel !== TRACK) load(); else if (want === 'bStart' && store.get('who', null) != null) { motion(); full(); }
   }, true);
-  menu.querySelector('.mcol').addEventListener('click', e => { if (e.target === e.currentTarget && innerHeight > innerWidth && e.clientY < stage.getBoundingClientRect().bottom) stage.click(); }); // on an upright phone the empty top of the column lies over the picture
+  col.addEventListener('click', e => { if (e.target === col && innerHeight > innerWidth && e.clientY < stage.getBoundingClientRect().bottom) stage.click(); }); // on an upright phone the empty top of the column lies over the picture
   stage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stage.click(); } });
 
-  // ---------------- what a browser only allows during a tap: to feel how the phone is held (iPhone), and the full screen
-  let felt = null; const motion = () => felt ||= (async () => { try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') throw 0; return true; } catch (e) { felt = null; return false; } })();
+  // ---------------- what a browser only allows during a tap: to feel how the phone is held, and the full screen
+  let felt = null; const motion = () => felt ||= (async () => { let a = 'granted'; try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) a = await DeviceOrientationEvent.requestPermission(); } catch (e) { a = 'prompt'; } if (a !== 'granted') felt = null; return a; })();
+  if (want === 'bStart' && isTouch) motion().then(a => { if (a === 'prompt' && want === 'bStart' && !felt) { want = null; view(); } }); // Fly was tapped on the page before. If steering by tilting still has to be allowed (iPhone), only a new tap can ask for it
   function full(again) {
     const d = document.documentElement; if (!isTouch || !d.requestFullscreen || document.fullscreenElement) return;
     try { d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => { if (!again && document.fullscreenEnabled) addEventListener('touchend', () => full(true), { once: true, capture: true, passive: true }); }); } catch (e) {} // the tap was on the page before this one: the next touch asks again
@@ -328,7 +328,7 @@ const MENU = (() => {
 
   const api = { store, isTouch, KNOWN, TRACK, laps, bots, timesKey, fmt, cool, view, pic, dress, pause, motion, full, sound: null, get selected() { return sel; },
     get wanted() { return !!want; },
-    ready() { if (ready) return; ready = true; if (sel !== TRACK || going) return; const b = want; want = null; view(); if (b) $(b).click(); setTimeout(others, 1200); } }; // the world is there
+    ready() { if (ready) return; ready = true; col.style.minHeight = ''; if (sel !== TRACK || going) return; const b = want; want = null; view(); if (b) $(b).click(); setTimeout(others, 1200); } }; // the world is there
   return api;
 })();
 </script>
@@ -3486,7 +3486,7 @@ MENU.sound = on => { AU.on = on; if (AU.ctx) AU.master.gain.value = on ? .8 : 0;
 // Things that need a tap on the screen (motion sensors on iPhone, full screen, sound).
 async function prepareControls() {
   if (isTouch && IN.mode !== 'mouse') {
-    const ok = await MENU.motion(); sense(true); setTimeout(() => sense(playing()), 6000);
+    const ok = await MENU.motion() === 'granted'; sense(true); setTimeout(() => sense(playing()), 6000);
     IN.mode = ok || IN.tiltOK ? 'tilt' : 'touch'; MENU.full();
   }
   audioInit(); hush(true);
