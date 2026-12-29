@@ -1599,9 +1599,10 @@ const GATES = [];
 if (!CTF) for (const i of (CY || COURSE).gates) GATES.push({ i, passed: false, missed: false });
 const GATE_HALF = 6.2;
 const nearBase = (x, z, m) => CTF && TEAMS.some(T => Math.hypot(x - T.x, z - T.z) < m);
-function nearGate(idx) { if (CTF) return false; for (const g of GATES) if (idx > g.i - 16 && idx < g.i + 24) return true; return Math.abs(idx - LINE_I) < 18 || idx < 100 || idx > LOOP - 20; }
+function nearGate(idx) { if (CTF) return false; for (const g of GATES) if (idx > g.i - 26 && idx < g.i + 24) return true; return Math.abs(idx - LINE_I) < 18 || idx < 100 || idx > LOOP - 20; }
 
 const wrapA0 = a => Math.atan2(Math.sin(a), Math.cos(a));
+const inBend = i => { const a = ((i - 14) % LOOP + LOOP) % LOOP, b = (i + 14) % LOOP; return Math.abs(wrapA0(Math.atan2(PATH_TX[b], PATH_TZ[b]) - Math.atan2(PATH_TX[a], PATH_TZ[a]))) > .24; }; // here nothing stands in the middle of the road
 // ================================================================ the upper level: ridges, bridges, tilted ships, ramps
 // A deck is a strip that climbs from the ground and leads along a line in the air. It is stored in pieces of 2 m:
 // x, z: the middle, tx, tz: its direction, y: the surface, g: how steep, hw: half width, u: the underside (-1e9: solid down to the ground).
@@ -1775,13 +1776,13 @@ else if (CTF) {
   // a race: the course itself climbs up and jumps. a: where the ramp begins
   const f = s => { const i = clamp(Math.floor(s), 0, NP - 2), t = s - i; return [lerp(PATH_X[i], PATH_X[i + 1], t), lerp(PATH_Z[i], PATH_Z[i + 1], t)]; }; f.len = NP;
   const KIND = FOREST ? ['log', 'top', 'gap'] : DARKW ? ['bones', 'obelisk', 'gap'] : MEGA ? ['obelisk', 'gap'] : SHROOM ? ['horn', 'gap', 'far'] : ['mount', 'gap']; let n = 0;
-  if (DUST) COURSE.ramps.forEach(([a], k) => { const e = GATES.find(g => g.i > a).i, L = Math.round(clamp((e - a) * .32, 34, 54) / 2) * 2; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, [[0, 0], [10, 1.6], [L, L * .27]], k % 3 === 2 ? { hw: 6.6, engines: true } : HULK([ORANGE_P, TEAL_P][k % 2])); clearway(f, a + L, Math.min(e, a + L + 80)); HIGH.push([f, a + L + 16, L * .27 + 4]); });
+  if (DUST) COURSE.ramps.forEach(([a], k) => { const e = GATES.find(g => g.i > a).i, L = Math.round(clamp((e - a) * .32, 34, 54) / 2) * 2; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, [[0, 0], [10, 1.6], [L, L * .27]], k % 3 === 2 ? { hw: 6.6, engines: true } : HULK([ORANGE_P, TEAL_P][k % 2])); clearway(f, a + L, a + L + 135); HIGH.push([f, a + L + 16, L * .27 + 4]); });
   else for (const [a, how] of COURSE.ramps) {
     const kind = how === 'pass' ? how : KIND[n++ % KIND.length];
-    if (kind === 'log' || kind === 'horn' || kind === 'mount' || kind === 'obelisk' || kind === 'bones') { const L = 60; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, kind === 'mount' ? [[0, 0], [10, 2], [44, 13], [60, 16.5]] : [[0, 0], [10, 1.8], [L, 15]], kind === 'log' ? LOG : kind === 'bones' ? BONES : kind === 'obelisk' ? OBELISK : kind === 'horn' ? HORN : MOUNT(10, 12)); HIGH.push([f, a + L + 18, 19], [f, a + 30, 0]); clearway(f, a + L, a + 145); }
-    else if (kind === 'top') { addDeck(f, a, a + 50, [[0, 0], [36, 11], [50, 13.4]], TOPLOG); addDeck(f, a + 74, a + 122, [[0, 9], [14, 9], [48, 0]]); HIGH.push([f, a + 62, 16]); }
-    else if (kind === 'gap') { addDeck(f, a, a + 48, [[0, 0], [34, 10], [48, 12.4]]); addDeck(f, a + 72, a + 120, DECK_STYLE === 'rock' ? [[0, 0], [8, 8.2], [16, 9], [48, 0]] : [[0, 8.6], [14, 8.8], [48, 0]]); HIGH.push([f, a + 60, 15]); if (SHROOM) CAPS.push({ f, s: a + 60, top: 5.5, r: 5, up: 13 }); }
-    else if (kind === 'far') { addDeck(f, a, a + 50, [[0, 0], [12, 2], [50, 13]]); HIGH.push([f, a + 68, 17]); clearway(f, a + 50, a + 130); if (SHROOM) CAPS.push({ f, s: a + 116, top: 1.65, r: 4.2, up: 11 }); }
+    if (kind === 'log' || kind === 'horn' || kind === 'mount' || kind === 'obelisk' || kind === 'bones') { const L = 60; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, kind === 'mount' ? [[0, 0], [10, 2], [44, 13], [60, 16.5]] : [[0, 0], [10, 1.8], [L, 15]], kind === 'log' ? LOG : kind === 'bones' ? BONES : kind === 'obelisk' ? OBELISK : kind === 'horn' ? HORN : MOUNT(10, 12)); HIGH.push([f, a + L + 18, 19], [f, a + 30, 0]); clearway(f, a + L, a + 200); }
+    else if (kind === 'top') { addDeck(f, a, a + 50, [[0, 0], [36, 11], [50, 13.4]], TOPLOG); addDeck(f, a + 74, a + 122, [[0, 9], [14, 9], [48, 0]]); HIGH.push([f, a + 62, 16]); clearway(f, a + 122, a + 165); }
+    else if (kind === 'gap') { addDeck(f, a, a + 48, [[0, 0], [34, 10], [48, 12.4]]); addDeck(f, a + 72, a + 120, DECK_STYLE === 'rock' ? [[0, 0], [8, 8.2], [16, 9], [48, 0]] : [[0, 8.6], [14, 8.8], [48, 0]]); HIGH.push([f, a + 60, 15]); clearway(f, a + 120, a + 165); if (SHROOM) CAPS.push({ f, s: a + 60, top: 5.5, r: 5, up: 13 }); }
+    else if (kind === 'far') { addDeck(f, a, a + 50, [[0, 0], [12, 2], [50, 13]]); HIGH.push([f, a + 68, 17]); clearway(f, a + 50, a + 215); if (SHROOM) CAPS.push({ f, s: a + 116, top: 1.65, r: 4.2, up: 11 }); }
     else { addDeck(f, a, a + 120, [[0, 0], [38, 11.5], [60, 9], [84, 11.5], [120, 0]], { open: [40, 80, 7.5] }); HIGH.push([f, a + 60, 0]); }
   }
 }
@@ -2000,7 +2001,10 @@ function hulkDeck(D, at, show, steel, road, lamp) { // a crashed ship, nose up: 
   put(H, 4, 0, P[4].roof + .8); { const f = (x, d) => [[x, 0, 7], [x, 0, -5], [x, 9, -9], [x, 9, -5]]; H.quad(...f(.35), col); H.quad(...f(-.35).reverse(), col); H.quad([-.35, 0, 7], [.35, 0, 7], [.35, 9, -5], [-.35, 9, -5], WHITE_P); H.quad([-.35, 9, -5], [.35, 9, -5], [.35, 9, -9], [-.35, 9, -9], WHITE_P); } H.at(); // the fin
   const q = new THREE.Mesh(H.geo(), steel); q.castShadow = q.receiveShadow = true; scene.add(q, new THREE.Mesh(H.geo(true), INK), new THREE.Mesh(L.geo(), lamp)); show(F.geo(), road, false); const g = new THREE.Mesh(G.geo(), GLASS); g.renderOrder = 3; scene.add(g);
 }
-buildDecks();
+const MIST = []; // things that nobody sees from far away in the mist: [object, x, z, radius]
+const inMist = m => { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const { center: c, radius: r } = g.boundingSphere; MIST.push([m, c.x, c.z, r]); };
+{ const n = scene.children.length; buildDecks(); scene.children.slice(n).forEach(inMist); }
+function mistDraw() { const { x, z } = camera.position, far = LOD.far * 1.3; for (const [m, a, b, r] of MIST) m.visible = Math.hypot(a - x, b - z) - r < far; }
 
 let TREE_COUNT = 0;
 const texTwigs = CANYON && canvasTex(512, 512, (g, w, h) => { // a dry bush: thin crooked twigs, a round shape
@@ -2024,9 +2028,9 @@ if (FOREST) {
   }
   // the trees: groves and clearings, always far enough apart to fly between them; a thick belt outside the world
   const TREES = [], kinds = ['balls', 'bowls', 'beads', 'spiral', 'balloon'];
-  for (let k = 0; k < (CTF ? 9000 : 26000) && TREES.length < (CTF ? 420 : 760); k++) {
+  for (let k = 0; k < (CTF ? 9000 : 26000) && TREES.length < (CTF ? 420 : 840); k++) {
     const a = R() * 6.2832, d = Math.sqrt(R()) * (WORLD_R + 130), x = Math.cos(a) * d, z = Math.sin(a) * d, out = d > WORLD_R + 12, road = trailDist(x, z), beside = !CTF && road < 46, on = !CTF && road < HALF_W, gap = beside ? 13 : out ? 27 : 30 + 26 * vnoise(x / 80 + 4, z / 80);
-    if (d > WORLD_R - 10 && !out || !out && CTF && (road < LANE_W + 9 || Math.hypot(x, z) < DOME_R + 18 || nearBase(x, z, 44)) || !CTF && (on ? road < 3.5 || R() > .22 || nearGate(trailIndex(x, z)) || nearCut(x, z, 7) : road < HALF_W + 3) || TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < gap) || deckGap(x, z) < (on || beside ? 5 : 8)) continue;
+    if (d > WORLD_R - 10 && !out || !out && CTF && (road < LANE_W + 9 || Math.hypot(x, z) < DOME_R + 18 || nearBase(x, z, 44)) || !CTF && (on ? road < 3.5 || R() > .22 || nearGate(trailIndex(x, z)) || road < 5 && inBend(trailIndex(x, z)) || nearCut(x, z, 7) : road < HALF_W + 3) || TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < gap) || deckGap(x, z) < (on || beside ? 5 : 8)) continue;
     TREES.push([x, z]); const near = !out && road < 30, s = rnd(.72, 1.2) * (on ? .6 : near ? .9 : 1.1), kind = kinds[Math.floor(clamp(vnoise(x / 60 + 30, z / 60) * 1.5 - .25 + rnd(-.18, .18), 0, .999) * 5)]; put(kind, x, z, s, R() * 6.28, tintAt(x), rnd(.88, 1.15)); collAdd(x, z, (kind === 'balloon' ? 1 : 1.8) * s, 22);
   }
   for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 160); T.farPool = makePool(T.far, 260); }
@@ -2082,9 +2086,9 @@ if (FOREST) {
     const idx = trailIndex(x, z), region = fbm(x / 70 + 5, z / 70 - 2, 2);
     let prob, small = false;
     if (d < HALF_W + 4 && nearCut(x, z, 7.5)) continue;
-    if (d < HALF_W) { if (d < 2.2 || nearGate(idx)) continue; prob = .085; }
+    if (d < HALF_W) { if (d < (inBend(idx) ? 4.4 : 2.2) || nearGate(idx)) continue; prob = .085; }
     else if (d < HALF_W + 4) { if (nearGate(idx)) continue; small = R() < .5; prob = small ? .5 : .34; }
-    else { small = R() < .42; prob = small ? .5 : .5; }
+    else { small = R() < .42; prob = d > 60 ? .4 : .5; }
     if (R() > prob) continue;
     if (deckGap(x, z) < (small ? 1 : 7)) continue;
     const y = groundH(x, z) - .2; q.setFromAxisAngle(Y, R() * Math.PI * 2);
@@ -2124,7 +2128,7 @@ if (FOREST) {
   const SP = 15, E = CTF ? 440 : 555, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = V3(0, 1, 0), names = Object.keys(TYPES);
   for (let gx = -E; gx < E; gx += SP) for (let gz = -E; gz < E; gz += SP) {
     const x = gx + (R() - .5) * SP * .85, z = gz + (R() - .5) * SP * .85, d = trailDist(x, z); if ((CTF ? Math.hypot(x, z) > WORLD_R + 50 || nearBase(x, z, 40) || Math.hypot(x, z) < 20 : d > 118) || inShip(x, z, 12) || deckGap(x, z) < 5) continue;
-    const idx = trailIndex(x, z), near = nearGate(idx), group = fbm(x / 45 + 11, z / 45 - 3, 2), on = d < HALF_W + 2; if (on && near || d < HALF_W + 4 && nearCut(x, z, 7.5)) continue;
+    const idx = trailIndex(x, z), near = nearGate(idx), group = fbm(x / 45 + 11, z / 45 - 3, 2), on = d < HALF_W + 2; if (on && (near || !CTF && inBend(idx)) || d < HALF_W + 4 && nearCut(x, z, 7.5)) continue;
     if (R() > (on ? CTF ? 0 : .4 : clamp((group - .3) * 1.5, .1, .62) * (CTF ? .5 : 1))) continue;
     const name = on ? pick(['beam', 'plate', 'rib', 'beam']) : pick(names), T = TYPES[name], s = on ? rnd(.6, .85) : R() < .16 && d > 24 ? rnd(1.6, 2.6) : rnd(.7, 1.3), y = groundH(x, z) - .25 * s, a = R() * 6.28;
     q.setFromAxisAngle(Y, a).multiply(q2.setFromEuler(new THREE.Euler(rnd(-.12, .12), 0, rnd(-.12, .12)))); m4.compose(V3(x, y, z), q, V3(s, s, s)); const c = new THREE.Color().setHSL(rnd(.05, .13), rnd(0, .25), rnd(.72, .95)); storeAdd(T.store, m4, c, c, x, y + 2 * s, z, 7 * s); collAdd(x, z, T.rad * s, 4 * s); TREE_COUNT++;
@@ -2143,7 +2147,7 @@ if (FOREST) {
     const idx = trailIndex(x, z);
     const group = fbm(x / 45 + 11, z / 45 - 3, 2);
     let prob; if (d < HALF_W + 4 && nearCut(x, z, 7.5)) continue;
-    if (d < HALF_W) { if (nearGate(idx)) continue; prob = d < 2.4 ? 0.07 : 0.13; }
+    if (d < HALF_W) { if (nearGate(idx) || d < 4.4 && inBend(idx)) continue; prob = d < 2.4 ? 0.1 : 0.21; }
     else if (d < HALF_W + 3) prob = nearGate(idx) ? 0 : 0.3;
     else prob = clamp((group - .3) * 1.4, 0.05, 0.75);
     if (CTF) prob = Math.hypot(x, z) > WORLD_R + 12 ? .3 : clamp((group - .42) * 1.1, .022, .26); // room to fly between them
@@ -2311,7 +2315,8 @@ const gateMatNext = new THREE.MeshBasicMaterial({ color: '#ffd760', toneMapped: 
 const gateMatDone = new THREE.MeshBasicMaterial({ color: '#2f6b5a', fog: true });
 const gateMatMiss = new THREE.MeshBasicMaterial({ color: '#8a2b2b', fog: true });
 const curtainMat = new THREE.MeshBasicMaterial({ color: '#ffd760', transparent: true, opacity: .14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-const GATE_ROCK = CANYON ? [41, 42, 43].map(s => [LOOK.pillarGeo(s, 6.3, vnoise), LOOK.crystalGeo(s, 13, 5, 0, .95)]) : null, CROSSBEAM = CANYON ? new THREE.TorusGeometry(GATE_HALF + 1.1, .17, 6, 48, Math.PI) : null;
+const GATE_ROCK = CANYON ? [41, 42, 43].map(s => [LOOK.pillarGeo(s, 6.3, vnoise), LOOK.crystalGeo(s, 13, 5, 0, .95)]) : null, CROSSBEAM = CANYON ? new THREE.TorusGeometry(GATE_HALF + 1.1, .17, 6, 48, Math.PI) : new THREE.TorusGeometry(GATE_HALF + .4, .32, 8, 40, Math.PI);
+const GATE_PARTS = CANYON ? null : [() => new THREE.CylinderGeometry(.28, .38, 7.5, 14).translate(0, 3.6, 0), () => new THREE.BoxGeometry(.22, 6.4, .7).translate(0, 3.7, 0)].map(f => mergeGeos([-1, 1].map(k => f().translate(k * (GATE_HALF + .4), 0, 0)))); // both posts, both strips of light
 if (CANYON) { for (const m of [gateMatGlow, gateMatNext, gateMatDone, gateMatMiss]) m.vertexColors = true; CROSSBEAM.setAttribute('color', new THREE.BufferAttribute(new Float32Array(CROSSBEAM.attributes.position.count * 3).fill(1.1), 3)); }
 const GATE_TOPS = []; // the upper part of each gate: out of sight while the high camera flies past it (long ships have a higher camera too: only the finish banner is in its way)
 function makeGate(i, finish) {
@@ -2322,24 +2327,21 @@ function makeGate(i, finish) {
   if (CANYON) for (const sd of [-1, 1]) { // two pillars of stacked rock with a crown of glowing crystals
     const w = GATE_HALF + 1.1, px = x + Math.cos(g.rotation.y) * sd * w, pz = z - Math.sin(g.rotation.y) * sd * w, h = groundH(px, pz) - y, [post, crown] = GATE_ROCK[(i + (sd > 0 ? 1 : 0)) % GATE_ROCK.length];
     const p = new THREE.Mesh(post, LOOK.pillarMat), c = new THREE.Mesh(crown, gateMatGlow); p.position.set(sd * w, h, 0); p.rotation.y = i * 1.7; c.position.set(sd * w, h + 5.7, 0); c.scale.setScalar(1.7); p.castShadow = c.castShadow = true; g.add(p, inked(p), c); glow.push(c); collAdd(px, pz, 1, h + y + 7);
-  } else for (const sd of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(.28, .38, 7.5, 14), gateMatPost);
-    post.position.set(sd * (GATE_HALF + .4), 3.6, 0); post.castShadow = true; g.add(post, inked(post));
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(.22, 6.4, .7), gateMatGlow); strip.position.set(sd * (GATE_HALF + .4), 3.7, 0); g.add(strip); glow.push(strip);
-    collAdd(x + (-tz) * 0 + Math.cos(g.rotation.y) * sd * (GATE_HALF + .4), z - Math.sin(g.rotation.y) * sd * (GATE_HALF + .4), .45);
+  } else {
+    const [posts, strips] = GATE_PARTS, post = new THREE.Mesh(posts, gateMatPost), strip = new THREE.Mesh(strips, gateMatGlow); post.castShadow = true; g.add(post, inked(post), strip); glow.push(strip);
+    for (const sd of [-1, 1]) collAdd(x + Math.cos(g.rotation.y) * sd * (GATE_HALF + .4), z - Math.sin(g.rotation.y) * sd * (GATE_HALF + .4), .45);
   }
   let arch;
   if (finish) {
     arch = new THREE.Mesh(new THREE.BoxGeometry(2 * GATE_HALF + 1.4, 1.4, .2), new THREE.MeshBasicMaterial({ map: texCheck }));
     arch.position.y = 7.2; texCheck.repeat.set(1, 1);
   } else {
-    arch = new THREE.Mesh(new THREE.TorusGeometry(GATE_HALF + .4, .32, 8, 40, Math.PI), gateMatGlow);
-    arch.position.y = 7.2 - (GATE_HALF + .4) * 0 ; arch.scale.y = .45; arch.position.y = 7.3;
+    arch = new THREE.Mesh(CROSSBEAM, gateMatGlow); arch.scale.y = CANYON ? .34 : .45; arch.position.y = CANYON ? 6.5 : 7.3;
   }
   g.add(arch); GATE_TOPS.push([arch, x, z, tx, tz, finish]);
   const cur = new THREE.Mesh(new THREE.PlaneGeometry(2 * GATE_HALF, 7), curtainMat); cur.position.y = 3.5; cur.visible = false; g.add(cur);
   scene.add(g);
-  if (CANYON) { if (finish) arch.position.y = 6.6; else { arch.geometry.dispose(); arch.geometry = CROSSBEAM; arch.scale.y = .34; arch.position.y = 6.5; } }
+  if (CANYON && finish) arch.position.y = 6.6; MIST.push([g, x, z, 9]);
   return { g, glow: finish ? glow : [...glow, arch], cur };
 }
 GATES.forEach(G => Object.assign(G, makeGate(G.i, false)));
@@ -2689,9 +2691,9 @@ function showMsg(text, sub = '', dur = 1.6) {
   m.classList.add('on'); S.msgT = dur;
 }
 function fmt(t) { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); }
-function placeAt(i, speed, lat = 0) {
-  i = clamp(i, 0, NP - 1);
-  S.x = PATH_X[i] - PATH_TZ[i] * lat; S.z = PATH_Z[i] + PATH_TX[i] * lat; S.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); S.v = speed; S.idx = i; S.bank = 0;
+function placeAt(i, speed, lat = 0, C = null) {
+  i = clamp(i, 0, NP - 1); const [x, z, tx, tz] = wayAt(i, C);
+  S.x = x - tz * lat; S.z = z + tx * lat; S.yaw = Math.atan2(tx, tz); S.v = speed; S.idx = i; S.bank = 0;
   landed(S, topY(S.x, S.z) + 2.1);
 }
 function resetRace() {
@@ -2721,6 +2723,11 @@ function nearestIdx(x, z, from) {
     let k = -1; for (let j = 0; j <= C.n; j++) { const d = (C.P[j][0] - x) ** 2 + (C.P[j][1] - z) ** 2; if (d < bd) { bd = d; k = j; } }
     if (k >= 0) { best = from - l + C.a + Math.round((C.b - C.a) * k / C.n); const [ax, az] = C.P[Math.max(0, k - 2)], [bx, bz] = C.P[Math.min(C.n, k + 2)], q = Math.hypot(bx - ax, bz - az); WAY.tx = (bx - ax) / q; WAY.tz = (bz - az) / q; WAY.cut = C; } }
   WAY.off = Math.sqrt(bd); return best;
+}
+// the middle of the way at this metre of the course: [x, z, direction]. C: a shortcut, if somebody takes it
+function wayAt(i, C) {
+  i = clamp(i, 0, NP - 1); const l = i % LOOP; if (!C || l <= C.a || l >= C.b) return [PATH_X[i], PATH_Z[i], PATH_TX[i], PATH_TZ[i]];
+  const j = clamp(Math.round((l - C.a) * C.n / (C.b - C.a)), 1, C.n - 1), a = C.P[j - 1], b = C.P[j + 1], q = Math.hypot(b[0] - a[0], b[1] - a[1]); return [...C.P[j], (b[0] - a[0]) / q, (b[1] - a[1]) / q];
 }
 // ---------------- the open world
 const timesText = n => n === 1 ? 'once' : n + ' times';
@@ -2981,7 +2988,7 @@ function step(dt) {
     if (S.crashT <= 0) {
       if (S.dead) { goHome(meR()); return; }
       if (CTF) { putBack(S); S.state = 'fly'; S.invuln = 2; snapCamera(); return; }
-      placeAt(Math.max(0, S.idx - 12), 14); S.state = 'fly'; S.invuln = 2; snapCamera();
+      placeAt(Math.max(0, S.idx - 12), 14, 0, S.cut); S.state = 'fly'; S.invuln = 2; snapCamera();
     }
     hover(dt, S.v); return;
   }
@@ -3000,7 +3007,7 @@ function step(dt) {
   if (CTF) { openStep(dt); if (S.state === 'fly') hitTrees(dt); return; }
   // progress along the trail, gates
   const prev = S.idx;
-  S.idx = nearestIdx(S.x, S.z, S.idx);
+  S.idx = nearestIdx(S.x, S.z, S.idx); S.cut = WAY.cut;
   while (S.gate < GATES.length && S.idx >= GATES[S.gate].i && prev < GATES[S.gate].i + 1) {
     const G = GATES[S.gate];
     const ox = S.x - PATH_X[G.i], oz = S.z - PATH_Z[G.i];
@@ -3155,7 +3162,7 @@ function visuals(dt, now) {
   sun.target.position.set(S.x + Math.sin(S.yaw) * 20, S.y, S.z + Math.cos(S.yaw) * 20);
   scene.userData.sky.position.copy(camera.position); SKY_OBJECTS.position.copy(camera.position);
   for (const [a, x, z, tx, tz, fin] of GATE_TOPS) { const dx = camera.position.x - x, dz = camera.position.z - z, d = dx * tx + dz * tz; a.visible = !((camHigh || fin && carOf(B.car).cam) && d > -11 && d < 2 && Math.abs(dx * tz - dz * tx) < 14); }
-  aimCam(); scatterUpdate(); if (DUST) shipsDraw();
+  aimCam(); scatterUpdate(); mistDraw(); if (DUST) shipsDraw();
   if (CY) { // only the pieces of rock that can be seen; in the shade and in the cave less light falls on the vehicles
     LOOK.draw(camera.position, LOD.far); const [s, a] = LOOK.lightAt(S.x, S.z), k = 1 - Math.exp(-dt * 5); visuals.a = (visuals.a ?? a) + (a - (visuals.a ?? a)) * k; visuals.s = (visuals.s ?? s) + (s - (visuals.s ?? s)) * k * 1.6;
     hemi.intensity = 1.7 * lerp(.42, 1, visuals.a); sun.intensity = sun.castShadow ? 2.3 : 2.3 * visuals.s;
@@ -3470,6 +3477,10 @@ function setupRacers(go, myId) {
 // capture the flag: the vehicle has the colour of the team. In a race it keeps its own colours, only the hover bikes have the colour of the racer
 function lookOf(r) { return CTF ? { car: r.car, who: r.who, team: TEAMS[r.team].col, ...(r.car === 'bike' ? { trim: r.color[1] } : {}) } : { car: r.car, who: r.who, ...(r.car === 'bike' ? { paint: r.color[0], trim: r.color[1] } : {}) }; }
 const simulateBots = () => !NET.role || NET.role === 'host';
+function cutChoice(b) { // does a computer player take the next shortcut?
+  const l = b.idx % LOOP; if (b.cut) { if (l > b.cut.b || l < b.cut.a - 80) b.cut = null; return; }
+  for (const C of CUTS) { const key = b.idx - l + C.a; if (l < C.a - 70 || l > C.a - 15 || b.cutKey === key) continue; b.cutKey = key; if (Math.random() < .2 + .25 * b.skill) b.cut = C; }
+}
 function botStep(b, dt) {
   if (b.fin != null || (CTF && S.state === 'done')) { b.v = Math.max(0, b.v - 8 * dt); b.x += Math.sin(b.yaw) * b.v * dt; b.z += Math.cos(b.yaw) * b.v * dt; fly(b, dt); return; }
   b.t += dt;
@@ -3477,13 +3488,12 @@ function botStep(b, dt) {
     b.crashT -= dt; b.v *= Math.exp(-dt * 5); if (!b.dead) fly(b, dt);
     if (b.dead) { if (b.crashT <= 0) goHome(b); return; }
     if (CTF) { if (b.crashT <= 0) { putBack(b); b.crash = false; b.invuln = 2; b.goalT = 0; } return; }
-    if (b.crashT <= 0) { const i = Math.max(0, b.idx - 12); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.idx = i; b.v = 14; b.crash = false; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
+    if (b.crashT <= 0) { const i = Math.max(0, b.idx - 12), [x, z, tx, tz] = wayAt(i, b.cut); b.x = x; b.z = z; b.yaw = Math.atan2(tx, tz); b.idx = i; b.v = 14; b.crash = false; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
     return;
   }
   const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
   // where to go: a point further along the trail (in its own lane), or the middle of the next gate
-  const look = Math.min(b.idx + 12 + Math.round(b.v * .45), NP - 1);
-  let tx = PATH_X[look] - PATH_TZ[look] * b.lane, tz = PATH_Z[look] + PATH_TX[look] * b.lane;
+  if (!CTF) cutChoice(b); const [px, pz, dx, dz] = wayAt(b.idx + 12 + Math.round(b.v * .45), b.cut), lane = b.lane * (b.cut ? .5 : 1); let tx = px - dz * lane, tz = pz + dx * lane;
   const G = GATES[b.gate];
   if (CANYON); else if (G && G.i - b.idx < 50) { tx = PATH_X[G.i] - PATH_TZ[G.i] * b.lane * .3; tz = PATH_Z[G.i] + PATH_TX[G.i] * b.lane * .3; }
   else if (b.gate >= GATES.length && FINISH_I - b.idx < 60) { tx = PATH_X[FINISH_I]; tz = PATH_Z[FINISH_I]; }
@@ -3492,7 +3502,7 @@ function botStep(b, dt) {
   let ang = Math.atan2(tx - b.x, tz - b.z) - b.yaw; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
   let steer = clamp(-ang * 2.4, -1, 1);
   // look out for trees and rocks ahead, and swerve around them
-  let avoid = 0, danger = 0; const see = CTF ? 40 : 28;
+  let avoid = 0, danger = 0; const see = CTF ? 40 : 28, arc = CTF ? 0 : b.steer * .75 / Math.max(b.v, 14); // arc: in a bend it does not fly straight on
   const ax = b.x + fx * see * .43, az = b.z + fz * see * .43, cx = Math.floor(ax / 8), cz = Math.floor(az / 8);
   const nb = see > 30 ? 3 : 2;
   for (let p = cx - nb; p <= cx + nb; p++) for (let q = cz - nb; q <= cz + nb; q++) {
@@ -3500,7 +3510,7 @@ function botStep(b, dt) {
     for (const [ox, oz, rr, , top] of L) {
       if (top < b.y - 1.6) continue;
       const dx = ox - b.x, dz = oz - b.z, f = dx * fx + dz * fz; if (f < 0 || f > see) continue;
-      const lr = dx * -fz + dz * fx, clear = rr + (CTF ? 2.1 : 1.5);   // lr > 0: the obstacle is on the right
+      const lr = dx * -fz + dz * fx - arc * f * f, clear = rr + (CTF ? 2.1 : 1.5);   // lr > 0: the obstacle is on the right
       if (Math.abs(lr) > clear) continue;
       const w = (1 - f / see) * (1.2 - Math.abs(lr) / clear);
       avoid += (lr >= 0 ? -1 : 1) * w * 2.6; danger = Math.max(danger, w);
@@ -3525,7 +3535,7 @@ function botStep(b, dt) {
   }
   if ((b.laneT -= dt) <= 0) { b.lane = rnd2(-3, 3); b.laneT = rnd2(2, 5); }
   if (b.sh < 75) for (const it of ITEMS.list) if (it.wait <= 0 && Math.abs(it.lat) < 4.5 && itemAhead(it, b.idx) > 8 && itemAhead(it, b.idx) < 45) { b.lane = it.lat; b.laneT = 1; break; } // go for the next item
-  const prev = b.idx; b.idx = nearestIdx(b.x, b.z, b.idx);
+  const prev = b.idx; b.idx = nearestIdx(b.x, b.z, b.idx); const off = WAY.off;
   while (b.gate < GATES.length && b.idx >= GATES[b.gate].i && prev < GATES[b.gate].i + 1) {
     const g = GATES[b.gate], ox = b.x - PATH_X[g.i], oz = b.z - PATH_Z[g.i];
     if (Math.abs(-PATH_TZ[g.i] * ox + PATH_TX[g.i] * oz) > GATE_HALF) { b.pen += 5; b.misses++; }
@@ -3533,7 +3543,7 @@ function botStep(b, dt) {
   }
   if (b.gate < GATES.length && b.idx > GATES[b.gate].i + 30) { b.pen += 5; b.misses++; b.gate++; }
   if (b.idx >= FINISH_I && b.gate >= GATES.length) { b.fin = b.t + b.pen; onRacerFinished(b); return; }
-  if (Math.hypot(b.x - PATH_X[b.idx], b.z - PATH_Z[b.idx]) > 75) { const i = Math.max(0, b.idx - 5); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.pen += 3; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
+  if (off > 75) { const i = Math.max(0, b.idx - 5); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.pen += 3; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
   if (CANYON) brush(b, dt); const ram = DUST && hullStep(b, dt) < 0 || b.ram; b.ram = false;
   if (b.invuln > 0) b.invuln -= dt;
   else if (ram || collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; b.pen += 2; }
