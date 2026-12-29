@@ -64,6 +64,7 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .card{--w:clamp(90px,25.5vw,132px);width:var(--w);height:calc(var(--w)*1.45);border-radius:calc(var(--w)*.1);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.02);padding:0;flex:none;font-family:var(--display);color:#fff;border:2px solid rgba(0,0,0,.45);background:var(--c2) var(--scene,none) center/cover no-repeat;box-shadow:0 2px 0 rgba(0,0,0,.4);overflow:hidden;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.7)}
 .card::before{content:"";position:absolute;inset:0;background:var(--frame) center/100% 100% no-repeat;pointer-events:none}
 .card .cr{position:absolute;top:calc(var(--w)*.085);left:calc(var(--w)*.085);font-weight:700;font-size:calc(var(--w)*.2);line-height:1;color:#fff3d6;background:rgba(14,9,24,.5);border:1px solid rgba(243,212,138,.55);border-radius:calc(var(--w)*.05);padding:calc(var(--w)*.015) calc(var(--w)*.035);z-index:1}
+#land .fc.no>.card{filter:contrast(.62) brightness(.86) saturate(.9)} /* a card you may not play: foggy, not darker, so its colour can still be seen */
 .card .cr.flip{top:auto;left:auto;bottom:calc(var(--w)*.085);right:calc(var(--w)*.085);transform:rotate(180deg)}
 .card .emb{position:relative;display:block;line-height:0;color:#fff8e6;background:radial-gradient(circle,rgba(10,6,20,.45),rgba(10,6,20,0) 70%);border-radius:50%;padding:calc(var(--w)*.07)}
 .card .emb svg{width:calc(var(--w)*.34);height:calc(var(--w)*.34);filter:drop-shadow(0 0 calc(var(--w)*.05) var(--glow,#fff)) drop-shadow(0 1px 1px rgba(0,0,0,.6))}
@@ -128,7 +129,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '47';
+const APP_VERSION = '48';
 const MAX_SEATS = 6, MIN_SEATS = 3;
 const ID_PREFIX = 'wizard-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

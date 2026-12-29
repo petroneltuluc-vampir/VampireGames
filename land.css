@@ -27,10 +27,11 @@ body.atland>.wrap{display:none}
 #lHint button{padding:7px 12px}#lHint #lHintX{background:none;padding:7px 10px}
 #land:not(.up) #lHint{display:none}
 
-/* the seats, and what they have played */
-.ls{position:absolute;transform:translate(-50%,-50%);width:calc(var(--u)*106px);padding:calc(var(--u)*4.5px) calc(var(--u)*6px);border-radius:calc(var(--u)*12px);background:var(--felt);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.22);text-align:center;font-size:var(--s);line-height:1.22;z-index:4}
+/* the seats, and what they have played; a sign is never too narrow for its text, and three of them fit side by side */
+#lLeft{--ls:min(32%,max(calc(var(--u)*106px),calc(var(--s)*9)))}
+.ls{position:absolute;transform:translate(-50%,-50%);width:var(--ls);padding:calc(var(--u)*4.5px) calc(var(--u)*6px);border-radius:calc(var(--u)*12px);background:var(--felt);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.22);text-align:center;font-size:var(--s);line-height:1.22;z-index:4}
 .ls.turn{box-shadow:0 0 0 calc(var(--u)*3px) var(--hi),0 4px 14px rgba(0,0,0,.3)}
-.ls.off{opacity:.62}
+.ls.off{opacity:.62;margin:0}
 .lname{display:flex;justify-content:center;align-items:center;gap:4px;font-weight:700;font-size:calc(var(--s)*1.1)}
 .lname>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lbadge{flex:none;border-radius:6px;padding:0 5px;background:var(--gold);color:var(--gold-ink);font-size:calc(var(--s)*.86)}
@@ -60,7 +61,7 @@ body.atland>.wrap{display:none}
 #lLeft .card.dim{filter:brightness(.72) saturate(.6)}
 
 /* the bottom right corner: the trump and its colour in words */
-.lcorner{position:absolute;right:calc(var(--u)*12px);bottom:calc(var(--u)*10px);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*3px);max-width:calc(var(--u)*112px);text-align:center;font-size:var(--s);z-index:2}
+.lcorner{position:absolute;right:calc(var(--u)*12px);bottom:calc(var(--u)*10px);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*3px);max-width:min(max(calc(var(--u)*112px),calc(var(--s)*10.6)),calc(50% - var(--ls)/2 - var(--u)*14px));text-align:center;font-size:var(--s);z-index:2}
 .lcorner.other{right:auto;left:calc(var(--u)*12px)}
 .llabel{font-weight:600}
 #lLeft .lcorner .card{--w:calc(var(--u)*46px)}
@@ -73,7 +74,7 @@ body.atland>.wrap{display:none}
 #lHead{flex:1;min-width:0}#lSub{color:var(--muted);font-size:var(--s);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lSub:empty{display:none}
 #lSay{font-weight:600;font-size:calc(var(--t)*1.04);line-height:1.22}
 /* the last move below it: the place is kept, also when there is none */
-#lTop:has(.last){align-items:flex-start}#lLast{display:none}#lHead.last{min-height:calc(var(--t)*1.27 + var(--u)*33px)}#lHead.last.sub{min-height:calc(var(--t)*1.27 + var(--s)*1.2 + var(--u)*33px)}
+#lTop:has(.last){align-items:flex-start}#lLast{display:none}#lHead.last{min-height:calc(var(--t)*1.27 + var(--u)*33px)}#lHead.last.more{min-height:calc(var(--t)*1.27 + var(--s)*1.2 + var(--u)*33px)}
 #lHead.last #lLast{display:block;padding:calc(var(--u)*3px) 0 0 1px}#lHead.two #lLast{display:none}
 #lSay.mine{color:var(--gold);font-weight:700}#lSay.bad{color:var(--bad)}
 #lSide{display:flex;gap:calc(var(--u)*5px);flex:none}
