@@ -11,7 +11,7 @@ $('toast').insertAdjacentHTML('beforebegin', `<div id="land" hidden>
   <div id="lHint" hidden><span>Turn your phone on its side.</span><button id="lTurn" type="button" hidden>Turn the table</button><button id="lHintX" type="button" aria-label="Close this hint">✕</button></div>
   <div id="lLeft"></div>
   <div id="lRight">
-    <div id="lTop"><div id="lHead"><div id="lSay" role="status"></div><div id="lSub"></div></div><div id="lSide"></div></div>
+    <div id="lTop"><div id="lHead"><div id="lSay" role="status"></div><div id="lSub"></div><div id="lLast"></div></div><div id="lSide"></div></div>
     <div id="lBid"></div>
     <div id="lFan"><div id="lMid"></div><div id="lCards"></div><div id="lAct"></div></div>
     <div id="lLine"><button id="lFull" type="button" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="lScores" type="button">Scores<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -168,6 +168,9 @@ function pile(els, w = 336, hh = 194, most = 72) {
   let c = 0, cols = 1; for (let k = 1; k <= els.length; k++) { const r = Math.ceil(els.length / k), x = Math.min(most, (w - 9 * (k - 1)) / k, (hh - 9 * (r - 1)) / r / 1.45); if (x > c + .5) { c = x; cols = k; } }
   return h('div', { class: 'lpile', style: `--n:${cols};--c:${c.toFixed(1)}` }, els);
 }
+// The last move in one line: who, what, and the cards as small tiles with number and suit, like the corner of a card. Many tiles lie closer together.
+const tile = (rank, svg, color, label, win) => { const e = h('span', { class: 'ltile' + (win ? ' win' : ''), role: 'img', 'aria-label': label, title: label, style: `color:${color}` }, h('b', { text: rank })); e.insertAdjacentHTML('beforeend', svg); return e; };
+const move = (...kids) => h('div', { class: 'lmove' }, ...kids.map(k => Array.isArray(k) ? h('span', { class: 'lcards', style: `--step:${Math.min(21.5, 86 / Math.max(1, k.length - 1)).toFixed(1)}` }, k) : k));
 const chip = (label, value) => h('div', { class: 'lchip' }, h('span', { text: label }), h('b', { text: value }));
 
 /* ---------- your cards: a folding fan ---------- */
@@ -309,7 +312,9 @@ function show(o) {
   const wait = !T.lost && !o.mine && T.V.seats[o.turn], gone = wait && !wait.online && !wait.autoplay && !wait.bot; // the game waits for somebody who is not there
   const text = T.lost ? 'Lost the connection to the host. Trying again…' : gone ? `${wait.name} is away. The game waits.` : o.say || '';
   if (say.textContent !== text) say.textContent = text; say.className = T.lost || gone ? 'bad' : o.mine ? 'mine' : ''; $('lSub').textContent = o.sub || '';
+  const head = $('lHead'); head.className = o.last === undefined ? '' : 'last' + (o.sub ? ' sub' : ''); $('lLast').replaceChildren(...[o.last].flat().filter(Boolean)); // its place is always kept, so that your cards never change their size in the middle of a hand
   side.replaceChildren(...(gone && T.role === 'host' ? [h('button', { type: 'button', class: 'primary', onclick: () => T.act({ t: 'autoplay', i: o.turn }), text: 'Computer plays' })] : [o.side].flat().filter(Boolean))); bid.replaceChildren(...[o.bid].flat().filter(Boolean)); bid.hidden = !bid.firstChild;
+  head.classList.toggle('two', say.offsetHeight > parseFloat(getComputedStyle(say).lineHeight) * 1.5); // a long text needs the place of the last move
   left.replaceChildren(...[o.left].flat().filter(Boolean)); left.className = o.look || '';
   const list = o.cards || []; if (o.only && list.length === 1) sel.add(list[0].c); // your last card: nothing to choose
   fan.classList.toggle('free', !o.play); $('lMid').replaceChildren(...(list.length ? [] : [o.mid].flat().filter(Boolean))); hand(list); buttons(); size0();
@@ -317,5 +322,5 @@ function show(o) {
   $('lA').replaceChildren(...[o.board].flat().filter(Boolean)); $('lInfo').replaceChildren(...[o.info].flat().filter(Boolean)); your();
 }
 const size0 = () => { if (innerWidth !== W || innerHeight !== H) size(); now.sized?.(); place(); };
-return { show, hide, seats, robot, corner, pile, chip, points, about, picked, get on() { return !box.hidden; }, unpick() { sel.clear(); if (now) { for (const f of all.values()) f.classList.remove('sel'); } } };
+return { show, hide, seats, robot, corner, pile, tile, move, chip, points, about, picked, get on() { return !box.hidden; }, unpick() { sel.clear(); if (now) { for (const f of all.values()) f.classList.remove('sel'); } } };
 };

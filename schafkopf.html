@@ -1310,7 +1310,7 @@ function renderGame() {
     ...status(old), turn: live ? V.turn : null, key: V.code + ':' + V.round,
     side: bidding ? V.turn === me ? [h('button', { type: 'button', disabled: off, onclick: () => act({ t: 'pass' }), text: 'Pass' }), h('button', { type: 'button', class: 'primary accept', disabled: off || !pick, onclick: () => { const b = pick; pick = null; act({ t: 'bid', type: b.type, suit: b.suit }); }, text: 'Accept' })] : null
       : ended || me < 0 ? null : [V.trick.length ? land.chip('In trick', pointsIn(V.trick.map(x => x.c))) : null, land.chip('Tricks', V.tricks[me])],
-    bid: bidding ? V.turn === me && me >= 0 ? bidArea(!off) : null : ended ? null : [h('p', { class: 'sub', text: roleText() }), lastTrick(old)],
+    bid: bidding && V.turn === me && me >= 0 ? bidArea(!off) : null, ...(bidding || ended ? {} : { sub: roleText(), last: lastTrick(old) }),
     left: land.seats({ n: 4, me,
       seat: i => { const s = V.seats[i], turn = live && V.turn === i;
         return { name: nameOf(i), turn, dealer: i === V.dealer, off: !s.online && !s.autoplay, cpu: s.bot ? 'CPU' : s.autoplay ? 'auto' : null, tag: turn ? bidding ? 'Thinking' : 'Playing' : null,
@@ -1331,7 +1331,7 @@ const cardWord = c => `${SUITNAME[suitOf(c)]} ${{ 11: 'Unter', 12: 'Ober', 13: '
 const trumpWord = c => 'Trump: ' + (c.type === 'wenz' ? 'Unter' : c.type === 'geier' ? 'Ober' : SUITNAME[c.type === 'solo' ? c.suit : 'H']);
 function lastTrick(old) {
   const m = V.lastTrick; if (!m || old) return null;
-  return h('div', { class: 'lmove' }, h('b', { text: nameOf(m.by) }), 'took', h('span', { class: 'lcards' }, m.cards.map((x, i) => cardEl(x.c, { small: true, state: i === m.win ? 'win' : '' }))), h('strong', { text: `${m.pts} points` }));
+  return land.move(h('b', { text: nameOf(m.by) }), 'took', m.cards.map((x, i) => land.tile(RANKNAME[rankOf(x.c)], `<svg viewBox="-11 -11 22 22">${PIPS[suitOf(x.c)]}</svg>`, PAL[suitOf(x.c)].ink, cardWord(x.c), i === m.win)), h('strong', { text: `${m.pts} points` }));
 }
 
 function whyNot(c) { // why a card can't be played now

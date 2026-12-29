@@ -69,9 +69,12 @@ body.atland>.wrap{display:none}
 .lword svg{width:1.15em;height:1.15em;display:block}
 
 /* on top of the right half: what is happening, and the bid */
-#lTop{display:flex;align-items:center;gap:calc(var(--u)*8px);min-height:calc(var(--u)*36px);position:relative;z-index:2}
+#lTop{display:flex;align-items:center;gap:calc(var(--u)*8px);min-height:max(calc(var(--u)*36px),calc(var(--t)*2.6));position:relative;z-index:2}
 #lHead{flex:1;min-width:0}#lSub{color:var(--muted);font-size:var(--s);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lSub:empty{display:none}
 #lSay{font-weight:600;font-size:calc(var(--t)*1.04);line-height:1.22}
+/* the last move below it: the place is kept, also when there is none */
+#lTop:has(.last){align-items:flex-start}#lLast{display:none}#lHead.last{min-height:calc(var(--t)*1.27 + var(--u)*33px)}#lHead.last.sub{min-height:calc(var(--t)*1.27 + var(--s)*1.2 + var(--u)*33px)}
+#lHead.last #lLast{display:block;padding:calc(var(--u)*3px) 0 0 1px}#lHead.two #lLast{display:none}
 #lSay.mine{color:var(--gold);font-weight:700}#lSay.bad{color:var(--bad)}
 #lSide{display:flex;gap:calc(var(--u)*5px);flex:none}
 #lSide:empty{display:none}
@@ -106,13 +109,14 @@ body.atland>.wrap{display:none}
 #land.up .lpts:has(>:nth-child(5))>div{flex-basis:28%;max-width:none}
 .lpts .first{background:var(--fill);color:var(--gold-ink)}.lpts .first span{color:inherit;opacity:.88}
 
-/* the last move, with small cards */
-.lmove{display:flex;align-items:center;gap:calc(var(--u)*5px);font-size:var(--s);min-height:calc(var(--u)*42px);white-space:nowrap;overflow:hidden;color:var(--muted)}
-.lmove b{color:var(--ink);overflow:hidden;text-overflow:ellipsis}
-#land .lmove .card{--w:calc(var(--u)*28px);box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.lmove .card+.card{margin-left:calc(var(--u)*-2px)}
-.lmove.many .card+.card{margin-left:calc(var(--u)*-14px)}
-.lmove .lcards{display:flex}
+/* the last move, with small tiles for the cards */
+.lmove{display:flex;align-items:center;gap:calc(var(--u)*5px);height:calc(var(--u)*30px);padding-left:1px;font-size:var(--s);white-space:nowrap;overflow:hidden;color:var(--muted)}
+.lmove>b{color:var(--ink);overflow:hidden;text-overflow:ellipsis;min-width:calc(var(--s)*2.2)}
+.lcards{display:flex}.lcards .ltile+.ltile{margin-left:calc(var(--u)*(var(--step) - 19)*1px)}
+.ltile{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:calc(var(--u)*19px);height:calc(var(--u)*27px);padding:calc(var(--u)*2px) 0;border-radius:calc(var(--u)*4px);background:#fffdf4;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+.ltile b{font:700 calc(var(--u)*12.5px)/.95 var(--body);letter-spacing:-.05em}
+.ltile svg{width:calc(var(--u)*11px);height:calc(var(--u)*11px)}
+.ltile.win{box-shadow:0 0 0 1px rgba(0,0,0,.3),0 0 0 calc(var(--u)*2.2px) var(--hi)}
 .lmove strong{color:var(--gold)}
 
 /* the result of a round, where your cards were */

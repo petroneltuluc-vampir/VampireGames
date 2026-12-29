@@ -1212,7 +1212,7 @@ function renderGame() {
   land.show({
     ...status(c, ways, done), turn: ended ? null : V.turn, key: V.code + ':' + V.round, look: 'plain small',
     side: mine < 0 ? null : [land.chip('Taken', V.capturedCounts[mine]), land.chip(V.escobas[mine] === 1 ? 'Escoba' : 'Escobas', V.escobas[mine])],
-    bid: lastMove(),
+    last: ended ? undefined : lastMove(),
     left: land.seats({ n, me, row: true,
       seat: i => { const s = V.seats[i], turn = !ended && V.turn === i, side = sideOfV(i);
         return { name: nameOf(i), turn, dealer: i === V.dealer, off: !s.online && !s.autoplay, cpu: s.bot ? 'CPU' : s.autoplay ? 'auto' : null, badge: V.teams ? 'AB'[side] : null, tag: turn ? 'Playing' : i === nxt ? 'Next' : null,
@@ -1243,8 +1243,8 @@ function status(c, ways, done) {
 }
 function lastMove() { // the last move, with small cards
   const m = V.lastMove; if (!m || V.phase !== 'play') return null;
-  const esc = m.deal > 1 ? 'Two escobas!' : m.deal || m.escoba ? '¡Escoba!' : null, small = m.take.map(x => cardEl(x, { small: true }));
-  return h('div', { class: 'lmove' + (m.take.length > 4 ? ' many' : '') }, h('b', { text: nameOf(m.by) }), m.deal ? 'took the first cards' : cardEl(m.c, { small: true }), m.deal ? null : small.length ? 'took' : 'stays on the table', small.length ? h('span', { class: 'lcards' }, small) : null, esc ? h('strong', { text: esc }) : null);
+  const esc = m.deal > 1 ? 'Two escobas!' : m.deal || m.escoba ? '¡Escoba!' : null, tile = x => land.tile(rankOf(x), EMBLEM[suitOf(x)], { O: '#b07a00', C: '#c4142b', E: '#2459ad', B: '#1c7a37' }[suitOf(x)], `${FIGNAME[rankOf(x)] || rankOf(x)} de ${SUITNAME[suitOf(x)].toLowerCase()}`), small = m.take.map(tile);
+  return land.move(h('b', { text: nameOf(m.by) }), m.deal ? 'took the first cards' : tile(m.c), m.deal ? null : small.length ? 'took' : 'stays on the table', small.length ? small : null, esc ? h('strong', { text: esc }) : null);
 }
 function handResult(last, cls = '') { // what every side got for the finished hand
   const S = V.scores.length, plus = (k, s) => last.win[k] === s ? ' +1' : '', rows = [['Escobas', s => last.escobas[s] ? `+${last.escobas[s]}` : '0'], ['Most cards', s => `${last.cards[s]}${plus('cards', s)}`], ['Most oros', s => `${last.oros[s]}${plus('oros', s)}`],

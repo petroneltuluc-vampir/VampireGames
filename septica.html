@@ -1157,7 +1157,7 @@ function renderGame() {
   land.show({
     ...status(old), turn: ended ? null : V.turn, key: V.code + ':' + V.round, look: 'small',
     side: ended ? null : [trick.length ? land.chip('In trick', pts) : null, mine < 0 ? null : land.chip(V.teams ? 'Your team' : 'You have', V.points[mine])],
-    bid: lastTrick(old),
+    last: ended ? undefined : lastTrick(old),
     left: [...land.seats({ n, me,
       seat: i => { const s = V.seats[i], turn = !ended && V.turn === i, side = sideOfV(i);
         return { name: nameOf(i), turn, dealer: i === V.dealer, off: !s.online && !s.autoplay, cpu: s.bot ? 'CPU' : s.autoplay ? 'auto' : null, badge: V.teams ? 'AB'[side] : null, tag: turn ? V.decide ? 'Goes on?' : 'Playing' : i === nxt ? 'Next' : null,
@@ -1182,7 +1182,7 @@ function renderGame() {
 const cardWord = c => `${{ 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' }[rankOf(c)] || rankOf(c)} of ${SUITNAME[suitOf(c)]}`;
 function lastTrick(old) {
   const m = V.lastTrick; if (!m || old || V.phase !== 'play') return null;
-  return h('div', { class: 'lmove' + (m.cards.length > 4 ? ' many' : '') }, h('b', { text: nameOf(m.by) }), 'took', h('span', { class: 'lcards' }, m.cards.map((x, i) => cardEl(x.c, { small: true, state: i === m.win ? 'win' : '' }))), m.pts ? h('strong', { text: points(m.pts) }) : 'no points');
+  return land.move(h('b', { text: nameOf(m.by) }), 'took', m.cards.map((x, i) => land.tile(RANKNAME[rankOf(x.c)], `<svg viewBox="-11 -11 22 22" fill="currentColor">${PIPS[suitOf(x.c)]}</svg>`, PAL[suitOf(x.c)].ink, cardWord(x.c), i === m.win)), m.pts ? h('strong', { text: points(m.pts) }) : 'no points');
 }
 function status(old) {
   if (V.phase === 'play') {

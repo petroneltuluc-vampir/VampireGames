@@ -135,7 +135,7 @@ details summary{cursor:pointer;color:var(--muted)}
 .pboard .card.win{box-shadow:0 0 0 calc(var(--u)*3.5px) var(--hi),0 6px 16px rgba(0,0,0,.35)}
 #lLeft .lcorner .lword{white-space:normal;line-height:1.15;border-radius:calc(var(--u)*11px)}
 .eye{position:absolute;left:calc(var(--w)*.05);top:calc(var(--w)*.4);width:calc(var(--w)*.19);color:#1d6b78}.eye svg{display:block;width:100%}
-.pbets{display:flex;gap:calc(var(--u)*7px)}
+.pbets{display:flex;gap:calc(var(--u)*7px)}.proom{height:calc(var(--u)*41px)}
 #land .pbets button{flex:1 1 0;min-width:0;height:calc(var(--u)*41px);padding:0 4px;font-weight:700;background:var(--felt);box-shadow:var(--shadow),0 0 0 1px var(--line)}#land .pbets button.primary{background:var(--fill)}
 .psize{display:flex;flex-direction:column;gap:calc(var(--u)*4px)}
 .psize input{width:100%;height:calc(var(--u)*30px);margin:0;accent-color:var(--fill);touch-action:none}
@@ -1472,7 +1472,7 @@ function renderGame() {
   land.show({
     ...status(), turn: live ? V.turn : null, key: turnKey, look: 'plain',
     side: me < 0 ? null : [last ? land.chip('This hand', signed(last.d[me])) : null, land.chip('Your chips', chipsTxt(V.chips[me]))],
-    sub: V.have && inHand ? `You have: ${V.have}` : '', bid: my && V.phase === 'play' && !picking ? betArea(off) : null,
+    sub: V.have && inHand ? `You have: ${V.have}` : '', bid: my && V.phase === 'play' && !picking ? betArea(off) : inHand && V.phase === 'play' && !picking ? h('div', { class: 'proom' }) : null, // the place for betting is kept, so that your cards stay where they are
     left: [...land.seats({ n, me: Math.max(0, me), place: [[50, 92.5], ...SEATS[n]],
       seat: i => { const s = V.seats[i], turn = live && V.turn === i, won = winners.has(i), out = !V.dealt[i] && V.phase !== 'choose', away = !s.online && !s.autoplay, info = r && r.info[i];
         return { name: nameOf(i), turn: turn || won, dealer: i === V.dealer, off: away || V.folded[i] || out, cpu: s.bot ? 'CPU' : s.autoplay ? 'auto' : null,
