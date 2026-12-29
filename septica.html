@@ -134,7 +134,7 @@ if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '8';
+const APP_VERSION = '9';
 const MAX_SEATS = 4, MIN_SEATS = 2;
 const ID_PREFIX = 'septica-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1182,7 +1182,8 @@ function renderGame() {
 const cardWord = c => `${{ 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' }[rankOf(c)] || rankOf(c)} of ${SUITNAME[suitOf(c)]}`;
 function lastTrick(old) {
   const m = V.lastTrick; if (!m || old || V.phase !== 'play') return null;
-  return land.move(h('b', { text: nameOf(m.by) }), 'took', m.cards.map((x, i) => land.tile(RANKNAME[rankOf(x.c)], `<svg viewBox="-11 -11 22 22" fill="currentColor">${PIPS[suitOf(x.c)]}</svg>`, PAL[suitOf(x.c)].ink, cardWord(x.c), i === m.win)), m.pts ? h('strong', { text: points(m.pts) }) : 'no points');
+  const tiles = m.cards.map((x, i) => land.tile(RANKNAME[rankOf(x.c)], `<svg viewBox="-11 -11 22 22" fill="currentColor">${PIPS[suitOf(x.c)]}</svg>`, PAL[suitOf(x.c)].ink, cardWord(x.c), i === m.win)), many = tiles.length > 8; // a very long trick: only its number of cards and the card that took it
+  return land.move(h('b', { text: nameOf(m.by) }), many ? `took ${tiles.length} cards` : 'took', many ? [tiles[m.win]] : tiles, m.pts ? h('strong', { text: points(m.pts) }) : 'no points');
 }
 function status(old) {
   if (V.phase === 'play') {
