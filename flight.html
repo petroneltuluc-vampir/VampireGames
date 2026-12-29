@@ -1838,17 +1838,14 @@ function flyRock(o, dt, swing) {
 }
 // the walls of a deck lead a bike along them; on top, its edge holds back whoever only drifts towards it. Returns how hard it was hit
 const slide = (o, nx, nz, k, dt) => { const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); o.x += nx * k; o.z += nz * k; if (into <= 0) return 0; along(o, nx, nz, dt, 7, .15); o.v = Math.max(9, o.v * Math.exp(-dt * 3 * into)); return into; };
-// What a vehicle touches turns it along itself. Two things at the same moment are a corner: each of them alone would turn it towards the other one, for ever. There it turns to the open side.
-// o.ax, o.az, o.at: the last thing it touched (the way that leads off it) and when; o.bx, o.bz, o.bt: the one before; o.corner: when it was last between two; o.cside: which way round it turns there
+// What a vehicle touches turns it along itself. As long as it touches things without a break and still points at them, it keeps turning the same way round: in a corner, or between two things that stand close together,
+// one of them would turn it to the left and the other one to the right, and it would never get out. o.at: the last touch, o.cside: which way round, o.corner: when it last had to keep to that
 function along(o, nx, nz, dt, rate, out, touch = true) {
-  const now = o.t, fresh = t => Math.abs(now - t) < .15, other = (x, z) => x * nx + z * nz < .75;
-  if (touch) { if (fresh(o.at) && other(o.ax, o.az)) { o.bx = o.ax; o.bz = o.az; o.bt = o.at; } o.ax = nx; o.az = nz; o.at = now; }
-  if (touch && fresh(o.bt) && other(o.bx, o.bz)) {
-    let mx = nx + o.bx, mz = nz + o.bz; if (Math.hypot(mx, mz) < .3) { const room = k => collide(o.x - nz * k, o.z + nx * k, 0), k = room(5) > room(-5) ? 1 : -1; mx = -nz * k; mz = nx * k; } // between two parallel walls: to where there is more room
-    const a = wrapA0(Math.atan2(mx, mz) - o.yaw), st = o === S ? IN.steer : o.steer || 0; if (!cornered(o)) o.cside = Math.abs(st) > .3 ? -Math.sign(st) : a < 0 ? -1 : 1; // it keeps to one side: the one its driver steers to, or the shorter one
-    o.corner = now; o.yaw += Math.abs(a) > 2 ? o.cside * 7 * dt : clamp(a, -7 * dt, 7 * dt); return;
-  }
-  const s = Math.sin(o.yaw) * -nz + Math.cos(o.yaw) * nx >= 0 ? 1 : -1; o.yaw += clamp(wrapA0(Math.atan2(-nz * s + nx * out, nx * s + nz * out) - o.yaw), -rate * dt, rate * dt);
+  const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz), s = fx * -nz + fz * nx >= 0 ? 1 : -1, busy = Math.abs(o.t - o.at) < .15; let a = wrapA0(Math.atan2(-nz * s + nx * out, nx * s + nz * out) - o.yaw);
+  if (busy && into > .3 && a * o.cside < 0) { if (!touch) return; o.corner = o.t; rate = 7; a = o.cside * 3; }
+  else if (!busy && into > .9) { const st = o === S ? IN.steer : o.steer || 0; if (Math.abs(st) > .3) a = -Math.sign(st) * 3; } // head-on: to the side its driver steers to
+  if (touch) { o.at = o.t; o.cside = a < 0 ? -1 : 1; }
+  o.yaw += clamp(a, -rate * dt, rate * dt);
 }
 const cornered = o => Math.abs(o.t - o.corner) < .3;
 // a hollow ship or trunk, or the pass through a mountain: whoever comes in at an end stays between the walls, everybody else stays outside. o.tube: the one a bike is in
@@ -1871,14 +1868,18 @@ function rockStep(o, dt) { // rock leads a vehicle along; only straight into it,
   if (-(Math.sin(o.yaw) * nx + Math.cos(o.yaw) * nz) > .84 && o.v > 25 && !(o.invuln > 0) && !(CTF && o.air) && !cornered(o)) o.ram = true; // who falls from a table mountain against the wall behind the canyon only slides down
   return slide(o, nx, nz, Math.min(k, 3), dt);
 }
-// A tower or a boulder close to the rock: the two count as one, with a wide round hollow between them, so that everybody is led around and nobody into the gap. o.nook: the thing that leads just now
+// Towers and boulders close to the rock count as one with it, with wide round hollows between them, so that everybody is led around and nobody into the gap. o.nook: led by one just now
 const HOLLOW = 8;
 function nookStep(o, dt) {
-  o.nook = null; let t = null, gap = HOLLOW + 1.05; for (const c of NOOKS) { if (c[4] < o.y - 1.6) continue; const d = Math.hypot(c[0] - o.x, c[1] - o.z) - c[2]; if (d < gap) { gap = d; t = c; } } if (!t) return;
-  const h = CY.wall(o.x, o.z, o.y, 1.5 + HOLLOW); if (!h) return; const a = HOLLOW - h.k, b = gap - 1.05, f = .5 + .5 * (b - a) / HOLLOW; if (f <= 0 || f >= 1) return; // a, b: how far it still is to the rock and to the thing
-  const deep = HOLLOW * f * (1 - f) - a * f - b * (1 - f); if (deep <= 0) return; const l = Math.hypot(o.x - t[0], o.z - t[1]) || 1; let mx = h.nx * f + (o.x - t[0]) / l * (1 - f), mz = h.nz * f + (o.z - t[1]) / l * (1 - f), m = Math.hypot(mx, mz);
-  if (m < .2) { const s = (o.x - t[0]) * -h.nz + (o.z - t[1]) * h.nx >= 0 ? 1 : -1; mx = -h.nz * s; mz = h.nx * s; m = 1; } // in the middle of the gap: along the rock, away from the thing
-  o.nook = t; slide(o, mx / m, mz / m, Math.min(deep / Math.max(m, .3), o.v * dt * 1.3 + .1), dt);
+  o.nook = false; let h = null, d = 0, nx = 0, nz = 0, one = false; // d: how far it still is to the joined surface; nx, nz: the way that leads off it; one: there is a hollow here
+  for (const c of NOOKS) {
+    if (c[4] < o.y - 1.6) continue; const x = o.x - c[0], z = o.z - c[1], l = Math.hypot(x, z) || 1, b = l - c[2] - 1.05; if (b > HOLLOW) continue;
+    if (!h) { h = CY.wall(o.x, o.z, o.y, 1.5 + HOLLOW); if (!h) return; d = HOLLOW - h.k; nx = h.nx; nz = h.nz; }
+    const f = clamp(.5 + .5 * (b - d) / HOLLOW, 0, 1); d = b + (d - b) * f - HOLLOW * f * (1 - f); nx = x / l * (1 - f) + nx * f; nz = z / l * (1 - f) + nz * f; if (f > 0 && f < 1) one = true;
+  }
+  if (!one || d >= 0) return; let m = Math.hypot(nx, nz);
+  if (m < .2) { const t = nearSolid(o.x, o.z, o.y)[0], s = t && (o.x - t[0]) * -h.nz + (o.z - t[1]) * h.nx < 0 ? -1 : 1; nx = -h.nz * s; nz = h.nx * s; m = 1; } // in the middle of a gap: along the rock, away from the thing
+  o.nook = true; slide(o, nx / m, nz / m, Math.min(-d / Math.max(m, .3), o.v * dt * 1.3 + .1), dt);
 }
 function deckStep(o, dt) {
   if (CANYON) { const k = rockStep(o, dt); if (k > 0) return k; }
@@ -2960,12 +2961,12 @@ const NAV = CTF ? (() => {
   return { to, field, cell, near, cost, N, O, C };
 })() : null;
 // towers and boulders of the canyon that stand so close to the rock that nobody fits through between them
-const NOOKS = CANYON ? [...COLL.values()].flat().filter(c => CY.free(c[0], c[1]) - c[2] < 3.5) : [];
+const NOOKS = CANYON ? [...COLL.values()].flat().filter(c => CY.free(c[0], c[1]) - c[2] < 3.5) : []; for (const c of NOOKS) c.nook = true;
 // Brushing against a tree does not hurt: the bike is led around it. Only a head-on hit is a crash. o: my own state S, or a computer player
 function brush(o, dt) {
   const [t, gap] = nearSolid(o.x, o.z, o.y); if (!t || gap > 2.6) return 0;
   const dx = o.x - t[0], dz = o.z - t[1], d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); if (into > .86 && !cornered(o)) return 0; // straight at it
-  if (into > 0 && !(o.nook === t || gap >= 1.05 && cornered(o))) along(o, nx, nz, dt, 4.2, .1, gap < 1.05);
+  if (into > 0 && !(o.nook && t.nook || gap >= 1.05 && cornered(o))) along(o, nx, nz, dt, 4.2, .1, gap < 1.05);
   if (gap < 1.05) { o.x += nx * (1.05 - gap); o.z += nz * (1.05 - gap); if (into > 0) o.v *= Math.exp(-dt * 1.2 * into); return Math.max(0, into) + .01; } return 0;
 }
 // The last guarantee against getting stuck, in every world: even the slowest vehicle in its tightest turn is further away after a second. Whoever is not, is put on a free place close by.
