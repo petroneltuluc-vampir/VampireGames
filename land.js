@@ -1,0 +1,263 @@
+// The card table for a phone on its side. All six games of Vampire Cards use it.
+//  Left half:   the table, with the trump in the bottom right corner.
+//  Right half:  on top the bid, in the middle your cards as a fan, at the bottom the line of the chat (chat.js).
+//  Next screen: swipe left for the score board, with the buttons for sound and light or dark on top.
+// A tapped card pops up, and only the Play button plays it. Hold a card and drag it to move it in your hand.
+// The game calls show({...}) whenever something has changed, and hide() for its start page and lobby. Nothing runs in between.
+window.VGLand = T => { // T: h(), chat, V, role, lost, act(), leave(), redraw(), rules(), title, invite()
+const h = T.h, $ = id => document.getElementById(id), app = window.VGApp;
+$('toast').insertAdjacentHTML('beforebegin', `<div id="land" hidden>
+<section class="lp" id="lTable" aria-label="The table">
+  <div id="lHint" hidden><span>Turn your phone on its side.</span><button id="lTurn" type="button" hidden>Turn the table</button><button id="lHintX" type="button" aria-label="Close this hint">✕</button></div>
+  <div id="lLeft"></div>
+  <div id="lRight">
+    <div id="lTop"><div id="lSay" role="status"></div><div id="lSide"></div></div>
+    <div id="lBid"></div>
+    <div id="lFan"><div id="lMid"></div><div id="lCards"></div><div id="lAct"></div></div>
+    <div id="lLine"><button id="lFull" type="button" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="lScores" type="button">Scores<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  </div>
+</section>
+<section class="lp" id="lBoard" aria-label="Score board">
+  <div id="lBar"><button id="lBack" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Table</button><h2>Score board</h2><button id="lYour" type="button" class="primary" hidden>It's your turn</button><span id="lConn"></span><div id="lSet"></div></div>
+  <div id="lBody"><div id="lA"></div><div id="lB"></div></div>
+</section></div>`);
+const box = $('land'), left = $('lLeft'), right = $('lRight'), say = $('lSay'), side = $('lSide'), bid = $('lBid'), fan = $('lFan'), cards = $('lCards'), acts = $('lAct');
+const calm = matchMedia('(prefers-reduced-motion:reduce)'), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+let now = null, late = null, W = 0, H = 0, up = false, page = 0, hintOff = false;
+
+/* ---------- entering and leaving ---------- */
+const phone = () => matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
+const canFull = () => !app && phone() && !document.fullscreenElement && !!document.documentElement.requestFullscreen && !matchMedia('(display-mode:fullscreen)').matches;
+let turned = false;
+async function turn() { // full screen and on its side, where the browser can do that
+  if (!canFull()) return;
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); turned = true; await screen.orientation.lock('landscape'); } catch {}
+}
+function turnBack() {
+  if (!turned) return; turned = false;
+  try { screen.orientation.unlock(); } catch {}
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) turned = false; size(); });
+const home = [...document.querySelectorAll('header.top>.row>*')], row = document.querySelector('header.top>.row'); // sound, light or dark, the state of the connection
+function enter() {
+  document.body.classList.add('atland'); box.hidden = false; hintOff = false; page = 0; box.scrollLeft = 0;
+  for (const el of home) (el.id === 'conn' ? $('lConn') : $('lSet')).append(el);
+  if (!$('lB').firstChild) $('lB').append(h('div', { id: 'lInfo' }), rules(), h('p', { class: 'sub', text: T.title }));
+  T.chat.table($('lLine'), right); $('lTable').inert = false; $('lBoard').inert = true;
+  try { app?.turn?.(true); } catch {}
+  if (navigator.userActivation?.isActive) turn(); // the table opens right after a tap (Start game, Join)
+  size();
+}
+function rules() {
+  const d = T.rules(); d.querySelector('summary').after(h('p', { text: 'The table: on the left the players and the cards on the table, on the right your own cards. Tap a card and it pops up, then tap the button under it. Hold a card and drag it to move it in your hand. Swipe left for the score board, swipe right to come back.' }));
+  return d;
+}
+function hide() {
+  if (box.hidden) return;
+  if (drag) { clearTimeout(drag.timer); drag = null; } now = late = null; ending = false; sel.clear(); selKey = null; for (const f of all.values()) f.remove(); all.clear(); order = [];
+  for (const el of home) row.append(el);
+  T.chat.table(null); document.body.classList.remove('atland'); box.hidden = true; left.replaceChildren(); $('lA').replaceChildren(); $('lInfo').replaceChildren();
+  try { app?.turn?.(false); } catch {} turnBack(); scrollTo(0, 0);
+}
+
+/* ---------- the two screens ---------- */
+function go(p, how) { box.scrollTo({ left: p * box.clientWidth, behavior: how || (calm.matches ? 'auto' : 'smooth') }); }
+let settle = 0;
+function where() { // which screen is it now? The other one can't be reached with the keyboard.
+  const p = Math.round(box.scrollLeft / (box.clientWidth || 1)); if (p === 1 && page === 0) T.chat.close();
+  page = p; $('lTable').inert = p === 1; $('lBoard').inert = p === 0; your();
+}
+box.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(where, 120); }, { passive: true });
+const your = () => { $('lYour').hidden = !(now && now.mine && now.say); };
+$('lScores').onclick = () => go(1); $('lBack').onclick = $('lYour').onclick = () => go(0);
+$('lTurn').onclick = $('lFull').onclick = turn; $('lHintX').onclick = () => { hintOff = true; size(); };
+
+/* ---------- sizes ----------
+   --u is 1 for a table half of 360 x 330 points, the size on a small phone. Everything on the table follows it. */
+function size() {
+  if (box.hidden) return;
+  if (document.activeElement?.id === 'chatText' && innerWidth === W && innerHeight < H) return; // the keyboard is open: the table keeps its size
+  W = innerWidth; H = innerHeight; up = H > W * 1.05; box.style.height = H + 'px'; box.classList.toggle('up', up);
+  $('lHint').hidden = !(up && !app && phone() && !hintOff); $('lTurn').hidden = $('lFull').hidden = !canFull(); if (up) $('lFull').hidden = true;
+  const u = clamp(Math.min(left.clientWidth / 360, left.clientHeight / 330), .55, 2.1); box.style.setProperty('--u', u.toFixed(3));
+  if (Math.abs(box.scrollLeft - page * box.clientWidth) > 1) go(page, 'instant');
+  now?.sized?.(); place();
+}
+addEventListener('resize', size);
+
+/* ---------- the left half: seats round the table, you at the bottom, play goes clockwise ----------
+   For every number of players: where the seat is and where its cards lie, in percent, going round from you. */
+const PLACE = {
+  2: [[50, 92.5, 50, 67], [50, 8, 50, 34]],
+  3: [[50, 92.5, 50, 68], [15.5, 27, 36, 45], [84.5, 27, 64, 45]],
+  4: [[50, 92.5, 50, 71], [15.5, 47, 36, 52], [50, 8, 50, 33], [84.5, 44, 64, 52]],
+  5: [[50, 92.5, 50, 71], [15.5, 57, 36, 60], [28, 8, 39, 33], [72, 8, 61, 33], [84.5, 50, 64, 60]],
+  6: [[50, 92.5, 50, 71], [15.5, 62, 36, 62], [15.5, 28, 36, 36], [50, 8, 50, 31], [84.5, 26, 64, 36], [84.5, 57, 64, 62]],
+};
+function seats(t) { // t: n, me, seat(i), cards(i), mid, corner
+  const at = (x, y) => `left:${x}%;top:${y}%`, out = [];
+  if (t.mid) out.push(h('div', { class: 'lmid' }, t.mid));
+  for (let i = 0; i < t.n; i++) {
+    const [sx, sy, cx, cy] = PLACE[t.n][t.me >= 0 ? (i - t.me + t.n) % t.n : i], cs = t.cards ? t.cards(i) : null, s = t.seat(i);
+    if (cs && cs.length) out.push(h('div', { class: 'lc' + (cs.length > 2 ? ' many' : ''), style: at(cx, cy) }, cs));
+    out.push(h('div', { class: 'ls' + (s.turn ? ' turn' : '') + (s.off ? ' off' : '') + (i === t.me ? ' me' : ''), style: at(sx, sy) },
+      s.tag ? h('span', { class: 'ltag' + (s.turn ? '' : ' next'), text: s.tag }) : null, s.dealer ? h('span', { class: 'ldeal', title: 'Dealer', 'aria-label': 'Dealer', text: 'D' }) : null,
+      h('div', { class: 'lname' }, h('span', { text: s.name }), s.badge ? h('span', { class: 'lbadge', text: s.badge }) : null, s.cpu ? h('span', { class: 'lcpu', text: s.cpu }) : null),
+      h('div', { class: 'lmeta' }, s.meta)));
+  }
+  if (t.corner) out.push(t.corner);
+  return out;
+}
+// The bottom right corner of the table: a word on top, a card, and the colour in words. No card: only its outline with a text inside.
+const corner = (label, card, word, none) => h('div', { class: 'lcorner' }, label ? h('span', { class: 'llabel', text: label }) : null, card || (none ? h('div', { class: 'lnone', text: none }) : null), word ? h('span', { class: 'lword' }, word) : null);
+const chip = (label, value) => h('div', { class: 'lchip' }, h('span', { text: label }), h('b', { text: value }));
+
+/* ---------- your cards: a folding fan ---------- */
+let order = [], drag = null, quiet = 0, selKey = null; const all = new Map(), sel = new Set(); // card -> its button; the cards that have popped up
+// How far does the fan open, and how big can the cards be? n cards in a box of w x hh; low: room for the button under the middle cards.
+// T.index: the part of a card's width that has to stay visible, so that you can read the number in its corner.
+function solve(n, w, hh, low, most) {
+  let best = null; const need = T.index || .26;
+  for (const rows of n > 9 ? [1, 2] : [1]) {
+    const m = Math.ceil(n / rows), A = m < 2 ? 0 : Math.min(64, 6 + 5.6 * (m - 1)) * Math.PI / 180, sin = Math.sin(A / 2), cos = Math.cos(A / 2);
+    for (let c = most; c >= 30; c -= 2) { // c: width of a card
+      const t = 1.45 * c, lift = .2 * t, step = rows > 1 ? .36 * t : 0; // lift: how far a card pops up; step: how far the back row stands out
+      const R = m < 2 ? 3 * t : Math.min(.64 * c * (m - 1) / A, (w / 2 - 3 - .6 * lift * sin - c / 2 * cos) / sin); if (R < 1.1 * t) continue; // radius of the upper edge
+      const strip = m < 2 ? c : R * A / (m - 1), sag = R - (R - t) * cos + c / 2 * sin; // what you see of a card, and how deep the outer cards hang
+      if (lift + step + t + low > hh || lift + step + sag > hh + .16 * t) continue;
+      const good = Math.min(strip / need, c) * (rows > 1 ? 1 : 1.1) + .05 * c;
+      if (!best || good > best.good) best = { good, c, t, lift, step, R, A, m, rows, sag };
+    }
+  }
+  return best || { c: 30, t: 43.5, lift: 6, step: 0, R: 150, A: .6, m: n, rows: 1, sag: 50 };
+}
+function place() { // puts every card where it belongs in the fan
+  const n = order.length; if (!now) return; if (!n) { acts.style.removeProperty('--at'); return; }
+  const w = cards.clientWidth, hh = cards.clientHeight; if (!w || !hh) return;
+  const go = acts.querySelector('.lgo'), low = now.play ? Math.max(clamp(parseFloat(box.style.getPropertyValue('--u')), .55, 2.1) * 43, go ? go.offsetHeight : 0) + 5 : 4;
+  const g = solve(n, w, hh, low, Math.round(clamp(.36 * w, 60, 190) / 2) * 2), full = Math.max(g.lift + g.step + g.t + low, g.lift + g.step + Math.min(g.sag, g.t * 1.2)), top = Math.max(0, (hh - full) * .55), back = g.rows > 1 ? Math.ceil(n / 2) : 0;
+  fan.style.setProperty('--w', g.c + 'px'); acts.style.setProperty('--at', Math.min(hh - low + 3, top + g.lift + g.step + g.t + 5) + 'px');
+  slots = order.map((c, i) => {
+    const row = i < back ? 1 : 0, k = row ? i : i - back, m = row ? back : n - back, a = m < 2 ? 0 : (k / (m - 1) - .5) * g.A * Math.min(1, (m - 1) / Math.max(1, g.m - 1)), r = g.R - g.t / 2;
+    return { x: w / 2 + r * Math.sin(a), y: top + g.lift + (row ? 0 : g.step) + g.R - r * Math.cos(a), a };
+  });
+  order.forEach((c, i) => {
+    const f = all.get(c), s = slots[i]; if (!f || (drag && drag.on && drag.c === c)) return;
+    const lift = sel.has(c) ? g.lift : f.classList.contains('open') ? g.lift * .4 : 0;
+    f.style.zIndex = i + 1; f.style.transform = `translate(${(s.x - g.c / 2).toFixed(1)}px,${(s.y - g.t / 2).toFixed(1)}px) rotate(${s.a.toFixed(4)}rad) translateY(${-lift.toFixed(1)}px)`;
+  });
+}
+let slots = [];
+function hand(list) {
+  const old = new Set(all.keys()), fresh = [];
+  order = list.map(o => o.c);
+  for (const o of list) {
+    old.delete(o.c); let f = all.get(o.c);
+    if (!f) { f = h('button', { type: 'button', class: 'fc', onclick: () => tap(o.c) }); f.dataset.c = o.c; all.set(o.c, f); cards.append(f); fresh.push(f); }
+    if (f._sig !== String(o.sig || '')) { f._sig = String(o.sig || ''); const el = o.make(); f.replaceChildren(el); f.setAttribute('aria-label', el.getAttribute('aria-label') + (o.note || '')); f.title = el.title; el.removeAttribute('title'); el.setAttribute('aria-hidden', 'true'); }
+    f.classList.toggle('no', !!o.no); f.classList.toggle('open', !!o.open); f.classList.toggle('win', !!o.win); f.classList.toggle('sel', sel.has(o.c));
+    if (now.pick) f.setAttribute('aria-pressed', String(sel.has(o.c))); else f.removeAttribute('aria-pressed');
+    f.classList.toggle('still', !now.pick);
+  }
+  for (const c of old) { const f = all.get(c); all.delete(c); sel.delete(c); leave(f); }
+  if (fresh.length && !calm.matches) { // new cards come from below, and the fan opens
+    const w = cards.clientWidth, hh = cards.clientHeight; for (const f of fresh) { f.style.transition = 'none'; f.style.transform = `translate(${w / 2 - 40}px,${hh}px)`; } void cards.offsetWidth; for (const f of fresh) f.style.transition = '';
+  }
+}
+function leave(f) { // a played card goes to the table
+  if (calm.matches || !now) { f.remove(); return; }
+  f.classList.add('gone'); f.inert = true; f.style.transform += up ? ' translateY(-90px) scale(.6)' : ' translate(-110px,-50px) scale(.6)'; setTimeout(() => f.remove(), 240);
+}
+function tap(c) {
+  if (!now || !now.pick || Date.now() - quiet < 400) return; // the end of a drag is not a tap
+  if (now.pick === 'many') { if (!sel.delete(c)) { if (now.max === 1) sel.clear(); if (!now.max || sel.size < now.max) sel.add(c); } }
+  else { const on = sel.has(c); sel.clear(); if (!on) sel.add(c); }
+  for (const [k, f] of all) { f.classList.toggle('sel', sel.has(k)); f.setAttribute('aria-pressed', String(sel.has(k))); }
+  if (now.picked) now.picked(picked()); else { buttons(); place(); }
+}
+const picked = () => now && now.pick === 'many' ? [...sel] : [...sel][0] ?? null;
+// The button under the cards. now.play(selection) says what it does: { text, name, off, go }, or { note } why it can't be done.
+function buttons() {
+  const p = now.play ? now.play(picked()) : null, list = (Array.isArray(p) ? p : [p]).filter(Boolean);
+  acts.replaceChildren(...[
+    now.sort && order.length > 2 ? h('button', { type: 'button', class: 'lsort', onclick: now.sort, text: 'Sort' }) : null,
+    list.length ? h('div', { class: 'lgo' }, list.map(b => b.note ? h('span', { class: 'lnote', text: b.note }) : h('button', { type: 'button', class: b.second ? 'lsecond' : 'primary', disabled: b.off, onclick: b.go }, b.text, b.name ? h('span', { class: 'lwhat', text: b.name }) : null))) : null,
+  ].filter(Boolean));
+}
+
+/* hold and drag: a card takes another place in your hand */
+cards.addEventListener('contextmenu', e => e.preventDefault());
+cards.addEventListener('touchmove', e => { if (drag && drag.on) e.preventDefault(); }, { passive: false });
+cards.addEventListener('pointerdown', e => {
+  const f = e.target.closest('.fc'); if (!f || !now || !now.moved || order.length < 2 || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const d = drag = { c: f.dataset.c, f, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false, touch: e.pointerType !== 'mouse' };
+  if (d.touch) d.timer = setTimeout(() => { if (drag === d) lift(); }, 250); // a short hold, so that a quick swipe still goes to the score board
+});
+cards.addEventListener('pointermove', e => {
+  const d = drag; if (!d || e.pointerId !== d.id) return; d.x = e.clientX; d.y = e.clientY;
+  if (!d.on) { const far = Math.hypot(d.x - d.x0, d.y - d.y0); if (d.touch) { if (far > 10) stopDrag(); return; } if (far < 6) return; lift(); }
+  follow();
+});
+function lift() {
+  const d = drag; d.on = true; d.f.classList.add('drag'); d.f.style.zIndex = 99;
+  try { cards.setPointerCapture(d.id); } catch {} try { navigator.vibrate?.(15); } catch {}
+  follow();
+}
+function follow() {
+  const d = drag, b = cards.getBoundingClientRect(), x = d.x - b.left, y = d.y - b.top, w = d.f.offsetWidth, t = d.f.offsetHeight;
+  d.f.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - t * .62).toFixed(1)}px) rotate(-.05rad) scale(1.05)`;
+  let to = 0, near = Infinity; slots.forEach((s, i) => { const far = Math.hypot(s.x - x, (s.y - t * .2 - y) * .8); if (far < near) { near = far; to = i; } });
+  const from = order.indexOf(d.c); if (to !== from) { order.splice(from, 1); order.splice(to, 0, d.c); d.moved = true; place(); }
+}
+function stopDrag() {
+  const d = drag; if (!d) return; drag = null; clearTimeout(d.timer); if (!d.on) return;
+  d.f.classList.remove('drag'); quiet = Date.now(); place(); if (d.moved && now?.moved) now.moved(order.slice());
+  if (late) { const o = late; late = null; show(o); }
+}
+for (const n of ['pointerup', 'pointercancel']) cards.addEventListener(n, e => { if (drag && e.pointerId === drag.id) stopDrag(); });
+cards.addEventListener('keydown', e => { // the arrow keys go from card to card
+  const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key], i = order.indexOf(e.target.dataset?.c); if (!k || i < 0) return;
+  e.preventDefault(); all.get(order[(i + k + order.length) % order.length])?.focus({ preventScroll: true });
+});
+
+/* ---------- on the second screen of every game: who is away, what table this is, the way out ---------- */
+let ending = false;
+function about(...facts) {
+  const V = T.V, host = T.role === 'host', away = V.seats.map((s, i) => s.online ? -1 : i).filter(i => i >= 0), out = [];
+  if (T.lost) out.push(h('div', { class: 'banner', text: 'Lost connection to the host. Trying to reconnect… If the host closed the page, the game is paused until they reopen it.' }));
+  else if (away.length) out.push(h('div', { class: 'banner wrap', style: 'gap:8px' }, h('span', { text: `${away.map(i => V.seats[i].name).join(', ')} disconnected. Their seat is kept: they can come back with the same link.` }), host ? away.map(standIn) : null));
+  out.push(h('section', { class: 'panel' }, h('div', { class: 'info' }, [['Table', V.code], ...facts].map(([k, v]) => h('div', { class: 'item' }, h('span', { class: 'label', text: k }), h('span', { class: 'val' }, v)))),
+    host && ending ? h('p', { class: 'sub', text: 'End this game for everyone and go back to the lobby?' }) : null,
+    h('div', { class: 'row' }, !host ? h('button', { type: 'button', onclick: () => T.leave(), text: 'Leave for now' }) : ending
+      ? [h('button', { type: 'button', class: 'primary', onclick: () => { ending = false; T.act({ t: 'end' }); }, text: 'Yes, end it' }), h('button', { type: 'button', onclick: () => { ending = false; T.redraw(); }, text: 'Keep playing' })]
+      : h('button', { type: 'button', onclick: () => { ending = true; T.redraw(); }, text: 'End game' })),
+    host ? null : h('p', { class: 'sub', text: 'Your seat is kept. Open the same link to come back to it.' })));
+  const q = host && T.invite();
+  if (q) out.push(h('section', { class: 'panel' }, h('h2', { text: 'Invite or bring back a player' }), ...(q.address ? [h('p', { class: 'sub', text: 'Anyone who left: connect to this phone\'s hotspot, then scan the code or open the address. You get your seat and your cards back.' }),
+    h('div', { class: 'bigcode', style: 'font-size:1.2rem', text: q.address }), q.qr] : [h('p', { class: 'sub', text: 'Turn on this phone\'s hotspot to show the address and QR code here.' })])));
+  return out;
+}
+const standIn = i => { const s = T.V.seats[i]; return h('button', { type: 'button', onclick: () => T.act({ t: 'autoplay', i }), text: s.autoplay ? `Stop playing for ${s.name}` : `Let the computer play for ${s.name}` }); };
+
+/* ---------- everything together ----------
+   say: what is happening, mine: it's up to you, turn: whose turn it is. side: small boxes next to it. bid: what stands below.
+   left: what lies on the table. cards: [{ c, make(), sig, no, open, win }], mid: what stands there when you have none.
+   pick: 'one', 'many' or nothing, key: a new key forgets what was picked, only: your last card pops up by itself.
+   play(selection): the button. sort(), moved(order): arranging the hand. board, info: the two columns of the score board. */
+function show(o) {
+  if (drag && drag.on) { late = o; return; } // not while a card is in the air
+  now = o; if (box.hidden) enter();
+  if (selKey !== o.key || !o.pick) { selKey = o.key; sel.clear(); }
+  const wait = !T.lost && !o.mine && T.V.seats[o.turn], gone = wait && !wait.online && !wait.autoplay && !wait.bot; // the game waits for somebody who is not there
+  const text = T.lost ? 'Lost the connection to the host. Trying again…' : gone ? `${wait.name} is away. The game waits.` : o.say || '';
+  if (say.textContent !== text) say.textContent = text; say.className = T.lost || gone ? 'bad' : o.mine ? 'mine' : '';
+  side.replaceChildren(...(gone && T.role === 'host' ? [h('button', { type: 'button', class: 'primary', onclick: () => T.act({ t: 'autoplay', i: o.turn }), text: 'Computer plays' })] : [o.side].flat().filter(Boolean))); bid.replaceChildren(...[o.bid].flat().filter(Boolean)); bid.hidden = !bid.firstChild;
+  left.replaceChildren(...[o.left].flat().filter(Boolean)); left.className = o.look || '';
+  const list = o.cards || []; if (o.only && list.length === 1) sel.add(list[0].c); // your last card: nothing to choose
+  $('lMid').replaceChildren(...(list.length ? [] : [o.mid].flat().filter(Boolean))); hand(list); buttons(); size0();
+  $('lA').replaceChildren(...[o.board].flat().filter(Boolean)); $('lInfo').replaceChildren(...[o.info].flat().filter(Boolean)); your();
+}
+const size0 = () => { if (innerWidth !== W || innerHeight !== H) size(); now.sized?.(); place(); };
+return { show, hide, seats, corner, chip, about, picked, get on() { return !box.hidden; }, unpick() { sel.clear(); if (now) { for (const f of all.values()) f.classList.remove('sel'); } } };
+};
