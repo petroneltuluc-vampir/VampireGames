@@ -26,15 +26,17 @@
   .hud .tr { right:max(10px,env(safe-area-inset-right)); text-align:right; }
   .big { font-size:1.6rem; font-weight:700; letter-spacing:.02em; }
   .small { font-size:.8rem; opacity:.85; }
-  #msg { position:absolute; left:0; right:0; top:28%; text-align:center; font-size:2.4rem; font-weight:800;
-    text-shadow:0 2px 12px rgba(0,0,0,.7); transition:opacity .25s; opacity:0; }
-  #msg.on { opacity:1; }
-  #msg .s { display:block; font-size:1rem; font-weight:600; margin-top:4px; }
+  /* signs without words: the start lamps; the clock turns red when seconds are added; the arrow turns red in the wrong direction */
+  #lamps { position:absolute; left:50%; top:calc(max(14px,env(safe-area-inset-top)) + 54px); transform:translateX(-50%); display:flex; gap:9px; padding:7px 10px; border-radius:99px; background:rgba(8,14,10,.55); opacity:0; transition:opacity .3s; }
+  #lamps.on { opacity:1; } #lamps i { width:20px; height:20px; border-radius:50%; background:#4a201c; } #lamps i.r { background:#ff3a2c; box-shadow:0 0 12px #ff3a2c; } #lamps.green i { background:#37e07c; box-shadow:0 0 14px #37e07c; } .hud.open #lamps { top:calc(max(6px,env(safe-area-inset-top)) + 104px); }
+  .hud .tl.pen { animation:pen 1.2s; } @keyframes pen { 0%,65% { background:#cf2417; } } #tLap.new { animation:lap 1.8s; } @keyframes lap { 0%,75% { color:var(--gold); } }
+  #arrow.bad { scale:1.6; animation:blink .3s infinite alternate; } #arrow.bad path { fill:#ff2f22; } @keyframes blink { to { opacity:.35; } }
+  #steer { position:absolute; left:0; right:0; top:40%; display:flex; justify-content:space-between; padding:0 24vw; } #steer svg { width:52px; height:52px; fill:none; stroke:#fff; stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 5px #000); animation:blink .55s infinite alternate; }
   #arrow { position:absolute; left:50%; top:max(14px,env(safe-area-inset-top)); width:44px; height:44px; margin-left:-22px; opacity:.9; }
   #radar { position:absolute; left:calc(max(10px,env(safe-area-inset-left)) + 136px); top:max(8px,env(safe-area-inset-top)); width:min(104px,28vh); height:min(104px,28vh); }
   @media (orientation:portrait) { #radar { left:max(10px,env(safe-area-inset-left)); top:calc(max(10px,env(safe-area-inset-top)) + 86px); } }
   .hud.open #arrow { width:76px; height:76px; margin-left:-38px; top:max(6px,env(safe-area-inset-top)); opacity:1; filter:drop-shadow(0 2px 6px rgba(0,0,0,.7)); }
-  #aim { position:absolute; left:0; right:0; top:calc(max(6px,env(safe-area-inset-top)) + 78px); text-align:center; font-weight:800; font-size:.95rem; line-height:1.15; text-shadow:0 1px 6px #000,0 0 3px #000; }
+  #aim { position:absolute; left:0; right:0; top:calc(max(6px,env(safe-area-inset-top)) + 78px); text-align:center; font-weight:700; font-size:.8rem; line-height:1.15; text-shadow:0 1px 6px #000,0 0 3px #000; }
   #prog { position:absolute; left:20%; right:20%; bottom:max(14px,env(safe-area-inset-bottom)); height:6px; border-radius:3px; background:rgba(0,0,0,.35); }
   #prog i { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:3px; background:var(--gold); }
   .btns { position:absolute; bottom:max(26px,calc(env(safe-area-inset-bottom) + 16px)); display:flex; gap:8px; pointer-events:auto; }
@@ -47,8 +49,9 @@
   .it:active { transform:scale(.93); } .it.none { opacity:.42; }
   .it svg { width:42px; height:42px; display:block; margin:0 auto; }
   .it b { position:absolute; right:-4px; top:-4px; min-width:26px; height:26px; padding:0 6px; border-radius:13px; background:#fff; color:#17181b; font-size:.95rem; line-height:26px; }
-  #bCone { right:max(14px,env(safe-area-inset-right)); border-color:#ff8a3a; } #bNut { left:max(14px,env(safe-area-inset-left)); border-color:#5fe6ff; }
+  #bCone { right:max(14px,env(safe-area-inset-right)); border-color:#ff8a3a; } #bNut { left:max(14px,env(safe-area-inset-left)); }
   .it.gun { border-width:3px; background:rgba(20,26,24,.5); -webkit-user-select:none; user-select:none; } .it.gun b { display:none; } .it.gun svg { width:46px; height:46px; pointer-events:none; } .it.gun.hot { background:rgba(255,255,255,.28); transform:scale(.95); }
+  .it.wall { border:3px solid #8cc4ff; background:rgba(20,98,240,.82); box-shadow:0 0 18px rgba(47,125,255,.75); -webkit-user-select:none; user-select:none; } .it.wall svg { width:44px; height:44px; pointer-events:none; } .it.wall b { min-width:30px; height:30px; line-height:30px; border-radius:15px; font-size:1.1rem; color:#0d47c4; pointer-events:none; } .it.wall.none { opacity:.5; box-shadow:none; } .it.wall.got { animation:got .55s; } @keyframes got { 35% { transform:scale(1.28); } }
   #bars { position:absolute; left:50%; bottom:max(26px,calc(env(safe-area-inset-bottom) + 16px)); width:min(230px,34vw); transform:translateX(-50%); }
   #bars div { position:relative; height:17px; margin-top:4px; border-radius:9px; overflow:hidden; background:rgba(8,12,18,.62); box-shadow:0 0 0 1.5px rgba(255,255,255,.3); }
   #bars i { position:absolute; left:0; top:0; bottom:0; width:0; background:#35c26a; transition:width .15s; } #bars div + div i { background:#2f8cff; } #bars .low i { background:#f0423a; }
@@ -73,6 +76,7 @@
   .hide { display:none !important; }
   #tiltDot { position:absolute; left:50%; bottom:max(30px,calc(env(safe-area-inset-bottom) + 20px)); width:120px; height:8px; margin-left:-60px;
     border-radius:4px; background:rgba(0,0,0,.3); }
+  #tiltDot.ok { animation:ok .6s; } @keyframes ok { 0%,60% { background:#fff; } }
   #tiltDot i { position:absolute; top:-3px; width:14px; height:14px; margin-left:-7px; left:50%; border-radius:50%; background:var(--gold); }
   label.f { display:block; margin:8px 0; font-size:.85rem; opacity:.95; }
   label.f input { display:block; width:100%; margin-top:4px; padding:11px 12px; font-size:1rem; border-radius:12px; border:1px solid rgba(255,255,255,.22);
@@ -123,10 +127,11 @@
   <svg id="arrow" viewBox="0 0 44 44"><path d="M22 4 L36 30 L22 24 L8 30 Z" fill="#ffb35c" stroke="#2a1600" stroke-width="2" stroke-linejoin="round"/></svg>
   <div id="aim"></div>
   <canvas id="radar" class="hide" width="200" height="200"></canvas>
-  <div id="msg"></div>
+  <div id="lamps"><i></i><i></i><i></i></div>
+  <div id="steer" class="hide"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></div>
   <div id="prog"><i></i></div>
   <div id="tiltDot"><i></i></div>
-  <button class="it" id="bNut"><span></span><b>0</b></button><button class="it" id="bCone"><span></span><b>0</b></button>
+  <button class="it" id="bNut"><span></span><b id="nWall">0</b></button><button class="it" id="bCone"><span></span><b>0</b></button>
   <div id="bars"><div><i></i><b></b></div><div><i></i><b></b></div></div>
   <div class="btns l"><button class="rb" id="bPause">Pause</button></div>
   <div class="btns r"><button class="rb" id="bCenter">Re-center</button></div>
@@ -170,13 +175,16 @@
       <li><b>Tilt the phone like a steering wheel</b> to turn left and right.</li>
       <li><b>Tip the top away from you</b> to go faster, <b>towards you</b> to slow down.</li>
       <li>Hold the phone sideways, the way you like. When you start, that position counts as straight ahead. Tap <b>Re-center</b> to reset it.</li>
-      <li class="rule">Missing a gate costs 5 seconds. A crash costs time too.</li>
+      <li>No tilt sensor? Then hold the left or the right side of the screen to steer.</li>
+      <li class="rule">Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.</li>
+      <li class="lane">The arrow at the top shows the way to the next gate. It turns red when you fly in the wrong direction.</li>
     </ul>
     <ul class="how hide" id="howKeys">
       <li><b>Move the mouse left or right</b> to steer. The further from the middle of the screen, the sharper the turn.</li>
       <li><b>Move it up</b> to go faster, <b>down</b> to slow down.</li>
       <li>You can also use the arrow keys, or W A S D. Press Esc to pause and C to change the camera.</li>
-      <li class="rule">Missing a gate costs 5 seconds. A crash costs time too.</li>
+      <li class="rule">Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.</li>
+      <li class="lane">The arrow at the top shows the way to the next gate. It turns red when you fly in the wrong direction.</li>
     </ul>
     </details>
     <table class="times" id="mTimes"></table>
@@ -266,8 +274,9 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 import { makeFleet, CHARS, CARS, AMMO, charOf, carOf } from './fleet.js';
+import { COURSES, layCourse, layCut } from './racing/courses.js';
 
-const APP_VERSION = '53';
+const APP_VERSION = '54';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + APP_VERSION;
 const store = {
@@ -291,7 +300,7 @@ const FOREST = WORLD === 'forest', SHROOM = WORLD === 'mushroom', DUST = WORLD =
   VALLEY = SHROOM && CTF; // the mushroom world without a road, with ponds, crystals and two giants
 const WORLD_NAMES = { forest: 'Alien forest', desert: 'Alien desert', dust: 'Ship graveyard', mushroom: 'Glowing mushrooms', megalith: 'Forgotten Megaliths', darkmega: 'Dark Megaliths', canyon: 'Canyon Run' };
 const trackName = WORLD_NAMES[WORLD] + (CTF ? ', capture the flag' : ', race');
-const KEY = '-' + WORLD + '-laser'; // best times are kept per world; the ones from before the lasers don't compare
+const KEY = '-' + WORLD + '-long'; // best times are kept per world; the ones from before the courses became longer don't compare
 if (!isTouch) { $('howTilt').classList.add('hide'); $('howKeys').classList.remove('hide'); }
 
 // ---------------------------------------------------------------- random & noise
@@ -737,32 +746,14 @@ const laneS = DUST ? x => { const t = clamp((Math.abs(x) - 92) / 173, 0, 1); ret
 const laneZ = (A, x) => A * laneF(x);
 const laneDist = (x, z) => { if (Math.abs(x) > 265) return Math.hypot(Math.abs(x) - 265, z); const f = laneF(x), g = laneS(x); return Math.min(...LANES.map(A => Math.abs(z - A * f) / Math.hypot(1, A * g))); }; // how far the middle of the nearest path is
 const DOME_R = 38; // three crossing arches in the middle of the world
-// ---------------- the ship graveyard: five wrecks, each on a straight piece of the course that leads right through it
-// a: direction seen from the middle of the world, d: how far away, b: turned a little, h: half its length, tw: half width of the way through, hw: half width of the hull, top: height of the way through
-const SHIPS = DUST ? [
-  { name: 'carrier', a: .66, d: 305, b: .1, h: 86, tw: 12, hw: 35, top: 13.4 },
-  { name: 'ring cruiser', a: 1.93, d: 285, b: -.16, h: 66, tw: 11.6, hw: 21.5, top: 14 },
-  { name: 'freighter', a: 3.14, d: 310, b: .14, h: 76, tw: 13, hw: 34, top: 15, open: true },
-  { name: 'leviathan', a: 4.36, d: 290, b: -.1, h: 62, tw: 11.4, hw: 23, top: 14 },
-  { name: 'battleship', a: 5.6, d: 300, b: .06, h: 92, tw: 12, hw: 37, top: 13.4, gap: 13 }] : [];
-for (const s of SHIPS) { s.x = Math.cos(s.a) * s.d; s.z = Math.sin(s.a) * s.d; s.tx = -Math.sin(s.a + s.b); s.tz = Math.cos(s.a + s.b); }
-if (CTF) for (const s of SHIPS) { // capture the flag: three ships lie on the three paths, two beside them
-  const [x, z, a] = { battleship: [0, 0, 0], 'ring cruiser': [0, 165, 0], leviathan: [0, -165, Math.PI], carrier: [165, 262, -.22], freighter: [-165, -262, -.22] }[s.name]; s.x = x; s.z = z; s.tx = Math.cos(a); s.tz = Math.sin(a);
-}
+// ---------------- the ship graveyard. The wrecks: h: half the length, tw: half width of the way through, hw: half width of the hull, top: height of the way through
+const HULKS = { carrier: { h: 86, tw: 12, hw: 35, top: 13.4 }, 'ring cruiser': { h: 66, tw: 11.6, hw: 21.5, top: 14 }, freighter: { h: 76, tw: 13, hw: 34, top: 15, open: true }, leviathan: { h: 62, tw: 11.4, hw: 23, top: 14 }, battleship: { h: 92, tw: 12, hw: 37, top: 13.4, gap: 13 } };
+// where they lie: [name, x, z, direction]. A race leads right through seven of them; capture the flag: three lie on the three paths, two beside them
+const SHIPS = (!DUST ? [] : CTF ? [['carrier', 165, 262, -.22], ['ring cruiser', 0, 165, 0], ['freighter', -165, -262, -.22], ['leviathan', 0, -165, Math.PI], ['battleship', 0, 0, 0]] : COURSES.dust.ships).map(([name, x, z, a]) => ({ name, ...HULKS[name], x, z, tx: Math.cos(a), tz: Math.sin(a) }));
 const HULLS = []; // closed walls: [ship, from, to] along the way
 for (const s of SHIPS) if (s.gap) HULLS.push([s, -s.h, -s.gap], [s, s.gap, s.h]); else if (!s.open) HULLS.push([s, -s.h, s.h]);
 const shipLocal = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return [dx * s.tx + dz * s.tz, -dx * s.tz + dz * s.tx]; }; // along, across
 const inShip = (x, z, m = 0) => SHIPS.some(s => { const [u, w] = shipLocal(s, x, z); return Math.abs(u) < s.h + m && Math.abs(w) < s.hw + m; });
-function dustCourse() { // straight through the ships, soft bends in between
-  const P = [], n = SHIPS.length, OUT = 20, SW = [15, -13, 16, -15, 12];
-  SHIPS.forEach((s, k) => {
-    const e = SHIPS[(k + 1) % n], L = s.h + OUT, M = e.h + OUT, x0 = s.x + s.tx * L, z0 = s.z + s.tz * L, x1 = e.x - e.tx * M, z1 = e.z - e.tz * M, q = Math.hypot(x1 - x0, z1 - z0);
-    for (let i = -L; i < L; i += .5) P.push([s.x + s.tx * i, s.z + s.tz * i]);
-    const N = Math.ceil(q * 2.2); for (let i = 0; i < N; i++) { const t = i / N, a = 2 * t ** 3 - 3 * t * t + 1, b = t ** 3 - 2 * t * t + t, c = 3 * t * t - 2 * t ** 3, d = t ** 3 - t * t, w = SW[k] * Math.sin(t * Math.PI * 2) * Math.sin(t * Math.PI) ** 2 * 1.4, nx = -(z1 - z0) / q, nz = (x1 - x0) / q; P.push([a * x0 + b * q * s.tx + c * x1 + d * q * e.tx + nx * w, a * z0 + b * q * s.tz + c * z1 + d * q * e.tz + nz * w]); }
-  });
-  let at = 0, best = 1e9; P.forEach((p, i) => { const d = Math.abs(Math.atan2(p[1], p[0])) + (p[0] < 0 ? 9 : 0); if (d < best) { best = d; at = i; } }); // the start: on open sand, with the first ship ahead
-  return P.slice(at).concat(P.slice(0, at));
-}
 const CITY_AZ = .12;
 // the ship graveyard: far away stand the remains of a city of towers
 let CITY = null;
@@ -786,67 +777,40 @@ if (DUST) {
 }
 // ---------------- the canyon: where its course runs, its floor, its walls and roofs
 const CY = CANYON ? (await import('./racing/canyon.js'))[CTF ? 'makeFlag' : 'makeRace']() : null;
-const PATH_X = [], PATH_Z = [], PATH_TX = [], PATH_TZ = [];
-let LOOP = 0; // samples (1 m each) in one lap
-if (CY && !CTF) { LOOP = CY.X.length; for (const [A, B] of [[PATH_X, CY.X], [PATH_Z, CY.Z], [PATH_TX, CY.TX], [PATH_TZ, CY.TZ]]) for (let i = 0; i < LOOP + 240; i++) A.push(B[i % LOOP]); }
-else {
-  const raw = [], M = 6000, extra = 0.12;
-  if (DUST && !CTF) { const L = dustCourse(), n = L.length; for (let k = 0; k <= n * 1.14; k++) raw.push([...L[k % n], k / n * Math.PI * 2]); }
-  else for (let k = 0; k <= M; k++) {
-    const th = k / M * Math.PI * 2 * (1 + extra);
-    const r = SHROOM ? 292 + 50 * Math.sin(4 * th + 0.9) + 25 * Math.sin(7 * th + 2) + 7 * Math.sin(12 * th + 0.5)
-                     : MEGA ? 272 + 44 * Math.sin(2 * th + .4) + 30 * Math.sin(3 * th + 2) + 8 * Math.sin(8 * th + 1)
-                     : DESERT ? 262 + 58 * Math.sin(2 * th + 1.1) + 24 * Math.sin(5 * th + 0.3) + 8 * Math.sin(11 * th + 2.2)
-                     : 262 + 54 * Math.sin(3 * th + 0.4) + 20 * Math.sin(5 * th + 1.3) + 7 * Math.sin(9 * th + 2);
-    raw.push([Math.cos(th) * r, Math.sin(th) * r, th]);
-  }
-  let acc = 0, px = raw[0][0], pz = raw[0][1];
-  PATH_X.push(px); PATH_Z.push(pz);
-  for (let k = 1; k < raw.length; k++) {
-    const [x, z, th] = raw[k];
-    let d = Math.hypot(x - px, z - pz);
-    while (acc + d >= 1) {
-      const t = (1 - acc) / d; px = px + (x - px) * t; pz = pz + (z - pz) * t;
-      PATH_X.push(px); PATH_Z.push(pz); d = Math.hypot(x - px, z - pz); acc = 0;
-    }
-    acc += d; px = x; pz = z;
-    if (!LOOP && th >= Math.PI * 2) LOOP = PATH_X.length;
-  }
-  for (let i = 0; i < PATH_X.length; i++) {
-    const a = Math.max(0, i - 2), b = Math.min(PATH_X.length - 1, i + 2);
-    const dx = PATH_X[b] - PATH_X[a], dz = PATH_Z[b] - PATH_Z[a], l = Math.hypot(dx, dz) || 1;
-    PATH_TX.push(dx / l); PATH_TZ.push(dz / l);
-  }
-}
+// the course: one point per metre, and the direction there. Those of the other worlds are in racing/courses.js
+const COURSE = COURSES[WORLD] || COURSES.forest, LAID = CY && !CTF ? CY : layCourse(COURSE), LOOP = LAID.X.length; // LOOP: metres in one lap
+const PATH_X = [...LAID.X], PATH_Z = [...LAID.Z], PATH_TX = [...LAID.TX], PATH_TZ = [...LAID.TZ];
+// the shortcuts: narrower side ways [metres along the course where they leave it and come back]; P: one point per metre, n: how long
+const CUT_W = 4.6, CUTS = CTF ? [] : CY ? CY.cuts : COURSE.cuts.map(c => { const P = layCut(LAID, c); return { a: c[0], b: c[1], P, n: P.length - 1 }; });
 // The course is one closed loop; the lists simply repeat it, so a position keeps counting up lap after lap.
 const MAX_LAPS = 5;
-for (const A of [PATH_X, PATH_Z, PATH_TX, PATH_TZ]) { const n = MAX_LAPS * LOOP + Math.min(240, A.length - LOOP); A.length = LOOP; for (let i = LOOP; i < n; i++) A.push(A[i - LOOP]); }
+for (const A of [PATH_X, PATH_Z, PATH_TX, PATH_TZ]) for (let i = LOOP; i < MAX_LAPS * LOOP + 240; i++) A.push(A[i - LOOP]);
 const NP = PATH_X.length;
 const START_I = 0, LINE_I = 30;
 let LAPS = 1, FINISH_I = LOOP + LINE_I; // set for each race by setLaps()
 const lapOf = idx => clamp(Math.floor((idx - LINE_I) / LOOP), 0, LAPS - 1); // 0 = first lap
 const HALF_W = 7.5; // trail half width
 
-// distance-to-trail field on a 4 m grid
+// how far each place is from the road (from the middle of a shortcut 3 m more: it is that much narrower), on a 4 m grid. DFI: which metre of the course is the nearest
 const DF_C = 4, DF_MIN = DESERT || CTF || FOREST || CANYON ? -560 : -460, DF_N = -DF_MIN / 2 + 1;
-const DF = new Float32Array(DF_N * DF_N).fill(1e9);
-const DFI = new Int32Array(DF_N * DF_N).fill(-1);
-for (let i = 0; i < LOOP; i += 2) {
-  const x = PATH_X[i], z = PATH_Z[i];
-  const ci = Math.round((x - DF_MIN) / DF_C), cj = Math.round((z - DF_MIN) / DF_C), rr = 31;
-  for (let a = Math.max(0, ci - rr); a <= Math.min(DF_N - 1, ci + rr); a++)
-    for (let b = Math.max(0, cj - rr); b <= Math.min(DF_N - 1, cj + rr); b++) {
-      const gx = DF_MIN + a * DF_C, gz = DF_MIN + b * DF_C, d = Math.hypot(gx - x, gz - z), k = a * DF_N + b;
-      if (d < DF[k]) { DF[k] = d; DFI[k] = i; }
-    }
+const DF = new Float32Array(DF_N * DF_N).fill(1e18), DFI = new Int32Array(DF_N * DF_N).fill(-1);
+{
+  const near = (x, z, rr, fn) => {
+    const ci = Math.round((x - DF_MIN) / DF_C), cj = Math.round((z - DF_MIN) / DF_C), b0 = Math.max(0, cj - rr), b1 = Math.min(DF_N - 1, cj + rr);
+    for (let a = Math.max(0, ci - rr); a <= Math.min(DF_N - 1, ci + rr); a++) for (let b = b0, dx = DF_MIN + a * DF_C - x; b <= b1; b++) { const dz = DF_MIN + b * DF_C - z; fn(a * DF_N + b, dx * dx + dz * dz); }
+  };
+  for (let i = 0; i < LOOP; i += 2) near(PATH_X[i], PATH_Z[i], 31, (k, q) => { if (q < DF[k]) { DF[k] = q; DFI[k] = i; } });
+  for (let k = 0; k < DF.length; k++) DF[k] = DF[k] < 1e17 ? Math.sqrt(DF[k]) : 1e9;
+  for (const C of CUTS) for (let j = 0; j <= C.n; j += 2) near(...C.P[j], 13, (k, q) => { const d = Math.sqrt(q) + HALF_W - CUT_W; if (d < DF[k]) { DF[k] = d; DFI[k] = C.a + Math.round((C.b - C.a) * j / C.n); } });
 }
-const trailDist = (x, z) => CTF ? laneDist(x, z) : pathDist(x, z); // the road: the course, or the three paths
+const trailDist = (x, z) => CTF ? laneDist(x, z) : pathDist(x, z); // the road: the course with its shortcuts, or the three paths
 function pathDist(x, z) {
   const fx = (x - DF_MIN) / DF_C, fz = (z - DF_MIN) / DF_C;
   const a = clamp(Math.floor(fx), 0, DF_N - 2), b = clamp(Math.floor(fz), 0, DF_N - 2), u = fx - a, v = fz - b;
   const k = a * DF_N + b;
   return lerp(lerp(DF[k], DF[k + DF_N], u), lerp(DF[k + 1], DF[k + DF_N + 1], u), v);
 }
+const nearCut = (x, z, m) => CUTS.some(C => C.P.some(p => Math.abs(p[0] - x) < m && Math.hypot(p[0] - x, p[1] - z) < m)); // on a shortcut, or close to one
 function trailIndex(x, z) {
   const a = clamp(Math.round((x - DF_MIN) / DF_C), 0, DF_N - 1), b = clamp(Math.round((z - DF_MIN) / DF_C), 0, DF_N - 1);
   return DFI[a * DF_N + b];
@@ -896,11 +860,9 @@ if (MEGA) {
   const put = (name, x, z, yaw, i = null) => { const F = FIGURES[name], q = { name, x, z, yaw, i, s: F.s, r: F.R * F.s, up: F.up }; q.feet = F.foot.map(([a, b, w, d]) => ({ a: a * F.s, b: b * F.s, w: w * F.s, d: d * F.s })); STATUES.push(q); FLATS.push([x, z, name === STRIDER ? DARKW ? 48 : 30 : q.r * .8, baseH(x, z)]); };
   if (CTF) { const [A, B, C, O, G] = CAST, t = (DARKW ? 1 : -1) * Math.PI / 2; put(A, -334, 0, Math.PI / 2); put(B, 338, 0, -Math.PI / 2); put(STRIDER, 0, 165, t); put(STRIDER, 0, -165, -t); put(G, 24, 306, Math.PI); put(C, -24, -306, Math.PI / 2); put(O, -212, 214, 2.3); put(O, 212, -214, 2.3 - Math.PI); }
   else {
-    const turn = (a, n) => { let m = 0; for (let i = a; i < a + n; i += 6) m = Math.max(m, Math.abs(Math.atan2(PATH_TX[i] * PATH_TZ[i + 20] - PATH_TZ[i] * PATH_TX[i + 20], PATH_TX[i] * PATH_TX[i + 20] + PATH_TZ[i] * PATH_TZ[i + 20]))); return m; };
-    let bi = 0, bt = 9; for (let i = 215; i < LOOP - 260; i += 150) { const t = turn(i - 45, 80); if (t < bt) { bt = t; bi = i; } } // the titan stands over the road, on a straight piece between two gates
-    put(STRIDER, PATH_X[bi], PATH_Z[bi], Math.atan2(-PATH_TX[bi], -PATH_TZ[bi]), bi);
+    const bi = COURSE.giant; put(STRIDER, PATH_X[bi], PATH_Z[bi], Math.atan2(-PATH_TX[bi], -PATH_TZ[bi]), bi); // the titan stands over the road
     CAST.forEach((name, k) => { let best = null; for (let d = 0; d < 175 && !best; d += 7) for (const e of [1, -1]) for (const m of [1, -1]) { if (best) break;
-      const i = Math.round((bi + LOOP * (k + 1) / 6 + d * e + LOOP) % LOOP), r = FIGURES[name].R * FIGURES[name].s, o = (r + 13) * m, x = PATH_X[i] - PATH_TZ[i] * o, z = PATH_Z[i] + PATH_TX[i] * o; if (pathDist(x, z) < r + 9 && pathDist(x, z) < 1e8 || STATUES.some(q => Math.hypot(q.x - x, q.z - z) < q.r + r + 50)) continue;
+      const i = Math.round((bi + LOOP * (k + 1) / 6 + d * e + LOOP) % LOOP), r = FIGURES[name].R * FIGURES[name].s, o = (r + 13) * m, x = PATH_X[i] - PATH_TZ[i] * o, z = PATH_Z[i] + PATH_TX[i] * o; if (trailDist(x, z) < r + 9 || STATUES.some(q => Math.hypot(q.x - x, q.z - z) < q.r + r + 50)) continue;
       const w = (i - 95 + LOOP) % LOOP; best = [x, z, Math.atan2(PATH_X[w] - x, PATH_Z[w] - z), i]; } if (best) put(name, ...best); }); // the others look at whoever comes along the road
   }
 }
@@ -1642,13 +1604,13 @@ function poolDone(pl) {
 }
 
 const GATES = [];
-if (CTF); else if (CANYON) for (const i of CY.gates) GATES.push({ i, passed: false, missed: false }); else if (DUST) for (const s of SHIPS) for (const k of [-1, 1]) { const o = k * (s.h + (s.name === 'battleship' && k < 0 ? 34 : 9)), x = s.x + s.tx * o, z = s.z + s.tz * o; let best = 0, bd = 1e9; for (let i = 0; i < LOOP; i++) { const d = Math.hypot(PATH_X[i] - x, PATH_Z[i] - z); if (d < bd) { bd = d; best = i; } } GATES.push({ i: best, passed: false, missed: false }); } // one gate in front of every ship and one behind it
-else for (let i = 140; i < LOOP - 60; i += 150) GATES.push({ i, passed: false, missed: false });
+if (!CTF) for (const i of (CY || COURSE).gates) GATES.push({ i, passed: false, missed: false });
 const GATE_HALF = 6.2;
 const nearBase = (x, z, m) => CTF && TEAMS.some(T => Math.hypot(x - T.x, z - T.z) < m);
-function nearGate(idx) { if (CTF) return false; for (const g of GATES) if (Math.abs(idx - g.i) < 16) return true; return Math.abs(idx - LINE_I) < 18 || idx < 100 || idx > LOOP - 20; }
+function nearGate(idx) { if (CTF) return false; for (const g of GATES) if (idx > g.i - 26 && idx < g.i + 24) return true; return Math.abs(idx - LINE_I) < 18 || idx < 100 || idx > LOOP - 20; }
 
 const wrapA0 = a => Math.atan2(Math.sin(a), Math.cos(a));
+const inBend = i => { const a = ((i - 14) % LOOP + LOOP) % LOOP, b = (i + 14) % LOOP; return Math.abs(wrapA0(Math.atan2(PATH_TX[b], PATH_TZ[b]) - Math.atan2(PATH_TX[a], PATH_TZ[a]))) > .24; }; // here nothing stands in the middle of the road
 // ================================================================ the upper level: ridges, bridges, tilted ships, ramps
 // A deck is a strip that climbs from the ground and leads along a line in the air. It is stored in pieces of 2 m:
 // x, z: the middle, tx, tz: its direction, y: the surface, g: how steep, hw: half width, u: the underside (-1e9: solid down to the ground).
@@ -1819,24 +1781,27 @@ else if (CTF) {
   }
   if (SHROOM) for (const [x, z] of [[-205, 22], [-128, 26], [-60, -42], [110, 20]]) for (const k of [1, -1]) CAPS.push({ x: x * k, z: z * k, top: 1.65, r: 4.4, up: 14.5 });
 } else {
-  // a race: the course itself climbs up and jumps, on the straightest pieces between two gates
-  const bend = (a, n) => { let m = 0; for (let i = a; i < a + n; i += 4) { const c = wrapA0(Math.atan2(PATH_TX[i + 24], PATH_TZ[i + 24]) - Math.atan2(PATH_TX[i], PATH_TZ[i])); m = Math.max(m, Math.abs(c)); } return m; }, f = s => { const i = clamp(Math.floor(s), 0, NP - 2), t = s - i; return [lerp(PATH_X[i], PATH_X[i + 1], t), lerp(PATH_Z[i], PATH_Z[i + 1], t)]; }; f.len = NP;
-  if (DUST) {
-    const G = GATES.map(g => g.i).sort((a, b) => a - b); G.forEach((g, k) => { const e = G[k + 1]; if (!e || e > LOOP - 60 || e - g < 105 || inShip(PATH_X[(g + e) / 2 | 0], PATH_Z[(g + e) / 2 | 0], 6)) return; const n = e - g, L = Math.round(clamp(n * .3, 34, 54) / 2) * 2, a = Math.round(g + clamp(n * .2, 14, 40)); clearway(f, a - 26, a, 4); addDeck(f, a, a + L, [[0, 0], [10, 1.6], [L, L * .27]], k % 3 === 1 && L < 50 ? { hw: 6.6, engines: true } : HULK([ORANGE_P, RED_P, TEAL_P][k % 3])); clearway(f, a + L, Math.min(e, a + L + 80)); HIGH.push([f, a + L + 16, L * .27 + 4]); });
-  } else {
-    const L = GATES.map(g => [bend(g.i + 10, 120), g.i]).filter(q => q[1] < LOOP - 190).sort((a, b) => a[0] - b[0]), took = []; for (const [, g] of L) if (took.length < 5 && took.every(t => Math.abs(t - g) > 160) && !STATUES.some(q => q.name === STRIDER && Math.abs(q.i - g - 75) < 110)) took.push(g);
-    took.sort((a, b) => a - b).forEach((g, k) => { const a = g + 14, kind = (FOREST ? ['log', 'pass', 'top', 'gap'] : DARKW ? ['bones', 'pass', 'obelisk', 'gap'] : MEGA ? ['obelisk', 'pass', 'obelisk', 'gap'] : SHROOM ? ['horn', 'pass', 'gap', 'far'] : ['mount', 'pass', 'gap', 'mount'])[k % 4];
-      if (kind === 'log' || kind === 'horn' || kind === 'mount' || kind === 'obelisk' || kind === 'bones') { const L = 60; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, kind === 'mount' ? [[0, 0], [10, 2], [44, 13], [60, 16.5]] : [[0, 0], [10, 1.8], [L, 15]], kind === 'log' ? LOG : kind === 'bones' ? BONES : kind === 'obelisk' ? OBELISK : kind === 'horn' ? HORN : MOUNT(10, 12)); HIGH.push([f, a + L + 18, 19], [f, a + 30, 0]); clearway(f, a + L, a + 145); }
-      else if (kind === 'top') { addDeck(f, a, a + 50, [[0, 0], [36, 11], [50, 13.4]], TOPLOG); addDeck(f, a + 74, a + 122, [[0, 9], [14, 9], [48, 0]]); HIGH.push([f, a + 62, 16]); }
-      else if (kind === 'gap') { addDeck(f, a, a + 48, [[0, 0], [34, 10], [48, 12.4]]); addDeck(f, a + 72, a + 120, DECK_STYLE === 'rock' ? [[0, 0], [8, 8.2], [16, 9], [48, 0]] : [[0, 8.6], [14, 8.8], [48, 0]]); HIGH.push([f, a + 60, 15]); if (SHROOM) CAPS.push({ f, s: a + 60, top: 5.5, r: 5, up: 13 }); }
-      else if (kind === 'far') { addDeck(f, a, a + 50, [[0, 0], [12, 2], [50, 13]]); HIGH.push([f, a + 68, 17]); clearway(f, a + 50, a + 130); if (SHROOM) CAPS.push({ f, s: a + 116, top: 1.65, r: 4.2, up: 11 }); }
-      else { addDeck(f, a, a + 120, [[0, 0], [38, 11.5], [60, 9], [84, 11.5], [120, 0]], { open: [40, 80, 7.5] }); HIGH.push([f, a + 60, 0]); }
-    });
+  // a race: the course itself climbs up and jumps. a: where the ramp begins
+  const f = s => { const i = clamp(Math.floor(s), 0, NP - 2), t = s - i; return [lerp(PATH_X[i], PATH_X[i + 1], t), lerp(PATH_Z[i], PATH_Z[i + 1], t)]; }; f.len = NP;
+  const KIND = FOREST ? ['log', 'top', 'gap'] : DARKW ? ['bones', 'obelisk', 'gap'] : MEGA ? ['obelisk', 'gap'] : SHROOM ? ['horn', 'gap', 'far'] : ['mount', 'gap']; let n = 0;
+  if (DUST) COURSE.ramps.forEach(([a], k) => { const e = GATES.find(g => g.i > a).i, L = Math.round(clamp((e - a) * .32, 34, 54) / 2) * 2; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, [[0, 0], [10, 1.6], [L, L * .27]], k % 3 === 2 ? { hw: 6.6, engines: true } : HULK([ORANGE_P, TEAL_P][k % 2])); clearway(f, a + L, a + L + 135); HIGH.push([f, a + L + 16, L * .27 + 4]); });
+  else for (const [a, how] of COURSE.ramps) {
+    const kind = how === 'pass' ? how : KIND[n++ % KIND.length];
+    if (kind === 'log' || kind === 'horn' || kind === 'mount' || kind === 'obelisk' || kind === 'bones') { const L = 60; clearway(f, a - 26, a, 4); addDeck(f, a, a + L, kind === 'mount' ? [[0, 0], [10, 2], [44, 13], [60, 16.5]] : [[0, 0], [10, 1.8], [L, 15]], kind === 'log' ? LOG : kind === 'bones' ? BONES : kind === 'obelisk' ? OBELISK : kind === 'horn' ? HORN : MOUNT(10, 12)); HIGH.push([f, a + L + 18, 19], [f, a + 30, 0]); clearway(f, a + L, a + 200); }
+    else if (kind === 'top') { addDeck(f, a, a + 50, [[0, 0], [36, 11], [50, 13.4]], TOPLOG); addDeck(f, a + 74, a + 122, [[0, 9], [14, 9], [48, 0]]); HIGH.push([f, a + 62, 16]); clearway(f, a + 122, a + 165); }
+    else if (kind === 'gap') { addDeck(f, a, a + 48, [[0, 0], [34, 10], [48, 12.4]]); addDeck(f, a + 72, a + 120, DECK_STYLE === 'rock' ? [[0, 0], [8, 8.2], [16, 9], [48, 0]] : [[0, 8.6], [14, 8.8], [48, 0]]); HIGH.push([f, a + 60, 15]); clearway(f, a + 120, a + 165); if (SHROOM) CAPS.push({ f, s: a + 60, top: 5.5, r: 5, up: 13 }); }
+    else if (kind === 'far') { addDeck(f, a, a + 50, [[0, 0], [12, 2], [50, 13]]); HIGH.push([f, a + 68, 17]); clearway(f, a + 50, a + 215); if (SHROOM) CAPS.push({ f, s: a + 116, top: 1.65, r: 4.2, up: 11 }); }
+    else { addDeck(f, a, a + 120, [[0, 0], [38, 11.5], [60, 9], [84, 11.5], [120, 0]], { open: [40, 80, 7.5] }); HIGH.push([f, a + 60, 0]); }
   }
 }
 for (const q of STATUES) if (q.name === STRIDER) for (const d of CTF ? [0] : [-24, 0, 24]) CLEARWAY.push([q.x + Math.sin(q.yaw) * d, q.z + Math.cos(q.yaw) * d, 13]);
 for (const c of CAPS) { if (c.f) [c.x, c.z] = c.f(c.s); c.y = groundH(c.x, c.z) + c.top; CLEARWAY.push([c.x, c.z, c.r + 2]); addDisc(c.x, c.z, c.y, c.r, c.up); }
 for (const h of HIGH) { const [f, s, up] = h, [x, z] = f(s); h.at = [x, up ? groundH(x, z) + up : topY(x, z) + 1.6, z]; h.idx = CTF ? 0 : Math.round(s); }
+{ // the shield walls: one on every shortcut, and at some of the high places a wall takes the place of the shield
+  const air = [...HIGH.keys()].filter(k => HIGH[k][2]);
+  for (const k of CTF ? CANYON ? [0, 5, 6, 9] : DUST ? [0, 2, 4, 5] : [0, 3, 6, 7, 8] : DUST ? [air[0], air[2]] : air.filter((k, i) => i % 2)) HIGH[k].wall = true;
+  for (const C of CUTS) { const [x, z] = C.P[C.n >> 1]; HIGH.push({ at: [x, topY(x, z) + 1.6, z], idx: C.a + Math.round((C.b - C.a) / 2), wall: true, cut: C }); }
+}
 // ---------------- how the decks look
 function buildDecks() {
   const M = [], glow = SHROOM && glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', SHROOM_LOOKS.violet), flat = !SHROOM && !DUST && paint(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), FOREST ? .2 : .14), steel = DUST && metalMat(), road = DUST && metalMat(false, true), lamp = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
@@ -2049,7 +2014,10 @@ function hulkDeck(D, at, show, steel, road, lamp) { // a crashed ship, nose up: 
   put(H, 4, 0, P[4].roof + .8); { const f = (x, d) => [[x, 0, 7], [x, 0, -5], [x, 9, -9], [x, 9, -5]]; H.quad(...f(.35), col); H.quad(...f(-.35).reverse(), col); H.quad([-.35, 0, 7], [.35, 0, 7], [.35, 9, -5], [-.35, 9, -5], WHITE_P); H.quad([-.35, 9, -5], [.35, 9, -5], [.35, 9, -9], [-.35, 9, -9], WHITE_P); } H.at(); // the fin
   const q = new THREE.Mesh(H.geo(), steel); q.castShadow = q.receiveShadow = true; scene.add(q, new THREE.Mesh(H.geo(true), INK), new THREE.Mesh(L.geo(), lamp)); show(F.geo(), road, false); const g = new THREE.Mesh(G.geo(), GLASS); g.renderOrder = 3; scene.add(g);
 }
-buildDecks();
+const MIST = []; // things that nobody sees from far away in the mist: [object, x, z, radius]
+const inMist = m => { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const { center: c, radius: r } = g.boundingSphere; MIST.push([m, c.x, c.z, r]); };
+{ const n = scene.children.length; buildDecks(); scene.children.slice(n).forEach(inMist); }
+function mistDraw() { const { x, z } = camera.position, far = LOD.far * 1.3; for (const [m, a, b, r] of MIST) m.visible = Math.hypot(a - x, b - z) - r < far; }
 
 let TREE_COUNT = 0;
 const texTwigs = CANYON && canvasTex(512, 512, (g, w, h) => { // a dry bush: thin crooked twigs, a round shape
@@ -2067,12 +2035,15 @@ if (FOREST) {
   // arches over the paths: fly through
   const arch = (x, z, yaw) => { const s = rnd(1.02, 1.2); put('arch', x, z, s, yaw, tintAt(x), 1); for (const k of [-1, 1]) collAdd(x + Math.cos(yaw) * k * 11.6 * s, z - Math.sin(yaw) * k * 11.6 * s, 1.5 * s, 14); };
   if (CTF) for (const A of LANES) for (const x of A ? [-185, -95, 0, 95, 185] : [-170, -95, 95, 170]) arch(x, laneZ(A, x), Math.atan2(2, laneZ(A, x + 1) - laneZ(A, x - 1)));
-  else for (let i = 215; i < LOOP - 60; i += 150) arch(PATH_X[i], PATH_Z[i], Math.atan2(PATH_TX[i], PATH_TZ[i]));
+  else {
+    const at = GATES.slice(1).map((g, k) => [GATES[k].i, g.i]).filter(([a, b]) => b - a > 120).map(([a, b]) => { const r = COURSE.ramps.find(q => q[0] > a && q[0] < b); return r ? r[0] + 61 : (a + b) >> 1; }); // over every ramp, else in the middle between two gates
+    for (const i of at) arch(PATH_X[i], PATH_Z[i], Math.atan2(PATH_TX[i], PATH_TZ[i])); for (const C of CUTS) { const j = C.n >> 1; arch(...C.P[j], Math.atan2(C.P[j + 1][0] - C.P[j - 1][0], C.P[j + 1][1] - C.P[j - 1][1])); }
+  }
   // the trees: groves and clearings, always far enough apart to fly between them; a thick belt outside the world
   const TREES = [], kinds = ['balls', 'bowls', 'beads', 'spiral', 'balloon'];
-  for (let k = 0; k < (CTF ? 9000 : 26000) && TREES.length < (CTF ? 420 : 760); k++) {
+  for (let k = 0; k < (CTF ? 9000 : 26000) && TREES.length < (CTF ? 420 : 840); k++) {
     const a = R() * 6.2832, d = Math.sqrt(R()) * (WORLD_R + 130), x = Math.cos(a) * d, z = Math.sin(a) * d, out = d > WORLD_R + 12, road = trailDist(x, z), beside = !CTF && road < 46, on = !CTF && road < HALF_W, gap = beside ? 13 : out ? 27 : 30 + 26 * vnoise(x / 80 + 4, z / 80);
-    if (d > WORLD_R - 10 && !out || !out && CTF && (road < LANE_W + 9 || Math.hypot(x, z) < DOME_R + 18 || nearBase(x, z, 44)) || !CTF && (on ? road < 3.5 || R() > .22 || nearGate(trailIndex(x, z)) : road < HALF_W + 3) || TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < gap) || deckGap(x, z) < (on || beside ? 5 : 8)) continue;
+    if (d > WORLD_R - 10 && !out || !out && CTF && (road < LANE_W + 9 || Math.hypot(x, z) < DOME_R + 18 || nearBase(x, z, 44)) || !CTF && (on ? road < 3.5 || R() > .22 || nearGate(trailIndex(x, z)) || road < 5 && inBend(trailIndex(x, z)) || nearCut(x, z, 7) : road < HALF_W + 3) || TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < gap) || deckGap(x, z) < (on || beside ? 5 : 8)) continue;
     TREES.push([x, z]); const near = !out && road < 30, s = rnd(.72, 1.2) * (on ? .6 : near ? .9 : 1.1), kind = kinds[Math.floor(clamp(vnoise(x / 60 + 30, z / 60) * 1.5 - .25 + rnd(-.18, .18), 0, .999) * 5)]; put(kind, x, z, s, R() * 6.28, tintAt(x), rnd(.88, 1.15)); collAdd(x, z, (kind === 'balloon' ? 1 : 1.8) * s, 22);
   }
   for (const t in TYPES) { const T = TYPES[t]; finishStore(T.store); T.nearPool = makePool(T.near, 160); T.farPool = makePool(T.far, 260); }
@@ -2127,9 +2098,10 @@ if (FOREST) {
     const d = trailDist(x, z); if (d > 112) continue;
     const idx = trailIndex(x, z), region = fbm(x / 70 + 5, z / 70 - 2, 2);
     let prob, small = false;
-    if (d < HALF_W) { if (d < 2.2 || nearGate(idx)) continue; prob = .085; }
+    if (d < HALF_W + 4 && nearCut(x, z, 7.5)) continue;
+    if (d < HALF_W) { if (d < (inBend(idx) ? 4.4 : 2.2) || nearGate(idx)) continue; prob = .085; }
     else if (d < HALF_W + 4) { if (nearGate(idx)) continue; small = R() < .5; prob = small ? .5 : .34; }
-    else { small = R() < .42; prob = small ? .5 : .5; }
+    else { small = R() < .42; prob = d > 60 ? .4 : .5; }
     if (R() > prob) continue;
     if (deckGap(x, z) < (small ? 1 : 7)) continue;
     const y = groundH(x, z) - .2; q.setFromAxisAngle(Y, R() * Math.PI * 2);
@@ -2154,7 +2126,7 @@ if (FOREST) {
   B.sheet(14, 5, (u, v) => { const a = u * TAU, t = v * 1.75, q = Math.sin(t) * (1 + .07 * Math.sin(a * 7) * v); return [Math.cos(a) * q, Math.cos(t) * .8, Math.sin(a) * q]; }, (u, v) => ['#ffffff', '#ffffff', .2 + .75 * v * v]);
   B.sheet(8, 4, (u, v) => { const a = u * TAU, t = v * Math.PI, q = Math.sin(t) * .3; return [Math.cos(a) * q, .2 + Math.cos(t) * .3, Math.sin(a) * q]; }, () => ['#ffffff', '#ffffff', 1.2]);
   for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; B.sheet(3, 6, (u, v) => { const w = .022 * (1 - v), b = u * TAU, q = .8 + .12 * Math.sin(v * 7 + k); return [Math.cos(a) * q + Math.cos(b) * w, -.15 - v * (1.5 + (k % 3) * .5), Math.sin(a) * q + Math.sin(b) * w]; }, (u, v) => ['#ffffff', '#ffffff', .8 * (1 - v * .7)]); }
-  const N = 130, jm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: GT, dens: scene.userData.halos.material.uniforms.dens, k: scene.userData.halos.material.uniforms.k },
+  const N = CTF ? 130 : 195, jm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: GT, dens: scene.userData.halos.material.uniforms.dens, k: scene.userData.halos.material.uniforms.k },
     vertexShader: 'attribute vec3 aGlow; varying vec3 vC; uniform float uT; uniform float dens; uniform float k; void main(){ float s = instanceMatrix[3].x*.37 + instanceMatrix[3].z*.21; float beat = sin(uT*1.9 + s); vec3 p = position; p.xz *= 1. + .13*beat*step(p.y, .55); p.x += sin(uT*1.3 + p.y*2.2 + s)*.13*max(0., -p.y); vec4 w = modelMatrix*instanceMatrix*vec4(p, 1.); w.y += sin(uT*.45 + s)*1.4 + beat*.12; w.x += sin(uT*.21 + s*2.)*2.2; vec4 v = viewMatrix*w; float f = exp(-pow(dens*.8*v.z, 2.)); vC = aGlow*instanceColor*f*(.3 + .2*k); gl_Position = projectionMatrix*v; }',
     fragmentShader: 'varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.); }' });
   const jelly = new THREE.InstancedMesh(B.build(), jm, N), one = new THREE.Quaternion();
@@ -2166,10 +2138,10 @@ if (FOREST) {
 } else if (DUST) {
   // wreckage between the ships: beside the way, and here and there on it
   for (const t in TYPES) TYPES[t].store = makeStore();
-  const SP = 15, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = V3(0, 1, 0), names = Object.keys(TYPES);
-  for (let gx = -440; gx < 440; gx += SP) for (let gz = -440; gz < 440; gz += SP) {
+  const SP = 15, E = CTF ? 440 : 555, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = V3(0, 1, 0), names = Object.keys(TYPES);
+  for (let gx = -E; gx < E; gx += SP) for (let gz = -E; gz < E; gz += SP) {
     const x = gx + (R() - .5) * SP * .85, z = gz + (R() - .5) * SP * .85, d = trailDist(x, z); if ((CTF ? Math.hypot(x, z) > WORLD_R + 50 || nearBase(x, z, 40) || Math.hypot(x, z) < 20 : d > 118) || inShip(x, z, 12) || deckGap(x, z) < 5) continue;
-    const idx = trailIndex(x, z), near = nearGate(idx), group = fbm(x / 45 + 11, z / 45 - 3, 2), on = d < HALF_W + 2; if (on && near) continue;
+    const idx = trailIndex(x, z), near = nearGate(idx), group = fbm(x / 45 + 11, z / 45 - 3, 2), on = d < HALF_W + 2; if (on && (near || !CTF && inBend(idx)) || d < HALF_W + 4 && nearCut(x, z, 7.5)) continue;
     if (R() > (on ? CTF ? 0 : .4 : clamp((group - .3) * 1.5, .1, .62) * (CTF ? .5 : 1))) continue;
     const name = on ? pick(['beam', 'plate', 'rib', 'beam']) : pick(names), T = TYPES[name], s = on ? rnd(.6, .85) : R() < .16 && d > 24 ? rnd(1.6, 2.6) : rnd(.7, 1.3), y = groundH(x, z) - .25 * s, a = R() * 6.28;
     q.setFromAxisAngle(Y, a).multiply(q2.setFromEuler(new THREE.Euler(rnd(-.12, .12), 0, rnd(-.12, .12)))); m4.compose(V3(x, y, z), q, V3(s, s, s)); const c = new THREE.Color().setHSL(rnd(.05, .13), rnd(0, .25), rnd(.72, .95)); storeAdd(T.store, m4, c, c, x, y + 2 * s, z, 7 * s); collAdd(x, z, T.rad * s, 4 * s); TREE_COUNT++;
@@ -2187,8 +2159,8 @@ if (FOREST) {
     const d = trailDist(x, z); if (CTF ? Math.hypot(x, z) > WORLD_R + 70 || nearBase(x, z, 40) || Math.hypot(x, z) < 26 || d < HALF_W + 3 : d > 120) continue;
     const idx = trailIndex(x, z);
     const group = fbm(x / 45 + 11, z / 45 - 3, 2);
-    let prob;
-    if (d < HALF_W) { if (nearGate(idx)) continue; prob = d < 2.4 ? 0.07 : 0.13; }
+    let prob; if (d < HALF_W + 4 && nearCut(x, z, 7.5)) continue;
+    if (d < HALF_W) { if (nearGate(idx) || d < 4.4 && inBend(idx)) continue; prob = d < 2.4 ? 0.1 : 0.21; }
     else if (d < HALF_W + 3) prob = nearGate(idx) ? 0 : 0.3;
     else prob = clamp((group - .3) * 1.4, 0.05, 0.75);
     if (CTF) prob = Math.hypot(x, z) > WORLD_R + 12 ? .3 : clamp((group - .42) * 1.1, .022, .26); // room to fly between them
@@ -2231,7 +2203,7 @@ const FLORA = (SHROOM ? shroomFlora() : FOREST ? alienFlora() : []).map((geo, k)
 {
   R = mulberry(999);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), one = new THREE.Color(1, 1, 1);
-  const tries = CANYON ? 0 : (DETAILED ? 30000 : 15000) * (CTF || FOREST ? 1.7 : 1), inPond = (x, z) => PONDS.some(p => Math.hypot(x - p[0], z - p[1]) < p[2] * 1.02);
+  const tries = CANYON ? 0 : (DETAILED ? 30000 : 15000) * (CTF || FOREST ? 1.7 : 1.5), inPond = (x, z) => PONDS.some(p => Math.hypot(x - p[0], z - p[1]) < p[2] * 1.02);
   for (let k = 0; k < tries; k++) {
     const i = Math.floor(R() * LOOP), side = R() < .5 ? -1 : 1, off = HALF_W - 0.5 + Math.pow(R(), 1.6) * 60;
     let x = PATH_X[i] - PATH_TZ[i] * off * side + (R() - .5) * 3, z = PATH_Z[i] + PATH_TX[i] * off * side + (R() - .5) * 3;
@@ -2334,7 +2306,7 @@ if (SHROOM) {
   R = mulberry(31337);
   const mat = new THREE.MeshBasicMaterial({ map: texRay, color: SHROOM ? '#58d8ff' : '#ffffff', transparent: true, opacity: SHROOM ? .12 : .2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true });
   const geo = new THREE.PlaneGeometry(1, 1);
-  const n = 90, im = new THREE.InstancedMesh(geo, mat, n);
+  const n = CTF ? 90 : 135, im = new THREE.InstancedMesh(geo, mat, n);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   const tilt = Math.atan2(Math.hypot(SUN_DIR.x, SUN_DIR.z), SUN_DIR.y), yaw = Math.atan2(SUN_DIR.x, SUN_DIR.z);
   for (let k = 0; k < n; k++) {
@@ -2356,7 +2328,8 @@ const gateMatNext = new THREE.MeshBasicMaterial({ color: '#ffd760', toneMapped: 
 const gateMatDone = new THREE.MeshBasicMaterial({ color: '#2f6b5a', fog: true });
 const gateMatMiss = new THREE.MeshBasicMaterial({ color: '#8a2b2b', fog: true });
 const curtainMat = new THREE.MeshBasicMaterial({ color: '#ffd760', transparent: true, opacity: .14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-const GATE_ROCK = CANYON ? [41, 42, 43].map(s => [LOOK.pillarGeo(s, 6.3, vnoise), LOOK.crystalGeo(s, 13, 5, 0, .95)]) : null, CROSSBEAM = CANYON ? new THREE.TorusGeometry(GATE_HALF + 1.1, .17, 6, 48, Math.PI) : null;
+const GATE_ROCK = CANYON ? [41, 42, 43].map(s => [LOOK.pillarGeo(s, 6.3, vnoise), LOOK.crystalGeo(s, 13, 5, 0, .95)]) : null, CROSSBEAM = CANYON ? new THREE.TorusGeometry(GATE_HALF + 1.1, .17, 6, 48, Math.PI) : new THREE.TorusGeometry(GATE_HALF + .4, .32, 8, 40, Math.PI);
+const GATE_PARTS = CANYON ? null : [() => new THREE.CylinderGeometry(.28, .38, 7.5, 14).translate(0, 3.6, 0), () => new THREE.BoxGeometry(.22, 6.4, .7).translate(0, 3.7, 0)].map(f => mergeGeos([-1, 1].map(k => f().translate(k * (GATE_HALF + .4), 0, 0)))); // both posts, both strips of light
 if (CANYON) { for (const m of [gateMatGlow, gateMatNext, gateMatDone, gateMatMiss]) m.vertexColors = true; CROSSBEAM.setAttribute('color', new THREE.BufferAttribute(new Float32Array(CROSSBEAM.attributes.position.count * 3).fill(1.1), 3)); }
 const GATE_TOPS = []; // the upper part of each gate: out of sight while the high camera flies past it (long ships have a higher camera too: only the finish banner is in its way)
 function makeGate(i, finish) {
@@ -2367,24 +2340,21 @@ function makeGate(i, finish) {
   if (CANYON) for (const sd of [-1, 1]) { // two pillars of stacked rock with a crown of glowing crystals
     const w = GATE_HALF + 1.1, px = x + Math.cos(g.rotation.y) * sd * w, pz = z - Math.sin(g.rotation.y) * sd * w, h = groundH(px, pz) - y, [post, crown] = GATE_ROCK[(i + (sd > 0 ? 1 : 0)) % GATE_ROCK.length];
     const p = new THREE.Mesh(post, LOOK.pillarMat), c = new THREE.Mesh(crown, gateMatGlow); p.position.set(sd * w, h, 0); p.rotation.y = i * 1.7; c.position.set(sd * w, h + 5.7, 0); c.scale.setScalar(1.7); p.castShadow = c.castShadow = true; g.add(p, inked(p), c); glow.push(c); collAdd(px, pz, 1, h + y + 7);
-  } else for (const sd of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(.28, .38, 7.5, 14), gateMatPost);
-    post.position.set(sd * (GATE_HALF + .4), 3.6, 0); post.castShadow = true; g.add(post, inked(post));
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(.22, 6.4, .7), gateMatGlow); strip.position.set(sd * (GATE_HALF + .4), 3.7, 0); g.add(strip); glow.push(strip);
-    collAdd(x + (-tz) * 0 + Math.cos(g.rotation.y) * sd * (GATE_HALF + .4), z - Math.sin(g.rotation.y) * sd * (GATE_HALF + .4), .45);
+  } else {
+    const [posts, strips] = GATE_PARTS, post = new THREE.Mesh(posts, gateMatPost), strip = new THREE.Mesh(strips, gateMatGlow); post.castShadow = true; g.add(post, inked(post), strip); glow.push(strip);
+    for (const sd of [-1, 1]) collAdd(x + Math.cos(g.rotation.y) * sd * (GATE_HALF + .4), z - Math.sin(g.rotation.y) * sd * (GATE_HALF + .4), .45);
   }
   let arch;
   if (finish) {
     arch = new THREE.Mesh(new THREE.BoxGeometry(2 * GATE_HALF + 1.4, 1.4, .2), new THREE.MeshBasicMaterial({ map: texCheck }));
     arch.position.y = 7.2; texCheck.repeat.set(1, 1);
   } else {
-    arch = new THREE.Mesh(new THREE.TorusGeometry(GATE_HALF + .4, .32, 8, 40, Math.PI), gateMatGlow);
-    arch.position.y = 7.2 - (GATE_HALF + .4) * 0 ; arch.scale.y = .45; arch.position.y = 7.3;
+    arch = new THREE.Mesh(CROSSBEAM, gateMatGlow); arch.scale.y = CANYON ? .34 : .45; arch.position.y = CANYON ? 6.5 : 7.3;
   }
   g.add(arch); GATE_TOPS.push([arch, x, z, tx, tz, finish]);
   const cur = new THREE.Mesh(new THREE.PlaneGeometry(2 * GATE_HALF, 7), curtainMat); cur.position.y = 3.5; cur.visible = false; g.add(cur);
   scene.add(g);
-  if (CANYON) { if (finish) arch.position.y = 6.6; else { arch.geometry.dispose(); arch.geometry = CROSSBEAM; arch.scale.y = .34; arch.position.y = 6.5; } }
+  if (CANYON && finish) arch.position.y = 6.6; MIST.push([g, x, z, 9]);
   return { g, glow: finish ? glow : [...glow, arch], cur };
 }
 GATES.forEach(G => Object.assign(G, makeGate(G.i, false)));
@@ -2607,6 +2577,10 @@ const sfx = {
   hitmark() { tone(1650, .06, 'triangle', .2); },
   zap(soft) { noiseBurst(.16, soft ? 2400 : 1300, soft ? 900 : 260, soft ? .4 : .7, .9); tone(soft ? 520 : 130, .16, soft ? 'sine' : 'square', soft ? .16 : .12); },
   boom(k) { noiseBurst(.8, 900, 60, 1.1 * k, .5); tone(60, .7, 'sine', .5 * k); tone(41, 1, 'triangle', .4 * k); },
+  wall(on, k) { // it rises and hums; it breaks like glass
+    if (!AU.ctx || k <= .02) return; if (on) { [110, 165, 220, 330, 495].forEach((f, i) => tone(f, .7 - i * .06, i < 2 ? 'triangle' : 'sine', .2 * k, i * .045)); noiseBurst(.45, 300, 2600, .34 * k, .7); }
+    else { [2093, 1760, 2637, 1397, 1175, 3136].forEach((f, i) => tone(f, .3 + .05 * i, 'triangle', .1 * k, i * .035)); noiseBurst(.5, 6200, 1500, .6 * k, .5); }
+  },
   empty() { tone(150, .08, 'square', .05); },
   lap() { [660, 880, 1320].forEach((f, i) => tone(f, .3, 'triangle', .16, i * .09)); },
   beep(hi) { tone(hi ? 1046 : 523, hi ? .5 : .18, 'sine', .22); },
@@ -2706,7 +2680,7 @@ function readInput(dt) {
 }
 
 // ---------------------------------------------------------------- game state
-const S = { hits: 0, state: 'menu', t: 0, penalty: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, idx: 0, gate: 0, crashes: 0, misses: 0, crashT: 0, invuln: 0, bank: 0, vy: 0, count: 0, lastNear: 0, msgT: 0, best: null, lapT: 0, lap: 0, bestLap: null };
+const S = { hits: 0, state: 'menu', t: 0, penalty: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, idx: 0, gate: 0, crashes: 0, misses: 0, crashT: 0, invuln: 0, bank: 0, vy: 0, count: 0, lastNear: 0, best: null, lapT: 0, lap: 0, bestLap: null };
 /* When nothing moves, nothing is worked out: the loop sleeps in the menus and in the pause. Every change of S.state wakes it.
    PLAY: the states in which somebody is flying. Only then the tilt sensor runs and the screen is kept on. */
 let asleep = false, shown = 0, restS = 0, drawn = 0; // pictures and seconds since it woke up, pictures since the start
@@ -2729,14 +2703,17 @@ function setLaps(n) {
   S.best = store.get('best' + TKEY, null);
 }
 const lapText = n => CTF ? CTFLAPS(n) : n + (n === 1 ? ' lap' : ' laps');
-function showMsg(text, sub = '', dur = 1.6) {
-  const m = $('msg'); m.innerHTML = ''; m.append(text); if (sub) { const s = document.createElement('span'); s.className = 's'; s.textContent = sub; m.append(s); }
-  m.classList.add('on'); S.msgT = dur;
-}
+// During a race no text comes up. In capture the flag there is one small line at the top: where to go, and for a moment what happened to a flag.
+function flagNote(text) { S.note = text; S.noteT = performance.now() + 2400; }
+const blip = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
+function penalty(seconds) { S.penalty += seconds; blip($('tTime').parentElement, 'pen'); }
+function lamps(n) { const l = $('lamps'); l.className = n > 3 ? 'on green' : 'on'; [...l.children].forEach((e, k) => { e.className = k < n && n < 4 ? 'r' : ''; }); if (n > 3) setTimeout(() => { if (l.className === 'on green') l.className = ''; }, 900); }
+function steerSign() { $('steer').classList.remove('hide'); clearTimeout(steerSign.t); steerSign.t = setTimeout(() => $('steer').classList.add('hide'), 4500); } // hold the left or the right side of the screen
+const wrongWay = on => { if (S.bad !== on) { S.bad = on; $('arrow').classList.toggle('bad', on); } };
 function fmt(t) { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); }
-function placeAt(i, speed, lat = 0) {
-  i = clamp(i, 0, NP - 1);
-  S.x = PATH_X[i] - PATH_TZ[i] * lat; S.z = PATH_Z[i] + PATH_TX[i] * lat; S.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); S.v = speed; S.idx = i; S.bank = 0;
+function placeAt(i, speed, lat = 0, C = null) {
+  i = clamp(i, 0, NP - 1); const [x, z, tx, tz] = wayAt(i, C);
+  S.x = x - tz * lat; S.z = z + tx * lat; S.yaw = Math.atan2(tx, tz); S.v = speed; S.idx = i; S.bank = 0;
   landed(S, topY(S.x, S.z) + 2.1);
 }
 function resetRace() {
@@ -2744,7 +2721,7 @@ function resetRace() {
   GATES.forEach(G => { G.passed = G.missed = false; });
   const g = gridSlot(RACE.mySlot || 0); placeAt(g.i, 0, g.lat); S.fin = null; if (CTF && meR()) { landed(S); Object.assign(S, spawnPose(meR()), { aimT: 0 }); }
   updateGateLooks();
-  S.state = 'count'; S.count = 3.6; S.lastBeep = 4;
+  S.state = 'count'; S.count = 3.6; S.lastBeep = 4; lamps(0); wrongWay(false); S.noteT = 0; $('tTime').parentElement.classList.remove('pen');
   snapCamera();
 }
 function updateGateLooks() {
@@ -2755,12 +2732,22 @@ function updateGateLooks() {
     L.glow.forEach(o => o.material = m); L.cur.visible = j === S.gate;
   });
 }
+// which metre of the course is the nearest? From the last known place on, so that another part of the course that happens to be close does not count.
+// A shortcut counts like the piece of the course that it leaves out. WAY: how far away the middle of the way is, and its direction there
+const WAY = { off: 0, tx: 0, tz: 1, cut: null };
 function nearestIdx(x, z, from) {
-  let best = from, bd = 1e18;
-  for (let i = Math.max(0, from - 40); i <= Math.min(NP - 1, from + 60); i++) {
-    const d = (PATH_X[i] - x) ** 2 + (PATH_Z[i] - z) ** 2; if (d < bd) { bd = d; best = i; }
-  }
-  return best;
+  let best = from, bd = 1e12;
+  for (let i = Math.max(0, from - 40); i <= Math.min(NP - 1, from + 60); i++) { const d = (PATH_X[i] - x) ** 2 + (PATH_Z[i] - z) ** 2; if (d < bd) { bd = d; best = i; } }
+  WAY.tx = PATH_TX[best]; WAY.tz = PATH_TZ[best]; WAY.cut = null;
+  const l = from % LOOP; for (const C of CUTS) { if (l < C.a - 40 || l > C.b + 40) continue;
+    let k = -1; for (let j = 0; j <= C.n; j++) { const d = (C.P[j][0] - x) ** 2 + (C.P[j][1] - z) ** 2; if (d < bd) { bd = d; k = j; } }
+    if (k >= 0) { best = from - l + C.a + Math.round((C.b - C.a) * k / C.n); const [ax, az] = C.P[Math.max(0, k - 2)], [bx, bz] = C.P[Math.min(C.n, k + 2)], q = Math.hypot(bx - ax, bz - az); WAY.tx = (bx - ax) / q; WAY.tz = (bz - az) / q; WAY.cut = C; } }
+  WAY.off = Math.sqrt(bd); return best;
+}
+// the middle of the way at this metre of the course: [x, z, direction]. C: a shortcut, if somebody takes it
+function wayAt(i, C) {
+  i = clamp(i, 0, NP - 1); const l = i % LOOP; if (!C || l <= C.a || l >= C.b) return [PATH_X[i], PATH_Z[i], PATH_TX[i], PATH_TZ[i]];
+  const j = clamp(Math.round((l - C.a) * C.n / (C.b - C.a)), 1, C.n - 1), a = C.P[j - 1], b = C.P[j + 1], q = Math.hypot(b[0] - a[0], b[1] - a[1]); return [...C.P[j], (b[0] - a[0]) / q, (b[1] - a[1]) / q];
 }
 // ---------------- the open world
 const timesText = n => n === 1 ? 'once' : n + ' times';
@@ -2780,8 +2767,7 @@ function putBack(o) { // after a crash: a free place close by, with a free way a
   if (CY?.flag) { const q = CY.loc(x0, z0), k = Math.max(0, 5 - q.d); o.x = x0 + q.nx * k; o.z = z0 + q.nz * k; o.yaw = Math.atan2(-q.nz, q.nx); o.v = 10; landed(o, groundH(o.x, o.z) + 2.1); return; }
   o.x = x0 - Math.sin(y0) * 10; o.z = z0 - Math.cos(y0) * 10; o.yaw = y0 + Math.PI; o.v = 14; landed(o, topY(o.x, o.z) + 2.1);
 }
-function openStep(dt) { if (edgeStep(S, dt) && S.msgT <= 0) showMsg('The edge of the ' + PLACE, 'You are turned around', .6); }
-const PLACE = CANYON ? 'canyon' : FOREST ? 'forest' : SHROOM ? 'valley' : DARKW ? 'black sand' : MEGA ? 'meadows' : 'desert', THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : MEGA ? 'stone' : 'rock';
+const THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : MEGA ? 'stone' : 'rock';
 // The game ends for everybody at the same moment: when a team has enough flags, or when it is ended by hand.
 function flagFinish() {
   S.state = 'done'; S.fin = S.t; $('pause').classList.add('hide');
@@ -2879,11 +2865,11 @@ function ctfStep(dt) {
 }
 function ctfEvent(type, k, id) { // k: whose flag it is about, id: who did it
   const r = racerById(id), me = !!r?.me, mine = k === myTeam(), who = me ? 'You' : r ? r.name : '', c = teamWord(k), score = CT.score[myTeam()] + ' : ' + CT.score[1 - myTeam()];
-  if (type === 'take') { if (mine) { sfx.miss(); showMsg('Your flag was taken!', 'Catch ' + who + ', or shoot them down', 2); navigator.vibrate?.(120); } else { sfx.gate(); if (me) showMsg('You have the ' + c + ' flag!', 'Fly back to your base', 2); else showMsg(who + ' has the ' + c + ' flag', 'Keep the others away', 1.8); } }
-  else if (type === 'cap') { if (mine) { sfx.miss(); showMsg(who + ' got your flag home', score, 2.2); } else { sfx.lap(); showMsg((me ? 'You' : who) + ' captured the ' + c + ' flag!', score, 2.2); } }
-  else if (type === 'drop') { if (mine) { sfx.pick(1); showMsg(who + ' lost your flag', 'Fly over it to bring it back', 1.8); } else { sfx.thud(); showMsg(me ? 'You lost the flag!' : who + ' lost the flag', 'Pick it up before they do', 1.8); } }
-  else if (type === 'tag' || type === 'ret') { if (mine) { sfx.gate(); showMsg(me ? 'You saved your flag!' : who + ' saved your flag', 'It is back at your base', 1.8); } else { sfx.miss(); showMsg('They have their flag back', type === 'tag' ? who + ' caught the carrier' : '', 1.6); } }
-  else if (type === 'back') showMsg('The ' + c + ' flag is back at its base', '', 1.2);
+  if (type === 'take') { if (mine) { sfx.miss(); navigator.vibrate?.(120); } else sfx.gate(); flagNote(mine ? who + ' took your flag' : (me ? 'You have' : who + ' has') + ' the ' + c + ' flag'); }
+  else if (type === 'cap') { if (mine) sfx.miss(); else sfx.lap(); flagNote(who + ' captured ' + (mine ? 'your' : 'the ' + c) + ' flag · ' + score); }
+  else if (type === 'drop') { if (mine) sfx.pick(1); else sfx.thud(); flagNote(who + ' lost ' + (mine ? 'your' : 'the ' + c) + ' flag'); }
+  else if (type === 'tag' || type === 'ret') { if (mine) sfx.gate(); else sfx.miss(); flagNote(mine ? who + ' saved your flag' : 'The ' + c + ' flag is back at its base'); }
+  else if (type === 'back') flagNote(mine ? 'Your flag is back at your base' : 'The ' + c + ' flag is back at its base');
 }
 function ctfDraw(now) {
   const my = myTeam();
@@ -2911,8 +2897,8 @@ function ctfHud(now) {
   put('tLap', ENDLESS ? '' : LAPS === 1 ? 'The first flag wins' : 'First to ' + LAPS); put('tPlace', 'You fly for ' + TEAMS[my].name); put('tGates', ''); if (now - (PUT.radar || 0) > 60 || now < PUT.radar) { PUT.radar = now; drawRadar(now); }
   const [x, z, t, c] = ctfAim(), d = Math.hypot(x - S.x, z - S.z), s = t + ' · ' + Math.round(d / 10) * 10 + ' m';
   if (now > (S.aimT || 0) || now < S.aimT - 500) { S.aimT = now + 160; S.way = onTable(S) ? [x, z] : NAV.to(S.x, S.z, x, z, 66); } const [wx, wz] = S.way; // the arrow shows the way around the trees
-  turnArrow(-(Math.atan2(wx - S.x, wz - S.z) - S.yaw)); if (PUT.col !== c) { PUT.col = c; $('arrow').firstElementChild.setAttribute('fill', c); $('aim').style.color = c; }
-  put('aim', s);
+  turnArrow(-(Math.atan2(wx - S.x, wz - S.z) - S.yaw)); const note = now < S.noteT && now > S.noteT - 9999, k = note ? '#fff' : c; if (PUT.col !== c) { PUT.col = c; $('arrow').firstElementChild.setAttribute('fill', c); } if (PUT.aimC !== k) $('aim').style.color = PUT.aimC = k;
+  put('aim', note ? S.note : s);
 }
 function ctfRadar(g, edge, now) {
   TEAMS.forEach((T, k) => { const [a, b] = edge(T.x, T.z); g.strokeStyle = T.col; g.lineWidth = 3; g.beginPath(); g.arc(a, b, 9, 0, 7); g.stroke(); });
@@ -2985,6 +2971,8 @@ function drawRadar(now) {
   g.restore(); g.save(); g.translate(C, C); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, RAD, 0, 7); g.stroke();
   const edge = (x, z) => { let [a, b] = at(x, z); const d = Math.hypot(a, b), out = d > RAD - 4; if (out) { a *= (RAD - 4) / d; b *= (RAD - 4) / d; } return [a, b, out]; };
   ctfRadar(g, edge, now);
+  g.strokeStyle = '#7db8ff'; g.lineWidth = 4; for (const w of WALLS) { const [a, b, o] = edge(w.x - w.tz * w.R, w.z + w.tx * w.R), [c, d, q] = edge(w.x + w.tz * w.R, w.z - w.tx * w.R); if (o || q) continue; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+  g.fillStyle = '#4f9bff'; for (const it of ITEMS.list) if (it.kind === 2 && it.wait <= 0) { const [a, b] = at(it.x, it.z); if (Math.hypot(a, b) < RAD - 6) g.fillRect(a - 5, b - 3, 10, 6); }
   for (const r of RACE.list) { if (r.me || r.gone) continue; const [a, b, out] = edge(r.dx ?? r.x, r.dz ?? r.z); g.fillStyle = r.color[0]; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(a, b, out ? 5 : 7, 0, 7); g.fill(); g.stroke(); }
   g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.fill(); g.restore();
 }
@@ -3006,12 +2994,11 @@ function nearSolid(x, z, y = -1e9) { // the nearest thing that can be hit, and h
 const MAXV = 46, BASEV = 31, MINV = 17;
 function step(dt) {
   readInput(dt);
-  if (S.msgT > 0) { S.msgT -= dt; if (S.msgT <= 0) $('msg').classList.remove('on'); }
   if (S.state === 'count') {
     S.count -= dt;
     const n = Math.ceil(S.count);
-    if (n !== S.lastBeep && n >= 0) { S.lastBeep = n; if (n > 0 && n <= 3) { sfx.beep(false); showMsg(String(n), '', .8); } }
-    if (S.count <= 0) { S.state = 'fly'; sfx.beep(true); showMsg('Go!', '', .8); }
+    if (n !== S.lastBeep && n >= 0) { S.lastBeep = n; if (n > 0 && n <= 3) { sfx.beep(false); lamps(4 - n); } }
+    if (S.count <= 0) { S.state = 'fly'; sfx.beep(true); lamps(4); }
     if (IN.mode === 'tilt' && S.count > 1.2) recenter();
     hover(dt, 0);
     return;
@@ -3021,7 +3008,7 @@ function step(dt) {
     if (S.crashT <= 0) {
       if (S.dead) { goHome(meR()); return; }
       if (CTF) { putBack(S); S.state = 'fly'; S.invuln = 2; snapCamera(); return; }
-      placeAt(Math.max(0, S.idx - 12), 14); S.state = 'fly'; S.invuln = 2; snapCamera();
+      placeAt(Math.max(0, S.idx - 12), 14, 0, S.cut); S.state = 'fly'; S.invuln = 2; snapCamera();
     }
     hover(dt, S.v); return;
   }
@@ -3037,32 +3024,30 @@ function step(dt) {
   { const k = deckStep(S, dt); if (k > .3 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } if (!CTF && !DUST && !CANYON) S.scrape = Math.max(0, (S.scrape || 0) - dt); }
   hover(dt, S.v);
   if (CTF || CANYON) { const k = brush(S, dt); if (k > .45 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } S.scrape = Math.max(0, (S.scrape || 0) - dt); }
-  if (CTF) { openStep(dt); if (S.state === 'fly') hitTrees(dt); return; }
+  if (CTF) { edgeStep(S, dt); if (S.state === 'fly') hitTrees(dt); return; }
   // progress along the trail, gates
   const prev = S.idx;
-  S.idx = nearestIdx(S.x, S.z, S.idx);
+  S.idx = nearestIdx(S.x, S.z, S.idx); S.cut = WAY.cut;
   while (S.gate < GATES.length && S.idx >= GATES[S.gate].i && prev < GATES[S.gate].i + 1) {
     const G = GATES[S.gate];
     const ox = S.x - PATH_X[G.i], oz = S.z - PATH_Z[G.i];
     const lat = Math.abs(-PATH_TZ[G.i] * ox + PATH_TX[G.i] * oz);
     if (lat <= GATE_HALF) { G.passed = true; sfx.gate(); }
-    else { G.missed = true; S.misses++; S.penalty += 5; sfx.miss(); showMsg('Missed a gate', '+5 seconds', 1.4); }
+    else { G.missed = true; S.misses++; penalty(5); sfx.miss(); }
     S.gate++; updateGateLooks();
   }
   if (S.gate < GATES.length && S.idx > GATES[S.gate].i + 30) { // skipped ahead a long way
-    const G = GATES[S.gate]; G.missed = true; S.misses++; S.penalty += 5; S.gate++; updateGateLooks(); sfx.miss(); showMsg('Missed a gate', '+5 seconds', 1.4);
+    const G = GATES[S.gate]; G.missed = true; S.misses++; penalty(5); S.gate++; updateGateLooks(); sfx.miss();
   }
   if (lapOf(S.idx) > S.lap) { // over the line: next lap
     const t = S.t + S.penalty, lt = t - S.lapT; S.bestLap = Math.min(S.bestLap ?? 1e9, lt); S.lapT = t; S.lap = lapOf(S.idx);
-    sfx.lap(); showMsg(S.lap === LAPS - 1 ? 'Last lap!' : 'Lap ' + (S.lap + 1), 'Lap time ' + fmt(lt), 1.8);
+    sfx.lap(); blip($('tLap'), 'new');
   }
   if (S.idx >= FINISH_I && S.gate >= GATES.length) { finish(); return; }
   // off course
-  const off = Math.hypot(S.x - PATH_X[S.idx], S.z - PATH_Z[S.idx]);
-  const dirDot = Math.sin(S.yaw) * PATH_TX[S.idx] + Math.cos(S.yaw) * PATH_TZ[S.idx];
-  if (off > 75) { S.penalty += 3; placeAt(Math.max(0, S.idx - 5), 18); S.invuln = 2; snapCamera(); showMsg('Back on the trail', '+3 seconds', 1.5); }
-  else if (off > 40) { if (S.msgT <= 0) showMsg('Too far from the trail', 'Follow the arrow', .5); }
-  else if (dirDot < -0.4 && S.msgT <= 0) showMsg('Wrong way!', 'Turn around', .5);
+  const off = WAY.off, dirDot = Math.sin(S.yaw) * WAY.tx + Math.cos(S.yaw) * WAY.tz;
+  if (off > 75) { penalty(3); placeAt(Math.max(0, S.idx - 5), 18); S.invuln = 2; snapCamera(); }
+  wrongWay(off > 40 && off <= 75 || dirDot < -.4);
   if (DUST) { const k = hullStep(S, dt); if (k > .12 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, Math.min(.8, k)); } S.scrape = Math.max(0, (S.scrape || 0) - dt); if (k < 0) S.ram = true; }
   hitTrees(dt);
 }
@@ -3071,15 +3056,14 @@ function hitTrees(dt) {
   else {
     const gap = S.ram ? -1 : collide(S.x, S.z, 0.75, S.y); S.ram = false;
     if (gap < 0) {
-      S.state = 'crash'; S.crashT = 1.3; S.crashes++; if (!CTF) S.penalty += 2; sfx.crash(); S.shake = 1;
-      showMsg('Crash!', CTF ? '' : '+2 seconds', 1.3); navigator.vibrate?.(250);
+      S.state = 'crash'; S.crashT = 1.3; S.crashes++; if (!CTF) penalty(2); sfx.crash(); S.shake = 1; navigator.vibrate?.(250);
     }
   }
 }
 function hover(dt, v) {
   const e = fly(S, dt, Math.sin(performance.now() / 380) * .06);
   if (e && S.state === 'fly') {
-    if (e === 'land') { const d = Math.hypot(S.x - S.jx, S.z - S.jz); sfx.thud(); S.shake = Math.max(S.shake || 0, .25); if (d > 40 && d < 260 && S.msgT <= 0) showMsg(d > 95 ? 'Huge jump!' : d > 65 ? 'Big jump!' : 'Jump!', Math.round(d) + ' m through the air', 1.1); }
+    if (e === 'land') { sfx.thud(); S.shake = Math.max(S.shake || 0, .25); }
     else { sfx.boost(); S.shake = Math.max(S.shake || 0, .15); }
   }
   const targetBank = IN.steer * (0.35 + 0.35 * clamp(v / MAXV, 0, 1)) * (S.state === 'fly' ? 1 : 0);
@@ -3143,6 +3127,7 @@ const BLOOM = (() => {
 function renderAll() {
   GT.value = performance.now() / 1000 % 3600;
   if (LEVELS[level].shadow === 2 && (++frameNo & 1)) renderer.shadowMap.needsUpdate = true; // shadows every second frame
+  renderer.info.render.frame++; // the shadow pass of the last picture has marked the trees as done: without this, trees that just came into view had the wrong colour for one picture
   const world = () => { renderer.clear(); renderer.render(scene, camera); };
   const soft = BLOOM && level < 2; if (scene.userData.halos) scene.userData.halos.material.uniforms.k.value = soft ? .22 : 1; // light adds up differently off-screen
   if (soft) BLOOM.draw(world); else world();
@@ -3196,7 +3181,7 @@ function visuals(dt, now) {
   sun.target.position.set(S.x + Math.sin(S.yaw) * 20, S.y, S.z + Math.cos(S.yaw) * 20);
   scene.userData.sky.position.copy(camera.position); SKY_OBJECTS.position.copy(camera.position);
   for (const [a, x, z, tx, tz, fin] of GATE_TOPS) { const dx = camera.position.x - x, dz = camera.position.z - z, d = dx * tx + dz * tz; a.visible = !((camHigh || fin && carOf(B.car).cam) && d > -11 && d < 2 && Math.abs(dx * tz - dz * tx) < 14); }
-  aimCam(); scatterUpdate(); if (DUST) shipsDraw();
+  aimCam(); scatterUpdate(); mistDraw(); if (DUST) shipsDraw();
   if (CY) { // only the pieces of rock that can be seen; in the shade and in the cave less light falls on the vehicles
     LOOK.draw(camera.position, LOD.far); const [s, a] = LOOK.lightAt(S.x, S.z), k = 1 - Math.exp(-dt * 5); visuals.a = (visuals.a ?? a) + (a - (visuals.a ?? a)) * k; visuals.s = (visuals.s ?? s) + (s - (visuals.s ?? s)) * k * 1.6;
     hemi.intensity = 1.7 * lerp(.42, 1, visuals.a); sun.intensity = sun.castShadow ? 2.3 : 2.3 * visuals.s;
@@ -3320,6 +3305,7 @@ const myLaps = () => { const n = store.get(LAPKEY, 3) | 0; return CTF && n === N
 for (const b of document.querySelectorAll('.more')) b.classList.remove('hide');
 if (CTF) {
   for (const b of document.querySelectorAll('[data-l="99"]')) b.classList.remove('hide');
+  for (const e of document.querySelectorAll('.lane')) e.remove();
   for (const e of document.querySelectorAll('.rule')) e.innerHTML = '<b>Fly through the flag of the other team, then carry it to your own base.</b> The flag falls down when its carrier is shot down or crashes. Touch a carrier with your vehicle, or fly over your fallen flag, and it goes back home.';
   $('radar').classList.remove('hide'); $('prog').classList.add('hide'); $('hud').classList.add('open');
   for (const id of ['lapSeg', 'lLaps']) $(id).previousElementSibling.textContent = 'Flags to win'; $('bRoom').textContent = 'Play with others (create or join a room)'; $('roomEntry').querySelector('h1').textContent = 'Play with others'; $('lStart').textContent = 'Start the game';
@@ -3329,13 +3315,13 @@ const DESC = {
   'forest-flag': 'Capture the flag on a strange bright planet. Two teams, two flags, three wide paths, and trees made of balls, bowls and spirals.',
   'desert-race': 'Race across an alien desert under a ringed planet. Weave between the stone pinnacles, fly through every gate and don\'t hit the rocks.',
   'desert-flag': 'Capture the flag under a ringed planet. Two teams, two flags, and three wide tracks through a field of tall rocks.',
-  'dust-race': 'A dead world of dust. After a battle in orbit, five giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.',
+  'dust-race': 'A dead world of dust. After a battle in orbit, seven giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.',
   'dust-flag': 'Capture the flag between five crashed spaceships. The three ways to the other base lead right through the wrecks.',
   'darkmega-race': 'Black sand under a dead sun. Something that was not human has built these statues, and their eyes still glow. Race under the great worm, and up the spine of a stone giant and out through its jaws.',
   'darkmega-flag': 'Capture the flag in the dark, at the feet of alien statues. The four-armed watcher guards one base, the king on the throne the other.',
   'megalith-race': 'The planet of a lost race. Only its gigantic statues are left. Race past the minotaur and the knight, between the legs of the titan, and up the fallen obelisks.',
   'megalith-flag': 'Capture the flag at the feet of gigantic statues that a lost race has left behind. The minotaur guards one base, the knight the other.',
-  'canyon-race': 'A narrow canyon of layered rock, with violet and blue crystals on its walls. Race up and down on a sandy road, under natural arches, through a cave, and jump off three cliffs.',
+  'canyon-race': 'A narrow canyon of layered rock, with violet and blue crystals on its walls. Race up and down on a sandy road, under natural arches, through a cave, and jump off four cliffs.',
   'canyon-flag': 'Capture the flag in a labyrinth of rock. Three canyons lead from base to base, and high above them you can jump from one table mountain to the next.',
   'mushroom-race': 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.',
   'mushroom-flag': 'Capture the flag in a wide valley of glowing mushrooms. Two teams, two flags, ponds and crystals, and a giant mushroom behind each base.'
@@ -3406,8 +3392,8 @@ function beginRace(go, myId) {
   $('tBest').textContent = CTF ? '' : S.best != null ? 'best ' + fmt(S.best) : '';
   $('tiltDot').classList.toggle('hide', IN.mode === 'touch'); $('bCenter').classList.toggle('hide', IN.mode !== 'tilt');
   resetRace();
-  showMsg('Get ready', IN.mode === 'tilt' ? 'Hold the phone the way you want to fly' : IN.mode === 'touch' ? 'No tilt sensor: hold the left or right side of the screen to steer' : 'Move the mouse to steer', 1.4);
-  if (IN.mode === 'tilt') setTimeout(() => { if (IN.mode === 'tilt' && !IN.tiltOK && S.state !== 'menu') { IN.mode = 'touch'; IN.noTilt = true; $('tiltDot').classList.add('hide'); showMsg('No tilt sensor found', 'Hold the left or right side of the screen to steer', 3); } }, 1500);
+  $('steer').classList.add('hide'); if (IN.mode === 'touch') steerSign();
+  if (IN.mode === 'tilt') setTimeout(() => { if (IN.mode === 'tilt' && !IN.tiltOK && S.state !== 'menu') { IN.mode = 'touch'; IN.noTilt = true; $('tiltDot').classList.add('hide'); steerSign(); } }, 1500);
 }
 function togglePause() {
   $('bEnd').classList.toggle('hide', !CTF || NET.role === 'guest');
@@ -3460,7 +3446,7 @@ $('bPause').onclick = togglePause; $('bResume').onclick = () => { if (NET.role) 
 $('bRestart').onclick = () => { $('pause').classList.add('hide'); start(); };
 $('bEnd').onclick = () => { if (CTF && RACE.on && S.state !== 'done') finish(); };
 $('bMenu').onclick = toMenu; $('bMenu2').onclick = toMenu;
-$('bCenter').onclick = () => { recenter(); showMsg('Centered', '', .6); };
+$('bCenter').onclick = () => { recenter(); blip($('tiltDot'), 'ok'); };
 // ================================================================ other racers (computer players and friends)
 const BOT_NAMES = ['Comet', 'Nova', 'Bolt', 'Flash', 'Echo'], BOT_SKILL = [.62, .78, .9, .7, .84];
 const COLORS = [['#7d8a5a', '#d8492c'], ['#3d6fb0', '#f2f2f2'], ['#b03d3d', '#2a2a2a'], ['#d9a030', '#2a6fd8'], ['#7a4bb0', '#e8c46a'], ['#2f9a8a', '#ff8a3a'], ['#c8c8c8', '#3a3a3a'], ['#6b4a2b', '#5fe6c8'], ['#e06aa0', '#ffffff']];
@@ -3511,6 +3497,10 @@ function setupRacers(go, myId) {
 // capture the flag: the vehicle has the colour of the team. In a race it keeps its own colours, only the hover bikes have the colour of the racer
 function lookOf(r) { return CTF ? { car: r.car, who: r.who, team: TEAMS[r.team].col, ...(r.car === 'bike' ? { trim: r.color[1] } : {}) } : { car: r.car, who: r.who, ...(r.car === 'bike' ? { paint: r.color[0], trim: r.color[1] } : {}) }; }
 const simulateBots = () => !NET.role || NET.role === 'host';
+function cutChoice(b) { // does a computer player take the next shortcut?
+  const l = b.idx % LOOP; if (b.cut) { if (l > b.cut.b || l < b.cut.a - 80) b.cut = null; return; }
+  for (const C of CUTS) { const key = b.idx - l + C.a; if (l < C.a - 70 || l > C.a - 15 || b.cutKey === key) continue; b.cutKey = key; if (Math.random() < .2 + .25 * b.skill) b.cut = C; }
+}
 function botStep(b, dt) {
   if (b.fin != null || (CTF && S.state === 'done')) { b.v = Math.max(0, b.v - 8 * dt); b.x += Math.sin(b.yaw) * b.v * dt; b.z += Math.cos(b.yaw) * b.v * dt; fly(b, dt); return; }
   b.t += dt;
@@ -3518,22 +3508,22 @@ function botStep(b, dt) {
     b.crashT -= dt; b.v *= Math.exp(-dt * 5); if (!b.dead) fly(b, dt);
     if (b.dead) { if (b.crashT <= 0) goHome(b); return; }
     if (CTF) { if (b.crashT <= 0) { putBack(b); b.crash = false; b.invuln = 2; b.goalT = 0; } return; }
-    if (b.crashT <= 0) { const i = Math.max(0, b.idx - 12); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.idx = i; b.v = 14; b.crash = false; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
+    if (b.crashT <= 0) { const i = Math.max(0, b.idx - 12), [x, z, tx, tz] = wayAt(i, b.cut); b.x = x; b.z = z; b.yaw = Math.atan2(tx, tz); b.idx = i; b.v = 14; b.crash = false; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
     return;
   }
   const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
   // where to go: a point further along the trail (in its own lane), or the middle of the next gate
-  const look = Math.min(b.idx + 12 + Math.round(b.v * .45), NP - 1);
-  let tx = PATH_X[look] - PATH_TZ[look] * b.lane, tz = PATH_Z[look] + PATH_TX[look] * b.lane;
+  if (!CTF) cutChoice(b); const [px, pz, dx, dz] = wayAt(b.idx + 12 + Math.round(b.v * .45), b.cut), lane = b.lane * (b.cut ? .5 : 1); let tx = px - dz * lane, tz = pz + dx * lane;
   const G = GATES[b.gate];
   if (CANYON); else if (G && G.i - b.idx < 50) { tx = PATH_X[G.i] - PATH_TZ[G.i] * b.lane * .3; tz = PATH_Z[G.i] + PATH_TX[G.i] * b.lane * .3; }
   else if (b.gate >= GATES.length && FINISH_I - b.idx < 60) { tx = PATH_X[FINISH_I]; tz = PATH_Z[FINISH_I]; }
+  if (!CTF && WALLS.length) { const w = wallAround(b); if (w) [tx, tz] = w; }
   let high = false;
   if (CTF) { const goal = ctfGoal(b, dt), p = highWay(b, goal, dt); high = !!p || onTable(b); [tx, tz] = p || (high ? goal : wayTo(b, goal, dt)); }
   let ang = Math.atan2(tx - b.x, tz - b.z) - b.yaw; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
   let steer = clamp(-ang * 2.4, -1, 1);
   // look out for trees and rocks ahead, and swerve around them
-  let avoid = 0, danger = 0; const see = CTF ? 40 : 28;
+  let avoid = 0, danger = 0; const see = CTF ? 40 : 28, arc = CTF ? 0 : b.steer * .75 / Math.max(b.v, 14); // arc: in a bend it does not fly straight on
   const ax = b.x + fx * see * .43, az = b.z + fz * see * .43, cx = Math.floor(ax / 8), cz = Math.floor(az / 8);
   const nb = see > 30 ? 3 : 2;
   for (let p = cx - nb; p <= cx + nb; p++) for (let q = cz - nb; q <= cz + nb; q++) {
@@ -3541,7 +3531,7 @@ function botStep(b, dt) {
     for (const [ox, oz, rr, , top] of L) {
       if (top < b.y - 1.6) continue;
       const dx = ox - b.x, dz = oz - b.z, f = dx * fx + dz * fz; if (f < 0 || f > see) continue;
-      const lr = dx * -fz + dz * fx, clear = rr + (CTF ? 2.1 : 1.5);   // lr > 0: the obstacle is on the right
+      const lr = dx * -fz + dz * fx - arc * f * f, clear = rr + (CTF ? 2.1 : 1.5);   // lr > 0: the obstacle is on the right
       if (Math.abs(lr) > clear) continue;
       const w = (1 - f / see) * (1.2 - Math.abs(lr) / clear);
       avoid += (lr >= 0 ? -1 : 1) * w * 2.6; danger = Math.max(danger, w);
@@ -3565,8 +3555,8 @@ function botStep(b, dt) {
     return;
   }
   if ((b.laneT -= dt) <= 0) { b.lane = rnd2(-3, 3); b.laneT = rnd2(2, 5); }
-  if (b.sh < 75) for (const it of ITEMS.list) if (it.wait <= 0 && Math.abs(it.lat) < 4.5 && itemAhead(it, b.idx) > 8 && itemAhead(it, b.idx) < 45) { b.lane = it.lat; b.laneT = 1; break; } // go for the next item
-  const prev = b.idx; b.idx = nearestIdx(b.x, b.z, b.idx);
+  if (b.sh < 75 || !b.walls) for (const it of ITEMS.list) if (it.wait <= 0 && (it.kind === 2 ? !b.walls && (!it.high.cut || it.high.cut === b.cut) : b.sh < 75) && Math.abs(it.lat) < 4.5 && itemAhead(it, b.idx) > 8 && itemAhead(it, b.idx) < 45) { b.lane = it.lat; b.laneT = 1; break; } // go for the next item
+  const prev = b.idx; b.idx = nearestIdx(b.x, b.z, b.idx); const off = WAY.off;
   while (b.gate < GATES.length && b.idx >= GATES[b.gate].i && prev < GATES[b.gate].i + 1) {
     const g = GATES[b.gate], ox = b.x - PATH_X[g.i], oz = b.z - PATH_Z[g.i];
     if (Math.abs(-PATH_TZ[g.i] * ox + PATH_TX[g.i] * oz) > GATE_HALF) { b.pen += 5; b.misses++; }
@@ -3574,7 +3564,7 @@ function botStep(b, dt) {
   }
   if (b.gate < GATES.length && b.idx > GATES[b.gate].i + 30) { b.pen += 5; b.misses++; b.gate++; }
   if (b.idx >= FINISH_I && b.gate >= GATES.length) { b.fin = b.t + b.pen; onRacerFinished(b); return; }
-  if (Math.hypot(b.x - PATH_X[b.idx], b.z - PATH_Z[b.idx]) > 75) { const i = Math.max(0, b.idx - 5); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.pen += 3; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
+  if (off > 75) { const i = Math.max(0, b.idx - 5); b.x = PATH_X[i]; b.z = PATH_Z[i]; b.yaw = Math.atan2(PATH_TX[i], PATH_TZ[i]); b.pen += 3; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
   if (CANYON) brush(b, dt); const ram = DUST && hullStep(b, dt) < 0 || b.ram; b.ram = false;
   if (b.invuln > 0) b.invuln -= dt;
   else if (ram || collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; b.pen += 2; }
@@ -3601,13 +3591,13 @@ function wayTo(b, [x, z], dt) { if ((b.navT = (b.navT || 0) - dt) <= 0 || Math.h
 function freeWay(b, ang, dt) {
   if ((b.feelT = (b.feelT || 0) - dt) <= 0) {
     b.feelT = .1; let bs = -1e9; const far = clamp(b.v * 1.45, 34, 66);
-    const feel = o => { let c = 0; const y = b.yaw + o, sx = Math.sin(y), sz = Math.cos(y); for (let d = 3; d <= far; d += 3.5) { if (collide(b.x + sx * d, b.z + sz * d, 1.7) < 0) break; c = d; } const s = c * 1.6 - Math.abs(wrapA(o - ang)) * 20 - Math.abs(o - (b.way || 0)) * 3; if (s > bs) { bs = s; b.way = o; b.free = c / far; } };
+    const feel = o => { let c = 0; const y = b.yaw + o, sx = Math.sin(y), sz = Math.cos(y); for (let d = 3; d <= far; d += 3.5) { if (collide(b.x + sx * d, b.z + sz * d, 1.7) < 0 || WALLS.length && WALLS.some(w => crossWall(w, b.x + sx * (d - 3.5), b.z + sz * (d - 3.5), b.x + sx * d, b.z + sz * d, b.y, 1.8) >= 0 && sees(b, w, d))) break; c = d; } const s = c * 1.6 - Math.abs(wrapA(o - ang)) * 20 - Math.abs(o - (b.way || 0)) * 3; if (s > bs) { bs = s; b.way = o; b.free = c / far; } };
     if (Math.abs(ang) < 1.3) feel(ang); for (const o of WAYS) feel(o);
   }
   return [b.way, clamp((.95 - b.free) * 1.9, 0, 1)];
 }
 function racersStep(dt, now) {
-  itemsStep(dt); lasersStep(dt); if (CTF) ctfStep(dt);
+  itemsStep(dt); wallsStep(dt); lasersStep(dt); if (CTF) ctfStep(dt);
   if (!RACE.started && (S.state === 'fly' || S.state === 'crash' || S.state === 'done')) RACE.started = true;
   for (const r of RACE.list) {
     if (r.me || r.gone) continue;
@@ -3739,9 +3729,10 @@ const aimRing = (() => {
   for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(64, 64, 54, k * Math.PI / 2 + .3, (k + 1) * Math.PI / 2 - .3); g.stroke(); }
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: .85, depthTest: false, depthWrite: false, fog: false })); s.visible = false; scene.add(s); return s;
 })();
-function itemMesh(kind, glow = 3) {
+function itemMesh(kind, glow = kind === 2 ? 6 : 3) {
   const g = new THREE.Group(), m = new THREE.Mesh(ITEM_GEO[kind], ITEM_MAT[kind]); m.castShadow = true; g.add(m);
   if (glow) { const s = new THREE.Sprite(GLOW_MAT[kind]); s.scale.set(glow, glow, 1); g.add(s); }
+  if (kind === 2) { const p = new THREE.Mesh(WALL_GEO, WALL_SMALL); p.scale.set(1, 1, 1); m.add(p); const b = new THREE.Sprite(WALL_MARK); b.scale.set(1.5, 17, 1); b.position.y = 7.5; g.add(b); }
   g.userData.m = m; return g;
 }
 const ownBike = r => r.me || (r.bot && simulateBots()); // is this bike flown on this device?
@@ -3751,7 +3742,7 @@ const SPOTS = CY?.flag ? [...NAV.cost.keys()].filter(k => NAV.cost[k] === 1).map
 function placeItem(it) { // the n-th thing to appear on this stretch of road: the same for everyone
   const rg = mulberry((ITEMS.seed ^ Math.imul(it.k + 1, 2654435761) ^ Math.imul(it.n + 1, 1597334677)) | 0);
   it.kind = rg() < .66 ? 0 : 1;
-  if (it.high) { [it.x, it.y, it.z] = it.high.at; it.kind = 1; it.idx = it.high.idx; it.lat = 0; it.mesh ||= scene.add(it.mesh = itemMesh(1)) && it.mesh; it.mesh.position.set(it.x, it.y, it.z); it.mesh.visible = false; return; }
+  if (it.high) { [it.x, it.y, it.z] = it.high.at; it.kind = it.high.wall ? 2 : 1; it.idx = it.high.idx; it.lat = 0; it.mesh ||= scene.add(it.mesh = itemMesh(it.kind)) && it.mesh; it.mesh.position.set(it.x, it.y, it.z); it.mesh.visible = false; return; }
   if (CY?.flag && it.k < OPEN_ITEMS) for (let a = 0; a < 40; a++) { const q = SPOTS[Math.floor((it.k + rg()) / OPEN_ITEMS * SPOTS.length)]; it.x = q[0] + (rg() - .5) * 6; it.z = q[1] + (rg() - .5) * 6; it.idx = it.lat = 0; if (collide(it.x, it.z, 2.2) > 0) break; }
   else if (CTF) for (let a = 0; a < 40; a++) { // spread evenly over the valley; the last ones lie together; further away when something is in the way
     const c = it.k - OPEN_ITEMS, ang = c < 0 ? it.k * 2.39996 : rg() * 6.283, d = c < 0 ? Math.sqrt((it.k + .5) / OPEN_ITEMS) * (WORLD_R - 15) : rg() * (9 + a * 1.5), o = c < 0 ? [0, 0] : RINGS[Math.floor(c / 5)];
@@ -3769,6 +3760,7 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
 }
 function clearItems() {
   for (const o of ITEMS.list) if (o.mesh) scene.remove(o.mesh); ITEMS.list.length = 0;
+  for (const w of WALLS) scene.remove(w.mesh); WALLS.length = 0; WALL.gone.clear(); S.walls = 0; S.wx = null;
   S.sh = 0; GUN.bolts.length = GUN.sparks.length = GUN.flashes.length = GUN.out.length = 0; for (const r of RACE.list) r.beam = null; GUN.tap = false; lasersDraw(); if (S.bubble) S.bubble.visible = false; aimRing.visible = false;
 }
 const itemAhead = (it, idx) => { const d = (((it.idx - idx) % LOOP) + LOOP) % LOOP; return d > LOOP / 2 ? d - LOOP : d; }; // metres along the loop, whatever the lap
@@ -3778,11 +3770,13 @@ function setupItems(raceId) {
   else for (let k = 0; 66 + (k + 1) * ITEM_GAP < LOOP + LINE_I - 25; k++) { const it = { k, n: 0, wait: 0 }; placeItem(it); ITEMS.list.push(it); }
   for (const high of HIGH) { const it = { k: ITEMS.list.length, n: 0, wait: 0, high }; placeItem(it); ITEMS.list.push(it); } // the ones on the upper level
 }
-function takeItem(it, n) { it.n = Math.max(it.n, n) + 1; it.wait = 14; it.mesh.visible = false; }
+function takeItem(it, n) { it.n = Math.max(it.n, n) + 1; it.wait = it.kind === 2 ? 45 : 14; it.mesh.visible = false; }
 function fire() { if (S.state === 'fly' && RACE.on) GUN.tap = true; } // at least one shot, however short the tap
 function onItemMsg(msg) {
   const num = v => typeof v === 'number' && isFinite(v);
   if (msg.t === 'pick') { const it = ITEMS.list[msg.i]; if (it && num(msg.n) && msg.n >= it.n) takeItem(it, msg.n); return; }
+  if (msg.t === 'wall') { const w = msg.w; if (Array.isArray(w) && w.length === 9 && w.slice(2).every(num)) addWall(w); return; }
+  if (msg.t === 'burst') { WALL.gone.add(msg.w); const w = WALLS.find(w => w.id === msg.w), r = racerById(msg.v); if (w) burstWall(w, r && posOf(r)); return; }
   const r = racerById(msg.v); if (r && msg.t === 'hit' && ownBike(r)) damage(r, msg.by); else if (r && msg.t === 'down' && !ownBike(r)) down(r, msg.by);
 }
 function itemsStep(dt) {
@@ -3794,11 +3788,10 @@ function itemsStep(dt) {
     // collect: anything the bike passed over since the last step
     const ox = p.ix ?? p.x, oz = p.iz ?? p.z; p.ix = p.x; p.iz = p.z;
     for (const it of ITEMS.list) {
-      if (p.sh >= FULL) break;
-      if (it.wait > 0 || Math.abs(it.x - p.x) > 14 || Math.abs(it.z - p.z) > 14 || segDist(ox, oz, p.x, p.z, it.x, it.z) > 2.3 || Math.abs(p.y - .5 - it.y) > (it.high ? 4.2 : 2.6)) continue;
-      p.sh = Math.min(FULL, p.sh + ITEM_SHIELD[it.kind]); const n = it.n; takeItem(it, n);
+      if (it.wait > 0 || (it.kind === 2 ? p.walls >= WALL.hold : p.sh >= FULL) || Math.abs(it.x - p.x) > 14 || Math.abs(it.z - p.z) > 14 || segDist(ox, oz, p.x, p.z, it.x, it.z) > 2.3 || Math.abs(p.y - .5 - it.y) > (it.high ? 4.2 : 2.6)) continue;
+      if (it.kind === 2) { p.walls = (p.walls || 0) + 1; r.wallT = rnd2(.6, 2.5); } else p.sh = Math.min(FULL, p.sh + ITEM_SHIELD[it.kind]); const n = it.n; takeItem(it, n);
       if (NET.role) netSend({ t: 'pick', id: NET.id, raceId: RACE.id, i: it.k, n });
-      if (r.me) { sfx.shield(true); showMsg('+' + ITEM_SHIELD[it.kind] + '% shield', '', .9); }
+      if (r.me) { if (it.kind === 2) { sfx.wall(true, .7); blip($('bNut'), 'got'); } else sfx.shield(true); }
     }
   }
 }
@@ -3806,6 +3799,90 @@ const rnd2 = (a, b) => a + (b - a) * Math.random();
 function segDist(ax, az, bx, bz, px, pz) {
   const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz; if (l > 900) return Math.hypot(px - bx, pz - bz); // was put back on the trail
   const t = l ? clamp(((px - ax) * dx + (pz - az) * dz) / l, 0, 1) : 0; return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+}
+// ================================================================ shield walls
+// A round shield of blue light that stands across the whole road, cut off a bit by the ground. Whoever puts it up drives on, and it stays behind.
+// The first one who runs into it blows up, with or without a shield of their own, and it bursts. It also stops all shots. There are only a few to collect.
+// The device of whoever runs into a wall decides, and tells the others.
+const WALL = { cut: .62, back: 5.5, safe: 1.5, most: 24, hold: 9, n: 0, gone: new Set() }, WALLS = [], WALL_BLUE = new THREE.Color('#3f8cff'), WALL_PALE = new THREE.Color('#c4e2ff');
+// the disc has the radius 1; its scale is [radius, radius, how far below the middle it is cut off (1: not at all)]
+const wallMat = (cells, rim) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: GT, uK: { value: cells }, uR: { value: rim }, uFar: { value: LOD.far } },
+  vertexShader: 'varying vec2 vP; varying vec2 vS; varying float vD; void main(){ float r = length(modelMatrix[0].xyz), k = length(modelMatrix[2].xyz)/r; vec3 q = vec3(position.x, max(position.y, -k), 0.); vS = vec2(r, k*r); vP = q.xy*r; vec4 p = modelViewMatrix*vec4(q, 1.); vD = -p.z; gl_Position = projectionMatrix*p; }',
+  fragmentShader: `varying vec2 vP; varying vec2 vS; varying float vD; uniform float uT, uK, uR, uFar;
+    float cell(vec2 p){ const vec2 r = vec2(1., 1.7320508), h = vec2(.5, .8660254); vec2 a = mod(p, r) - h, b = mod(p - h, r) - h, g = abs(dot(a, a) < dot(b, b) ? a : b); return .5 - max(dot(g, h), g.x); }
+    void main(){ float l = length(vP), e = cell(vP*uK), w = fwidth(e), line = (1. - smoothstep(.015, .045 + w*1.5, e))*clamp(1.2 - w*2.6, 0., 1.), side = vS.x - l, rim = 1. - smoothstep(uR*.4, uR, side), glow = pow(clamp(l/vS.x, 0., 1.), 5.);
+      float band = pow(.5 + .5*sin(l*uK*2.2 - uT*4.), 10.), a = min(.95, .36 + line*.32 + rim*.55 + glow*.16 + band*.13);
+      a *= mix(.3, 1., smoothstep(.5, 5., vD))*(1. - smoothstep(uFar*.55, uFar*.95, vD));
+      gl_FragColor = vec4(mix(vec3(.0, .27, 1.), vec3(.62, .86, 1.), clamp(line*.5 + rim + glow*.22 + band*.4, 0., 1.)), a); }` });
+const WALL_GEO = new THREE.CircleGeometry(1, 64), WALL_BIG = wallMat(.6, .42), WALL_SMALL = wallMat(3.4, .1);
+ITEM_GEO[2] = mergeParts([[new THREE.TorusGeometry(1.02, .1, 8, 32), '#dcebff'], ...[0, 1, 2, 3, 4, 5].map(k => [new THREE.BoxGeometry(.3, .24, .3).translate(0, 1.02, 0).rotateZ(k * Math.PI / 3), '#2f7dff'])]);
+ITEM_MAT[2] = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 60, emissive: '#123f9c' }); GLOW_MAT[2] = new THREE.SpriteMaterial({ map: itemGlowTex, color: '#2f7dff', transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending });
+const WALL_MARK = new THREE.SpriteMaterial({ map: itemGlowTex, color: '#4f9bff', transparent: true, opacity: .75, depthWrite: false, blending: THREE.AdditiveBlending }); // a pillar of light over it, to be seen from far away
+// where the wall of this vehicle stands: in the middle of the road, just behind it, and as wide as the road is there. shut: rock, wood or steel on both sides, nobody gets around it
+function wallPlace(r) {
+  const o = r.me ? S : r, fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), px = o.x - fx * WALL.back, pz = o.z - fz * WALL.back, air = o.y - 2 - floorY(px, pz, o.y), q = deckFloor(px, pz, o.y);
+  let x = px, z = pz, tx = fx, tz = fz, hw = HALF_W + 1.4, top = 1e9, shut = false;
+  const along = (X, Z, TX, TZ, H) => { const a = (px - X) * TX + (pz - Z) * TZ, w = (pz - Z) * TX - (px - X) * TZ, e = TX * fx + TZ * fz < 0 ? -1 : 1; if (Math.abs(w) > H + 1.5) return false; x = X + TX * a; z = Z + TZ * a; tx = TX * e; tz = TZ * e; hw = H; return true; }; // on this road?
+  const ship = SHIPS.find(s => { const [u, w] = shipLocal(s, px, pz); return Math.abs(u) < s.h && Math.abs(w) < s.tw + 1; });
+  if (q && !q.disc) { along(q.x, q.z, q.tx, q.tz, q.hw + .3); shut = true; if (q.ow) top = q.roof + .5; }
+  else if (ship) { along(ship.x, ship.z, ship.tx, ship.tz, HALF_W + 1.4); top = ship.top - .3; shut = !ship.open; }
+  else if (CANYON) { // from rock to rock
+    const room = (a, b, y) => { let d = 0; while (d < 17 && !CY.solid(x + a * d, z + b * d, y)) d += .5; return d; }, wide = (a, b) => { const g = floorY(x, z, o.y), d = Math.max(room(a, b, g + 1.2), room(a, b, g + 4)); return d < 17 ? d + .4 : HALF_W + 1.4; };
+    if (!CTF) { const i = nearestIdx(px, pz, o.idx), [X, Z, TX, TZ] = wayAt(i, WAY.cut); along(X, Z, TX, TZ, 30); }
+    else { let best = 1e9; const yaw = o.yaw; for (let k = -3; k <= 3; k++) { const a = Math.sin(yaw + k * .26), b = Math.cos(yaw + k * .26), n = wide(-b, a) + wide(b, -a) + Math.abs(k) * .4; if (n < best) { best = n; tx = a; tz = b; } } }
+    const R = wide(-tz, tx), L = wide(tz, -tx); x += -tz * (R - L) / 2; z += tx * (R - L) / 2; hw = (R + L) / 2; shut = hw < 13; hw = Math.min(hw, 11); // in the widest places there is a little room beside it
+  }
+  else if (!CTF) { const i = nearestIdx(px, pz, o.idx), [X, Z, TX, TZ] = wayAt(i, WAY.cut); along(X, Z, TX, TZ, (WAY.cut ? CUT_W : HALF_W) + 1.4); }
+  else for (const A of LANES) { const X = clamp(px, -264, 264), k = (laneZ(A, X + 1) - laneZ(A, X - 1)) / 2, l = Math.hypot(1, k); if (along(X, laneZ(A, X), 1 / l, k / l, LANE_W + .7)) break; }
+  // so large that it covers the whole width at the height where the vehicles fly, 2 m over the ground
+  const c = WALL.cut, A = 1 - c * c, R = (-2 * c + Math.sqrt(4 * c * c + A * (hw * hw + 4))) / A; if (air > 9) return { x, z, tx, tz, R, y: o.y, k: 1, shut: false }; // put up high in the air, it hangs there
+  let lo = 1e9, hi = -1e9; for (let k = -2; k <= 2; k++) { const g = floorY(x - tz * hw * .42 * k, z + tx * hw * .42 * k, o.y); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+  const mid = (lo + hi) / 2, up = Math.max(R * .12, Math.min(R * c, top - R)); return { x, z, tx, tz, R, y: mid + up, k: Math.min(1, (mid + up - lo + (q ? .05 : .6)) / R), shut };
+}
+function useWall() { const me = RACE.list.find(r => r.me); if (!RACE.on || !me || S.state !== 'fly') return; if (S.walls > 0) setWall(me); else sfx.empty(); }
+function setWall(r) {
+  const o = r.me ? S : r, p = wallPlace(r), f = n => Math.round(n * 100) / 100, d = [r.id + ':' + ++WALL.n, r.id, f(p.x), f(p.z), Math.round(Math.atan2(p.tx, p.tz) * 1e4) / 1e4, f(p.R), f(p.y), Math.round(p.k * 1e3) / 1e3, +p.shut]; o.walls--;
+  addWall(d); if (r.me) { navigator.vibrate?.(40); blip($('bNut'), 'got'); } if (NET.role) netSend({ t: 'wall', id: NET.id, raceId: RACE.id, w: d });
+}
+function addWall([id, by, x, z, yaw, R, y, k, shut]) { // R: radius, y: height of the middle, k: how far below the middle it is cut off, in radii
+  if (WALL.gone.has(id) || WALLS.some(w => w.id === id)) return; if (WALLS.length >= WALL.most) scene.remove(WALLS.shift().mesh);
+  const w = { id, by, x, z, tx: Math.sin(yaw), tz: Math.cos(yaw), R: clamp(R, 2, 26), y, k: clamp(k, .05, 1), shut: !!shut, t: 0, eyes: {}, mesh: new THREE.Mesh(WALL_GEO, WALL_BIG) }; w.foot = y - w.k * w.R; w.gate = !CTF && LAP_GATES.some(g => Math.hypot(PATH_X[g.i] - x, PATH_Z[g.i] - z) < 13); w.mesh.rotation.y = yaw; w.mesh.renderOrder = 5; w.mesh.frustumCulled = false; scene.add(w.mesh); WALLS.push(w); wallsDraw();
+  sfx.wall(true, 1 - Math.hypot(x - S.x, z - S.z) / 130); return w;
+}
+function burstWall(w, p) {
+  const k = WALLS.indexOf(w); if (k < 0) return; WALLS.splice(k, 1); scene.remove(w.mesh); const d = Math.hypot(w.x - S.x, w.z - S.z); sfx.wall(false, 1 - d / 150); if (d > 190) return;
+  for (let i = 0; i < 26; i++) { const a = i * 2.39996, q = w.R * Math.sqrt((i + .5) / 26), c = Math.cos(a) * q, y = w.y + Math.sin(a) * q; if (y > w.foot) sparks(w.x - w.tz * c, y, w.z + w.tx * c, i % 3 ? WALL_BLUE : WALL_PALE, 2, 11); }
+  flash(p?.x ?? w.x, p?.y ?? w.foot + 3, p?.z ?? w.z, WALL_BLUE, 19, .45);
+}
+// does the way from one place to another lead through this wall? Returns how far along, 0 to 1, or -1. m: how much larger than the wall
+function crossWall(w, x0, z0, x1, z1, y, m = 0) {
+  const a = (x0 - w.x) * w.tx + (z0 - w.z) * w.tz, b = (x1 - w.x) * w.tx + (z1 - w.z) * w.tz; if (a * b > 0 || a === b || y < w.foot - 1 || y > w.y + w.R + m) return -1;
+  const t = a / (a - b), x = x0 + (x1 - x0) * t - w.x, z = z0 + (z1 - z0) * t - w.z; return Math.hypot(z * w.tx - x * w.tz, y - w.y) < w.R + m ? t : -1;
+}
+const wallStops = (x0, z0, x1, z1, y) => WALLS.length > 0 && WALLS.some(w => crossWall(w, x0, z0, x1, z1, y) >= 0); // no shot gets through
+// Computer players see a wall in time, or they do not; their own ones and those of their team they know. Then they drive around it where there is room beside the road.
+const sees = (b, w, d) => w.eyes[b.id] ??= !w.shut && !w.gate && (w.by === b.id || CTF && racerById(w.by)?.team === b.team || d > 16 && Math.random() < .25 + .5 * b.skill); // one that stands in a gate they do not avoid: a missed gate costs more
+function wallAround(b) {
+  let best = null, bd = 58; for (const w of WALLS) { const dx = w.x - b.x, dz = w.z - b.z, d = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); if (d > -3 && d < bd && Math.abs(dx * w.tz - dz * w.tx) < 22 && sees(b, w, d)) { best = w; bd = d; } }
+  if (!best) return null; const w = best; w.ways ||= [-1, 1].map(e => { const k = e * (w.R + 2.2), x = w.x - w.tz * k, z = w.z + w.tx * k, g = floorY(x, z, w.y); return collide(x, z, 1.5, g + 2) > 0 && Math.abs(g - w.foot) < 5 ? [x + w.tx * 3, z + w.tz * 3] : null; });
+  const e = (b.z - w.z) * w.tx - (b.x - w.x) * w.tz < 0 ? 0 : 1; return w.ways[e] || w.ways[1 - e];
+}
+function wallsStep(dt) {
+  for (const w of WALLS) w.t += dt;
+  for (const r of RACE.list) {
+    if (r.gone || !ownBike(r)) continue; const o = r.me ? S : r, fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), x = o.x + fx * 1.4, z = o.z + fz * 1.4, X = o.wx ?? x, Z = o.wz ?? z; o.wx = x; o.wz = z;
+    if (WALLS.length && canHit(r) && Math.abs(X - x) + Math.abs(Z - z) < 14) {
+      const w = WALLS.find(w => !(w.by === r.id && w.t < WALL.safe) && crossWall(w, X, Z, x, z, o.y, .8) >= 0);
+      if (w) { const by = w.by === r.id ? null : w.by, to = { id: NET.id, raceId: RACE.id, v: r.id }; WALL.gone.add(w.id); burstWall(w, o); down(r, by); if (NET.role) { netSend({ t: 'burst', ...to, w: w.id }); netSend({ t: 'down', ...to, by }); } continue; }
+    }
+    if (r.me || !(r.walls > 0) || r.crash || r.fin != null || !RACE.started || (r.wallT -= dt) > 0) continue; r.wallT = .35; // a computer player with a wall: is somebody close behind?
+    let foe = null, fd = 48; for (const q of RACE.list) { if (q === r || q.gone) continue; const p = posOf(q), dx = p.x - r.x, dz = p.z - r.z, d = -(dx * fx + dz * fz); if (d > 0 && d < fd && Math.abs(dx * fz - dz * fx) < 10) { fd = d; foe = q; } }
+    if (foe && fd > 15 && canHit(foe) && !(CTF && foe.team === r.team) && Math.random() < .2 + .25 * r.skill) { setWall(r); r.wallT = rnd2(4, 9); }
+  }
+}
+function wallsDraw() { // a new wall grows out of the ground
+  if (!WALLS.length) return; WALL_BIG.uniforms.uFar.value = LOD.far;
+  for (const w of WALLS) { const d = Math.hypot(w.x - camera.position.x, w.z - camera.position.z); if (!(w.mesh.visible = d < LOD.far)) continue; const g = Math.min(1, w.t / .26), q = Math.max(.06, g * (2 - g)), R = w.R * q; w.mesh.position.set(w.x, w.foot + w.k * R, w.z); w.mesh.scale.set(R, R, R * w.k); }
 }
 // ================================================================ pulse lasers, energy and shields
 // Every bike has energy (100) and a shield (0 to 100). A laser bolt takes 10, first from the shield, then from the energy.
@@ -3825,10 +3902,10 @@ function homePose(r) {
 const wallAt = (x, z, y) => collide(x, z, 0, y) < 0 || deckIn(x, z, y) || (!CTF && HULLS.some(([s, a, b]) => { const [u, w] = shipLocal(s, x, z), W = Math.abs(w); return u > a && u < b && W > s.tw && W < s.hw; }));
 function goHome(r) {
   const o = r.me ? S : r; landed(o); r.route = null; Object.assign(o, homePose(r), { v: 14, bank: 0, hp: FULL, sh: 0, dead: false, invuln: 3 });
-  if (r.me) { S.state = 'fly'; S.aimT = 0; snapCamera(); showMsg(CTF ? 'Back at your base' : S.gate ? 'Back at the last gate' : 'Back at the start', 'Full energy', 1.5); } else { r.crash = false; r.goalT = 0; r.want = null; r.burst = 0; }
+  if (r.me) { S.state = 'fly'; S.aimT = 0; snapCamera(); } else { r.crash = false; r.goalT = 0; r.want = null; r.burst = 0; }
 }
 const canHit = r => { const o = r.me ? S : r; return !r.gone && !o.dead && !(o.invuln > 0) && (r.me ? S.state === 'fly' : !r.crash && r.fin == null); };
-const clearLine = (x, z, X, Z, y, Y) => { const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 3); for (let i = 1; i < n; i++) if (wallAt(x + (X - x) * i / n, z + (Z - z) * i / n, y + (Y - y) * i / n)) return false; return true; };
+const clearLine = (x, z, X, Z, y, Y) => { if (wallStops(x, z, X, Z, (y + Y) / 2)) return false; const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 3); for (let i = 1; i < n; i++) if (wallAt(x + (X - x) * i / n, z + (Z - z) * i / n, y + (Y - y) * i / n)) return false; return true; };
 function laserTarget(r) { // the bike the guns turn to: in front, close enough, nothing in between. Looked up ten times a second
   const now = GUN.clock;
   if (r.tgT != null && Math.abs(now - r.tgT) < .1) return r.tg && canHit(r.tg) ? r.tg : null; r.tgT = now;
@@ -3854,6 +3931,7 @@ function beamStep(r, dt) {
   const k = 1 - Math.exp(-dt * 16); b.off += (want - b.off) * k; b.dy = (b.dy || 0) + (dy - (b.dy || 0)) * k;
   const fx = Math.sin(p.yaw + b.off), fz = Math.cos(p.yaw + b.off), max = Math.min(LASER.range, b.len + BEAM.speed * dt); let len = max, hit = null, wall = false;
   for (const c of RACE.list) { if (c === r || c.gone || (c.me ? S : c).dead || (c.me && !['fly', 'crash'].includes(S.state)) || (CTF && c.team === r.team)) continue; const e = posOf(c), X = e.x - x, Z = e.z - z, a = X * fx + Z * fz; if (a > 0 && a < len && Math.abs(X * fz - Z * fx) < 1.8 && Math.abs(e.y - y - b.dy * a) < 3.2) { len = a; hit = c; } }
+  for (const w of WALLS) { const k = crossWall(w, x, z, x + fx * len, z + fz * len, y); if (k >= 0) { len *= k; hit = null; wall = true; } }
   for (let a = 1.5; a < len; a += 2) { const X = x + fx * a, Y = y + b.dy * a, Z = z + fz * a; if (Y < floorY(X, Z, Y) + .1 || wallAt(X, Z, Y)) { len = a; hit = null; wall = true; break; } }
   b.len = len; b.x = x + fx * len; b.y = y + b.dy * len; b.z = z + fz * len; b.hit = hit;
   if ((b.spark -= dt) <= 0 && (hit || wall)) { b.spark = .07; const sh = hit && (hit.me ? S : hit).sh > 0, col = sh ? shieldCol(hit) : r.col; sparks(b.x, b.y, b.z, col, 3, 9); flash(b.x, b.y, b.z, col, 2.6, .1); }
@@ -3893,8 +3971,8 @@ function down(r, by) { // no energy left
   sparks(p.x, p.y + .4, p.z, FIRE, 26, 20); sparks(p.x, p.y + .4, p.z, h ? (h.col ||= boltColor(h)) : WHITE, 14, 15); flash(p.x, p.y + .6, p.z, FIRE, 13, .55); flash(p.x, p.y + .6, p.z, WHITE, 6, .25);
   if (d < 140) sfx.boom(1 - d / 160);
   if (h && ownBike(h)) (h.me ? S : h).hits++; // everyone counts for their own bikes and tells the others
-  if (r.me) { S.state = 'crash'; S.crashT = 2.4; S.deaths++; S.shake = 1.2; showMsg(h ? h.name + ' shot you down' : 'Shot down', CTF ? 'You start again at your base' : S.gate ? 'You start again at the last gate' : 'You start again at the start', 2.2); navigator.vibrate?.(300); }
-  else { r.crash = true; r.crashT = 2.4; if (h?.me) showMsg('You shot down ' + r.name + '!', '', 1.6); }
+  if (r.me) { S.state = 'crash'; S.crashT = 2.4; S.deaths++; S.shake = 1.2; navigator.vibrate?.(300); }
+  else { r.crash = true; r.crashT = 2.4; }
 }
 function lasersStep(dt) {
   GUN.clock += dt; GUN.hitT = Math.max(0, GUN.hitT - dt);
@@ -3913,7 +3991,7 @@ function lasersStep(dt) {
       if (t && !b.own) { const q = posOf(t), a = wrapA(Math.atan2(q.x - b.x, q.z - b.z) - b.yaw); if (Math.abs(a) < 1) b.yaw += clamp(a, -1.5 * h, 1.5 * h); } // on other devices it is only a picture: lead it to where the bike is seen here
       const ox = b.x, oz = b.z; b.x += Math.sin(b.yaw) * b.v * h; b.z += Math.cos(b.yaw) * b.v * h;
       const g = floorY(b.x, b.z, b.y), q = t && posOf(t), want = q && Math.hypot(q.x - b.x, q.z - b.z) < 60 ? q.y + .3 : g + 1.9; b.y = Math.max(g + .7, b.y + (want - b.y) * (1 - Math.exp(-h * 9)));
-      if (wallAt(b.x, b.z, b.y)) { sparks(b.x, b.y, b.z, b.col, 5, 8); flash(b.x, b.y, b.z, b.col, 1.8, .14); gone = true; break; }
+      if (wallAt(b.x, b.z, b.y) || wallStops(ox, oz, b.x, b.z, b.y)) { sparks(b.x, b.y, b.z, b.col, 5, 8); flash(b.x, b.y, b.z, b.col, 1.8, .14); gone = true; break; }
       for (const r of RACE.list) {
         if (r.id === b.by || r.gone || (r.me ? S : r).dead || (r.me && !['fly', 'crash'].includes(S.state)) || (CTF && racerById(b.by)?.team === r.team)) continue;
         const p = posOf(r); if (segDist(ox, oz, b.x, b.z, p.x, p.z) > 1.8 || Math.abs(p.y - b.y) > 3.2) continue;
@@ -3985,7 +4063,7 @@ function barsHud(dt) {
     e.firstElementChild.style.width = hp + '%'; s.firstElementChild.style.width = sh + '%'; s.firstElementChild.style.background = CTF && myTeam() === 0 ? '#f07a18' : ''; e.classList.toggle('low', hp <= 30);
   }
   if (S.hurtHud > 0 && (S.hurtHud -= dt) <= 0) $('hurt').className = '';
-  put('tItems', S.hits + ' shot down');
+  put('tItems', S.hits + ' shot down'); if (WALL.hud !== S.walls) { WALL.hud = S.walls; $('nWall').textContent = S.walls || 0; $('bNut').classList.toggle('none', !S.walls); }
 }
 // the shield: a bubble around the bike, in the colour of the team; in a race, without teams, all are blue
 const bubbleMat = (deep, light) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide, uniforms: { uT: GT, deep: { value: V3(...deep) }, light: { value: V3(...light) } },
@@ -4004,10 +4082,10 @@ function shieldsDraw() {
   }
 }
 function itemsDraw(dt, now) {
-  shieldsDraw(); lasersDraw();
-  const far2 = Math.min(LOD.far, 170) ** 2;
+  shieldsDraw(); lasersDraw(); wallsDraw();
+  const far2 = Math.min(LOD.far, 170) ** 2, more = Math.min(LOD.far, 260) ** 2;
   for (const it of ITEMS.list) {
-    const v = it.mesh.visible = it.wait <= 0 && (it.x - camera.position.x) ** 2 + (it.z - camera.position.z) ** 2 < far2; if (!v) continue;
+    const v = it.mesh.visible = it.wait <= 0 && (it.x - camera.position.x) ** 2 + (it.z - camera.position.z) ** 2 < (it.kind === 2 ? more : far2); if (!v) continue;
     it.mesh.position.y = it.y + Math.sin(now / 350 + it.k) * .15; it.mesh.userData.m.rotation.set(.25, now / 700 + it.k, 0);
   }
   // a ring around the vehicle that the lasers go for
@@ -4015,13 +4093,16 @@ function itemsDraw(dt, now) {
   aimRing.visible = !!tg;
   if (tg) { const p = posOf(tg), z = Math.max(3.6, Math.hypot(p.x - camera.position.x, p.z - camera.position.z) * .085); aimRing.position.set(p.x, p.y + .3, p.z); aimRing.scale.set(z, z, 1); aimRing.material.rotation = now / 900; { aimRing.material.color.set(GUN.hitT > 0 ? '#ff5a3a' : '#ffffff'); if (GUN.hitT > 0) aimRing.scale.multiplyScalar(1.18); } }
 }
-{ // both buttons fire the lasers, for either thumb
-  for (const id of ['bCone', 'bNut']) { const b = $(id); b.classList.add('gun'); b.style.borderColor = '#ff5a4a'; b.setAttribute('aria-label', 'Shoot'); b.firstElementChild.innerHTML = '<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round"><g stroke="#ff5a4a" stroke-width="3.4"><circle cx="20" cy="20" r="11.5"/><path d="M20 2.5v9M20 28.5v9M2.5 20h9M28.5 20h9"/></g><circle cx="20" cy="20" r="3" fill="#fff"/></svg>'; }
+{ // the red button on the right fires the lasers, the blue one on the left puts up a shield wall
+  const w = $('bNut'); w.classList.add('wall', 'none'); w.setAttribute('aria-label', 'Shield wall'); w.firstElementChild.innerHTML = '<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 31A14.5 14.5 0 1 1 30.2 31z" fill="#fff" fill-opacity=".28" stroke-width="3"/><path d="M20 13.2l5.6 3.3v6.5L20 26.2l-5.6-3.2v-6.5zM20 13.2V7M25.6 16.5l5.2-3M25.6 23l5.5 3.2M14.400 16.5l-5.2-3M14.400 23l-5.5 3.2M20 26.2V31" stroke-width="1.6"/><path d="M4 35.5h32" stroke-width="3"/></svg>';
+  w.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); useWall(); });
+  for (const id of ['bCone']) { const b = $(id); b.classList.add('gun'); b.style.borderColor = '#ff5a4a'; b.setAttribute('aria-label', 'Shoot'); b.firstElementChild.innerHTML = '<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round"><g stroke="#ff5a4a" stroke-width="3.4"><circle cx="20" cy="20" r="11.5"/><path d="M20 2.5v9M20 28.5v9M2.5 20h9M28.5 20h9"/></g><circle cx="20" cy="20" r="3" fill="#fff"/></svg>'; }
 }
-const holdGun = (k, on) => { if (on && S.state === 'fly') GUN.tap = true; GUN.hold[on ? 'add' : 'delete'](k); for (const id of ['bCone', 'bNut']) $(id).classList.toggle('hot', GUN.hold.size > 0); }; // lasers fire as long as something is held down
-for (const id of ['bCone', 'bNut']) $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); holdGun(e.pointerId, true); });
-// PC: the mouse buttons, Space and E fire the lasers
-$('c').addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; holdGun(e.pointerId, true); });
+const holdGun = (k, on) => { if (on && S.state === 'fly') GUN.tap = true; GUN.hold[on ? 'add' : 'delete'](k); $('bCone').classList.toggle('hot', GUN.hold.size > 0); }; // lasers fire as long as something is held down
+$('bCone').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); holdGun(e.pointerId, true); });
+// PC: the left mouse button, Space and E fire the lasers; the right mouse button and Q put up a shield wall
+$('c').addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button === 2) return; holdGun(e.pointerId, true); });
+$('c').addEventListener('mousedown', e => { if (e.button === 2) useWall(); });
 {
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (GUN.hold.has(e.pointerId)) holdGun(e.pointerId, false); }, true);
   const none = () => { GUN.hold.clear(); holdGun('', false); }; addEventListener('blur', none); document.addEventListener('visibilitychange', none);
@@ -4030,16 +4111,18 @@ $('c').addEventListener('pointerdown', e => { if (e.pointerType === 'touch') ret
 addEventListener('contextmenu', e => { if (S.state !== 'menu') e.preventDefault(); });
 addEventListener('keydown', e => {
   if (e.repeat || S.state !== 'fly' || (e.target && e.target.tagName === 'INPUT')) return;
-  if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); holdGun('key', true); }
+  if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); holdGun('key', true); } else if (e.code === 'KeyQ') useWall();
 });
 {
   const [slow, fast] = ITEM_NAMES, s = w => w + 's';
   for (const id of ['howTilt', 'howKeys']) {
     const add = h => { const l = document.createElement('li'); l.innerHTML = h; $(id).append(l); };
-    add(`<b>Your vehicle shoots.</b> Each one has its own kind of ammo, but all are equally strong. Hold ${id === 'howTilt' ? 'a red button (left or right)' : 'the mouse button or Space'} to fire. The shots aim by themselves at the vehicle with the white ring.`);
+    add(`<b>Your vehicle shoots.</b> Each one has its own kind of ammo, but all are equally strong. Hold ${id === 'howTilt' ? 'the red button on the right' : 'the left mouse button or Space'} to fire. The shots aim by themselves at the vehicle with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
-    if (CANYON && !CTF) add('The road goes <b>up and down</b>. At three cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else add(`${CANYON ? 'Drive up the <b>ramps of rock</b> onto the table mountains' : FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
+    add(`<b>Shield walls</b> are round and shine <b>blue</b>. There are only a few: ${CTF ? 'at the high places' : 'on the shortcuts and in the air behind some jumps'}. ${id === 'howTilt' ? 'Tap the <b>blue button on the left</b>' : 'Press <b>Q</b> or the right mouse button'}, and a round, see-through blue shield stays behind you, as wide as the ${CTF ? 'path' : 'road'}. The first one who runs into it blows up, even with a full shield. That can also be ${CTF ? 'somebody of your own team, or you' : 'you, one lap later'}. It also stops shots.`);
+    if (!CTF) add('Look for the <b>shortcuts</b>: narrow side ways that save a few seconds.');
+    if (CANYON && !CTF) add('The road goes <b>up and down</b>. At four cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields and some shield walls hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else add(`${CANYON ? 'Drive up the <b>ramps of rock</b> onto the table mountains' : FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields and some shield walls hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
     if (CANYON && CTF) add('Three <b>canyons</b> lead from base to base, and narrow gorges join them. The <b>ramps</b> are beside the two bases. Up there, jump from one mountain to the next. Two bridges cross the middle canyon. If you only touch the rock, it leads you along. You crash when you hit it head-on.');
     else if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
   }
@@ -4117,10 +4200,12 @@ function netSend(msg, qos = 1) {
   const m = NET.mq, b = NET.base; if (!m) return;
   sendChain = sendChain.then(async () => m.publish(b + '/m', await seal(msg), { qos })).catch(() => {});
 }
-const ROOMS = ['/r', '/r7'], roomTopic = () => NET.base + ROOMS[+CANYON]; // versions before 1.115 do not know the canyon and would load it again and again: they do not see such a room
+// A room says which track it plays. From version 1.124 on (longer tracks, shield walls) the name ends in '2': versions from 1.115 on then say that the game needs an update.
+// Versions before 1.115 would load the page again and again: they only listen to '/r' and do not see the room.
+const ROOMS = ['/r', '/r7'], TRACKS_NOW = '2', roomTopic = () => NET.base + '/r7';
 function publishRoom() {
   if (NET.role !== 'host' || !NET.mq) return;
-  const info = { host: NET.id, room: NET.room, track: TRACK, bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
+  const info = { host: NET.id, room: NET.room, track: TRACK + TRACKS_NOW, bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
     players: [...NET.players.values()].map(p => ({ id: p.id, name: p.name, who: p.who, car: p.car })) };
   NET.info = info;
   const m = NET.mq, to = roomTopic();
@@ -4171,10 +4256,12 @@ async function onNet(topic, str) {
     }
     const firstTime = !NET.info;
     NET.info = info; NET.from = topic; NET.lastHost = Date.now();
-    if (!KNOWN.test(info.track)) return roomError('This room plays a world that your version of the game does not have yet. Update the game, then join again.');
-    if (info.track !== TRACK) { // the room plays something else: load it, then join again
+    const track = String(info.track).replace(/2$/, '');
+    if (KNOWN.test(info.track)) return roomError('The host of this room has an older version of the game. The host has to update it first.');
+    if (track + TRACKS_NOW !== info.track || !KNOWN.test(track)) return roomError('This room needs a newer version of the game. Update the game, then join again.');
+    if (track !== TRACK) { // the room plays something else: load it, then join again
       try { sessionStorage.setItem('flight-autojoin', JSON.stringify({ room: NET.room, name: NET.name, at: Date.now() })); } catch (e) {}
-      netClose(true); location.replace('flight.html?track=' + info.track + '&room=' + encodeURIComponent(NET.room)); return;
+      netClose(true); location.replace('flight.html?track=' + track + '&room=' + encodeURIComponent(NET.room)); return;
     }
     if (firstTime || !info.players.some(p => p.id === NET.id)) { NET.joined = true; netSend({ t: 'join', id: NET.id, name: NET.name, ...ME }); }
     if (firstTime) showLobby();
@@ -4207,7 +4294,7 @@ async function onNet(topic, str) {
     if (t === 'b' && msg.raceId === RACE.id) for (const d of msg.bots) applyState(d[0], d.slice(1));
     if (t === 'leave') markGone(msg.id);
   }
-  if ((t === 'pick' || t === 'hit' || t === 'down') && msg.raceId === RACE.id && RACE.on) onItemMsg(msg);
+  if (['pick', 'hit', 'down', 'wall', 'burst'].includes(t) && msg.raceId === RACE.id && RACE.on) onItemMsg(msg);
   if (t === 'f' && CTF && NET.role === 'guest' && msg.raceId === RACE.id && RACE.on) ctfHeard(msg);
   if (t === 's' && msg.raceId === RACE.id) { applyState(msg.id, msg.d); if (msg.q && RACE.on) heardBolts(msg.q); }
   if (t === 'fin' && msg.raceId === RACE.id) { const r = RACE.list.find(x => x.id === msg.id); if (r) { r.fin = msg.time; onRacerFinished(r); } }
@@ -4381,7 +4468,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT };
+window.__FLIGHT = { WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
 
 VGStore.keep('racing');
 </script>
