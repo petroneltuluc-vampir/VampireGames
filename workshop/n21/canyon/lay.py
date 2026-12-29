@@ -1,6 +1,6 @@
 # writes the new canyon source: the old one with 990 m more
 import pickle,numpy as np,re
-S='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/'
+S='/tmp/claude-0/s/419743353919/scratchpad/'
 best,B=pickle.load(open('line.pkl','rb')); b=best[0]; ang=b[6].copy(); print('start',b[4][0],b[5][0],'sum',ang.sum()); ang[-1]+=2*np.pi-ang.sum()
 bends=[]
 for (pieces,q),a in zip(B,ang):
@@ -102,4 +102,4 @@ rep("const n = Math.round(clamp(a / Math.max(.35, 1 - K[i] * w), -9, 9)); if (!n
 open('canyon.src.js','w',encoding='utf-8').write(s); print('written',len(s))
 import base64
 D=np.load(S+'n15/py/wall.npz')['D'].astype(np.float32); Hh,Ww=D.shape; q=D.reshape(96,Hh//96,128,Ww//128).mean((1,3)); b8=np.clip((q+6)/9.9*255,0,255).round().astype(np.uint8)
-assert s.count('@RELIEF@')==1; open('/home/user/wizard-repo/racing/canyon.js','w',encoding='utf-8').write(s.replace('@RELIEF@',base64.b64encode(b8.tobytes()).decode())); print('canyon.js written')
+assert s.count('@RELIEF@')==1; open('/home/user/vampiregames/racing/canyon.js','w',encoding='utf-8').write(s.replace('@RELIEF@',base64.b64encode(b8.tobytes()).decode())); print('canyon.js written')

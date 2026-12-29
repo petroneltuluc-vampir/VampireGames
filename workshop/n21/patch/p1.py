@@ -1,5 +1,5 @@
 import re,sys
-F='/home/user/wizard-repo/flight.html'; s=open(F,encoding='utf-8').read()
+F='/home/user/vampiregames/flight.html'; s=open(F,encoding='utf-8').read()
 def rep(a,b,n=1):
     global s
     c=s.count(a)

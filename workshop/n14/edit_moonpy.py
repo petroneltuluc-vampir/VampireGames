@@ -1,4 +1,4 @@
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/py/moon.py'; t=open(p).read()
+p='/tmp/claude-0/s/419743353919/scratchpad/bl/py/moon.py'; t=open(p).read()
 R=[
 ("yaw=float(E.get('YAW','.30' if F_ else '-.56'))","yaw=float(E.get('YAW','.27' if F_ else '-.42')); PI_=float(E.get('PITCH','.17' if F_ else '.19'))"),
 ("pitch=.03 if F_ else .02,roll=-.03 if F_ else .035,body=-.10 if F_ else .10","pitch=PI_,roll=-.055 if F_ else .05,body=-.14 if F_ else .16"),

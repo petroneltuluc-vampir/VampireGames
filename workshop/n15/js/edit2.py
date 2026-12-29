@@ -1,4 +1,4 @@
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n15/js/canyon.src.js'
+p='/tmp/claude-0/s/419743353919/scratchpad/n15/js/canyon.src.js'
 s=open(p).read()
 def rep(a,b,n=1):
     global s

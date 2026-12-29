@@ -1,4 +1,4 @@
-B='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/veh/'
+B='/tmp/claude-0/s/419743353919/scratchpad/veh/'
 def edit(f,L):
     t=open(B+f).read()
     for a,b in L:

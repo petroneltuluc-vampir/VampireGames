@@ -68,4 +68,4 @@ v=re.search(r"APP_VERSION = '28'",s); s=s.replace(v.group(0),"APP_VERSION = '29'
 rep("window.__FLIGHT = {","window.__FLIGHT = { SHIPS, HULLS, WRECKS, hullStep,")
 # no name may be declared twice
 names=re.findall(r"^(?:const|let|function|class) (\w+)",s,re.M); d={n for n in names if names.count(n)>1}; print('twice:',d)
-open('/home/user/wizard-repo/flight.html','w').write(s)
+open('/home/user/vampiregames/flight.html','w').write(s)

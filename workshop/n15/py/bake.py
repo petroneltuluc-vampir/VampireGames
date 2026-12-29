@@ -1,6 +1,6 @@
 # light on all surfaces of the canyon: bake.py NAME pass[,pass...] factor samples      pass: sun (does the sun reach it), sky (sky and crystals), sand (sunlight thrown back)
 import sys,json,time,numpy as np,bpy,math; from mathutils import Vector
-S='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n15/'; name,passes,FX,SPP=sys.argv[1],sys.argv[2].split(','),float(sys.argv[3]),int(sys.argv[4]); T0=time.time()
+S='/tmp/claude-0/s/419743353919/scratchpad/n15/'; name,passes,FX,SPP=sys.argv[1],sys.argv[2].split(','),float(sys.argv[3]),int(sys.argv[4]); T0=time.time()
 J=json.load(open(S+'bake/%s.json'%name)); raw=open(S+'bake/%s.bin'%name,'rb').read(); arr=lambda r,t:np.frombuffer(raw,t,r[1],r[0]); AW,AH=J.get('atlas',[4096,512]); W,H=int(AW*FX),int(AH*FX)
 from PIL import Image
 lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4); mean=lambda f:lin(np.asarray(Image.open(S+f).convert('RGB').resize((64,64),Image.BOX),np.float32)/255).mean((0,1)); BASE={'rock':mean('w4.png'),'road':mean('road.png'),'sand':mean('sand.png')}; print(BASE)

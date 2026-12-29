@@ -1,0 +1,10 @@
+Web page: new pictures for Vampire Cards
+
+- Start page: the title picture of Vampire Cards shows Vladimir and Nocta at
+  the card table, with seven real cards of the games, chess pieces and chips
+- Card menu: the small pictures of Robot Oracle, Escoba, Chess and Poker show
+  the real cards and pieces of the games
+- Nothing is cut off on a computer any more (the chips of Poker were)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qqm64aNUYNSX4y9So3uHmF

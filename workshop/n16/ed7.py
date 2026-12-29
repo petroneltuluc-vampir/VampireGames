@@ -1,4 +1,4 @@
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/veh/cc/heavy.cpp'; t=open(p).read()
+p='/tmp/claude-0/s/419743353919/scratchpad/veh/cc/heavy.cpp'; t=open(p).read()
 def sub(a,b,n=1):
     global t
     assert t.count(a)==n,(t.count(a),a[:120]); t=t.replace(a,b)
@@ -19,7 +19,7 @@ sub("static V WH=RGB(176,170,156),RE=RGB(128,20,20),ORA=RGB(224,104,20),GU=RGB(6
 # old paint: runs of dirt down the slope, scratches along the ship, soot behind
 sub("    // small print","    { float st=fbm(V(z*16.f,w*2.2f,3.f+p.x*0)),sc=fbm(V(z*2.4f,w*46.f,9.f)),sp=fbm(V(z*7.f,w*7.f,1.f)); k=k*mixf(1.f,.62f,.85f*ss(.50f,.74f,st)*ss(.05f,.8f,w)); k=mix(k,RGB(92,86,76),.55f*ss(.60f,.72f,sc)*ss(.42f,.62f,sp)); k=mix(k,RGB(52,48,44),.60f*ss(.60f,.72f,fbm(V(z*13.f,w*13.f,5.f)))*ss(.40f,.60f,sp)); k=k*mixf(1.f,.55f,.8f*ss(-1.55f,-2.35f,z)*ss(.35f,.65f,n2)); }\n    // small print")
 open(p,'w').write(t)
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/veh/py/v_heavy.py'; t=open(p).read()
+p='/tmp/claude-0/s/419743353919/scratchpad/veh/py/v_heavy.py'; t=open(p).read()
 sub("vmats.paint('paint',wear=1.15,flake=.05,coat=.45,rough=.40,metalfl=.05,dirt=1.)","vmats.paint('paint',wear=1.35,flake=.0,coat=.10,rough=.56,metalfl=.0,dirt=1.15)")
 sub("vmats.paint('skin',wear=1.0,flake=.1,coat=.25,rough=.42,metalfl=.3)","vmats.paint('skin',wear=1.2,flake=.05,coat=.10,rough=.48,metalfl=.35)")
 open(p,'w').write(t); print('ok')

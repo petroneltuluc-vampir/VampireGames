@@ -44,4 +44,4 @@ export function layCut({ X, Z, TX, TZ }, [a, b, k]) {
   const n = Math.round(L[200]), out = []; for (let j = 0, i = 0; j <= n; j++) { const s = j * L[200] / n; while (i < 199 && L[i + 1] < s) i++; const t = (s - L[i]) / (L[i + 1] - L[i]); out.push([F[i][0] + (F[i + 1][0] - F[i][0]) * t, F[i][1] + (F[i + 1][1] - F[i][1]) * t]); } return out;
 }
 """
-open('/home/user/wizard-repo/racing/courses.js','w').write(s)
+open('/home/user/vampiregames/racing/courses.js','w').write(s)

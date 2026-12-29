@@ -1,6 +1,6 @@
 # files.py race|flag|pictures : writes the pictures of the canyon into the game (racing/*.webp)
 import sys,json,os,numpy as np; from PIL import Image
-S='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n15/'; O='/home/user/wizard-repo/racing/'
+S='/tmp/claude-0/s/419743353919/scratchpad/n15/'; O='/home/user/vampiregames/racing/'
 def put(a,name,q): Image.fromarray(a).save(O+name,quality=q,method=6); print(name,a.shape[1],'x',a.shape[0],os.path.getsize(O+name)//1024,'KB')
 def dim(f,k): a=(np.asarray(Image.open(f).convert('RGB')).astype(np.float32)/255)**2.2*np.array(k,np.float32); return (np.clip(a,0,1)**(1/2.2)*255+.5).astype(np.uint8)
 for w in sys.argv[1:]:

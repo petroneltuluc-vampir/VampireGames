@@ -1,0 +1,53 @@
+sky 128.1s
+16226 1:21 sun
++  cam = CAMS.includes(c) ? c : 'low'; camHigh = cam === 'high'; if (save) store.set('cam', cam); for (const b of document.querySelectorAll('.camSeg button')) b.classList.toggle('on', b.dataset.c === cam); if (cam === 'helmet') he
++  const mine = save && RACE.list.find(r => r.me); if (mine) { setMyVehicle(lookOf(mine)); snapCamera(); shown = 0; wake(); }
++}
++for (const s of document.querySelectorAll('.camSeg')) s.addEventListener('click', e => { const c = e.target.dataset && e.target.dataset.c; if (c) setCam(c); });
++addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) setCam(CAMS[(CAMS.indexOf(cam) + 1) % 3]); });
++// the view from inside the helmet: the head moves with the vehicle, but it leans and nods less than the vehicle does, so that the horizon stays calm
++const inHelmet = () => !!bike.userData.eye && cam === 'helmet' && RACE.on && S.state !== 'menu', eyeE = new THREE.Euler(0, 0, 0, 'YXZ');
++function eyeCam(B) {
++  bike.updateMatrixWorld(); B.body.localToWorld(camera.position.set(...B.eye)); const j = Math.max(0, S.shake || 0) * .05, r = () => (Math.random() - .5) * j;
++  camera.up.set(0, 1, 0); camera.quaternion.setFromEuler(eyeE.set((S.pitch || 0) * .7 - .09 + r(), S.yaw + Math.PI - S.bank * .12 + r(), -S.bank * .5 + r()));
++}
++// the inside of the helmet: loaded when this camera is chosen. Its light comes from the same sun and sky as outside
++let HELM = null; const HEAD = { sun: new THREE.Vector3(), q: new THREE.Quaternion(), sunC: new THREE.Color(), amb: new THREE.Color(), lamp: new THREE.Color(), back: .7 * (FOG.r * .3 + FOG.g * .59 + FOG.b * .11) + .02, v: 0, push:
++function helmLoad() { HELM ||= import('./racing/helmet.js').then(m => m.makeHelmet({ THREE, scene })).then(h => { HELM = h; wake(); }, () => { HELM = null; }); }
++function helmDraw(on, dt, B) {
++  if (HELM.on !== on) { HELM.show(on); $('hud').classList.toggle('inside', on); } if (!on) return; const H = HEAD, lamp = S.sh > 0 ? CTF ? TEAMS[myTeam()].col : '#4a9cff' : B.inside[1], look = B.inside[0] + lamp; // with a shield
++  if (H.look !== look) { H.look = look; HELM.colors(B.inside[0], lamp); }
++  HELM.fit(camera.aspect); H.q.copy(camera.quaternion).invert(); H.sun.copy(SUN_DIR).applyQuaternion(H.q); H.sun.z *= -1;
++  H.push += (clamp((S.v - H.v) / Math.max(dt, .004) / 45, -1, 1) - H.push) * (1 - Math.exp(-dt * 6)); H.v = S.v; if (S.shake > H.shake + .08) HELM.kick((S.shake - H.shake) * 1.1); H.shake = Math.max(0, S.shake || 0);
++  const down = S.state === 'crash'; if (down && !H.down) HELM.crack(); H.down = down;
++  H.sunC.copy(sun.color).multiplyScalar(sun.intensity * .34 * (CY && sun.castShadow ? visuals.s ?? 1 : 1)); H.amb.copy(hemi.color).lerp(FOG, .45).multiplyScalar(hemi.intensity * 1.35); { const l = H.amb.r * .3 + H.amb.g * .59 + H
++}
++setCam(store.get('cam', 'low'), false);
+-  bike.visible = !S.dead && !(S.invuln > 0 && Math.floor(now / 90) % 2 === 0);
++  bike.visible = !S.dead && !(S.invuln > 0 && !inHelmet() && Math.floor(now / 90) % 2 === 0);
+-  camTarget(tmpV, tmpL);
+-  const k = 1 - Math.exp(-dt * 7.5);
+-  camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
+-  camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position); if (CANYON) CY.keep(camera.position, .9, S); tubeCam(camera.position, true);
+-  if (S.shake > 0) { S.shake -= dt * 1.5; camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
+-  camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
+-  aimCam();
++  const helmet = inHelmet(); if (S.shake > 0) S.shake -= dt * 1.5;
++  if (helmet) eyeCam(B); else {
++    camTarget(tmpV, tmpL);
++    const k = 1 - Math.exp(-dt * 7.5);
++    camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 12));
++    camera.position.copy(camPos); camClear(dt); if (DUST) shipCam(camera.position); if (CANYON) CY.keep(camera.position, .9, S); tubeCam(camera.position, true);
++    if (S.shake > 0) { camera.position.x += (Math.random() - .5) * S.shake * .6; camera.position.y += (Math.random() - .5) * S.shake * .6; }
++    camera.up.set(-Math.cos(S.yaw) * S.bank * .25, 1, Math.sin(S.yaw) * S.bank * .25).normalize();
++    aimCam();
++  }
+-  aimCam(); scatterUpdate(); mistDraw(); if (DUST) shipsDraw();
++  if (!helmet) aimCam(); if (HELM?.show && (helmet || HELM.on)) helmDraw(helmet, dt, B); scatterUpdate(); mistDraw(); if (DUST) shipsDraw();
+-  S.state = 'menu'; S.t = 0; clearRacers();
++  S.state = 'menu'; S.t = 0; clearRacers(); if (cam === 'helmet') setMyVehicle(ME); // the driver gets the head back
+-  GUN.bolts.push({ by, target, x, z, y, yaw, v, life: LASER.life, col: r.col, own: ownBike(r), ammo: carOf(r.car).ammo, age: 0 }); flash(x, y, z, r.col, 1.5, .09);
++  GUN.bolts.push({ by, target, x, z, y, yaw, v, life: LASER.life, col: r.col, own: ownBike(r), ammo: carOf(r.car).ammo, age: 0 }); flash(x, y, z, r.col, 1.5, .09); if (r.me && HELM?.on) HELM.flash(r.col, .7);
+-window.__FLIGHT = { WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, 
++window.__FLIGHT = { setCam, inHelmet, get HELM() { return HELM; }, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHAR
+Shell cwd was reset to /home/user

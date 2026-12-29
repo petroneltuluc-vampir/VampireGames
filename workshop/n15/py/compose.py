@@ -1,6 +1,6 @@
 # compose.py NAME: the baked light becomes one picture: colour = light from everywhere (square root), and a map of distances to the edge of the sun's shade
 import sys,json,numpy as np; from PIL import Image; from scipy import ndimage as nd
-S='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n15/'; N=sys.argv[1]; J=json.load(open(S+'bake/%s.json'%N)); L=lambda p:np.load(S+'bake/%s-%s.npy'%(N,p)).astype(np.float32); f32=np.float32
+S='/tmp/claude-0/s/419743353919/scratchpad/n15/'; N=sys.argv[1]; J=json.load(open(S+'bake/%s.json'%N)); L=lambda p:np.load(S+'bake/%s-%s.npy'%(N,p)).astype(np.float32); f32=np.float32
 SKY,SAND=np.array([1.0,1.0,1.0],f32)*float(sys.argv[2] if len(sys.argv)>2 else .62),float(sys.argv[3] if len(sys.argv)>3 else 1.0)
 sun,nl,sky,sand=L('sun')[:,:,0],L('normal')[:,:,0],L('sky'),L('sand'); H2,W2=sun.shape; H,W=H2//2,W2//2; A=np.zeros((H,W),f32); C=np.zeros((H,W,3),f32); amb=sky*SKY+sand*SAND; g=amb.mean(2,keepdims=True); amb=g+(amb-g)*.72
 R=6. # texels of the big picture = 1.5 m

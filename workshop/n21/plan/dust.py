@@ -1,4 +1,4 @@
-import sys,json; sys.path.insert(0,'/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n21/plan'); from choose import *; import p5,p6
+import sys,json; sys.path.insert(0,'/tmp/claude-0/s/419743353919/scratchpad/n21/plan'); from choose import *; import p5,p6
 SH={'carrier':(86,35),'ring cruiser':(66,60),'freighter':(76,34),'leviathan':(62,30),'battleship':(92,40)}
 C=[(430,-250,70),(430,170,80),(250,400,68),(150,125,62),(-50,120,62),(-110,400,72),(-385,330,80),(-440,-40,80),(-205,-100,62),(-265,-395,72),(0,-420,72),(55,-130,60),(215,-125,58),(250,-410,68)]
 # [leg, ship, how far its middle is from the middle of the straight, turned round]

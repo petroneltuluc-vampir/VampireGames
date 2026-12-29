@@ -1,5 +1,5 @@
 # a sound that has faded away stops, instead of running on silently. Run once.
-F = '/home/user/wizard-repo/flight.html'; s = open(F, encoding='utf-8').read()
+F = '/home/user/vampiregames/flight.html'; s = open(F, encoding='utf-8').read()
 def sub(a, b):
     global s
     assert s.count(a) == 1, (s.count(a), a[:80]); s = s.replace(a, b)

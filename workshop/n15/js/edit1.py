@@ -1,4 +1,4 @@
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n15/js/canyon.src.js'
+p='/tmp/claude-0/s/419743353919/scratchpad/n15/js/canyon.src.js'
 s=open(p).read()
 def rep(a,b,n=1):
     global s
@@ -27,7 +27,7 @@ rep("relief(u, y + q * 7) * .17 * (t > .9 ? 0 : 1)","relief(u, y + q * 7) * .17 
 rep("const w = y + 2.6 * (noise(u / 38 + seed * 9, seed) - .5) * 2, b = noise(w / 7.5, 41), c = noise(w / 2.6 + 9, 57), k = lerp(.88, 1.1, b) * lerp(.95, 1.05, c), red = smooth((noise(w / 11 + 5, 83) - .5) * 4)","const w = y + 2.6 * (noise(u / 38 + seed * 9, seed) - .5) * 2, b = noise(w / 7.5, 41), c = noise(w / 2.6 + 9, 57), k = lerp(1, 1.24, b) * lerp(.95, 1.05, c), red = smooth((noise(w / 11 + 5, 83) - .5) * 4)")
 open(p,'w').write(s)
 # the floor: finer tracks, fewer painted stones
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n15/py/floor.py'; s=open(p).read()
+p='/tmp/claude-0/s/419743353919/scratchpad/n15/py/floor.py'; s=open(p).read()
 rep("p=np.exp(-(dw/.24)**4)*m; trk=np.maximum(trk,p); h+=-.05*p+.022*m*np.exp(-((np.abs(dw)-.34)/.09)**2); h+=.009*p*np.sign(np.sin(X*2*np.pi*round(LX/.24)/LX+np.abs(dw)*9))","p=np.exp(-(dw/.17)**4)*m*(.45+.55*ss(.3,.6,noise(5,30,33,2))); trk=np.maximum(trk,p); h+=-.026*p+.012*m*np.exp(-((np.abs(dw)-.25)/.07)**2); h+=.0034*p*np.sin(X*2*np.pi*round(LX/.21)/LX+np.abs(dw)*11)")
 rep("sand=mixc(sand,hx('#c39c72'),trk*.62)","sand=mixc(sand,hx('#cfab80'),trk*.5)")
 rep("put(900,.09,.2,","put(620,.09,.17,"); rep("put(130,.2,.46,","put(34,.17,.26,"); rep("put(300,.09,.2,lambda q:1); put(26,.2,.42,lambda q:1)","put(210,.09,.17,lambda q:1); put(10,.17,.25,lambda q:1)")

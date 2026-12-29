@@ -1,5 +1,5 @@
 # writes the chosen courses as data for racing/courses.js
-import sys,json; sys.path.insert(0,'/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n21/plan'); import p6,dust2; from choose import *
+import sys,json; sys.path.insert(0,'/tmp/claude-0/s/419743353919/scratchpad/n21/plan'); import p6,dust2; from choose import *
 out={}
 def pack(E,X,sel,G,**k):
     J=[(q[0],'pass' if z=='pass' else 'jump') for z,q in sel if z in('jump','pass')]; K=[(q[0],q[1],q[2]) for z,q in sel if z=='cut']; return dict(n=len(X),C=[[round(float(a),1),round(float(b),1),r] for a,b,r in E],gates=[int(g) for g in G],ramps=J,cuts=K,**k)

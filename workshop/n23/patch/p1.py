@@ -1,6 +1,6 @@
 # the upright card table: same size as lying down, and the table turns with the phone
 import re
-R = '/home/user/wizard-repo/'
+R = '/home/user/vampiregames/'
 def sub(name, pairs):
     p = R + name; t = open(p, encoding='utf-8').read()
     for a, b in pairs:

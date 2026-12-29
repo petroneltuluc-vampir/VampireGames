@@ -1,5 +1,5 @@
 import subprocess,re
-R='/home/user/wizard-repo'
+R='/home/user/vampiregames'
 s=subprocess.check_output(['git','-C',R,'show','3400575:flight.html']).decode()
 rd=lambda f:open(f).read()
 def rep(a,b,n=1):

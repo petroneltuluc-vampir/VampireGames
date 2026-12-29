@@ -1,6 +1,6 @@
 // pictures of the canyon in the game itself: see.js OUT.png track level place [place ...]
 // place for the race: s[:w[:v[:up]]], or cK@m[:w[:v[:up]]] = m metres along shortcut K   for the flag game: x:z:yawInDegrees[:up]     up: metres above the ground (then in the air)
-const {open}=require('/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/seq/common.js'),fs=require('fs'),{execFileSync}=require('child_process');
+const {open}=require('/tmp/claude-0/s/419743353919/scratchpad/seq/common.js'),fs=require('fs'),{execFileSync}=require('child_process');
 const [,,out,track,level,...L]=process.argv;(async()=>{const {b,e,p}=await open('?track='+track+(process.env.Q||''),{viewport:{width:+(process.env.W||900),height:+(process.env.H||430)},deviceScaleFactor:1},`localStorage.setItem('flight-gfxLevel','${level}');localStorage.setItem('flight-gfx','"high"');localStorage.setItem('flight-bots','3');localStorage.setItem('flight-bots-flag','3');localStorage.setItem('flight-car','"${process.env.CAR||'bike'}"');localStorage.setItem('flight-who','"${process.env.WHO||'vlad'}"')`);
 await p.evaluate(l=>{window.requestAnimationFrame=()=>0;__FLIGHT.setLevel(l);document.getElementById('bStart').click()},+level);await p.waitForTimeout(500);await p.addStyleTag({content:process.env.HUD?'/**/':'#hud,#msg{display:none!important}'});const F=[];
 for(const q of L){const a=q.split(':').map(v=>v[0]==='c'?v:Number(v));console.log(q,await p.evaluate(a=>{const F=__FLIGHT,S=F.S,flag=F.MODE==='flag';S.state='fly';F.RACE.started=true;let up;

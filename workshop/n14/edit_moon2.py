@@ -1,4 +1,4 @@
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/cc/moon.cpp'; t=open(p).read()
+p='/tmp/claude-0/s/419743353919/scratchpad/bl/cc/moon.cpp'; t=open(p).read()
 R=[
 # spikes of the brows: broader, swept back. Hollow cheeks deeper. The woman's mouth: cold, not grumpy
 ("B(V(.77f,9.27f,.80f),V(.86f,9.43f,.52f),V(.95f,9.74f,.18f),.036f*w,.004f,.05f,10);","B(V(.72f,9.22f,.86f),V(.88f,9.40f,.50f),V(1.00f,9.72f,.02f),.054f*w,.004f,.055f,12);"),

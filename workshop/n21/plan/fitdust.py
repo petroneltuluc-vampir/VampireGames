@@ -1,5 +1,5 @@
 # moves the corners a little at random until every ship has its straight piece, no two ways come too close and the length is right
-import sys; sys.path.insert(0,'/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n21/plan'); import numpy as np, math
+import sys; sys.path.insert(0,'/tmp/claude-0/s/419743353919/scratchpad/n21/plan'); import numpy as np, math
 from concurrent.futures import ProcessPoolExecutor
 from dust import C,PUT,SH
 N=len(C); NEED=np.full(N,26.); WIDE=np.full(N,8.)

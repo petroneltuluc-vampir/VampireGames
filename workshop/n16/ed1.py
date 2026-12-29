@@ -1,4 +1,4 @@
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/veh/cc/needle.cpp'; t=open(p).read()
+p='/tmp/claude-0/s/419743353919/scratchpad/veh/cc/needle.cpp'; t=open(p).read()
 def sub(a,b,n=1):
     global t
     assert t.count(a)==n,(t.count(a),a[:120]); t=t.replace(a,b)

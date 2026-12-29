@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n21/plan'); from dust import *; import dust
+import sys; sys.path.insert(0,'/tmp/claude-0/s/419743353919/scratchpad/n21/plan'); from dust import *; import dust
 B=[(373, -186, 73), (363, 229, 71), (244, 323, 86), (-51, 317, 57), (-7, 82, 57), (-335, 228, 58), (-412, 43, 57), (-353, -234, 63), (-245, -318, 74), (13, -472, 64), (16, -291, 80), (16, -111, 65), (91, 31, 59), (284, -353, 59)]
 def plan(C=B):
     E,m,X,bad,Sh=lay(C)

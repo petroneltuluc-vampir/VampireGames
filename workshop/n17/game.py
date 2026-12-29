@@ -1,5 +1,5 @@
 # changes in the game for the longer ships
-R='/home/user/wizard-repo/'
+R='/home/user/vampiregames/'
 def ed(f,L):
     t=open(R+f).read()
     for a,b in L:

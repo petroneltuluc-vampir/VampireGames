@@ -1,4 +1,4 @@
-B='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/'
+B='/tmp/claude-0/s/419743353919/scratchpad/bl/'
 def ed(p,R):
     t=open(B+p).read()
     for a,b in R: assert t.count(a)==1,(p,t.count(a),a[:110]); t=t.replace(a,b)

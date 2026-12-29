@@ -1,4 +1,4 @@
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/veh/cc/shoe.cpp'; t=open(p).read()
+p='/tmp/claude-0/s/419743353919/scratchpad/veh/cc/shoe.cpp'; t=open(p).read()
 def sub(a,b,n=1):
     global t
     assert t.count(a)==n,(t.count(a),a[:120]); t=t.replace(a,b)
@@ -33,6 +33,6 @@ sub("static V sPaint(int m,V p,V c){","static inline bool y_in(float y){return y
 sub("if(m==LEATHER) return RGB(112,52,26)","if(m==LEATHER) return RGB(74,38,24)")
 sub("float hh=.074f;","float hh=.082f;")
 open(p,'w').write(t)
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/veh/py/v_shoe.py'; t=open(p).read()
+p='/tmp/claude-0/s/419743353919/scratchpad/veh/py/v_shoe.py'; t=open(p).read()
 sub("vmats.glow('glow',7.,.22)","vmats.glow('glow',3.2,.12)"); sub("under=(.10,.075,.055),dirt=.9","under=(.13,.085,.050),dirt=1.")
 open(p,'w').write(t); print('ok')

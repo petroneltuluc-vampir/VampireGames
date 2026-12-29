@@ -1,5 +1,5 @@
 # the game side of the new ships: fleet.js
-p='/home/user/wizard-repo/fleet.js'; t=open(p).read()
+p='/home/user/vampiregames/fleet.js'; t=open(p).read()
 def sub(a,b,n=1):
     global t
     assert t.count(a)==n,(t.count(a),a[:140]); t=t.replace(a,b)

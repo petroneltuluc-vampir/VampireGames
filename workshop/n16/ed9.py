@@ -1,4 +1,4 @@
-B='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/veh/'
+B='/tmp/claude-0/s/419743353919/scratchpad/veh/'
 p=B+'cc/cube.cpp'; t=open(p).read()
 def sub(a,b,n=1):
     global t

@@ -92,6 +92,6 @@ rep("  { const [a, b] = at(0, 0); g.strokeStyle = 'rgba(255,255,255,.45)';","  i
 # words
 rep("'Capture the flag between giant sequoias. Two teams, two flags, a wide mossy forest where glowing seeds spin down from the trees.'","'Capture the flag on a strange bright planet. Two teams, two flags, three wide paths, and trees made of balls, bowls and spirals.'")
 rep("c.innerHTML = 'Fly in the <b>valleys between the roots</b>. High roots lead your bike along them. You can hop over their low ends. Only trunks and stones make you crash.'","c.innerHTML = 'Three <b>bright paths</b> lead from base to base. You can also fly anywhere between the trees. If you only brush a tree, your bike slides past it. You crash when you hit it head-on.'")
-open('/home/user/wizard-repo/flight.html','w').write(s); print(len(s))
+open('/home/user/vampiregames/flight.html','w').write(s); print(len(s))
 for w in ['mossy','rootsAt','rootTop','valleyH','LOGS','SEEDS','logDist','MUM_LEGS','texRedBark','sequoia','Sequoia','TREES','woodFree','ROOT','trunkR','SEED_COLS','texGround','root']:
     for m in re.finditer(r'\b'+w,s): print(w,s.count('\n',0,m.start())+1,s[max(0,m.start()-30):m.start()+50].replace('\n','|'))

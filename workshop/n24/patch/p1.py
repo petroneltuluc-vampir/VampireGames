@@ -1,6 +1,6 @@
 # the race: recorded shots, one kind per vehicle. Run once.
 import re
-F = '/home/user/wizard-repo/flight.html'; s = open(F, encoding='utf-8').read(); s0 = s
+F = '/home/user/vampiregames/flight.html'; s = open(F, encoding='utf-8').read(); s0 = s
 def sub(a, b, n=1):
     global s
     assert s.count(a) == n, (s.count(a), a[:90]); s = s.replace(a, b)

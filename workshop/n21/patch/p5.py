@@ -1,6 +1,6 @@
 # no texts during a race; in capture the flag one small line with notices about the flag
 import sys,re
-F='/home/user/wizard-repo/flight.html'; s=open(F,encoding='utf-8').read()
+F='/home/user/vampiregames/flight.html'; s=open(F,encoding='utf-8').read()
 def rep(a,b,n=1):
     global s
     if s.count(a)!=n: print('NOT',s.count(a),'times:',a[:150]); sys.exit(1)

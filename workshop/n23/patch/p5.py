@@ -1,5 +1,5 @@
 # The computer player's wait counts from the last move. Before, every connection that came back started it again, so with a shaky line it could wait for ever.
-R = '/home/user/wizard-repo/'
+R = '/home/user/vampiregames/'
 END = {
  'oracle': ("  const delay = G.phase === 'play' && !G.trick.length && G.lastTrick ? 2600 : 1000; // let people see the last trick\n", None, "  }, delay);\n}", "  }, delay - (performance.now() - moved));\n}"),
  'escoba': (None, None, "  }, 1700); // time to see the last move\n}", "  }, 1700 - (performance.now() - moved)); // time to see the last move\n}"),

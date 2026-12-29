@@ -1,5 +1,5 @@
 // every character in the menu, on an upright phone (360 wide), an upright bigger one and a sideways one; texts, faces, saved old choices
-const {open}=require('/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/seq/common.js'),O='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n14/m/';require('fs').mkdirSync(O,{recursive:true});
+const {open}=require('/tmp/claude-0/s/419743353919/scratchpad/seq/common.js'),O='/tmp/claude-0/s/419743353919/scratchpad/n14/m/';require('fs').mkdirSync(O,{recursive:true});
 const only=process.argv[2],W=(process.argv[3]||'vlad krix volt ssar gogmog falx rigel nocta vespira nyx zsira idada marea vega').split(' ');
 (async()=>{for(const [n,o] of [['up',{viewport:{width:360,height:760},hasTouch:true,isMobile:true,deviceScaleFactor:2}],['side',{viewport:{width:760,height:360},hasTouch:true,isMobile:true,deviceScaleFactor:2}]].filter(x=>!only||x[0]===only)){
   const {b,e,p}=await open('?track=mushroom-race',o,`localStorage.setItem('flight-gfxLevel','3')`);await p.waitForTimeout(700);await p.mouse.click(o.viewport.width*.3,o.viewport.height*.25);await p.waitForTimeout(400);

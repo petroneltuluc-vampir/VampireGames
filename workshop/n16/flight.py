@@ -1,4 +1,4 @@
-p='/home/user/wizard-repo/flight.html'; t=open(p).read()
+p='/home/user/vampiregames/flight.html'; t=open(p).read()
 def sub(a,b,n=1):
     global t
     assert t.count(a)==n,(t.count(a),a[:140]); t=t.replace(a,b)
@@ -22,6 +22,6 @@ sub("  return out;\n})();\n","""  { // rockets: a small body with four fins that
 })();
 """)
 open(p,'w').write(t)
-p='/home/user/wizard-repo/index.html'; t=open(p).read()
+p='/home/user/vampiregames/index.html'; t=open(p).read()
 sub("12 aliens, 10 strange vehicles, 7 worlds.","12 aliens, 11 strange vehicles, 7 worlds.")
 open(p,'w').write(t); print('ok')

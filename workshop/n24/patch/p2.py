@@ -1,5 +1,5 @@
 # a second try for the file at the next race, and the sources. Run once.
-D = '/home/user/wizard-repo/'
+D = '/home/user/vampiregames/'
 def sub(f, a, b):
     s = open(D + f, encoding='utf-8').read(); assert s.count(a) == 1, (f, s.count(a), a[:80]); open(D + f, 'w', encoding='utf-8').write(s.replace(a, b))
 sub('flight.html', "function audioInit() {\n  if (AU.ctx || !AU.on) return;\n", "function audioInit() {\n  if (!AU.on) return; if (AU.ctx) return shotsLoad(); // tries again if the file did not come last time\n")

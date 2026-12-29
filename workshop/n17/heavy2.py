@@ -1,5 +1,5 @@
 # the heavy fighter, long version: writes cc/heavy.cpp from cc/heavy-1116.cpp
-B='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/veh/cc/'; t=open(B+'heavy-1116.cpp').read()
+B='/tmp/claude-0/s/419743353919/scratchpad/veh/cc/'; t=open(B+'heavy-1116.cpp').read()
 def ed(a,b,n=1):
     global t
     assert t.count(a)==n,(t.count(a),a[:150]); t=t.replace(a,b)

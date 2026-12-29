@@ -1,4 +1,4 @@
-R = '/home/user/wizard-repo/'
+R = '/home/user/vampiregames/'
 def sub(name, pairs):
     p = R + name; t = open(p, encoding='utf-8').read()
     for a, b in pairs:

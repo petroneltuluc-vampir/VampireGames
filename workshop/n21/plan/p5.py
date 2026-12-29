@@ -1,4 +1,4 @@
-import sys,json; sys.path.insert(0,'/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/n21/plan'); from cuts import *
+import sys,json; sys.path.insert(0,'/tmp/claude-0/s/419743353919/scratchpad/n21/plan'); from cuts import *
 def legs(C):
     n=len(C); t=[]; 
     for i in range(n):

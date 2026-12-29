@@ -1,4 +1,4 @@
-p='/tmp/claude-0/-home-user/e392792f-a61d-5883-a532-8dc523d4cbba/scratchpad/bl/cc/moon.cpp'; t=open(p).read()
+p='/tmp/claude-0/s/419743353919/scratchpad/bl/cc/moon.cpp'; t=open(p).read()
 R=[
 # ---- faces: heavy brows that meet low over the nose, folds between them, hollow cheeks, corners of the mouth that pull down
 ("static float headF(V p){ V q=mirx(p); float d=chin(p,faceD(p));",
