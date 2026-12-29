@@ -1,4 +1,4 @@
-// The chat and the light/dark button of the game pages (Robot Oracle, Escoba, Chess).
+// The chat and the light/dark button of the card games.
 // Everyone sends to the host, who keeps the last messages with the table and passes them on.
 // It lives outside the main area, so a redraw of the table never disturbs what you are typing.
 // The game passes in T: role, V, G, conns, token, connected, save(), send(msg), myTurn(V), sound(), toast(text), h().
@@ -15,7 +15,7 @@ document.getElementById('toast').insertAdjacentHTML('beforebegin', `<button id="
 </section>`);
 const CHAT_KEEP = 60, CHAT_LEN = 200;
 const chatUI = Object.fromEntries(['chat', 'chatBtn', 'chatNew', 'chatPeek', 'chatTurn', 'chatList', 'chatForm', 'chatText', 'chatClose'].map(id => [id, document.getElementById(id)]));
-let chatMsgs = [], chatUnread = 0, chatReady = false, peekTimer = null;
+let chatMsgs = [], chatUnread = 0, chatReady = false, peekTimer = null, line = null; // line: the last message, below your cards (land.js)
 const chatClean = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_LEN);
 const myTableName = () => { const V = T.V; return V && V.me >= 0 ? V.seats[V.me].name : null; };
 function chatHost(token, text) { // host only: check it, keep it, pass it on
@@ -38,7 +38,10 @@ function chatGot(list, all) { // all: the messages from before you arrived
     const others = add.filter(m => m.n !== myTableName());
     if (others.length && !all) {
       T.sound();
-      if (chatUI.chat.hidden) { chatUnread += others.length; const m = others[others.length - 1]; chatUI.chatPeek.replaceChildren(h('b', { text: m.n + ': ' }), m.x); chatUI.chatPeek.hidden = false; clearTimeout(peekTimer); peekTimer = setTimeout(() => chatUI.chatPeek.hidden = true, 4500); }
+      if (chatUI.chat.hidden) {
+        chatUnread += others.length; const m = others[others.length - 1]; chatUI.chatPeek.replaceChildren(h('b', { text: m.n + ': ' }), m.x); chatUI.chatPeek.hidden = !!line; line?.classList.add('new');
+        clearTimeout(peekTimer); peekTimer = setTimeout(() => { chatUI.chatPeek.hidden = true; line?.classList.remove('new'); }, 4500);
+      }
     }
     chatDraw();
   }
@@ -53,35 +56,50 @@ function chatDraw() {
   L.scrollTop = L.scrollHeight;
 }
 function chatShow() { // which parts are visible right now
-  const V = T.V, at = !!(T.role && V && V.me >= 0 && (chatMsgs.length || V.seats.some((s, i) => i !== V.me && !s.bot))), open = !chatUI.chat.hidden;
+  const V = T.V, at = !!(T.role && V && V.me >= 0 && (line || chatMsgs.length || V.seats.some((s, i) => i !== V.me && !s.bot))), open = !chatUI.chat.hidden;
   if (!at && open) chatUI.chat.hidden = true;
-  if (!at) chatUI.chatPeek.hidden = true;
-  chatUI.chatBtn.hidden = !at || !chatUI.chat.hidden;
+  if (!at || line) chatUI.chatPeek.hidden = true;
+  chatUI.chatBtn.hidden = !at || !!line || !chatUI.chat.hidden;
   chatUI.chatNew.hidden = !chatUnread; chatUI.chatNew.textContent = chatUnread > 9 ? '9+' : chatUnread;
   chatUI.chatBtn.setAttribute('aria-label', chatUnread ? `Open the chat, ${chatUnread} new` : 'Open the chat');
   chatUI.chatTurn.hidden = !T.myTurn(V);
-  document.body.classList.toggle('haschat', at);
-  document.body.classList.toggle('chatopen', !chatUI.chat.hidden);
-  lift();
+  document.body.classList.toggle('haschat', at && !line);
+  document.body.classList.toggle('chatopen', !chatUI.chat.hidden && !line);
+  if (line) {
+    const m = chatMsgs[chatMsgs.length - 1]; line.querySelector('span').replaceChildren(...(m ? [h('b', { text: (m.n === myTableName() ? 'You' : m.n) + ': ' }), m.x] : ['No messages yet']));
+    line.classList.toggle('none', !m); line.querySelector('i').hidden = !chatUnread; line.querySelector('i').textContent = chatUnread > 9 ? '9+' : chatUnread; line.hidden = !at;
+  }
 }
-// Escoba's hand stays at the bottom of the screen: the button sits in the corner of that panel, off the cards
-function lift() {
-  const bar = document.querySelector('.handbar'), r = bar && bar.getBoundingClientRect(), on = !!r && r.top > 60 && r.top < innerHeight - 70;
-  chatUI.chatBtn.classList.toggle('inbar', on);
-  document.body.style.setProperty('--barbottom', on ? innerHeight - r.top + 'px' : '0px');
+// At the card table the last message stands in a line below your cards, and the open chat covers the cards.
+// under: where the line goes; over: what the chat covers. Nothing: back to the round button.
+function chatTable(under, over) {
+  if (under && !line) {
+    line = h('button', { id: 'chatLine', type: 'button', title: 'Open the chat', onclick: () => chatOpen(true) }, h('span'), h('i', { hidden: true }));
+    line.prepend(chatUI.chatBtn.querySelector('svg').cloneNode(true)); under.prepend(line); over.append(chatUI.chat);
+  } else if (!under && line) { line.remove(); line = null; document.getElementById('toast').before(chatUI.chat); }
+  chatUI.chat.hidden = true; chatUI.chat.className = ''; chatUI.chat.style.cssText = ''; chatShow();
 }
-addEventListener('scroll', lift, { passive: true }); addEventListener('resize', lift);
 function chatOpen(on) {
-  chatUI.chat.hidden = !on; chatUI.chatPeek.hidden = true; if (on) chatUnread = 0;
-  chatShow(); if (on) { chatDraw(); chatPlace(); chatUI.chatText.focus(); } else chatUI.chatText.blur();
+  chatUI.chat.hidden = !on; chatUI.chatPeek.hidden = true; if (on) { chatUnread = 0; line?.classList.remove('new'); }
+  chatShow(); if (on) { chatDraw(); chatPlace(); if (!line || !matchMedia('(pointer:coarse)').matches) chatUI.chatText.focus(); } else { chatUI.chatText.blur(); chatPlace(); }
 }
 function chatReset() { chatMsgs = []; chatUnread = 0; chatReady = false; chatUI.chat.hidden = true; chatUI.chatText.value = ''; }
 // keep the chat above the phone's keyboard
-function chatPlace() { const v = window.visualViewport; if (!v || chatUI.chat.hidden) return; const gap = Math.max(0, innerHeight - v.height - v.offsetTop); chatUI.chat.style.bottom = gap > 40 ? gap + 'px' : ''; chatUI.chat.style.maxHeight = gap > 40 ? v.height - 12 + 'px' : ''; }
-if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, chatPlace);
+let told = false; // does this browser tell how much room the keyboard leaves?
+function chatPlace(guess) {
+  const v = window.visualViewport, c = chatUI.chat; if (!v || (c.hidden && !line)) return;
+  if (line) { // at the card table: while you type, it fills what the keyboard leaves free (guess: no word about it, so the top of the screen)
+    const r = c.parentElement.getBoundingClientRect(), all = r.top + r.height, less = v.height < all - 60, on = !c.hidden && document.activeElement === chatUI.chatText, low = on && (less || (guess === true && !told)); if (on && less) told = true;
+    c.classList.toggle('low', low); c.style.cssText = low ? `position:fixed;left:${r.left}px;width:${r.width}px;top:${v.offsetTop + 3}px;height:${less ? v.height - 6 : Math.max(112, all * .36)}px` : '';
+    if (low) chatUI.chatList.scrollTop = chatUI.chatList.scrollHeight; return;
+  }
+  const gap = Math.max(0, innerHeight - v.height - v.offsetTop); c.style.bottom = gap > 40 ? gap + 'px' : ''; c.style.maxHeight = gap > 40 ? v.height - 12 + 'px' : '';
+}
+if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, () => chatPlace());
 chatUI.chatBtn.onclick = chatUI.chatPeek.onclick = () => chatOpen(true);
 chatUI.chatClose.onclick = () => chatOpen(false);
-chatUI.chat.addEventListener('keydown', e => { if (e.key === 'Escape') { chatOpen(false); chatUI.chatBtn.focus(); } });
+chatUI.chat.addEventListener('keydown', e => { if (e.key === 'Escape') { chatOpen(false); (line || chatUI.chatBtn).focus(); } });
+chatUI.chatText.addEventListener('focus', () => { setTimeout(chatPlace, 300); setTimeout(() => chatPlace(matchMedia('(pointer:coarse)').matches), 900); }); chatUI.chatText.addEventListener('blur', () => setTimeout(chatPlace, 50));
 function chatSend(x) { // true when it is on its way
   if (T.role === 'host') chatHost(T.token, x);
   else if (!T.connected) { T.toast('Not connected to the host right now.'); return false; }
@@ -100,5 +118,6 @@ for (const [x, name] of [['👍', 'Thumbs up'], ['😂', 'Laughing'], ['😮', '
   const b = document.getElementById('mode'), label = () => { const t = VGTheme.dark() ? 'Switch to light mode' : 'Switch to dark mode'; b.setAttribute('aria-label', t); b.title = t; };
   b.addEventListener('click', () => VGTheme.toggle()); window.addEventListener('vg-theme', label); label();
 }
-return { host: chatHost, got: chatGot, show: () => { chatShow(); requestAnimationFrame(lift); }, reset: chatReset };
+return { host: chatHost, got: chatGot, show: chatShow, reset: chatReset, table: chatTable, close: () => { if (!chatUI.chat.hidden) chatOpen(false); } };
 };
+window.VGChat.line = 1; // knows the line below the cards: the pages ask for it, so a new page never runs with an old copy of this file

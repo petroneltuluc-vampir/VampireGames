@@ -22,7 +22,7 @@ android {
     productFlavors {
         cards {
             applicationId 'com.wizardtable.app'
-            manifestPlaceholders = [label: 'Vampire Cards', orientation: 'portrait', scheme: 'vampirecards']
+            manifestPlaceholders = [label: 'Vampire Cards', orientation: 'fullUser', scheme: 'vampirecards']
             buildConfigField 'String', 'APK', '"VampireCards"'
             buildConfigField 'int', 'PORT', '8080'
         }

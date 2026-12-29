@@ -43,15 +43,6 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .sndbtn{padding:4px 10px;font-size:.85rem}
 .qr{background:#fff;border-radius:10px;padding:8px;width:min(220px,70vw);line-height:0;align-self:flex-start}
 .qr svg{width:100%;height:auto;display:block}
-.bidwrap{display:flex;gap:14px;align-items:center;justify-content:center;width:100%}
-.bidwrap .bids{justify-content:flex-start;flex:1;min-width:0}
-.bidtrump{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
-.bidtrump .card{--w:clamp(60px,16.5vw,87px)}
-.rt-trump{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:3px;z-index:2}
-.rt-trump .card{--w:clamp(52px,14vw,72px)}
-.rt-trump .none{width:clamp(52px,14vw,72px);aspect-ratio:1/1.45;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.7rem;color:var(--muted);padding:3px}
-.rt-trump .label{font-size:.65rem}
-.bidtrump .none{width:clamp(60px,16.5vw,87px);aspect-ratio:1/1.45;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:4px}
 .panel > input[type=text]{flex:none;width:100%;max-width:320px}
 .saved{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .saved li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:var(--felt-2)}
@@ -67,47 +58,9 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .info{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .info .item{display:flex;flex-direction:column;gap:2px}
 .info .val{font-weight:700;font-variant-numeric:tabular-nums}
-.opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.seat{background:var(--felt-2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.seat.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
-.seat.offline{opacity:.6}
-.seat .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.seat .meta{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .badge{display:inline-block;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
-.tablemid{min-height:0;align-items:center;justify-content:center;text-align:center}
-.trick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.tcard{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:96px}
-.tcard .who{font-size:.8rem;color:var(--muted);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tcard.win .who{color:var(--gold);font-weight:700}
-.tcard.win .card{box-shadow:0 0 0 3px var(--gold)}
-.msg{font-size:1.05rem}
-.msg.mine{color:var(--gold);font-weight:700}
 
 .s-H{--c1:#e2503f;--c2:#7d1a12;--glow:#ffb35c} .s-S{--c1:#3f82dc;--c2:#15386f;--glow:#9fd0ff} .s-C{--c1:#3ea862;--c2:#134726;--glow:#c9f5b0} .s-D{--c1:#f0c23a;--c2:#8c5806;--glow:#fff1a8}
-.card{--w:clamp(90px,25.5vw,132px);width:var(--w);height:calc(var(--w)*1.45);border-radius:calc(var(--w)*.1);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.02);padding:0;flex:none;font-family:var(--display);color:#fff;border:2px solid rgba(0,0,0,.45);background:var(--c2) var(--scene,none) center/cover no-repeat;box-shadow:0 2px 0 rgba(0,0,0,.4);overflow:hidden;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.7)}
-.card::before{content:"";position:absolute;inset:0;background:var(--frame) center/100% 100% no-repeat;pointer-events:none}
-.card .cr{position:absolute;top:calc(var(--w)*.085);left:calc(var(--w)*.085);font-weight:700;font-size:calc(var(--w)*.2);line-height:1;color:#fff3d6;background:rgba(14,9,24,.5);border:1px solid rgba(243,212,138,.55);border-radius:calc(var(--w)*.05);padding:calc(var(--w)*.015) calc(var(--w)*.035);z-index:1}
-.card .cr.flip{top:auto;left:auto;bottom:calc(var(--w)*.085);right:calc(var(--w)*.085);transform:rotate(180deg)}
-.card .emb{position:relative;display:block;line-height:0;color:#fff8e6;background:radial-gradient(circle,rgba(10,6,20,.45),rgba(10,6,20,0) 70%);border-radius:50%;padding:calc(var(--w)*.07)}
-.card .emb svg{width:calc(var(--w)*.34);height:calc(var(--w)*.34);filter:drop-shadow(0 0 calc(var(--w)*.05) var(--glow,#fff)) drop-shadow(0 1px 1px rgba(0,0,0,.6))}
-.card .num{position:relative;font-weight:700;font-size:calc(var(--w)*.42);line-height:.95;margin-top:calc(var(--w)*.02);color:#fff6e0;text-shadow:0 0 calc(var(--w)*.06) rgba(0,0,0,.95),0 1px 2px rgba(0,0,0,.9)}
-.card .ct{position:relative;font-size:calc(var(--w)*.12);letter-spacing:.12em;font-weight:700;background:rgba(14,9,24,.55);border-top:1px solid rgba(243,212,138,.6);border-bottom:1px solid rgba(243,212,138,.6);padding:1px calc(var(--w)*.06)}
-.card.wiz{--c1:#7656dc;--c2:#1c0f4a;--glow:#c7b4ff;color:var(--gold)}
-.card.wiz .emb{color:#ffd86b}
-.card.wiz .emb svg{width:calc(var(--w)*.52);height:calc(var(--w)*.52)}
-.card.jes{--c1:#a9b3b8;--c2:#3a4347;--glow:#ffd27a}
-.card.jes .emb svg{width:calc(var(--w)*.5);height:calc(var(--w)*.5)}
-.card:not(.small){justify-content:flex-start;padding-top:calc(var(--w)*.12)}
-.card.fig:not(.small) .num{display:none}
-.card:not(.small):not(.fig) .num{font-size:calc(var(--w)*.5);margin-top:calc(var(--w)*.06)}
-.card:not(.small):not(.fig) .emb svg{width:calc(var(--w)*.3);height:calc(var(--w)*.3)}
-.card:not(.small) .emb{padding:calc(var(--w)*.04)}
-.card:not(.small) .emb svg,.card.wiz:not(.small) .emb svg,.card.jes:not(.small) .emb svg{width:calc(var(--w)*.2);height:calc(var(--w)*.2)}
-.card:not(.small) .ct{display:none}
-.card.small{--w:46px}
-.card.small .cr{display:none}
-.card.back{background:repeating-linear-gradient(45deg,var(--wiz-a) 0 7px,var(--felt-2) 7px 14px);color:var(--gold)}
-.card.back .num{font-size:calc(var(--w)*.4)}
 .suit-tag{display:inline-flex;align-items:center;gap:5px}
 .suit-tag .emb{display:inline-block;line-height:0;color:var(--c1)}
 .suit-tag .emb svg{width:1.1em;height:1.1em}
@@ -115,20 +68,6 @@ input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-widt
 .suitbtn .emb{line-height:0} .suitbtn .emb svg{width:30px;height:30px}
 .cpu{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:5px;vertical-align:2px}
 .players .away{color:var(--bad);font-size:.8rem;margin-left:6px}
-button.card{cursor:pointer;transition:transform .12s}
-button.card.ok:hover{transform:translateY(-6px)}
-button.card.ok{box-shadow:0 0 0 2px var(--gold),0 2px 0 rgba(0,0,0,.35)}
-button.card.no:disabled{opacity:.4;cursor:not-allowed}
-.hand .card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
-.hand button.card.no{opacity:.4}
-.hand .card.dragging{opacity:.25}
-.card.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;transform:rotate(-3deg) scale(1.08);box-shadow:0 14px 28px rgba(0,0,0,.55);transition:none}
-button.card:disabled{opacity:1;cursor:default}
-.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.seatcard{display:flex;gap:4px;margin-top:4px}
-.bids{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.bids button{min-width:44px;font-variant-numeric:tabular-nums;font-weight:700}
-.suitpick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .scroll{overflow-x:auto}
 table.sheet{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:.9rem}
 .sheet th,.sheet td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -140,68 +79,17 @@ table.sheet{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100
 details summary{cursor:pointer;color:var(--muted)}
 .rules{font-size:.92rem;color:var(--muted)}
 .rules p{max-width:65ch;margin:.3em 0}
-/* round table */
-.rt{position:relative;width:100%;max-width:540px;margin:8px auto 0;aspect-ratio:1/1.3}
-.rt-felt{position:absolute;inset:11% 9%;border-radius:50%;background:radial-gradient(ellipse at 50% 42%,var(--table),var(--table-2));border:7px solid var(--rim);box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.4)}
-.rt-seat{position:absolute;transform:translate(-50%,-50%);width:clamp(84px,25%,124px);background:var(--felt-2);border:1px solid var(--line);border-radius:12px;padding:7px 6px 5px;text-align:center;line-height:1.25;z-index:2}
-.rt-seat.me{background:var(--felt)}
-.rt-seat.turn{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(224,173,76,.55)}
-.rt-seat.offline{opacity:.55}
-.rt-name{font-weight:700;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rt-meta{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.rt-tag{position:absolute;top:0;left:50%;transform:translate(-50%,-65%);font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:var(--gold-ink);border-radius:6px;padding:1px 7px;white-space:nowrap}
-.rt-tag.next{background:var(--bg);color:var(--gold);border:1px solid var(--gold)}
-.rt-dealer{position:absolute;top:-9px;right:-9px;width:22px;height:22px;border-radius:50%;background:var(--card);color:var(--card-ink);font-weight:700;font-size:.75rem;display:flex;align-items:center;justify-content:center;border:2px solid var(--gold)}
-.rt-card{position:absolute;transform:translate(-50%,-50%);z-index:3}
-.rt-card .card{--w:clamp(60px,16.5vw,87px)}
-.rt-card.win .card{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(224,173,76,.6)}
-.rt-card.blind .card{--w:clamp(57px,15.75vw,78px)}
-.rt-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:0;color:var(--table-ink);text-align:center}
-.rt-center .card{--w:clamp(51px,13.5vw,66px)}
-.rt-lbl{font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;opacity:.85;white-space:nowrap}
-/* Escoba */
-.card.sp{background:#fbf7ec var(--scene) center/100% 100% no-repeat;border:1px solid #cdbf9f;color:#2a2118;text-shadow:none;box-shadow:0 2px 0 rgba(0,0,0,.35)}
-.card.sp::before{display:none}
-.card.sp .emb,.card.sp .num,.card.sp .ct,.card.sp .cr{display:none}
-.s-O{--c1:#f0c23a;--c2:#8c5806;--glow:#fff1a8} .s-C{--c1:#e2503f;--c2:#7d1a12;--glow:#ffb35c} .s-E{--c1:#3f82dc;--c2:#15386f;--glow:#9fd0ff} .s-B{--c1:#3ea862;--c2:#134726;--glow:#c9f5b0}
-.card .vchip{position:absolute;top:calc(var(--w)*.085);right:calc(var(--w)*.085);width:calc(var(--w)*.26);height:calc(var(--w)*.26);border-radius:50%;background:var(--gold);color:var(--gold-ink);font-weight:700;font-size:calc(var(--w)*.15);display:flex;align-items:center;justify-content:center;text-shadow:none;z-index:1;font-family:var(--body)}
-.card.small .vchip{display:none}
-.hand button.card.sel{transform:translateY(-12px);box-shadow:0 0 0 3px var(--gold),0 10px 18px rgba(0,0,0,.45)}
-.rt-pile{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);width:58%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-content:center;z-index:3}
-.rt-pile .card{--w:clamp(54px,16vw,76px)}
-.rt.esc{aspect-ratio:1/1.35}
-.rt-pile button.card{cursor:pointer}
-.rt-pile .card.picked{transform:translateY(-8px);box-shadow:0 0 0 3px var(--gold),0 8px 14px rgba(0,0,0,.45)}
-.rt-pile .card.dim{opacity:.4}
-.rt-pile .card.pend{box-shadow:0 0 0 3px #fff,0 0 16px rgba(255,255,255,.55)}
-.handbar{position:sticky;bottom:0;z-index:20;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 20px rgba(0,0,0,.45);gap:8px}
-.handbar .msg{text-align:center}
-.handbar .hand .card{--w:clamp(76px,22vw,110px)}
-.info-compact{padding:10px 14px}
-.info-compact .info{gap:4px 16px}
-.rt-pile .card.cand{box-shadow:0 0 0 3px var(--gold),0 0 14px rgba(224,173,76,.6)}
-.takes{display:flex;flex-direction:column;gap:8px;width:100%;max-width:420px}
-.takes button{text-align:left}
-.lastmove{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
-.lastmove .card{--w:40px}
-.sub.escoba,.msg.escoba{color:var(--gold);font-weight:700}
-.team{display:inline-block;font-size:.65rem;font-weight:700;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:1px;background:var(--felt);border:1px solid var(--line);color:var(--ink)}
-.games{display:flex;gap:10px;flex-wrap:wrap}
-.games a{color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:6px 12px}
-@media (prefers-reduced-motion:reduce){button.card{transition:none}button.card.ok:hover{transform:none}}
 /* ---------- chess ---------- */
-.boardpanel{padding:12px;gap:10px;align-items:stretch}
-.boardwrap{width:min(100%,560px);margin:0 auto}
-.board{position:relative;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:7px solid var(--rim);border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #2b1a0d,0 10px 26px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none;touch-action:manipulation;background:#7a4d2c}
-.board.robots{border-color:#3a4552;box-shadow:0 0 0 1px #0b0f14,0 0 18px rgba(63,216,255,.18),0 10px 26px rgba(0,0,0,.45)}
-button.sq{position:relative;display:block;width:100%;height:auto;aspect-ratio:1;min-width:0;margin:0;padding:0;border:0;border-radius:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.board{position:relative;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:calc(var(--u)*5px) solid var(--rim);border-radius:calc(var(--u)*9px);overflow:hidden;box-shadow:0 0 0 1px #2b1a0d,0 3px 12px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;touch-action:manipulation;background:#7a4d2c}
+.board.robots{border-color:#3a4552;box-shadow:0 0 0 1px #0b0f14,0 3px 12px rgba(0,0,0,.35)}
+#land button.sq{position:relative;display:block;width:100%;height:auto;aspect-ratio:1;min-width:0;margin:0;padding:0;border:0;border-radius:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button.sq:hover{border:0}
 button.sq:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 .sq.lt{background:#ecd6ae}
 .sq.dk{background:#b07f52}
 .board.robots .sq.lt{background:#bcc7d1}
 .board.robots .sq.dk{background:#5d6b7a}
-.sq.last::before,.sq.sel::before{content:"";position:absolute;inset:0}
+.sq.last::before,.sq.sel::before,.sq.aim::before{content:"";position:absolute;inset:0}
 .sq.last::before{background:rgba(255,213,74,.42)}
 .sq.sel::before{background:rgba(92,196,138,.6)}
 .board .sq.chk,.board.robots .sq.chk{background:radial-gradient(circle,#ff5a48 0,#e0302a 35%,rgba(224,48,42,0) 72%),var(--chk-base,#b07f52)}
@@ -212,40 +100,44 @@ button.sq:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 .pc.ghost{position:fixed;z-index:60;pointer-events:none;background:center/contain no-repeat;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))}
 .sq .dot{position:absolute;left:35%;top:35%;width:30%;height:30%;border-radius:50%;background:rgba(18,30,22,.38);pointer-events:none}
 .sq .ring{position:absolute;inset:5%;border-radius:50%;box-shadow:inset 0 0 0 calc(var(--sqw,40px)*.08) rgba(18,30,22,.42);border:4px solid rgba(18,30,22,.42);pointer-events:none}
-.sq .co{position:absolute;font:700 clamp(8px,2.2vw,11px)/1 var(--body);pointer-events:none;opacity:.8}
+.sq .co{position:absolute;font:700 clamp(8px,calc(var(--u,1)*10.5px),17px)/1 var(--body);pointer-events:none;opacity:.8}
 .sq .co.rk{left:3px;top:3px}
 .sq .co.fl{right:3px;bottom:2px}
 .sq.lt .co{color:#8a5a33}
 .sq.dk .co{color:#f3e2c0}
 .board.robots .sq.lt .co{color:#4a5866}
 .board.robots .sq.dk .co{color:#dfe7ee}
-.promo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:var(--felt);border:1px solid var(--gold);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.55)}
-.promo .pbtn{position:relative;width:min(16vw,70px);height:min(16vw,70px);padding:0;background:#ecd6ae;border:2px solid var(--line)}
-.promo .pbtn:hover{border-color:var(--gold)}
-.promo .pbtn .pc{position:absolute;inset:6%;background:center/contain no-repeat}
-.pbar{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:12px;background:var(--felt-2);border:1px solid var(--line);width:min(100%,560px);margin:0 auto}
-.pbar.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
-.pcolor{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #000}
-.pcolor.w{background:#f7efdc}
-.pcolor.b{background:#2b2420;border-color:#c9b99a}
-.pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.pname{font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.taken{display:flex;flex-wrap:wrap;align-items:center;min-height:18px}
-.taken .tk{width:18px;height:18px;margin-right:-5px;background:center/contain no-repeat}
-.taken .sub{margin-left:9px;font-size:.8rem}
-.clock{flex:none;font:700 1.25rem/1 var(--body);font-variant-numeric:tabular-nums;padding:6px 10px;border-radius:8px;background:#0c0e1f;color:var(--muted);min-width:4.2em;text-align:center}
-.clock.run{background:var(--gold);color:var(--gold-ink)}
-.clock.low{color:var(--bad)}
-.clock.run.low{background:var(--bad);color:#fff}
-.boardpanel .msg{text-align:center}
-.boardpanel > .row{justify-content:center}
-.moves{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 14px;max-height:180px;overflow-y:auto;font-variant-numeric:tabular-nums}
-.moves li{display:grid;grid-template-columns:2.4em 1fr 1fr;gap:4px}
-.moves .mn{color:var(--muted)}
-.moves li:last-child span:not(.mn){color:var(--gold)}
+.sq.aim::before{background:rgba(255,205,60,.62);box-shadow:inset 0 0 0 calc(var(--u)*3px) var(--hi)}
+.sq .pc.from{opacity:.32}
+/* at the table: --u comes from land.css */
+#lLeft.chess{background:none;box-shadow:none;border-radius:0;display:grid;place-items:center;container-type:size;margin-right:0}
+#lLeft.chess::before{display:none}
+.chess .board{width:min(100cqw,100cqh)}
+#land.up:has(.chess) #lTable{grid-template-rows:auto min(100vw,56vh) minmax(0,1fr)}
+.pbars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*3px) calc(var(--u)*6px)}.pbars.mine{grid-template-columns:minmax(0,1.26fr) minmax(0,1fr)}
+.pbar{display:flex;align-items:center;gap:calc(var(--u)*5px);padding:calc(var(--u)*4px) calc(var(--u)*5px) calc(var(--u)*4px) calc(var(--u)*9px);border-radius:calc(var(--u)*12px);background:var(--felt);box-shadow:var(--shadow),0 0 0 1px var(--line);min-height:calc(var(--u)*37px)}
+.pbar.turn{box-shadow:0 0 0 calc(var(--u)*3px) var(--hi)}.pbar.off{opacity:.62}
+.pname{flex:1;display:flex;align-items:center;gap:calc(var(--u)*5px);font-weight:700;font-size:calc(var(--s)*1.13);min-width:0}.pname>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcolor{flex:none;width:calc(var(--u)*14px);height:calc(var(--u)*14px);border-radius:50%;border:1.5px solid #2b2420}.pcolor.w{background:#fbf4e4}.pcolor.b{background:#2b2420;box-shadow:0 0 0 1px var(--muted)}
+.taken{display:flex;align-items:center;height:calc(var(--u)*18px);padding-left:calc(var(--u)*7px);min-width:0;color:var(--muted);font-size:var(--s);font-weight:700}
+.taken .tk{flex:none;width:calc(var(--u)*18px);height:calc(var(--u)*18px);margin-right:calc(var(--u)*-8px);background:center/contain no-repeat}.taken.many .tk{margin-right:calc(var(--u)*-11px)}.taken .more{margin-left:calc(var(--u)*12px)}
+.clock{flex:none;font-weight:700;font-size:calc(var(--t)*1.2);font-variant-numeric:tabular-nums;padding:calc(var(--u)*3px) calc(var(--u)*6px);border-radius:calc(var(--u)*8px);background:var(--felt-2);min-width:calc(var(--u)*50px);text-align:center;line-height:1.2}
+.clock.run{background:var(--ink);color:var(--bg)}.clock.low{color:var(--bad)}.clock.run.low{background:var(--bad);color:#fff}
+.moves{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
+.moves li{display:grid;grid-template-columns:2.4em 1fr 1fr;gap:4px}.moves .mn{color:var(--muted)}
+.moves .now{color:var(--gold);font-weight:700}
+#lA .moves{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 14px}
+#lMid:has(.moves){-webkit-mask-image:linear-gradient(transparent,#000 1.3em);mask-image:linear-gradient(transparent,#000 1.3em)}
+#lMid .moves{align-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*3px) calc(var(--u)*16px);padding:calc(var(--u)*4px) calc(var(--u)*8px);font-size:calc(var(--t)*1.1)}
+.become{display:flex;gap:calc(var(--u)*7px)}
+#land .become button{position:relative;width:calc(var(--u)*66px);height:calc(var(--u)*66px);padding:0;background:#ecd6ae;border-radius:calc(var(--u)*13px);box-shadow:var(--shadow)}
+#land .become button.on{box-shadow:0 0 0 calc(var(--u)*4px) var(--hi)}
+.become .pc{position:absolute;inset:6%;background:center/contain no-repeat}
 .pcprev{display:inline-block;width:30px;height:30px;background:center/contain no-repeat}
+:root[data-theme=dark] .pcprev,:root[data-theme=dark] .taken .tk{filter:drop-shadow(0 0 .8px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(255,255,255,.55))}
 </style>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="land.css">
 </head>
 <body>
 <div class="wrap">
@@ -261,12 +153,15 @@ button.sq:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 <script src="scores.js"></script>
 <script src="chat.js"></script>
 <script src="table.js"></script>
+<script src="land.js"></script>
 <script src="store.js"></script>
 <script>if (location.protocol === 'http:' && location.port === '8080') document.write('<script src="local.js"><\/script>');</script>
+<script>// the connection broke while the game was loading: say so instead of an empty page
+if (!(window.VGLand && window.VGChat && VGChat.line && window.VGTable && window.VGScores && [...document.querySelectorAll('link[rel=stylesheet]')].every(l => l.sheet))) addEventListener('load', () => { document.getElementById('main').innerHTML = '<section class="panel"><h2>The game didn\'t load completely</h2><p class="sub">Check your internet connection, then load it again.</p><button class="primary">Load again</button></section>'; document.querySelector('#main button').onclick = () => Promise.all([...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => fetch(e.src || e.href, { cache: 'reload' }).catch(() => {}))).then(() => location.reload()); });</script>
 <script>
 (() => {
 /* ================= constants & rules ================= */
-const APP_VERSION = '13';
+const APP_VERSION = '14';
 const MAX_SEATS = 2, MIN_SEATS = 2;
 const ID_PREFIX = 'chess-table-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -579,7 +474,7 @@ const conns = new Map();  // host only: token -> connection
 const clientConns = new Map(); // host only: player's encrypted key -> connection
 let hostMqs = [], hostKeys = null, hostPub = null, hostSid = null, freshTable = false, hostQueue = Promise.resolve();
 let connState = '';       // text in the header
-let lostHost = false, pending = false, confirmEnd = false, joinError = '';
+let lostHost = false, pending = false, joinError = '';
 let joinState = '', joinSince = 0, serverTrouble = false, lastHostMsg = 0, lastTrickSeen, holdUntil = 0, reconnectTimer = null;
 
 const $main = document.getElementById('main');
@@ -607,6 +502,12 @@ const chat = VGChat({
   get role() { return role; }, get V() { return V; }, get G() { return G; }, get conns() { return conns; }, get token() { return myToken; },
   get connected() { return !!(hostConn && hostConn.open && !lostHost); },
   sound() { const a = audio(); if (!a) return; tone(a, 880, a.currentTime, 0.16, 'sine', 0.12); tone(a, 1175, a.currentTime + 0.08, 0.2, 'sine', 0.1); },
+});
+const land = VGLand({
+  h, chat, act: a => act(a), leave: () => leaveTable(), redraw: () => render(), rules: () => rulesPanel(), title: `Chess · version ${APP_VERSION}`, index: .27,
+  get V() { return V; }, get role() { return role; }, get lost() { return lostHost; },
+  how: 'on the left the board, on the right both players and the moves. Tap one of your pieces, tap the square where it goes, and then the Play button. Until then you can choose another square or another piece. Swipe left for the score board, swipe right to come back.',
+  invite: () => LOCAL ? { address: hostAddress() && `http://${hostAddress()}:${LOCALINFO.port || 8080}`, qr: qrCode(shareLink(V.code)) } : null,
 });
 function setConn(s) { connState = s; $conn.textContent = s; }
 function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Player'; }
@@ -1228,7 +1129,7 @@ function soundEnd() {
   const t = a.currentTime + 0.15;
   [523, 659, 784, 1047].forEach((f, i) => tone(a, f, t + i * 0.1, 0.45, 'triangle', 0.15));
 }
-let sel = null, promo = null, confirmResign = false, clockOffset = 0;
+let sel = null, aim = null, become = 'q', confirmResign = false, clockOffset = 0; // sel: the chosen piece, aim: where it goes, become: what a pawn becomes at the far side
 function receiveView(v) {
   pending = false;
   const prev = V;
@@ -1242,7 +1143,7 @@ function receiveView(v) {
   if (role === 'client' && v.me >= 0) { const last = lsGet('lastjoined'); if (!last || last.name !== v.code || Date.now() - (last.at || 0) > 60000) lsSet('lastjoined', { name: v.code, at: Date.now() }); }
   const wasMyTurn = V && isMyTurn(V);
   V = v;
-  if (!isMyTurn(V)) { sel = null; promo = null; }
+  if (!isMyTurn(V)) sel = aim = null;
   if (V.phase !== 'play') confirmResign = false;
   if (!wasMyTurn && isMyTurn(V) && V.moves && V.moves.length) { soundTurn(); try { navigator.vibrate && navigator.vibrate(60); } catch {} }
   render();
@@ -1258,7 +1159,8 @@ function render() {
   VGTable.screen(screenMinutes()); clearTimeout(clockT); clockT = setTimeout(clockTick, 50);
   chat.show();
   if (drag) { renderPending = true; return; } // don't redraw while a finger or the mouse is on a card
-  $main.replaceChildren();
+  if (role && V && V.phase !== 'lobby') { $main.replaceChildren(); renderGame(); return; }
+  land.hide(); $main.replaceChildren();
   if (!role) renderHome();
   else if (!V) {
     const p = h('section', { class: 'panel' });
@@ -1276,7 +1178,7 @@ function render() {
   }
   else {
     if (lostHost) $main.append(h('div', { class: 'banner', text: 'Lost connection to the host. Trying to reconnect… If the host closed the page, the game is paused until they reopen it.' }));
-    if (V.phase === 'lobby') renderLobby(); else renderGame();
+    renderLobby();
   }
   $main.append(rulesPanel());
   $main.append(h('p', { class: 'sub', style: 'text-align:center', text: `Chess · version ${APP_VERSION}` }));
@@ -1456,40 +1358,26 @@ function renderLobby() {
   $main.append(p);
 }
 
+// The table lies on its side (land.js). On the left the board, on the right both players, the moves, and the chosen move with the Play button.
+const half = x => String(x).replace('0.5', '½').replace('.5', '½');
 function renderGame() {
-  const offline = V.seats.map((s, i) => s.online ? null : i).filter(x => x !== null);
-  if (offline.length && !lostHost) {
-    const b = h('div', { class: 'banner wrap', style: 'gap:8px' }, h('span', { text: `${offline.map(nameOf).join(', ')} disconnected. Their seat is kept: they can come back with the same link.` }));
-    if (role === 'host') for (const i of offline) b.append(h('div', { class: 'row' },
-      h('button', { onclick: () => act({ t: 'autoplay', i }), text: V.seats[i].autoplay ? `Stop playing for ${V.seats[i].name}` : `Let the computer play for ${V.seats[i].name}` })));
-    $main.append(b);
-  }
-  const bottom = myColor() || 'w', top = bottom === 'w' ? 'b' : 'w';
-  const sec = h('section', { class: 'panel boardpanel' });
-  sec.append(playerBar(top), boardEl(bottom === 'b'), playerBar(bottom), statusLine());
-  const a = actionArea(); if (a) sec.append(a);
-  $main.append(sec);
-  $main.append(movesPanel());
-  $main.append(scorePanel());
-
-  const ctl = h('div', { class: 'row' });
-  if (role === 'host') {
-    if (!confirmEnd) ctl.append(h('button', { onclick: () => { confirmEnd = true; render(); }, text: 'Back to the lobby' }));
-    else ctl.append(h('span', { class: 'sub', text: 'Stop this game for everyone and go back to the lobby?' }),
-      h('button', { class: 'primary', onclick: () => { confirmEnd = false; act({ t: 'end' }); }, text: 'Yes, stop it' }),
-      h('button', { onclick: () => { confirmEnd = false; render(); }, text: 'Keep playing' }));
-  } else ctl.append(h('button', { onclick: () => leaveTable(), text: 'Leave for now' }), h('span', { class: 'sub', text: 'Your seat is kept. Open the same link to come back to it.' }));
-  if (role === 'host' && LOCAL) {
-    const ip = hostAddress();
-    const box = h('section', { class: 'panel' }, h('h2', { text: 'Bring back your opponent' }));
-    if (ip) {
-      box.append(h('p', { class: 'sub', text: 'If your opponent left: connect to this phone\'s hotspot, then scan the code or open the address. You get your seat back.' }),
-        h('div', { class: 'bigcode', style: 'font-size:1.2rem', text: `http://${ip}:${LOCALINFO.port || 8080}` }));
-      const q = qrCode(shareLink(V.code)); if (q) box.append(q);
-    } else box.append(h('p', { class: 'sub', text: 'Turn on this phone\'s hotspot to show the address and QR code here.' }));
-    $main.append(box);
-  }
-  $main.append(ctl);
+  const me = V.me, off = pending || lostHost, my = isMyTurn(V), bottom = myColor() || 'w', top = bottom === 'w' ? 'b' : 'w', over = V.phase === 'over', move = aimed(), focus = document.activeElement?.closest?.('.sq')?.dataset.sq;
+  land.show({
+    ...status(), turn: V.phase === 'play' ? colorSeat(V.pos.side) : null, look: 'chess',
+    bid: h('div', { class: 'pbars' + (me < 0 ? '' : ' mine') }, playerBar(top), playerBar(bottom), takenRow(top), takenRow(bottom)),
+    left: boardEl(bottom === 'b', move),
+    mid: move && move.p ? [h('p', { class: 'sub', text: 'Your pawn becomes a' }), h('div', { class: 'become' }, 'qrbn'.split('').map(t => h('button', { type: 'button', class: become === t ? 'on' : '', 'aria-label': PIECE_NAME[t], 'aria-pressed': String(become === t), onclick: () => { become = t; render(); } },
+      h('span', { class: 'pc', style: `background-image:${pieceURL(bottom === 'w' ? t.toUpperCase() : t, V.pieces)}` }))))] : V.moves.length ? moveList() : h('p', { class: 'sub', text: 'White moves first.' }),
+    play: () => over ? me < 0 ? null : { text: 'Play again', name: 'with the other colour', off, go: () => act({ t: 'next' }) }
+      : me >= 0 && V.drawOffer === 1 - me ? [{ text: 'Accept the draw', off, go: () => act({ t: 'drawreply', yes: true }) }, { text: 'Play on', second: true, off, go: () => act({ t: 'drawreply', yes: false }) }]
+      : confirmResign ? [{ text: 'Yes, resign', off, go: () => { confirmResign = false; act({ t: 'resign' }); } }, { text: 'Keep playing', second: true, go: () => { confirmResign = false; render(); } }]
+      : my ? { text: 'Play', name: move ? moveName(move) : sel === null ? 'tap a piece first' : 'tap a square', off: off || !move, go: () => { const m = move; act({ t: 'move', f: m.f, to: m.t, ...(m.p ? { p: m.p } : {}) }); } } : null,
+    small: over || me < 0 || confirmResign || V.drawOffer === 1 - me ? null : [{ text: V.drawOffer === me ? 'Draw offered' : 'Draw?', title: 'Offer a draw', off: off || !V.moves.length || V.drawOffer === me, go: () => act({ t: 'draw' }) }, { text: 'Resign', off, go: () => { confirmResign = true; render(); } }],
+    board: [land.points([0, 1].map(i => ({ name: nameOf(i), value: half(V.scores[i]), first: V.scores[i] > V.scores[1 - i] }))), scorePanel(), movesPanel()],
+    info: land.about(['Game', V.round], ['Clock', V.minutes ? `${V.minutes} minutes each` : 'No clock'], me < 0 ? ['You', 'are watching'] : ['You play', bottom === 'w' ? 'White' : 'Black']),
+  });
+  const mid = document.getElementById('lMid'); mid.scrollTop = mid.scrollHeight; // the latest moves
+  if (focus) document.querySelector(`.sq[data-sq="${focus}"]`)?.focus({ preventScroll: true });
 }
 // What each side has taken, and who is ahead in material.
 function capturedBy(color) {
@@ -1523,73 +1411,69 @@ function clockTick() { // keep the running clock ticking between updates: when i
   const ms = clockLeft(V.pos.side); if (ms > 0) clockT = setTimeout(clockTick, ms > 10000 ? Math.min(ms - 9999, (ms % 1000 || 1000) + 5) : 100);
 }
 document.addEventListener('visibilitychange', clockTick);
+function takenRow(color) {
+  const taken = capturedBy(color), diff = material(color) - material(color === 'w' ? 'b' : 'w');
+  return h('div', { class: 'taken' + (taken.length > 9 ? ' many' : '') }, taken.map(p => h('span', { class: 'tk', style: `background-image:${pieceURL(p, V.pieces)}` })), diff > 0 ? h('span', { class: 'more', text: '+' + diff }) : null);
+}
 function playerBar(color) {
-  const i = colorSeat(color), s = V.seats[i], taken = capturedBy(color), diff = material(color) - material(color === 'w' ? 'b' : 'w');
-  const turn = V.phase === 'play' && V.pos.side === color;
-  const bar = h('div', { class: 'pbar' + (turn ? ' turn' : '') },
-    h('span', { class: 'pcolor ' + color, title: color === 'w' ? 'White' : 'Black' }),
-    h('div', { class: 'pinfo' },
-      h('div', { class: 'pname' }, nameOf(i), s.bot ? h('span', { class: 'cpu', text: 'CPU' }) : (s.autoplay ? h('span', { class: 'cpu', text: 'auto' }) : null),
-        s.online || s.bot ? null : h('span', { class: 'away', text: 'away' })),
-      h('div', { class: 'taken' }, ...taken.map(p => h('span', { class: 'tk', style: `background-image:${pieceURL(p, V.pieces)}` })), diff > 0 ? h('span', { class: 'sub', text: '+' + diff }) : null)));
+  const i = colorSeat(color), s = V.seats[i], turn = V.phase === 'play' && V.pos.side === color, away = !s.online && !s.bot;
+  const bar = h('div', { class: 'pbar' + (turn || (V.phase === 'over' && V.result.winner === i) ? ' turn' : '') + (away && !s.autoplay ? ' off' : '') },
+    h('div', { class: 'pname' }, h('span', { class: 'pcolor ' + color, title: color === 'w' ? 'White' : 'Black' }), h('span', { text: nameOf(i) }), s.bot ? land.robot() : s.autoplay ? h('span', { class: 'lcpu', text: 'auto' }) : away ? h('span', { class: 'lcpu', text: 'away' }) : null));
   if (V.clock) { const ms = clockLeft(color); bar.append(h('span', { class: 'clock' + (turn ? ' run' : '') + (ms < 20000 ? ' low' : ''), 'data-c': color, text: clockText(ms) })); }
   return bar;
 }
 /* ---------- the board ----------
-   Tap one of your pieces, then the square to move it to (or drag it there).
+   Tap one of your pieces, then the square to move it to (or drag it there): the piece stands there, but only the Play button plays the move.
    Dots show where it can go; a ring shows a piece you can take. */
 function legalFrom(sq) { return isMyTurn(V) && !pending && !lostHost ? legalMoves(V.pos).filter(m => m.f === sq) : []; }
-function tryMove(f, t) {
-  const ms = legalFrom(f).filter(m => m.t === t);
-  if (!ms.length) return false;
-  if (ms[0].p) { promo = { f, t }; sel = f; render(); return true; }
-  sel = null; act({ t: 'move', f, to: t }); return true;
+function aimed() { return sel === null || aim === null || !isMyTurn(V) ? null : legalMoves(V.pos).find(m => m.f === sel && m.t === aim && (!m.p || m.p === become)) || null; }
+function aimAt(f, t) {
+  if (!legalFrom(f).some(m => m.t === t)) return false;
+  sel = f; aim = t; become = 'q'; confirmResign = false; render(); return true;
 }
 function tapSquare(sq) {
-  if (Date.now() - suppressClick < 350) return;
-  if (promo) { promo = null; sel = null; render(); return; }
+  if (Date.now() - suppressClick < 350 || !isMyTurn(V) || pending || lostHost) return;
   const p = V.pos.b[sq];
-  if (sel !== null && sel !== sq && tryMove(sel, sq)) return;
-  if (p && colorOf(p) === myColor() && isMyTurn(V)) sel = sel === sq ? null : sq;
-  else sel = null;
+  if (sel !== null && sq === aim) { aim = null; render(); return; } // the piece goes back
+  if (sel !== null && sq !== sel && aimAt(sel, sq)) return;
+  sel = p && colorOf(p) === myColor() && (sel !== sq || aim !== null) ? sq : null; aim = null;
   render();
 }
-function boardEl(flip) {
-  const b = V.pos.b, lm = V.lastMove, targets = sel !== null ? legalFrom(sel) : [];
-  const checkSq = inCheck(V.pos) ? kingSq(b, V.pos.side) : -1;
+function moveName(m) { // the chosen move in words, for the button
+  const p = PIECE_NAME[typeOf(V.pos.b[m.f])];
+  if (m.castle) return m.castle === 'k' ? 'castle, short side' : 'castle, long side';
+  return (m.c ? `${p} takes ${PIECE_NAME[typeOf(m.c)]} on ${sqName(m.t)}` : `${p} to ${sqName(m.t)}`).replace(/^./, c => c.toUpperCase());
+}
+function boardEl(flip, move) {
+  const b = move ? makeMove(V.pos, move).b : V.pos.b, lm = V.lastMove, targets = sel !== null ? legalFrom(sel) : [];
+  const checkSq = inCheck(V.pos) && !move ? kingSq(b, V.pos.side) : -1;
   const board = h('div', { class: 'board' + (V.pieces === 'robots' ? ' robots' : ''), role: 'grid', 'aria-label': 'Chess board' });
   for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
-    const r = flip ? row : 7 - row, f = flip ? 7 - col : col, sq = r * 8 + f, p = b[sq];
+    const r = flip ? row : 7 - row, f = flip ? 7 - col : col, sq = r * 8 + f, from = move && sq === move.f, p = from ? V.pos.b[sq] : b[sq];
     const dark = (r + f) % 2 === 0;
     let cls = 'sq ' + (dark ? 'dk' : 'lt');
     if (lm && (lm.f === sq || lm.t === sq)) cls += ' last';
     if (sel === sq) cls += ' sel';
+    if (move && sq === move.t) cls += ' aim';
     if (sq === checkSq) cls += ' chk';
-    const tg = targets.find(m => m.t === sq);
-    const label = sqName(sq) + (p ? ` ${colorOf(p) === 'w' ? 'white' : 'black'} ${PIECE_NAME[typeOf(p)]}` : '');
+    const tg = targets.find(m => m.t === sq && !(move && sq === move.t));
+    const label = sqName(sq) + (p ? ` ${colorOf(p) === 'w' ? 'white' : 'black'} ${PIECE_NAME[typeOf(p)]}` : '') + (from ? ', moves away' : tg ? ', can go here' : '');
     const el = h('button', { class: cls, type: 'button', 'data-sq': sq, 'aria-label': label, onclick: () => tapSquare(sq) });
-    if (p) el.append(h('span', { class: 'pc', style: `background-image:${pieceURL(p, V.pieces)}` }));
+    if (p) el.append(h('span', { class: 'pc' + (from ? ' from' : ''), style: `background-image:${pieceURL(p, V.pieces)}` }));
     if (tg) el.append(h('span', { class: tg.c ? 'ring' : 'dot' }));
     if (col === 0) el.append(h('span', { class: 'co rk', text: r + 1 }));
     if (row === 7) el.append(h('span', { class: 'co fl', text: FILES[f] }));
     board.append(el);
   }
-  if (promo) {
-    const c = myColor();
-    board.append(h('div', { class: 'promo' }, h('div', { class: 'label', text: 'Promote to' }),
-      h('div', { class: 'row', style: 'gap:6px;justify-content:center' }, ...'qrbn'.split('').map(t => h('button', { class: 'pbtn', 'aria-label': PIECE_NAME[t], onclick: e => { e.stopPropagation(); const m = promo; promo = null; sel = null; act({ t: 'move', f: m.f, to: m.t, p: t }); } },
-        h('span', { class: 'pc', style: `background-image:${pieceURL(c === 'w' ? t.toUpperCase() : t, V.pieces)}` })))),
-      h('button', { onclick: e => { e.stopPropagation(); promo = null; sel = null; render(); }, text: 'Cancel' })));
-  }
   enableBoardDrag(board);
-  return h('div', { class: 'boardwrap' }, board);
+  return board;
 }
 function enableBoardDrag(board) {
   board.addEventListener('pointerdown', e => {
-    const el = e.target.closest('.sq'); if (!el || promo || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const el = e.target.closest('.sq'); if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const sq = +el.dataset.sq, p = V.pos.b[sq];
     if (!p || colorOf(p) !== myColor() || !legalFrom(sq).length) return;
-    drag = { sq, el, id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, board };
+    drag = { sq, el, id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, board }; e.grab = true; // not a swipe to the score board
   });
   board.addEventListener('pointermove', e => {
     const d = drag; if (!d || e.pointerId !== d.id) return;
@@ -1600,7 +1484,7 @@ function enableBoardDrag(board) {
       d.ghost = h('span', { class: 'pc ghost', style: `background-image:${pc.style.backgroundImage};width:${r.width * 1.15}px;height:${r.height * 1.15}px` });
       document.body.append(d.ghost); pc.style.opacity = '.3';
       try { board.setPointerCapture(d.id); } catch {}
-      if (sel !== d.sq) { sel = d.sq; showTargets(board, d.sq); }
+      sel = d.sq; aim = null; showTargets(board, d.sq);
     }
     e.preventDefault();
     d.ghost.style.left = (e.clientX - d.ghost.offsetWidth / 2) + 'px'; d.ghost.style.top = (e.clientY - d.ghost.offsetHeight / 2) + 'px';
@@ -1611,16 +1495,15 @@ function enableBoardDrag(board) {
     if (d.active) {
       d.ghost.remove(); suppressClick = Date.now();
       const under = document.elementFromPoint(e.clientX, e.clientY), tsq = under && under.closest('.sq') ? +under.closest('.sq').dataset.sq : -1;
-      if (tsq < 0 || tsq === d.sq || !tryMove(d.sq, tsq)) render();
+      if (tsq < 0 || tsq === d.sq || !aimAt(d.sq, tsq)) render();
     } else if (renderPending) { renderPending = false; render(); }
   };
   board.addEventListener('pointerup', end);
   board.addEventListener('pointercancel', end);
-  board.addEventListener('touchmove', e => { if (drag && drag.active) e.preventDefault(); }, { passive: false });
 }
 function showTargets(board, sq) { // mark the squares while dragging, without redrawing the board
   for (const el of board.querySelectorAll('.dot,.ring')) el.remove();
-  for (const el of board.querySelectorAll('.sq.sel')) el.classList.remove('sel');
+  for (const el of board.querySelectorAll('.sq.sel,.sq.aim')) el.classList.remove('sel', 'aim');
   board.querySelector(`[data-sq="${sq}"]`).classList.add('sel');
   for (const m of legalFrom(sq)) board.querySelector(`[data-sq="${m.t}"]`).append(h('span', { class: m.c ? 'ring' : 'dot' }));
 }
@@ -1641,63 +1524,39 @@ function resultText(r) {
   }
   return '';
 }
-function statusLine() {
+function status() {
   let txt = '', mine = false;
   if (V.phase === 'play') {
-    const side = V.pos.side, i = colorSeat(side), check = inCheck(V.pos);
-    mine = isMyTurn(V);
-    if (mine) txt = check ? 'Check! Your move: get your king out of check.' : (promo ? 'Choose the piece for your pawn.' : sel !== null ? 'Now tap the square to move to.' : 'Your move: tap a piece, then where it goes.');
-    else txt = `${check ? 'Check! ' : ''}${nameOf(i)} to move (${side === 'w' ? 'white' : 'black'}).`;
-  } else if (V.phase === 'over') { txt = resultText(V.result); mine = true; }
-  return h('div', { class: 'msg' + (mine ? ' mine' : ''), text: txt });
+    const side = V.pos.side, i = colorSeat(side), check = inCheck(V.pos); mine = isMyTurn(V);
+    if (V.me >= 0 && V.drawOffer === 1 - V.me) { txt = `${nameOf(1 - V.me)} offers a draw.`; mine = true; }
+    else if (confirmResign) txt = 'Give up this game?';
+    else if (mine) txt = aim !== null ? 'Play this move, or choose another one.' : sel !== null ? 'Tap the square where it goes.' : check ? 'Check! Get your king out of check.' : 'Your move: tap a piece.';
+    else txt = `${check ? 'Check! ' : ''}${nameOf(i)} to move.` + (V.drawOffer === V.me && V.me >= 0 ? ' You offered a draw.' : '');
+  } else if (V.phase === 'over') { txt = resultText(V.result); mine = V.result.winner === V.me; }
+  return { mine, say: txt };
 }
-function actionArea() {
-  const off = pending || lostHost;
-  if (V.me < 0) return null;
-  if (V.phase === 'over') return h('div', { class: 'row' }, h('button', { class: 'primary', disabled: off, onclick: () => act({ t: 'next' }), text: 'Play again (swap colours)' }));
-  const row = h('div', { class: 'row' });
-  if (V.drawOffer === 1 - V.me) {
-    row.append(h('span', { class: 'sub', style: 'color:var(--gold)', text: `${nameOf(1 - V.me)} offers a draw.` }),
-      h('button', { class: 'primary', disabled: off, onclick: () => act({ t: 'drawreply', yes: true }), text: 'Accept the draw' }),
-      h('button', { disabled: off, onclick: () => act({ t: 'drawreply', yes: false }), text: 'Play on' }));
-    return row;
-  }
-  if (confirmResign) {
-    row.append(h('span', { class: 'sub', text: 'Give up this game?' }),
-      h('button', { class: 'primary', disabled: off, onclick: () => { confirmResign = false; act({ t: 'resign' }); }, text: 'Yes, resign' }),
-      h('button', { onclick: () => { confirmResign = false; render(); }, text: 'Keep playing' }));
-    return row;
-  }
-  row.append(V.drawOffer === V.me ? h('span', { class: 'sub', text: 'You offered a draw. Waiting for an answer…' })
-    : h('button', { disabled: off || !V.moves.length, onclick: () => act({ t: 'draw' }), text: 'Offer a draw' }),
-    h('button', { disabled: off, onclick: () => { confirmResign = true; render(); }, text: 'Resign' }));
-  return row;
+function moveList() {
+  const ol = h('ol', { class: 'moves' }), n = V.moves.length;
+  for (let i = 0; i < n; i += 2) ol.append(h('li', null, h('span', { class: 'mn', text: (i / 2 + 1) + '.' }), [i, i + 1].map(k => h('span', { class: k === n - 1 ? 'now' : '', text: V.moves[k] || '' }))));
+  return ol;
 }
-function movesPanel() {
-  const ol = h('ol', { class: 'moves' });
-  for (let i = 0; i < V.moves.length; i += 2) ol.append(h('li', null, h('span', { class: 'mn', text: (i / 2 + 1) + '.' }), h('span', { text: V.moves[i] }), h('span', { text: V.moves[i + 1] || '' })));
-  const sec = h('section', { class: 'panel' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { text: 'Moves' }), h('span', { class: 'sub', text: `Game ${V.round}` })));
-  sec.append(V.moves.length ? ol : h('p', { class: 'sub', text: 'White moves first.' }));
-  setTimeout(() => { ol.scrollTop = ol.scrollHeight; }, 0);
-  return sec;
-}
+const movesPanel = () => h('section', { class: 'panel' }, h('h2', { text: `Game ${V.round}, the moves` }), V.moves.length ? moveList() : h('p', { class: 'sub', text: 'White moves first.' }));
 function scorePanel() {
-  const sec = h('section', { class: 'panel' }, h('h2', { text: 'Score' }));
+  const sec = h('section', { class: 'panel' }, h('h2', { text: 'Finished games' }));
   const t = h('table', { class: 'sheet' });
   t.append(h('thead', null, h('tr', null, h('th', { text: 'Game' }), h('th', { text: nameOf(0) }), h('th', { text: nameOf(1) }), h('th', { text: 'How' }))));
   const body = h('tbody');
-  const half = x => x === 0.5 ? '½' : String(x);
   for (const r of V.history) body.append(h('tr', null, h('td', { class: 'rn', text: r.round }),
     ...[0, 1].map(i => h('td', null, h('span', { class: r.winner === i ? 'pos' : '', text: (r.white === i ? '♔ ' : '♚ ') + half(r.winner === null ? 0.5 : r.winner === i ? 1 : 0) }))),
     h('td', { class: 'sub', text: REASON[r.reason] || '' })));
-  body.append(h('tr', { class: 'total' }, h('td', { text: 'Total' }), ...V.scores.map(x => h('td', { text: String(x).replace('.5', '½') })), h('td')));
+  body.append(h('tr', { class: 'total' }, h('td', { text: 'Total' }), ...V.scores.map(x => h('td', { text: half(x) })), h('td')));
   t.append(body);
   sec.append(V.history.length ? h('div', { class: 'scroll' }, t) : h('p', { class: 'sub', text: 'No finished games yet. A win counts 1 point, a draw ½ each.' }));
   return sec;
 }
 function rulesPanel() {
   return h('details', { class: 'panel rules' }, h('summary', { text: 'How to play' }),
-    h('p', { text: 'Tap one of your pieces: dots show where it can go, and rings show pieces you can take. Tap the square to move there, or drag the piece. When a pawn reaches the far side you choose what it becomes.' }),
+    h('p', { text: 'Tap one of your pieces: dots show where it can go, and rings show pieces you can take. Tap a square, or drag the piece there. The move counts when you tap Play. When a pawn reaches the far side you choose what it becomes.' }),
     h('p', { text: 'Only legal moves are allowed, so you cannot leave your king in check. Castling and en passant work as usual: to castle, move the king two squares towards the rook.' }),
     h('p', { text: 'The game ends with checkmate, when a player resigns or runs out of time, or in a draw: stalemate, the same position three times, 50 moves each without a capture or pawn move, not enough pieces left to checkmate, or a draw both players agree to.' }),
     h('p', { text: 'With a clock, each player has a set time for the whole game; your clock runs while it is your move. A win scores 1 point, a draw ½ each. After each game, play again with the colours swapped.' }));
