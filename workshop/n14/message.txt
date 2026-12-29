@@ -1,10 +1,15 @@
-Web page: new pictures for Vampire Cards
+Racing: new camera "Helmet", through the eyes of the driver
 
-- Start page: the title picture of Vampire Cards shows Vladimir and Nocta at
-  the card table, with seven real cards of the games, chess pieces and chips
-- Card menu: the small pictures of Robot Oracle, Escoba, Chess and Poker show
-  the real cards and pieces of the games
-- Nothing is cut off on a computer any more (the chips of Poker were)
+- New third camera next to Low and High, in the menu and in the pause menu
+  (key C on a computer): the race through the eyes of the driver
+- The picture stays full, there is no frame of a helmet around it
+- Works with all 11 vehicles, in all worlds, in races and capture the flag,
+  lying down and upright, and online
+- The eyes stay inside the course: they do not go through roofs or walls, and
+  not into another vehicle when two of them meet
+- Racing and Hungry Vampire: on an upright phone the title picture scrolls
+  away with the menu, so no text runs over it any more
+- Racing: the vehicle choice opens only with a tap on the picture itself
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Qqm64aNUYNSX4y9So3uHmF

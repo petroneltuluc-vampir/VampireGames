@@ -1,1 +1,1 @@
-cd /home/user/vampiregames || exit 1; until s=$(git fetch -q origin android-build; git show FETCH_HEAD:status.txt); echo "$s" | grep -q 9780e51378b09c2c97ad4460e39c132bc0f3c5f6; do sleep 10; done; echo "$s"; gh api repos/petroneltuluc-vampir/VampireGames/releases/tags/android -q .name
+cd /home/user/vampiregames || exit 1; until s=$(git fetch -q origin android-build; git show FETCH_HEAD:status.txt); echo "$s" | grep -q d50eb1bc63a0c497459897a965b113895ed72d2e; do sleep 10; done; echo "$s"; gh api repos/petroneltuluc-vampir/VampireGames/releases/tags/android -q .name
