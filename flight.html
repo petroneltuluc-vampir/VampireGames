@@ -2516,7 +2516,7 @@ const curtainMat = new THREE.MeshBasicMaterial({ color: '#ffd760', transparent: 
 const GATE_ROCK = CANYON ? [41, 42, 43].map(s => [LOOK.pillarGeo(s, 6.3, vnoise), LOOK.crystalGeo(s, 13, 5, 0, .95)]) : null, CROSSBEAM = CANYON ? new THREE.TorusGeometry(GATE_HALF + 1.1, .17, 6, 48, Math.PI) : new THREE.TorusGeometry(GATE_HALF + .4, .32, 8, 40, Math.PI);
 const GATE_PARTS = CANYON ? null : [() => new THREE.CylinderGeometry(.28, .38, 7.5, 14).translate(0, 3.6, 0), () => new THREE.BoxGeometry(.22, 6.4, .7).translate(0, 3.7, 0)].map(f => mergeGeos([-1, 1].map(k => f().translate(k * (GATE_HALF + .4), 0, 0)))); // both posts, both strips of light
 if (CANYON) { for (const m of [gateMatGlow, gateMatNext, gateMatDone, gateMatMiss]) m.vertexColors = true; CROSSBEAM.setAttribute('color', new THREE.BufferAttribute(new Float32Array(CROSSBEAM.attributes.position.count * 3).fill(1.1), 3)); }
-const GATE_TOPS = []; // the upper part of each gate: out of sight while the high camera flies past it (long ships have a higher camera too: only the finish banner is in its way)
+const GATE_TOPS = []; // the upper part of each gate: out of sight while the high camera flies past it (long ships and those that shoot a ray have a higher camera too: only the finish banner is in its way)
 function makeGate(i, finish) {
   const g = new THREE.Group();
   const x = PATH_X[i], z = PATH_Z[i], tx = PATH_TX[i], tz = PATH_TZ[i];
@@ -3442,7 +3442,7 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat 
 setCam(store.get('cam', 'low'), false);
 function camTarget(out, look) {
   const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0, still = S.hov ? clamp(1 - S.v / 14, 0, 1) * (1 - far) : 0; // high: far behind and high up. still: who floats on the spot looks over the vehicle, to see what it aims at
-  const K = carOf(bike.userData.car), long = K.cam || 0, over = K.over || 0, back = lerp(7.2 + 2 * long, 14.5 + long, far), up = lerp(2.6 + 2.1 * long + over, 7.6, far) + 1.3 * still; out.set(S.x - fx * back, S.y + up, S.z - fz * back);
+  const K = carOf(bike.userData.car), long = K.cam || 0, over = (K.over || 0) * lerp(.27, 1, clamp(S.v / 26, 0, 1)), back = lerp(7.2 + 2 * long, 14.5 + long, far), up = lerp(2.6 + 2.1 * long + over, 7.6, far) + 1.3 * still; out.set(S.x - fx * back, S.y + up, S.z - fz * back);
   const gh = floorY(out.x, out.z, S.y + 1) + 1.2; if (out.y < gh) out.y = gh; const roof = Math.min(deckAbove(S.x, S.z, S.y), deckAbove(out.x, out.z, S.y)) - .9; if (out.y > roof) out.y = Math.max(roof, S.y + .8);
   if (CANYON) CY.keep(out, 1.5, S); tubeCam(out); look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1 - 1.7 * long - .5 * over, 4.2, far), S.z + fz * lerp(8, 16, far));
 }
@@ -3492,7 +3492,7 @@ function visuals(dt, now) {
   sun.position.set(S.x + SUN_DIR.x * SUN_D, S.y + SUN_DIR.y * SUN_D, S.z + SUN_DIR.z * SUN_D);
   sun.target.position.set(S.x + Math.sin(S.yaw) * 20, S.y, S.z + Math.cos(S.yaw) * 20);
   scene.userData.sky.position.copy(camera.position); SKY_OBJECTS.position.copy(camera.position);
-  for (const [a, x, z, tx, tz, fin] of GATE_TOPS) { const dx = camera.position.x - x, dz = camera.position.z - z, d = dx * tx + dz * tz; a.visible = !((camHigh || fin && carOf(B.car).cam) && d > -11 && d < 2 && Math.abs(dx * tz - dz * tx) < 14); }
+  for (const [a, x, z, tx, tz, fin] of GATE_TOPS) { const dx = camera.position.x - x, dz = camera.position.z - z, d = dx * tx + dz * tz; a.visible = !((camHigh || fin && (carOf(B.car).cam || carOf(B.car).over)) && d > -11 && d < 2 && Math.abs(dx * tz - dz * tx) < 14); }
   if (!helmet) aimCam(); scatterUpdate(); mistDraw(); if (DUST) shipsDraw();
   if (CY) { // only the pieces of rock that can be seen; in the shade and in the cave less light falls on the vehicles
     LOOK.draw(camera.position, LOD.far); const [s, a] = LOOK.lightAt(S.x, S.z), k = 1 - Math.exp(-dt * 5); visuals.a = (visuals.a ?? a) + (a - (visuals.a ?? a)) * k; visuals.s = (visuals.s ?? s) + (s - (visuals.s ?? s)) * k * 1.6;
@@ -4322,7 +4322,7 @@ function crossWall(w, x0, z0, x1, z1, y, m = 0) {
   const a = (x0 - w.x) * w.tx + (z0 - w.z) * w.tz, b = (x1 - w.x) * w.tx + (z1 - w.z) * w.tz; if (a * b > 0 || a === b || y < w.foot - 1 || y > w.y + w.R + m) return -1;
   const t = a / (a - b), x = x0 + (x1 - x0) * t - w.x, z = z0 + (z1 - z0) * t - w.z; return Math.hypot(z * w.tx - x * w.tz, y - w.y) < w.R + m ? t : -1;
 }
-const frontCross = (x0, z0, x1, z1, y) => { if (RING) return CY.cross(x0, z0, x1, z1, y); const t = FRONT.cross(x0, z0, x1, z1); return t >= 0 && y < groundH(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) + FRONT.top ? t : -1; }; // the violet shield between the halves. How far along, 0 to 1, or -1
+const frontCross = (x0, z0, x1, z1, y) => { if (RING) return CY.cross?.(x0, z0, x1, z1, y) ?? -1; const t = FRONT.cross(x0, z0, x1, z1); return t >= 0 && y < groundH(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) + FRONT.top ? t : -1; }; // the violet shield between the halves. How far along, 0 to 1, or -1
 const wallStops = (x0, z0, x1, z1, y) => WALLS.length > 0 && WALLS.some(w => crossWall(w, x0, z0, x1, z1, y) >= 0) || SPLIT && frontCross(x0, z0, x1, z1, y) >= 0; // no shot gets through
 // Computer players see a wall in time, or they do not; their own ones and those of their team they know. Then they drive around it where there is room beside the road.
 const sees = (b, w, d) => w.eyes[b.id] ??= !w.shut && !w.gate && (w.by === b.id || CTF && racerById(w.by)?.team === b.team || d > 16 && Math.random() < .25 + .5 * b.skill); // one that stands in a gate they do not avoid: a missed gate costs more
