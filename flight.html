@@ -204,7 +204,7 @@
   </div>
 </div>
 <script>
-const APP_VERSION = '59';
+const APP_VERSION = '60';
 /* The menu works before its world is there. It shows the selected track at once: its picture, what it is like, the times. The world of that track is
    built a moment later, by opening the page again: the new page begins with the same picture at the same place, so nothing seems to happen.
    What is tapped before the world is ready is remembered, and done then. */
@@ -4690,7 +4690,7 @@ function netSend(msg, qos = 1) {
   sendChain = sendChain.then(async () => m.publish(b + '/m', await seal(msg), { qos })).catch(() => {});
 }
 // A room says which track it plays. From version 1.124 on (longer tracks, shield walls) the name ends in '2': versions from 1.115 on then say that the game needs an update.
-// The flag game in the canyon got a new map in 1.132, there the name ends in '3'.
+// The flag games in the canyon (1.132) and in the desert (1.133) got new maps, there the name ends in '3'.
 // Versions before 1.115 would load the page again and again: they only listen to '/r' and do not see the room.
 const ROOMS = ['/r', '/r7'], trackNow = t => t + (/^(canyon|desert)-flag$/.test(t) ? 3 : 2), roomTopic = () => NET.base + '/r7';
 function publishRoom() {
