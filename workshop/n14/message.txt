@@ -1,19 +1,18 @@
-Vampire Racing 1.133: capture the flag in the whole Alien desert
+Vampire Racing 1.134: laser rays for the cube and the surfboard
 
-The flag game of the Alien desert now uses the whole land of the desert
-race. A shield of violet light runs from edge to edge and divides it into
-two halves. Only two entrances lead through it.
-
-- Tip the phone all the way back to stop and float, now also in the desert
-  race. Guards who float at an entrance shoot faster, and the crystals of
-  the shield fill up their energy.
-- Computer players attack, guard the entrances and defend their flag on
-  open land. There are five of them unless you choose another number.
-- The arrow and the map know the entrances. A blue shield wall closes an
-  entrance completely.
-- A soft bump at walking speed is no crash any more (desert and canyon).
-- New preview picture, new help text. Players with an older version cannot
-  join a room with the new map.
+- The Ancient cube shoots a straight turquoise laser ray as long as the
+  button is held. Bright pulses of energy run along it, and each big one
+  hits when it arrives. When the button is let go, the last piece of the
+  ray flies on.
+- The surfboard's laser starts in the middle, at the nose of the board, in
+  every view. Both rays have soft light: white inside, coloured outside.
+- The camera behind these two vehicles rises with the speed, so that the
+  vehicle and its rider do not hide the ray.
+- No shot gets through the violet shield in Canyon Run any more. A vehicle
+  whose nose is already through a shield no longer shoots past it.
+- All shots are prepared during the countdown, so the first one does not
+  make the picture stop.
+- Players with an older version still see the cube's old balls of light.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Qqm64aNUYNSX4y9So3uHmF
