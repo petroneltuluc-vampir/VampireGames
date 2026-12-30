@@ -4376,7 +4376,7 @@ const atGate = (o, k) => RING ? ringHome(o.idx) === k && CY.passes.some(P => Mat
 const CROWNS = RING ? CY.passes.flatMap(P => [-1, 1].map(e => { const [x, z] = CY.point(P.s, e * (P.half + .75)); return [x, groundH(x, z) + 6.9, z]; })) : LAND ? FRONT.gates.flatMap(G => [-1, 1].map(e => { const [x, z] = FRONT.at(G.k, 0, e * (G.half + .9)); return [x, groundH(x, z) + 9.2, z]; })) : []; // the crystals on the posts of the entrances
 function guardStep(r, o, dt) {
   o.calm = o.hurtT > 0 ? 0 : (o.calm || 0) + dt; o.fed = o.hp < FULL && o.hp > 0 && o.calm > GUARD.calm && floating(o) && atGate(o, r.team);
-  if (!o.fed) o.fedT = 0; else { r.feed = Math.max(r.feed || 0, .1); if ((o.fedT += dt) >= GUARD.every) { o.fedT -= GUARD.every; o.hp = Math.min(FULL, o.hp + GUARD.fill); } }
+  if (!o.fed) o.fedT = 0; else { r.feed = Math.max(r.feed || 0, .1); if ((o.fedT = (o.fedT || 0) + dt) >= GUARD.every) { o.fedT -= GUARD.every; o.hp = Math.min(FULL, o.hp + GUARD.fill); } }
 }
 function feedLight(r, dt) { // a beam of light from the crystals on the closest post to the vehicle, which glows in time with it
   r.feed -= dt; if ((r.feedT = (r.feedT || 0) - dt) > 0) return; r.feedT = .5; r.feedAt = null; const p = posOf(r); if (Math.hypot(p.x - S.x, p.z - S.z) > 120) return;
@@ -4792,7 +4792,7 @@ async function onNet(topic, str) {
 const lookFrom = m => ({ who: CHARS.some(c => c.id === m.who) ? m.who : undefined, car: CARS.some(c => c.id === m.car) ? m.car : undefined }); // somebody with an older version of the game has none
 function applyState(id, d) {
   const r = RACE.list.find(x => x.id === id); if (!r || r.me) return;
-  [r.x, r.z, r.y, r.yaw, r.bank, r.v, r.idx, r.gate] = d; r.crash = !!d[8]; if (d[10] != null) r.hits = d[10] | 0; if (d[12] != null) { if (r.sh > 0 && d[11] <= 0 && !r.dead && Math.hypot(r.x - S.x, r.z - S.z) < 60) sfx.shield(false); if (d[11] + d[12] < r.sh + r.hp) r.hurtT = .25; if (RING && d[12] > r.hp && r.hp > 0 && d[12] - r.hp < 12) r.feed = .7; r.sh = clamp(+d[11] || 0, 0, 100); r.hp = clamp(+d[12] || 0, 0, 100); r.dead = d[8] === 2; r.invuln = d[13] ? 1 : 0; } if (d[9] != null && r.fin == null) { r.fin = d[9]; onRacerFinished(r); }
+  [r.x, r.z, r.y, r.yaw, r.bank, r.v, r.idx, r.gate] = d; r.crash = !!d[8]; if (d[10] != null) r.hits = d[10] | 0; if (d[12] != null) { if (r.sh > 0 && d[11] <= 0 && !r.dead && Math.hypot(r.x - S.x, r.z - S.z) < 60) sfx.shield(false); if (d[11] + d[12] < r.sh + r.hp) r.hurtT = .25; if (SPLIT && d[12] > r.hp && r.hp > 0 && d[12] - r.hp < 12) r.feed = .7; r.sh = clamp(+d[11] || 0, 0, 100); r.hp = clamp(+d[12] || 0, 0, 100); r.dead = d[8] === 2; r.invuln = d[13] ? 1 : 0; } if (d[9] != null && r.fin == null) { r.fin = d[9]; onRacerFinished(r); }
   r.recv = performance.now(); r.gone = false;
 }
 function markGone(id) { const r = RACE.list.find(x => x.id === id); if (r && r.fin == null) r.gone = true; }
