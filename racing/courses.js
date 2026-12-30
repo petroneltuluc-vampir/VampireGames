@@ -2,6 +2,7 @@
 // smoothed. The start lies where the bend of the first corner ends. All places on it are metres from there.
 // n: its length. C: the corners [x, z, radius of the bend]. gates. ramps: [foot, 'jump' or 'pass' (a hill with a way through below it)].
 // cuts: the shortcuts [from, to, how long they still follow the road]; between their ends there is no gate.
+// flag: capture the flag on this road. bases: where the two flags stand [orange, blue]; the rest is the shield between the two halves, see front.js
 // giant: the place where a statue stands over the road. ships: [name, x, z, direction]; the last two are the same wrecks again, but one flies through them the other way round.
 export const COURSES = {
   forest: { n: 2790,
@@ -13,7 +14,8 @@ export const COURSES = {
     C: [[300, -183.6, 58], [300, 197, 75], [165.7, 286.6, 58], [98.5, 53.7, 48], [4.5, 53.7, 48], [40.3, 300, 58], [-241.8, 255.2, 65], [-94, 80.6, 46], [-304.5, 0, 60], [-268.7, -228.4, 70], [-107.5, -300, 58], [-85.1, -53.7, 48], [13.4, -44.8, 48], [44.8, -300, 60], [183.6, -295.5, 55], [174.6, -161.2, 44]],
     gates: [112, 296, 480, 652, 824, 1038, 1252, 1332, 1528, 1668, 1781, 1908, 2051, 2194, 2361, 2528, 2710],
     ramps: [[126, 'jump'], [494, 'jump'], [1346, 'pass'], [1542, 'jump'], [1922, 'jump'], [2208, 'jump']],
-    cuts: [[826, 1032, 0.32], [1048, 1246, 0.32], [2530, 2704, 0.2]] },
+    cuts: [[826, 1032, 0.32], [1048, 1246, 0.32], [2530, 2704, 0.2]],
+    flag: { bases: [360, 1820], gates: [35, 1296], deep: [[36, 36], [36, 26]], line: [[[-405, 92], [-220, 96]], 1, [[-60, 56], [0, 12], [80, 0], [200, -40]], 0, [[405, -84]]] } },
   mushroom: { n: 3282,
     C: [[321.7, -139.9, 70], [321.7, 153.9, 75], [181.9, 312.4, 58], [149.2, 88.6, 50], [42, 51.3, 50], [35.4, 321.7, 54], [-74.6, 317.1, 55], [-67.1, 88.6, 50], [-172.5, 46.6, 52], [-200.5, 279.8, 62], [-317.1, 153.9, 70], [-326.4, -69.9, 75], [-219.2, -247.1, 62], [-121.2, -51.3, 52], [-20.5, -57.8, 50], [-57.8, -317.1, 58], [67.1, -326.4, 60], [88.6, -65.3, 51], [192.1, -56, 51], [177.2, -303.1, 56], [296.6, -270.4, 56]],
     gates: [110, 332, 546, 724, 880, 1036, 1178, 1320, 1462, 1604, 1744, 1844, 2050, 2226, 2398, 2570, 2720, 2870, 3017, 3165],
