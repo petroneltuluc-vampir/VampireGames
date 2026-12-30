@@ -22,9 +22,9 @@ export const CARS = [
   { id: 'bike', name: 'Hover bike', ammo: 'pulse', shoots: 'pulse lasers', text: 'The classic.', paint: '#4e682c', trim: '#de4012' },
   { id: 'needle', name: 'Needle fighter', ammo: 'spike', shoots: 'needles', text: 'It was not built. It grew.', cam: 1, paint: '#88a69c', trim: '#261438', light: '#d8f06a' },
   { id: 'egg', name: 'Silver egg', ammo: 'blue', shoots: 'blue plasma balls', text: 'Solid silver, perfectly smooth.', paint: '#dfe4ec', trim: '#58b8ff', hides: true },
-  { id: 'surf', name: 'Flying surfboard', ammo: 'ray', gun: [0, .2, 1.95], ray: 1, over: 1, shoots: 'one long laser beam', text: 'Hold the button and keep the beam on the target.', paint: '#ff7a3a', trim: '#ffe04a', light: '#ff3ad0' },
+  { id: 'surf', name: 'Flying surfboard', ammo: 'ray', gun: [0, .2, 1.95], ray: 1, over: .6, shoots: 'one long laser beam', text: 'Hold the button and keep the beam on the target.', paint: '#ff7a3a', trim: '#ffe04a', light: '#ff3ad0' },
   { id: 'trex', name: 'T-rex skull', ammo: 'green', shoots: 'green plasma balls', text: '66 million years old, and still hungry.', paint: '#bd9668', trim: '#4aff7a' },
-  { id: 'cube', name: 'Ancient cube', ammo: 'aqua', gun: [0, .42, 1.1], ray: 2, over: .5, shoots: 'a laser ray with pulses of energy', text: 'Older than the stars. Nobody knows who switched it on.', paint: '#302f30', trim: '#2ff0e0', light: '#2fe4f0', hides: true },
+  { id: 'cube', name: 'Ancient cube', ammo: 'aqua', gun: [0, .42, 1.1], ray: 2, shoots: 'a laser ray with pulses of energy', text: 'Older than the stars. Nobody knows who switched it on.', paint: '#302f30', trim: '#2ff0e0', light: '#2fe4f0', hides: true },
   { id: 'shoe', name: 'Flying horseshoe', ammo: 'ring', shoots: 'energy rings', text: 'Brings luck. Mostly to the driver.', paint: '#7c6e5a', trim: '#7a583c', light: '#ffb048' },
   { id: 'heavy', name: 'Heavy fighter', ammo: 'rocket', shoots: 'rockets', text: 'Three tons of rockets and one small seat.', gun: [.72, -.14, 1.3], cam: 1, paint: '#54090b', trim: '#c45812', light: '#ffb45a' },
   { id: 'squid', name: 'Flying squid', ammo: 'ink', shoots: 'ink blobs', text: 'Ten arms, no brakes, very good eyes.', paint: '#ba0e2e', trim: '#ff9660', light: '#28beff' },
@@ -198,7 +198,7 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
       const g = new THREE.LatheGeometry(pts, 56); g.computeVertexNormals(); B.put('silver', C.paint, g, 0, .36, -.1, PI / 2); return { jets: [[0, -.42, -.2, 1.2]], jetCol: '#58a8ff', eye: [0, 1.55, .42] };
     },
     surf(B, who) {
-      B.put('glow', AMMO.ray, ball(.05, 1, 1, 2.3, 8), 0, .205, 1.88); rider(B, who, { hip: [0, .72, 0], lean: .2, hands: [.72, 1.18, .16], feet: [.5, .13, 0], knee: .3, yaw: 1.15, at: [0, 0, -.05], arms: false }); return { parts: [{}], jets: [[-.205, -.17, -1.64, .6], [.205, -.17, -1.64, .6]], jetCol: '#ff6ad8' };
+      B.put('glow', AMMO.ray, ball(.05, 1, 1, 2.3, 8), 0, .205, 1.88); rider(B, who, { hip: [0, .72, 0], lean: .2, hands: [.72, 1.18, .16], feet: [.5, .13, 0], knee: .3, yaw: 1.15, at: [0, 0, -.05], arms: false }); return { eye: B.eye && [0, B.eye[1], B.eye[2]], parts: [{}], jets: [[-.205, -.17, -1.64, .6], [.205, -.17, -1.64, .6]], jetCol: '#ff6ad8' };
     },
     trex(B, who) { // the jaw snaps
       rider(B, who, { hip: [0, .8, -.82], lean: .3, hands: [.24, 1.1, -.05], feet: [.46, .2, -.7], knee: .2, cape: 1.05 }); return { lift: .15, parts: [{}, { at: [0, .12, -.12] }], jets: [[-.6, .085, -1.78, .9], [.6, .085, -1.78, .9]], jetCol: '#5aff8a', anim: (t, v, n) => { const k = Math.sin(t * .0042), q = Math.max(0, Math.sin(t * .0011)) > .93 ? Math.abs(Math.sin(t * .02)) : .55 + .12 * k; n[1][0].rotation.x = .1 + .26 * q - .36; } };
