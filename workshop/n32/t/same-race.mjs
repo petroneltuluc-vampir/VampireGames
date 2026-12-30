@@ -1,0 +1,7 @@
+// is the canyon of the race exactly the same as before?
+import { createHash } from 'crypto'; import * as A from './canyon-before.mjs'; import * as B from '/home/user/vampiregames/racing/canyon.js';
+const dig = C => { const o = {}; const h = x => createHash('md5').update(x).digest('hex').slice(0, 10); const num = a => Buffer.from(new Float64Array(a.flat(3).map(v => +v || 0)).buffer);
+  const L = C.sheets(); o.sheets = h(Buffer.concat(L.flatMap(q => [q.P, q.T, q.L, q.at].map(a => Buffer.from(a.buffer))).concat(L.map(q => Buffer.from(q.C.buffer))))) + ' ' + L.length;
+  o.crystals = h(num(C.crystals().map(q => [q.x, q.y, q.z, q.size, q.yaw, q.tilt, q.hue]))); o.boulders = h(num(C.boulders())); o.stones = h(num(C.stones())); o.shrubs = h(num(C.shrubs())); o.high = JSON.stringify(C.high.map(q => q.map(v => +v.toFixed(4)))); o.cuts = h(num(C.cuts.map(c => [c.a, c.b, ...c.P.flat()]))); o.gates = C.gates.length;
+  const W = []; let s = 1; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 60000; i++) { const x = r() * 1000 - 500, z = r() * 1000 - 500, y = r() * 24 - 6, p = C.wall(x, z, y, 1.5); W.push(p ? p.nx : 9, p ? p.nz : 9, p ? p.k : 9, C.solid(x, z, y) ? 1 : 0, C.free(x, z), C.ground(x, z), C.roof(x, z, y)); } o.wall = h(num(W)); return o; };
+const a = dig(A.makeRace()), b = dig(B.makeRace()); for (const k in a) console.log(a[k] === b[k] ? 'same     ' : 'DIFFERENT', k, a[k].toString().slice(0, 90), a[k] === b[k] ? '' : b[k]);

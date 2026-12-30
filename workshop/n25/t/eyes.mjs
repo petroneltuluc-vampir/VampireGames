@@ -1,5 +1,5 @@
 // where is the head of each rider? numbers of the light copies (units of the sculpted figure)
-import { SIGNS, DATA } from '/home/user/wizard-repo/racing/riders.js';
+import { SIGNS, DATA } from '/home/user/vampiregames/racing/riders.js';
 const SIGN = new Uint8Array(128), LAST = SIGNS.length - 1; [...SIGNS].forEach((c, i) => { SIGN[c.charCodeAt(0)] = i; });
 for (const who in DATA) { const s = DATA[who]; let p = 0; const get = () => SIGN[s.charCodeAt(p++)], num = () => { const a = get(); if (a < 64) return a; const b = get(); if (a < LAST) return 64 + (a - 64) * 64 + b; const c = get(); return b * 4096 + c * 64 + get(); }, zig = () => { const v = num(); return v & 1 ? -(v + 1) / 2 : v / 2; }; const out = []; let tris = 0;
   for (let n = num(); n > 0; n--) { const kind = num(), nv = num(), nt = num(); tris += nt; for (let i = 0; i < nt * 3; i++) num(); const P = Array.from({ length: nv }, () => []); for (let a = 0; a < 3; a++) for (let i = 0, q = 0; i < nv; i++) P[i][a] = (q += zig()) / 100; for (let a = 0; a < 3; a++) for (let i = 0; i < nv; i++) zig(); out.push([kind, P]); }

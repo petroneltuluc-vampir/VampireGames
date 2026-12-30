@@ -1,5 +1,5 @@
 // all surfaces and crystals of a world for the light workshop: node export.mjs race|flag OUT
-import {makeRace,makeFlag,SUN,ATLAS,FLAG_ATLAS} from '/home/user/wizard-repo/racing/canyon.js'; import fs from 'fs';
+import {makeRace,makeFlag,SUN,ATLAS,FLAG_ATLAS} from '/home/user/vampiregames/racing/canyon.js'; import fs from 'fs';
 const [name,out]=process.argv.slice(2),C=name==='flag'?makeFlag():makeRace(),L=C.sheets(),H=[],B=[];let o=0;const put=a=>{const b=Buffer.from(a.buffer,a.byteOffset,a.byteLength);B.push(b);const r=[o,a.length];o+=b.length;return r};
 for(const q of L){let I=q.I;if(!I){I=[];for(let i=0;i<q.n-1;i++){if(q.skip&&q.skip[i+1])continue;for(let j=0;j<q.m-1-(q.name==='rim');j++){const a=i*q.m+j,b=a+q.m;I.push(q.flip?[a,b,a+1,b,b+1,a+1]:[a,a+1,b,b,a+1,b+1])}}I=I.flat()}H.push({name:q.name,group:q.group,n:q.n,m:q.m,kind:q.kind,P:put(q.P),L:put(q.L),C:put(new Float32Array(q.C)),I:put(new Int32Array(I))})}
 fs.writeFileSync(out+'.bin',Buffer.concat(B));fs.writeFileSync(out+'.json',JSON.stringify({sheets:H,sun:SUN,atlas:name==='flag'?FLAG_ATLAS:ATLAS,groups:C.groups||{},crystals:C.crystals().map(q=>[q.x,q.y,q.z,q.size,q.yaw,q.tilt,q.hue])}));console.log('exported',L.length,'sheets',(o/1e6).toFixed(1),'MB');

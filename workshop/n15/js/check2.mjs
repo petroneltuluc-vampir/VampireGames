@@ -1,4 +1,4 @@
-import {makeRace,LOOP} from '/home/user/wizard-repo/racing/canyon.js';
+import {makeRace,LOOP} from '/home/user/vampiregames/racing/canyon.js';
 const C=makeRace(); let t=performance.now(); const st=C.stones(),bo=C.boulders(),sh=C.shrubs(); console.log('stones',st.length,'boulders',bo.length,'shrubs',sh.length,(performance.now()-t).toFixed(1),'ms');
 console.log('high',C.high.map(q=>q.map(v=>v.toFixed(1)).join(' at ')).join(' | '), 'ground there',C.high.map(q=>C.floor(q[0],0).toFixed(1)).join(' '));
 // room beside every boulder, on both sides

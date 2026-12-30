@@ -1,4 +1,4 @@
-import {makeRace,LOOP} from '/home/user/wizard-repo/racing/canyon.js';
+import {makeRace,LOOP} from '/home/user/vampiregames/racing/canyon.js';
 let t=performance.now();const C=makeRace();const t1=performance.now()-t;t=performance.now();const L=C.sheets();const t2=performance.now()-t;
 console.log('makeRace',t1.toFixed(0),'ms sheets',t2.toFixed(0),'ms',L.length,'sheets, vertices',L.reduce((a,q)=>a+q.n*q.m,0),'bad',L.filter(q=>q.P.some(v=>!isFinite(v))||q.L.some(v=>!(v>=0&&v<=1))).map(q=>q.name).join());
 console.log('steps',(()=>{let a=9,b=0;for(let i=0;i<LOOP;i++){const j=(i+1)%LOOP,d=Math.hypot(C.X[i]-C.X[j],C.Z[i]-C.Z[j]);a=Math.min(a,d);b=Math.max(b,d)}return[a.toFixed(4),b.toFixed(4)]})(),'tightest',(1/Math.max(...C.K.map(Math.abs))).toFixed(1),'start',C.X[0],C.Z[0]);

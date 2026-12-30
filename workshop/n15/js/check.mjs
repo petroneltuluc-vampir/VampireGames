@@ -1,4 +1,4 @@
-import {makeRace,LOOP,LIPS} from '/home/user/wizard-repo/racing/canyon.js';
+import {makeRace,LOOP,LIPS} from '/home/user/vampiregames/racing/canyon.js';
 let t=performance.now(); const C=makeRace(); console.log('made in',(performance.now()-t).toFixed(0),'ms'); t=performance.now(); const L=C.sheets(); console.log('sheets',L.length,(performance.now()-t).toFixed(0),'ms','points',L.reduce((a,q)=>a+q.n*q.m,0),'triangles',L.reduce((a,q)=>a+(q.n-1)*(q.m-1)*2,0));
 for(const q of L){let bad=0;for(const v of q.P)if(!isFinite(v))bad++;if(bad)console.log('BAD numbers',q.name,bad)}
 console.log('end',C.X[1979].toFixed(2),C.Z[1979].toFixed(2),'start',C.X[0].toFixed(2),C.Z[0].toFixed(2)); let mx=0; for(let k=0;k<4000;k++){const s=Math.random()*LOOP,w=(Math.random()-.5)*2*Math.min(C.wide(s,0),C.wide(s,1)),[x,z]=C.point(s,w),q=C.loc(x,z),d=Math.min(Math.abs(q.s-s),LOOP-Math.abs(q.s-s))+Math.abs(q.w-w);if(d>.15&&!LIPS.some(c=>Math.abs(c-s)<1))mx=Math.max(mx,d)} console.log('place there and back, largest error',mx.toFixed(3));
