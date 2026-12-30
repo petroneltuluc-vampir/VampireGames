@@ -55,7 +55,7 @@
   .it.wall { border:3px solid #8cc4ff; background:rgba(20,98,240,.82); box-shadow:0 0 18px rgba(47,125,255,.75); -webkit-user-select:none; user-select:none; } .it.wall svg { width:44px; height:44px; pointer-events:none; } .it.wall b { min-width:30px; height:30px; line-height:30px; border-radius:15px; font-size:1.1rem; color:#0d47c4; pointer-events:none; } .it.wall.none { opacity:.5; box-shadow:none; } .it.wall.got { animation:got .55s; } @keyframes got { 35% { transform:scale(1.28); } }
   #bars { position:absolute; left:50%; bottom:max(26px,calc(env(safe-area-inset-bottom) + 16px)); width:min(230px,34vw); transform:translateX(-50%); }
   #bars div { position:relative; height:17px; margin-top:4px; border-radius:9px; overflow:hidden; background:rgba(8,12,18,.62); box-shadow:0 0 0 1.5px rgba(255,255,255,.3); }
-  #bars i { position:absolute; left:0; top:0; bottom:0; width:0; background:#35c26a; transition:width .15s; } #bars div + div i { background:#2f8cff; } #bars .low i { background:#f0423a; }
+  #bars i { position:absolute; left:0; top:0; bottom:0; width:0; background:#35c26a; transition:width .15s; } #bars div + div i { background:#2f8cff; } #bars .low i { background:#f0423a; } #bars .fed i { background:#a56bff; }
   #bars b { position:relative; display:block; text-align:center; font-size:.74rem; line-height:17px; text-shadow:0 1px 2px #000,0 0 3px #000; }
   #hurt { position:absolute; inset:0; opacity:0; transition:opacity .3s; box-shadow:inset 0 0 90px 24px #ff2a1a; } #hurt.e { opacity:.5; transition:none; } #hurt.s { opacity:.45; transition:none; box-shadow:inset 0 0 90px 20px #2f8cff; }
   .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:16px;
@@ -4249,6 +4249,18 @@ function goHome(r) {
   const o = r.me ? S : r; landed(o); r.route = null; Object.assign(o, homePose(r), { v: 14, bank: 0, hp: FULL, sh: 0, dead: false, invuln: 3 });
   if (r.me) { S.state = 'fly'; S.aimT = 0; snapCamera(); } else { r.crash = false; r.goalT = 0; r.want = null; r.burst = 0; if (RING) r.tact = r.cut = r.dir = null; }
 }
+// Whoever floats on the spot has a steadier hand and shoots faster. And at an entrance of the own half the crystals of the violet shield feed the guards: while they float there and are not hit, their energy fills up again.
+// So a guard is worth more than somebody who races past. Every vehicle looks after its own energy; the others see the light flow
+const GUARD = { gap: .66, near: 32, calm: 1.5, fill: 4, every: .5, col: new THREE.Color('#9a52ff') }, gunGap = o => LASER.gap * (RING && floating(o) ? GUARD.gap : 1);
+function guardStep(r, o, dt) {
+  o.calm = o.hurtT > 0 ? 0 : (o.calm || 0) + dt; o.fed = o.hp < FULL && o.hp > 0 && o.calm > GUARD.calm && floating(o) && ringHome(o.idx) === r.team && CY.passes.some(P => Math.abs(ringOff(o.idx, P.s)) < GUARD.near);
+  if (!o.fed) o.fedT = 0; else { r.feed = Math.max(r.feed || 0, .1); if ((o.fedT += dt) >= GUARD.every) { o.fedT -= GUARD.every; o.hp = Math.min(FULL, o.hp + GUARD.fill); } }
+}
+function feedLight(r, dt) { // a beam of light from the crystals on the closest post to the vehicle, which glows in time with it
+  r.feed -= dt; if ((r.feedT = (r.feedT || 0) - dt) > 0) return; r.feedT = .5; r.feedAt = null; const p = posOf(r); if (Math.hypot(p.x - S.x, p.z - S.z) > 120) return;
+  let bd = 60; for (const P of CY.passes) for (const e of [-1, 1]) { const [x, z] = CY.point(P.s, e * (P.half + .75)), d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; r.feedAt = [x, groundH(x, z) + 6.9, z]; } }
+  if (r.feedAt) { flash(p.x, p.y + .4, p.z, GUARD.col, 5, .5); flash(...r.feedAt, GUARD.col, 6, .5); }
+}
 const canHit = r => { const o = r.me ? S : r; return !r.gone && !o.dead && !(o.invuln > 0) && (r.me ? S.state === 'fly' : !r.crash && r.fin == null); };
 const clearLine = (x, z, X, Z, y, Y) => { if (wallStops(x, z, X, Z, (y + Y) / 2)) return false; const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 3); for (let i = 1; i < n; i++) if (wallAt(x + (X - x) * i / n, z + (Z - z) * i / n, y + (Y - y) * i / n)) return false; return true; };
 function laserTarget(r) { // the bike the guns turn to: in front, close enough, nothing in between. Looked up ten times a second
@@ -4280,15 +4292,15 @@ function beamStep(r, dt) {
   for (let a = 1.5; a < len; a += 2) { const X = x + fx * a, Y = y + b.dy * a, Z = z + fz * a; if (Y < floorY(X, Z, Y) + .1 || wallAt(X, Z, Y)) { len = a; hit = null; wall = true; break; } }
   b.len = len; b.x = x + fx * len; b.y = y + b.dy * len; b.z = z + fz * len; b.hit = hit;
   if ((b.spark -= dt) <= 0 && (hit || wall)) { b.spark = .07; const sh = hit && (hit.me ? S : hit).sh > 0, col = sh ? shieldCol(hit) : r.col; sparks(b.x, b.y, b.z, col, 3, 9); flash(b.x, b.y, b.z, col, 2.6, .1); }
-  if (hit && own && b.wait <= 0 && canHit(hit)) { b.wait = LASER.gap; boltHit(hit, r.id); }
+  if (hit && own && b.wait <= 0 && canHit(hit)) { b.wait = gunGap(o); boltHit(hit, r.id); }
   const d = Math.min(Math.hypot(x - S.x, z - S.z), Math.hypot(b.x - S.x, b.z - S.z)); sfx.beam(r.me ? 1 : .5 * (1 - d / 90));
 }
 function shoot(r, spread = .008) {
-  const o = r.me ? S : r, p = posOf(r), t = laserTarget(r), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), v = LASER.speed + p.v; o.gunT = LASER.gap; o.gunSide = -(o.gunSide || 1);
+  const o = r.me ? S : r, p = posOf(r), t = laserTarget(r), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), v = LASER.speed + p.v; o.gunT = gunGap(o); o.gunSide = -(o.gunSide || 1);
   if (r.me && S.invuln > 0) S.invuln = 0; // whoever shoots is no longer protected
   if (carOf(r.car).ammo === 'ray') { r.col ||= boltColor(r); const e = r.me ? 0 : (Math.random() - .5) * 2 * spread, [x, y, z] = beamGun(p); beamOn(r, null, e); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push([r.id, t ? t.id : null, x, z, y, p.yaw + e, v].map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n)); return; }
   const [side, up, ahead] = carOf(r.car).gun || [.4, 0, 2.1], x = p.x + fx * ahead - fz * side * o.gunSide, z = p.z + fz * ahead + fx * side * o.gunSide; let yaw = p.yaw;
-  if (t) { const q = posOf(t); let X = q.x, Z = q.z; for (let k = 0; k < 2; k++) { const s = Math.hypot(X - x, Z - z) / v; X = q.x + Math.sin(q.yaw) * q.v * s; Z = q.z + Math.cos(q.yaw) * q.v * s; } yaw += clamp(wrapA(Math.atan2(X - x, Z - z) - yaw), -.42, .42); } // aim where it will be
+  if (t) { const q = posOf(t); let X = q.x, Z = q.z; for (let k = 0; k < 2; k++) { const s = Math.hypot(X - x, Z - z) / v; X = q.x + (Math.sin(q.yaw) * q.v + (q.ux || 0)) * s; Z = q.z + (Math.cos(q.yaw) * q.v + (q.uz || 0)) * s; } yaw += clamp(wrapA(Math.atan2(X - x, Z - z) - yaw), -.42, .42); } // aim where it will be
   yaw += (Math.random() - .5) * 2 * spread; const d = [r.id, t ? t.id : null, x, z, p.y + up, yaw, v]; addBolt(d); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push(d.map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n));
 }
 function addBolt([by, target, x, z, y, yaw, v]) {
@@ -4322,7 +4334,7 @@ function down(r, by) { // no energy left
 function lasersStep(dt) {
   GUN.clock += dt; GUN.hitT = Math.max(0, GUN.hitT - dt);
   for (const r of RACE.list) {
-    if (r.gone) continue; const o = r.me ? S : r; o.hurtT = Math.max(0, (o.hurtT || 0) - dt); if (!ownBike(r)) continue; o.gunT = Math.max(0, (o.gunT || 0) - dt);
+    if (r.gone) continue; const o = r.me ? S : r; o.hurtT = Math.max(0, (o.hurtT || 0) - dt); if (r.feed > 0) feedLight(r, dt); if (!ownBike(r)) continue; o.gunT = Math.max(0, (o.gunT || 0) - dt); if (RING) guardStep(r, o, dt);
     if (r.me) { if ((GUN.hold.size || GUN.tap) && S.state === 'fly' && o.gunT <= 0) { shoot(r); GUN.tap = false; } continue; }
     if (r.crash || r.fin != null || !RACE.started || S.state === 'done') { r.burst = 0; continue; }
     if (r.burst > 0) { if (r.gunT <= 0) { r.burst--; shoot(r, (.13 - .09 * r.skill) * (floating(r) ? .6 : 1)); } continue; } // computer players shoot in short bursts
@@ -4356,7 +4368,7 @@ const GUN_MESH = (() => {
     flash: Array.from({ length: 24 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: itemGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.visible = false; s.renderOrder = 8; scene.add(s); return s; }) };
 })();
 // the beam: a cone that gets a little wider far away, so that it stays visible there
-const BEAM_MESH = [[.42, .3, 6], [.17, .9, 7], [.075, 1, 8]].map(([r, op, order]) => { const g = new THREE.CylinderGeometry(r * 2.6, r, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), o = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: op, depthWrite: false, toneMapped: false, fog: false, ...(order === 6 ? { blending: THREE.AdditiveBlending } : {}) }), 8); o.setColorAt(0, WHITE); o.count = 0; o.visible = false; o.frustumCulled = false; o.renderOrder = order; scene.add(o); return o; });
+const BEAM_MESH = [[.42, .3, 6], [.17, .9, 7], [.075, 1, 8]].map(([r, op, order]) => { const g = new THREE.CylinderGeometry(r * 2.6, r, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), o = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: op, depthWrite: false, toneMapped: false, fog: false, ...(order === 6 ? { blending: THREE.AdditiveBlending } : {}) }), 12); o.setColorAt(0, WHITE); o.count = 0; o.visible = false; o.frustumCulled = false; o.renderOrder = order; scene.add(o); return o; });
 const gM = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(), gP = new THREE.Vector3(), gS = new THREE.Vector3();
 // What the other vehicles shoot. Everything flies equally fast and takes the same energy: only the look and the sound are different.
 const SHOTS = (() => {
@@ -4392,7 +4404,10 @@ function lasersDraw() {
     if (rod) { const k = w, l = Math.min(rod, 1 + b.age * b.v); gP.set(b.x - Math.sin(b.yaw) * l * .4, b.y, b.z - Math.cos(b.yaw) * l * .4); gM.compose(gP, gQ, gS.set(k, k, l)); for (const m of [glow, body, core]) m.setMatrixAt(nr, gM); glow.setColorAt(nr, b.col); body.setColorAt(nr, b.col); core.setColorAt(nr, WHITE); nr++; return; }
     (SHOTS[b.ammo] || SHOTS.blue).draw(b, i, w, t);
   });
-  let nb = 0; for (const r of RACE.list) { const b = r.beam; if (!b || b.t <= 0 || b.len < .5 || nb >= 8) continue; const [x, y, z] = beamGun(posOf(r)), X = b.x - x, Y = b.y - y, Z = b.z - z, h = Math.hypot(X, Z), l = Math.hypot(h, Y), q = 1 + .14 * Math.sin(t * 47) + .08 * Math.sin(t * 83); gP.set(x, y, z); gQ.setFromEuler(gE.set(-Math.atan2(Y, h), Math.atan2(X, Z), 0, 'YXZ')); BEAM_MESH.forEach((m, i) => { const w = i ? 1 + (q - 1) * .5 : q; gM.compose(gP, gQ, gS.set(w, w, l)); m.setMatrixAt(nb, gM); m.setColorAt(nb, i === 2 ? WHITE : r.col); }); nb++; }
+  let nb = 0; for (const r of RACE.list) { const b = r.beam; if (!b || b.t <= 0 || b.len < .5 || nb >= 12) continue; const [x, y, z] = beamGun(posOf(r)), X = b.x - x, Y = b.y - y, Z = b.z - z, h = Math.hypot(X, Z), l = Math.hypot(h, Y), q = 1 + .14 * Math.sin(t * 47) + .08 * Math.sin(t * 83); gP.set(x, y, z); gQ.setFromEuler(gE.set(-Math.atan2(Y, h), Math.atan2(X, Z), 0, 'YXZ')); BEAM_MESH.forEach((m, i) => { const w = i ? 1 + (q - 1) * .5 : q; gM.compose(gP, gQ, gS.set(w, w, l)); m.setMatrixAt(nb, gM); m.setColorAt(nb, i === 2 ? WHITE : r.col); }); nb++; }
+  if (RING) for (const r of RACE.list) if (r.feed > 0 && r.feedAt && !r.gone && nb < 12) { // the light that feeds a guard. Through the eyes of the driver it is thin, and ends at the nose
+    const p = posOf(r), eyes = r.me && inHelmet(), a = eyes ? 2.6 : 0, [x, y, z] = r.feedAt, X = p.x + Math.sin(p.yaw) * a - x, Y = p.y + .3 - y, Z = p.z + Math.cos(p.yaw) * a - z, h = Math.hypot(X, Z), q = Math.min(1, r.feed * 10) * (.8 + .3 * Math.sin(t * 12.57)); gP.set(x, y, z); gQ.setFromEuler(gE.set(-Math.atan2(Y, h), Math.atan2(X, Z), 0, 'YXZ')); BEAM_MESH.forEach((m, i) => { const w = q * (eyes ? [.16, .08, .09] : [.8, .3, .32])[i]; gM.compose(gP, gQ, gS.set(w, w, Math.hypot(h, Y))); m.setMatrixAt(nb, gM); m.setColorAt(nb, i === 2 ? WHITE : GUARD.col); }); nb++;
+  }
   for (const m of BEAM_MESH) { m.count = nb; m.visible = nb > 0; if (nb) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
   for (const m of [glow, body, core]) { m.count = nr; m.visible = nr > 0; if (nr) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
   for (const k in SHOTS) { const s = SHOTS[k]; for (const m of s.meshes) { m.count = s.n * (m.userData.per || 1); m.visible = s.n > 0; if (s.n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
@@ -4402,10 +4417,10 @@ function lasersDraw() {
 }
 // my own energy and shield
 function barsHud(dt) {
-  const hp = Math.round(S.hp), sh = Math.round(S.sh), k = hp + '/' + sh;
+  const hp = Math.round(S.hp), sh = Math.round(S.sh), k = hp + '/' + sh + (S.fed ? '+' : '');
   if (GUN.hud !== k) {
     GUN.hud = k; const [e, s] = $('bars').children; e.lastElementChild.textContent = 'Energy ' + hp + '%'; s.lastElementChild.textContent = sh ? 'Shield ' + sh + '%' : 'No shield';
-    e.firstElementChild.style.width = hp + '%'; s.firstElementChild.style.width = sh + '%'; s.firstElementChild.style.background = CTF && myTeam() === 0 ? '#f07a18' : ''; e.classList.toggle('low', hp <= 30);
+    e.firstElementChild.style.width = hp + '%'; s.firstElementChild.style.width = sh + '%'; s.firstElementChild.style.background = CTF && myTeam() === 0 ? '#f07a18' : ''; e.classList.toggle('low', hp <= 30); e.classList.toggle('fed', !!S.fed);
   }
   if (S.hurtHud > 0 && (S.hurtHud -= dt) <= 0) $('hurt').className = '';
   put('tItems', S.hits + ' shot down'); if (WALL.hud !== S.walls) { WALL.hud = S.walls; $('nWall').textContent = S.walls || 0; $('bNut').classList.toggle('none', !S.walls); }
@@ -4471,8 +4486,8 @@ addEventListener('keydown', e => {
     if (CANYON && !CTF) add('The road goes <b>up and down</b>. At four cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields and some shield walls hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else if (!RING) add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields and some shield walls hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
     if (RING) { // a list of its own
       add('The canyon is a loop: <b>two ways</b> lead from base to base. A <b>violet shield wall</b> cuts it into two halves, one for each team. No vehicle and no shot gets through the wall. The only ways to the other side are its <b>two entrances</b>.');
-      add('<b>Guards</b> float at the entrances. Who races past them gets hit a lot. Stop in front of the entrance and shoot the guard down first, or try the other one. Whoever carries your flag has to come out through one of them, too.');
-      add('<b>You can be a guard yourself:</b> hover at an entrance of your half. Then a computer player of your team attacks instead of you.');
+      add('<b>Guards</b> hover at the entrances. Whoever hovers shoots faster, and when a guard is not hit for a moment, the violet crystals fill up their energy. So do not just race past: stop in front of the entrance and shoot the guard down first, or try the other one. Whoever carries your flag has to come out through one of them, too.');
+      add('<b>You can be a guard yourself:</b> hover at an entrance of your half. The crystals fill up your energy too, and a computer player of your team attacks instead of you.');
       add('The <b>map</b> shows the whole canyon: the half of each team in its colour, the entrances, the flags and everybody. If you only touch the rock or the violet wall, it leads you along. You crash when you hit the rock head-on.');
     }
     else if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
@@ -4654,7 +4669,7 @@ async function onNet(topic, str) {
 const lookFrom = m => ({ who: CHARS.some(c => c.id === m.who) ? m.who : undefined, car: CARS.some(c => c.id === m.car) ? m.car : undefined }); // somebody with an older version of the game has none
 function applyState(id, d) {
   const r = RACE.list.find(x => x.id === id); if (!r || r.me) return;
-  [r.x, r.z, r.y, r.yaw, r.bank, r.v, r.idx, r.gate] = d; r.crash = !!d[8]; if (d[10] != null) r.hits = d[10] | 0; if (d[12] != null) { if (r.sh > 0 && d[11] <= 0 && !r.dead && Math.hypot(r.x - S.x, r.z - S.z) < 60) sfx.shield(false); if (d[11] + d[12] < r.sh + r.hp) r.hurtT = .25; r.sh = clamp(+d[11] || 0, 0, 100); r.hp = clamp(+d[12] || 0, 0, 100); r.dead = d[8] === 2; r.invuln = d[13] ? 1 : 0; } if (d[9] != null && r.fin == null) { r.fin = d[9]; onRacerFinished(r); }
+  [r.x, r.z, r.y, r.yaw, r.bank, r.v, r.idx, r.gate] = d; r.crash = !!d[8]; if (d[10] != null) r.hits = d[10] | 0; if (d[12] != null) { if (r.sh > 0 && d[11] <= 0 && !r.dead && Math.hypot(r.x - S.x, r.z - S.z) < 60) sfx.shield(false); if (d[11] + d[12] < r.sh + r.hp) r.hurtT = .25; if (RING && d[12] > r.hp && r.hp > 0 && d[12] - r.hp < 12) r.feed = .7; r.sh = clamp(+d[11] || 0, 0, 100); r.hp = clamp(+d[12] || 0, 0, 100); r.dead = d[8] === 2; r.invuln = d[13] ? 1 : 0; } if (d[9] != null && r.fin == null) { r.fin = d[9]; onRacerFinished(r); }
   r.recv = performance.now(); r.gone = false;
 }
 function markGone(id) { const r = RACE.list.find(x => x.id === id); if (r && r.fin == null) r.gone = true; }
