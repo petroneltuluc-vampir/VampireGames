@@ -4247,7 +4247,7 @@ function homePose(r) {
 const wallAt = (x, z, y) => collide(x, z, 0, y) < 0 || deckIn(x, z, y) || RING && CY.shield(x, z, y) || (!CTF && HULLS.some(([s, a, b]) => { const [u, w] = shipLocal(s, x, z), W = Math.abs(w); return u > a && u < b && W > s.tw && W < s.hw; }));
 function goHome(r) {
   const o = r.me ? S : r; landed(o); r.route = null; Object.assign(o, homePose(r), { v: 14, bank: 0, hp: FULL, sh: 0, dead: false, invuln: 3 });
-  if (r.me) { S.state = 'fly'; S.aimT = 0; snapCamera(); } else { r.crash = false; r.goalT = 0; r.want = null; r.burst = 0; r.tact = r.cut = r.dir = null; }
+  if (r.me) { S.state = 'fly'; S.aimT = 0; snapCamera(); } else { r.crash = false; r.goalT = 0; r.want = null; r.burst = 0; if (RING) r.tact = r.cut = r.dir = null; }
 }
 const canHit = r => { const o = r.me ? S : r; return !r.gone && !o.dead && !(o.invuln > 0) && (r.me ? S.state === 'fly' : !r.crash && r.fin == null); };
 const clearLine = (x, z, X, Z, y, Y) => { if (wallStops(x, z, X, Z, (y + Y) / 2)) return false; const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 3); for (let i = 1; i < n; i++) if (wallAt(x + (X - x) * i / n, z + (Z - z) * i / n, y + (Y - y) * i / n)) return false; return true; };
