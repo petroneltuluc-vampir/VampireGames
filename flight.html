@@ -2804,7 +2804,7 @@ const sfx = {
     const s = C.createBufferSource(), g = C.createGain(); s.buffer = SHOT.buf; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = gain * k; s.connect(g); g.connect(AU.master); s.start(t, L[n][0] + SHOT.off, L[n][1]); SHOT.last.set(who, { s, g, n, end: t + L[n][1] });
   },
   beam(k, kind = 'ray') { // crackles as long as it is called again and again, then it stops by itself. Under the pulses of the cube it is softer and higher
-    if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime, q = SHOT.buf && SHOT.T.loop.ray, soft = kind === 'aqua'; let B = (AU.beams ||= {})[kind]; if (soft) { if (!q) return; k *= .4; }
+    if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime, q = SHOT.buf && SHOT.T.loop.ray, soft = kind === 'aqua'; let B = (AU.beams ||= {})[kind]; if (soft) { if (!q) return; k *= .55; }
     if (!q) { if (!(t - AU.beamT < .13)) { AU.beamT = t; sfx.laser(k * .5); } return; }
     if (!B || t >= B.end) { const s = C.createBufferSource(), g = C.createGain(), a = q[1] + SHOT.off, b = q[2] + SHOT.off; s.buffer = SHOT.buf; s.loop = true; s.loopStart = a; s.loopEnd = b; g.gain.value = 0; if (soft) s.playbackRate.value = 1.6; s.connect(g); g.connect(AU.master); s.start(t, a + Math.random() * (b - a)); B = AU.beams[kind] = { s, g, k: 0, at: 0, end: 0 }; }
     if (t - B.at > .02 || k > B.k) { B.k = k; B.at = t; B.end = t + .5; B.g.gain.cancelScheduledValues(t); B.g.gain.setTargetAtTime(q[0] * k, t, .02); B.g.gain.setTargetAtTime(0, t + .12, .05); B.s.stop(B.end); }
@@ -4403,20 +4403,21 @@ function laserTarget(r) { // the bike the guns turn to: in front, close enough, 
 const BEAM = { on: .34, far: .6, speed: 360 };
 const rayOf = r => carOf(r.car).ray || 0;
 function beamOn(r, target, err = 0) {
-  const b = r.beam ||= { t: 0, len: 0, off: 0, wait: 0, x: 0, y: 0, z: 0, hit: null, spark: 0, tail: 0, lit: false, pulses: [] }; if (!b.lit) { b.len = b.wait = 0; b.off = clamp(err, -.2, .2); } if (b.t <= 0) b.age = 0;
+  const b = r.beam ||= { t: 0, len: 0, off: 0, wait: 0, x: 0, y: 0, z: 0, hit: null, spark: 0, tail: 0, lit: false, free: null, pulses: [] }; if (!b.lit) { b.len = b.wait = 0; b.off = clamp(err, -.2, .2); } if (b.t <= 0) b.age = 0;
+  if (b.free) { const p = posOf(r), [x, , z] = beamGun(r, p), m = (x - b.free[0]) * Math.sin(p.yaw) + (z - b.free[2]) * Math.cos(p.yaw); for (const q of b.pulses) q.a -= m; b.free = null; } // the pulses that still fly belong to the new ray
   b.t = ownBike(r) ? BEAM.on : BEAM.far; b.lit = true; b.err = err; b.target = target; if (rayOf(r) < 2) return;
   b.pulses.push({ a: 0 }); r.flare = GUN.clock; const p = posOf(r), [x, y, z] = beamGun(r, p), d = Math.hypot(x - S.x, z - S.z); flash(x, y, z, r.col, 1.9, .12); if (r.me) sfx.shot('aqua', 1, r.id); else if (d < 100) sfx.shot('aqua', .45 * (1 - d / 100), r.id);
 }
 const beamGun = (r, p) => { const [side, up, ahead] = carOf(r.car).gun, s = Math.sin(p.yaw), c = Math.cos(p.yaw); return [p.x + s * ahead - c * side, p.y + up, p.z + c * ahead + s * side]; };
 function beamStep(r, dt) {
   const b = r.beam; if (!b?.lit) return; b.t -= dt; b.wait -= dt; b.age += dt; const o = r.me ? S : r, pulses = rayOf(r) > 1; if (r.me && !GUN.hold.size && b.age > BEAM.on) b.t = Math.min(b.t, 0);
-  if (r.gone || o.dead || (r.me ? S.state !== 'fly' : r.crash)) { b.t = 0; b.lit = false; b.pulses.length = 0; return; }
-  if (b.t > 0) b.tail = 0; else if (!pulses || (b.tail += (b.pulses.length ? LASER.speed : BEAM.speed) * dt) > b.len) { b.lit = false; b.pulses.length = 0; return; } // when the button is let go, the rest of the ray with its last pulses still flies on
-  let [x, y, z] = beamGun(r, posOf(r)); const p = posOf(r), own = ownBike(r); if (wallStops(p.x, p.z, x, z, y)) { x = p.x; z = p.z; } // the nose is already through a shield wall: the ray is not
+  if (r.gone || o.dead || (r.me ? S.state !== 'fly' : r.crash)) { b.t = 0; b.lit = false; b.free = null; b.pulses.length = 0; return; }
+  const p = posOf(r), own = ownBike(r); if (b.t > 0) b.tail = 0; else { if (pulses) b.free ||= [...beamGun(r, p), p.yaw, LASER.speed + (p.v || 0)]; if (!pulses || (b.tail += b.free[4] * dt) > b.len) { b.lit = false; b.free = null; b.pulses.length = 0; return; } } // when the button is let go, the rest of the ray with its last pulses flies on by itself
+  let [x, y, z, yaw = p.yaw, speed = LASER.speed] = b.free || beamGun(r, p); if (!b.free && wallStops(p.x, p.z, x, z, y)) { x = p.x; z = p.z; } // the nose is already through a shield wall: the ray is not
   const t = own ? laserTarget(r) : b.target != null ? racerById(b.target) : null, q = t && !t.gone && posOf(t);
-  let want = b.err, dy = 0; if (q) { const d = Math.hypot(q.x - x, q.z - z); want += clamp(wrapA(Math.atan2(q.x - x, q.z - z) - p.yaw), -.42, .42); dy = clamp((q.y + .3 - y) / Math.max(4, d), -.5, .5); }
+  let want = b.err, dy = 0; if (q) { const d = Math.hypot(q.x - x, q.z - z); want += clamp(wrapA(Math.atan2(q.x - x, q.z - z) - yaw), -.42, .42); dy = clamp((q.y + .3 - y) / Math.max(4, d), -.5, .5); }
   const k = 1 - Math.exp(-dt * 16); b.off += (want - b.off) * k; b.dy = (b.dy || 0) + (dy - (b.dy || 0)) * k;
-  const fx = Math.sin(p.yaw + b.off), fz = Math.cos(p.yaw + b.off), max = Math.min(LASER.range, b.len + BEAM.speed * dt); let len = max, hit = null, wall = false;
+  const fx = Math.sin(yaw + b.off), fz = Math.cos(yaw + b.off), max = Math.min(LASER.range, b.len + BEAM.speed * dt); let len = max, hit = null, wall = false;
   for (const c of RACE.list) { if (c === r || c.gone || (c.me ? S : c).dead || (c.me && !['fly', 'crash'].includes(S.state)) || (CTF && c.team === r.team)) continue; const e = posOf(c), X = e.x - x, Z = e.z - z, a = X * fx + Z * fz; if (a > 0 && a < len && Math.abs(X * fz - Z * fx) < 1.8 && Math.abs(e.y - y - b.dy * a) < 3.2) { len = a; hit = c; } }
   for (const w of WALLS) { const k = crossWall(w, x, z, x + fx * len, z + fz * len, y); if (k >= 0) { len *= k; hit = null; wall = true; } }
   if (LAND) { const k = frontCross(x, z, x + fx * len, z + fz * len, y); if (k >= 0) { len *= k; hit = null; wall = true; } }
@@ -4425,7 +4426,7 @@ function beamStep(r, dt) {
   const sh = hit && (hit.me ? S : hit).sh > 0, col = sh ? shieldCol(hit) : r.col; if ((b.spark -= dt) <= 0 && (hit || wall)) { b.spark = .07; sparks(b.x, b.y, b.z, col, pulses ? 1 : 3, 9); flash(b.x, b.y, b.z, col, pulses ? 1.5 : 2.6, .1); } b.end = hit || wall;
   if (!pulses) { if (hit && own && b.wait <= 0 && canHit(hit)) { b.wait = gunGap(o); boltHit(hit, r.id); } }
   else for (let i = b.pulses.length - 1; i >= 0; i--) {
-    const q = b.pulses[i], a = q.a; q.a += LASER.speed * dt; if (q.a < len) continue; if (q.a > len + LASER.speed * LASER.gap) b.pulses.splice(i, 1); if (q.done) continue; q.done = true; if (a > len + 4 || !hit && !wall) continue; // somebody crossed the ray behind this pulse, or it is lost in the distance
+    const q = b.pulses[i], a = q.a; q.a += speed * dt; if (q.a < len) continue; if (q.a > len + LASER.speed * LASER.gap) b.pulses.splice(i, 1); if (q.done) continue; q.done = true; if (a > len + 4 || !hit && !wall) continue; // somebody crossed the ray behind this pulse, or it is lost in the distance
     sparks(b.x, b.y, b.z, col, 9, 11); flash(b.x, b.y, b.z, col, 4, .2); if (hit && own && canHit(hit)) boltHit(hit, r.id);
   }
   const d = Math.min(Math.hypot(x - S.x, z - S.z), Math.hypot(b.x - S.x, b.z - S.z)); if (b.t > 0) sfx.beam(r.me ? 1 : .5 * (1 - d / 90), pulses ? 'aqua' : 'ray');
@@ -4433,7 +4434,7 @@ function beamStep(r, dt) {
 function shoot(r, spread = .008) {
   const o = r.me ? S : r, p = posOf(r), t = laserTarget(r), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), v = LASER.speed + p.v; o.gunT = gunGap(o); o.gunSide = -(o.gunSide || 1);
   if (r.me && S.invuln > 0) S.invuln = 0; // whoever shoots is no longer protected
-  if (rayOf(r)) { r.col ||= boltColor(r); const e = r.me ? 0 : (Math.random() - .5) * 2 * spread, [x, y, z] = beamGun(r, p); beamOn(r, null, e); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push([r.id, t ? t.id : null, x, z, y, p.yaw + e, v].map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n)); return; }
+  if (rayOf(r)) { r.col ||= boltColor(r); const e = r.me ? 0 : (Math.random() - .5) * 2 * spread, [x, y, z] = beamGun(r, p), q = t && posOf(t); beamOn(r, null, e); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push([r.id, t ? t.id : null, x, z, y, p.yaw + e + (q ? clamp(wrapA(Math.atan2(q.x - x, q.z - z) - p.yaw), -.42, .42) : 0), v].map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n)); return; }
   const [side, up, ahead] = carOf(r.car).gun || [.4, 0, 2.1], x = p.x + fx * ahead - fz * side * o.gunSide, z = p.z + fz * ahead + fx * side * o.gunSide; let yaw = p.yaw;
   if (t) { const q = posOf(t); let X = q.x, Z = q.z; for (let k = 0; k < 2; k++) { const s = Math.hypot(X - x, Z - z) / v; X = q.x + (Math.sin(q.yaw) * q.v + (q.ux || 0)) * s; Z = q.z + (Math.cos(q.yaw) * q.v + (q.uz || 0)) * s; } yaw += clamp(wrapA(Math.atan2(X - x, Z - z) - yaw), -.42, .42); } // aim where it will be
   yaw += (Math.random() - .5) * 2 * spread; const d = [r.id, t ? t.id : null, x, z, p.y + up, yaw, v]; addBolt(d); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push(d.map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n));
@@ -4557,7 +4558,7 @@ function lasersDraw() {
   });
   let np = 0; RAY.start(); for (const r of RACE.list) {
     const b = r.beam, V = (r.me ? bike : r.mesh)?.userData; if (r.flare != null && V?.coat) { const k = Math.exp((r.flare - GUN.clock) * 8); V.coat.userData.power.value = 1 + 1.6 * k; if (k < .02) r.flare = null; } // the cube flares up with every pulse
-    if (!b?.lit || b.len < .5) continue; const cube = rayOf(r) > 1, eyes = r.me && inHelmet(); let x, y, z; if (V?.body) { const [side, up, ahead] = carOf(r.car).gun; V.body.updateWorldMatrix(true, false); ({ x, y, z } = V.body.localToWorld(gV.set(side, up, ahead))); } else [x, y, z] = beamGun(r, posOf(r)); // out of the middle of the vehicle, also when it leans
+    if (!b?.lit || b.len < .5) continue; const cube = rayOf(r) > 1, eyes = r.me && inHelmet(); let x, y, z; if (b.free) [x, y, z] = b.free; else if (V?.body) { const [side, up, ahead] = carOf(r.car).gun; V.body.updateWorldMatrix(true, false); ({ x, y, z } = V.body.localToWorld(gV.set(side, up, ahead))); } else [x, y, z] = beamGun(r, posOf(r)); // out of the middle of the vehicle, also when it leans
     const X = b.x - x, Y = b.y - y, Z = b.z - z, f = Math.min(1, b.tail / b.len), q = (1 + .1 * Math.sin(t * 47) + .06 * Math.sin(t * 83)) * (eyes ? .55 : 1); if (cube) RAY.put(x + X * f, y + Y * f, z + Z * f, X * (1 - f), Y * (1 - f), Z * (1 - f), .3 * (eyes ? .55 : 1), r.col, .36, .13, .8, b.end ? 0 : -1e-3); else RAY.put(x, y, z, X, Y, Z, .46 * q, r.col, .42, .16, .8, b.end ? .22 : -.22);
     if (cube) { const yaw = Math.atan2(X, Z), pitch = Math.atan2(Y, Math.hypot(X, Z)), gap = LASER.speed * gunGap(r.me ? S : r) / 3; for (const u of b.pulses) for (let i = 0; i < 3; i++) { const a = u.a - i * gap, k = a / b.len; if (a <= 0 || k >= 1 || k < f || np >= 90) continue; const px = x + X * k, py = y + Y * k, pz = z + Z * k, d = Math.hypot(px - camera.position.x, py - camera.position.y, pz - camera.position.z); SHOTS.aqua.draw({ x: px, y: py, z: pz, yaw, pitch, age: a / LASER.speed, col: r.col, big: !i }, np++, Math.max(eyes ? Math.min(1, d / 9) : 1, d * .04), t); } } // one big pulse for every shot, and two small ones behind it
   }
