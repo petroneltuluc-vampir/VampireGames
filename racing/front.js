@@ -5,13 +5,13 @@
 export const HALF = 5.5, THICK = .9, TOP = 19, COURT = 12; // half the width of an opening; half the thickness of the shield; how high it is; half the width of a court
 
 // course: one point per metre (X, Z) and the direction there (TX, TZ).
-// F.gates: where the openings are, in metres along the course. F.deep: how far a court reaches [against the course, along it]. F.bases: [orange, blue]
+// F.gates: where the openings are, in metres along the course. F.deep: for each opening, how far its court reaches [against the course, along it]. F.bases: [orange, blue]
 // F.line: the way of the shield: places, the number of an opening, places, the number of the other opening, places
 export function makeFront({ X, Z, TX, TZ }, F) {
   const N = X.length, mod = s => ((s % N) + N) % N, lerp = (a, b, t) => a + (b - a) * t, step = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
   const dir = s => { const i = Math.floor(s), t = s - i, a = mod(i), b = mod(i + 1); return [lerp(TX[a], TX[b], t), lerp(TZ[a], TZ[b], t)]; };
   const point = (s, w = 0) => { const i = Math.floor(s), t = s - i, a = mod(i), b = mod(i + 1), [tx, tz] = dir(s); return [lerp(X[a], X[b], t) - tz * w, lerp(Z[a], Z[b], t) + tx * w]; }; // w metres beside the road
-  const gates = F.gates.map((s, k) => { const [x, z] = point(s), [tx, tz] = dir(s); return { k, s, x, z, tx, tz, half: HALF, deep: F.deep }; }), POST = HALF + THICK;
+  const gates = F.gates.map((s, k) => { const [x, z] = point(s), [tx, tz] = dir(s); return { k, s, x, z, tx, tz, half: HALF, deep: F.deep[k] }; }), POST = HALF + THICK;
   const at = (g, q, w) => point(gates[g].s + q, w); // q metres along the road from an opening, w metres to the side
   // ---------------- the lines of the shield, seen from above. free: which end stands free, 0 the first one, 1 the last one, 2 both
   const lines = []; {
