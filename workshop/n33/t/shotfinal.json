@@ -1,0 +1,1 @@
+[{"name": "desert-flag", "pass": 1, "m": -52, "w": 4, "up": 3.0, "fov": 58, "gx": 0.28, "gy": 0.55, "flag": {"k": 1, "x": 0.43, "d": 11, "turn": -14}, "who": [{"car": "heavy", "x": 0.3, "d": 17, "turn": 24}, {"car": "cube", "x": 0.215, "d": 38, "turn": -10}]}]
