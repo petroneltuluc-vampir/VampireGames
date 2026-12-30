@@ -199,6 +199,13 @@ export function makeRace(flag = false) {
     } return 99;
   }
   const shield = (x, z, y) => { if (!flag) return false; const { s, w, far } = loc(x, z); return !far && shieldGap(s, w) < 0 && y < floor(s, w) + TOP; }; // no shot gets through
+  // Does the straight line from (x0, z0) to (x1, z1) at the height y lead through a shield? How far along, 0 to 1, or -1. It feels its way forward by the distance that is still free, so nothing is fast enough to jump over a shield
+  function cross(x0, z0, x1, z1, y) {
+    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz); if (!flag || !l) return -1;
+    if (!PASS.some(p => { const k = clamp(((X[p.s] - x0) * dx + (Z[p.s] - z0) * dz) / (l * l), 0, 1); return Math.hypot(x0 + dx * k - X[p.s], z0 + dz * k - Z[p.s]) < 45; })) return -1;
+    for (let a = 0; a <= l;) { const { s, w, far } = loc(x0 + dx * a / l, z0 + dz * a / l), g = far ? 1 : shieldGap(s, w); if (g < .03 && y < floor(s, w) + TOP) return a / l; a += Math.max(.2, g * .85); }
+    return -1;
+  }
   // the nets of the shields: for every side of every half a surface from the post to the rock. P: places, U: [metres from the post, height, how far it still is to the rock, height of the top]
   function shieldNets() {
     const L = []; PASS.forEach((p, k) => { for (const e of [-1, 1]) for (const f of [-1, 1]) {
@@ -251,5 +258,5 @@ export function makeRace(flag = false) {
   const lightUV = (x, z) => { const { s, w } = loc(x, z), W = wide(s, w < 0 ? 0 : 1) + 1.8; return [s / LOOP, (268.5 + clamp(w / W / 2 + .5, 0, 1) * 63) / ATLAS[1]]; };
   const pieceOf = (q, v) => q.at[v / q.m | 0] / PIECE | 0, pieceNear = (at, cam, far) => Math.abs(((loc(cam.x, cam.z).s - (at + .5) * PIECE + LOOP * 1.5) % LOOP) - LOOP / 2) < far + PIECE / 2;
   const free = (x, z) => { const { s, w, far } = loc(x, z); return far ? -9 : Math.min(finGap(s, w), shieldGap(s, w), wallAt(s, w < 0 ? 0 : 1, floor(s, w) + 2) - Math.abs(w)); }; // how far it is to the next wall
-  return { ring: flag, bases: flag ? BASES : [], passes: flag ? PASS.map(p => ({ ...p, x: X[p.s], z: Z[p.s] })) : [], shieldGap, shield, shieldNets, shieldTop: TOP, free, cuts, forks: FORKS, side, finGap, lightMax: .8, lightUV, pieceOf, pieceNear, ground, wall, keep, stones, boulders, shrubs, high, gates: GATES, nearLip, X, Z, TX, TZ, K, loc, point, height, floor, wide, wallAt, roof, solid, sheets, crystals, look, along, inBasin, vault, caveH, towers: TOWERS.map(([s, w, r, h]) => { const [x, z] = point(s, w); return { x, z, r, h, s, w }; }), arches: ARCHES, cave: CAVE, lips: LIPS };
+  return { ring: flag, bases: flag ? BASES : [], passes: flag ? PASS.map(p => ({ ...p, x: X[p.s], z: Z[p.s] })) : [], shieldGap, shield, cross, shieldNets, shieldTop: TOP, free, cuts, forks: FORKS, side, finGap, lightMax: .8, lightUV, pieceOf, pieceNear, ground, wall, keep, stones, boulders, shrubs, high, gates: GATES, nearLip, X, Z, TX, TZ, K, loc, point, height, floor, wide, wallAt, roof, solid, sheets, crystals, look, along, inBasin, vault, caveH, towers: TOWERS.map(([s, w, r, h]) => { const [x, z] = point(s, w); return { x, z, r, h, s, w }; }), arches: ARCHES, cave: CAVE, lips: LIPS };
 }
