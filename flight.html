@@ -34,6 +34,7 @@
   #steer { position:absolute; left:0; right:0; top:40%; display:flex; justify-content:space-between; padding:0 24vw; } #steer svg { width:52px; height:52px; fill:none; stroke:#fff; stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 5px #000); animation:blink .55s infinite alternate; }
   #arrow { position:absolute; left:50%; top:max(14px,env(safe-area-inset-top)); width:44px; height:44px; margin-left:-22px; opacity:.9; }
   #radar { position:absolute; left:calc(max(10px,env(safe-area-inset-left)) + 136px); top:max(8px,env(safe-area-inset-top)); width:min(104px,28vh); height:min(104px,28vh); }
+  #radar.loop { width:min(136px,37vh); height:min(136px,37vh); }
   @media (orientation:portrait) { #radar { left:max(10px,env(safe-area-inset-left)); top:calc(max(10px,env(safe-area-inset-top)) + 86px); } }
   .hud.open #arrow { width:76px; height:76px; margin-left:-38px; top:max(6px,env(safe-area-inset-top)); opacity:1; filter:drop-shadow(0 2px 6px rgba(0,0,0,.7)); }
   #aim { position:absolute; left:0; right:0; top:calc(max(6px,env(safe-area-inset-top)) + 78px); text-align:center; font-weight:700; font-size:.8rem; line-height:1.15; text-shadow:0 1px 6px #000,0 0 3px #000; }
@@ -54,7 +55,7 @@
   .it.wall { border:3px solid #8cc4ff; background:rgba(20,98,240,.82); box-shadow:0 0 18px rgba(47,125,255,.75); -webkit-user-select:none; user-select:none; } .it.wall svg { width:44px; height:44px; pointer-events:none; } .it.wall b { min-width:30px; height:30px; line-height:30px; border-radius:15px; font-size:1.1rem; color:#0d47c4; pointer-events:none; } .it.wall.none { opacity:.5; box-shadow:none; } .it.wall.got { animation:got .55s; } @keyframes got { 35% { transform:scale(1.28); } }
   #bars { position:absolute; left:50%; bottom:max(26px,calc(env(safe-area-inset-bottom) + 16px)); width:min(230px,34vw); transform:translateX(-50%); }
   #bars div { position:relative; height:17px; margin-top:4px; border-radius:9px; overflow:hidden; background:rgba(8,12,18,.62); box-shadow:0 0 0 1.5px rgba(255,255,255,.3); }
-  #bars i { position:absolute; left:0; top:0; bottom:0; width:0; background:#35c26a; transition:width .15s; } #bars div + div i { background:#2f8cff; } #bars .low i { background:#f0423a; }
+  #bars i { position:absolute; left:0; top:0; bottom:0; width:0; background:#35c26a; transition:width .15s; } #bars div + div i { background:#2f8cff; } #bars .low i { background:#f0423a; } #bars .fed i { background:#a56bff; }
   #bars b { position:relative; display:block; text-align:center; font-size:.74rem; line-height:17px; text-shadow:0 1px 2px #000,0 0 3px #000; }
   #hurt { position:absolute; inset:0; opacity:0; transition:opacity .3s; box-shadow:inset 0 0 90px 24px #ff2a1a; } #hurt.e { opacity:.5; transition:none; } #hurt.s { opacity:.45; transition:none; box-shadow:inset 0 0 90px 20px #2f8cff; }
   .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:16px;
@@ -203,7 +204,7 @@
   </div>
 </div>
 <script>
-const APP_VERSION = '58';
+const APP_VERSION = '59';
 /* The menu works before its world is there. It shows the selected track at once: its picture, what it is like, the times. The world of that track is
    built a moment later, by opening the page again: the new page begins with the same picture at the same place, so nothing seems to happen.
    What is tapped before the world is ready is remembered, and done then. */
@@ -236,7 +237,7 @@ const MENU = (() => {
     'darkmega-race': 'Black sand under a dead sun. Something that was not human has built these statues, and their eyes still glow. Race under the great worm, and up the spine of a stone giant and out through its jaws.',
     'darkmega-flag': 'Capture the flag in the dark, at the feet of alien statues. The four-armed watcher guards one base, the king on the throne the other.',
     'canyon-race': 'A narrow canyon of layered rock, with violet and blue crystals on its walls. Race up and down on a sandy road, under natural arches, through a cave, and jump off four cliffs.',
-    'canyon-flag': 'Capture the flag in a labyrinth of rock. Three canyons lead from base to base, and high above them you can jump from one table mountain to the next.'
+    'canyon-flag': 'Capture the flag on the road of the canyon race. A shield wall cuts the canyon into two halves and leaves only two entrances. Guard them, or break through.'
   };
   const RULE = {
     race: 'Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.',
@@ -250,7 +251,7 @@ const MENU = (() => {
   if (note && link && link !== TRACK) history.replaceState(null, '', 'flight.html?track=' + TRACK); // another one was tapped while this page was on its way
 
   let sel = TRACK, want = note && note.want, ready = false, going = false, timer = 0; // sel: the selected track. want: the button that was tapped too early. going: another page is on its way
-  const laps = mode => { const n = store.get(mode === 'flag' ? 'flags' : 'laps', 3) | 0; return mode === 'flag' && n === 99 ? n : Math.max(1, Math.min(5, n)); }, bots = mode => store.get(mode === 'flag' ? 'bots-flag' : 'bots', 3);
+  const laps = mode => { const n = store.get(mode === 'flag' ? 'flags' : 'laps', 3) | 0; return mode === 'flag' && n === 99 ? n : Math.max(1, Math.min(5, n)); }, bots = (mode, t = sel) => store.get(mode === 'flag' ? 'bots-flag' : 'bots', t === 'canyon-flag' ? 5 : 3); // (3 against 3: one attacks, two guard the two entrances)
   const timesKey = (world, n) => '-' + world + '-long' + (n > 1 ? '-' + n + 'laps' : ''); // best times are kept per world and number of laps; the ones from before the courses became longer don't compare
   const fmt = t => { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
   const cool = () => { try { return (localStorage.getItem('flight-cool') ?? localStorage.getItem('vg-cool')) === '1'; } catch (e) { return false; } }; // (vg-cool: from the time when two games shared the switch.)
@@ -420,7 +421,8 @@ const $ = id => document.getElementById(id), { store, isTouch, KNOWN, TRACK, fmt
 const [WORLD, MODE] = TRACK.split('-'), CTF = MODE === 'flag'; // CTF: capture the flag, a wide world without a course
 const FOREST = WORLD === 'forest', SHROOM = WORLD === 'mushroom', DUST = WORLD === 'dust', DARKW = WORLD === 'darkmega', MEGA = WORLD === 'megalith' || DARKW, DESERT = WORLD === 'desert' || DUST || MEGA, // the ship graveyard and the meadows of the megaliths are built like the desert
   CANYON = WORLD === 'canyon', // its shape comes from racing/canyon.js, its look from racing/canyonlook.js
-  VALLEY = SHROOM && CTF; // the mushroom world without a road, with ponds, crystals and two giants
+  VALLEY = SHROOM && CTF, // the mushroom world without a road, with ponds, crystals and two giants
+  RING = CANYON && CTF; // capture the flag on the loop of the race: two bases on opposite sides of it, and half way between them, on both ways around, a shield of light with one opening. For now in the canyon only
 const WORLD_NAMES = { forest: 'Alien forest', desert: 'Alien desert', dust: 'Ship graveyard', mushroom: 'Glowing mushrooms', megalith: 'Forgotten Megaliths', darkmega: 'Dark Megaliths', canyon: 'Canyon Run' };
 const trackName = WORLD_NAMES[WORLD] + (CTF ? ', capture the flag' : ', race');
 
@@ -493,7 +495,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const FOG = new THREE.Color(CANYON ? '#aed0ee' : SHROOM ? '#1c78a4' : DUST ? '#dcc096' : DARKW ? '#47203a' : MEGA ? '#d5e2c4' : DESERT ? '#e6a88c' : '#c2efd8');
-const FOG_DENSITY = CANYON ? (CTF ? 0.0056 : 0.0068) : MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
+const FOG_DENSITY = CANYON ? 0.0068 : MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
 scene.fog = new THREE.FogExp2(FOG, FOG_DENSITY);
 // Sky dome, planet and moons lie behind everything (at the far end of the depth) and come after all solid things: so they are only worked
 // out where they can be seen. SKY_AT puts a material there.
@@ -903,16 +905,20 @@ if (DUST) {
 }
 await pause();
 // ---------------- the canyon: where its course runs, its floor, its walls and roofs
-const CY = CANYON ? (await import('./racing/canyon.js'))[CTF ? 'makeFlag' : 'makeRace']() : null;
+const CY = CANYON ? (await import('./racing/canyon.js')).makeRace(CTF) : null;
 // the course: one point per metre, and the direction there. Those of the other worlds are in racing/courses.js
-const COURSE = COURSES[WORLD] || COURSES.forest, LAID = CY && !CTF ? CY : layCourse(COURSE), LOOP = LAID.X.length; // LOOP: metres in one lap
+const COURSE = COURSES[WORLD] || COURSES.forest, LAID = CY || layCourse(COURSE), LOOP = LAID.X.length; // LOOP: metres in one lap
 const PATH_X = [...LAID.X], PATH_Z = [...LAID.Z], PATH_TX = [...LAID.TX], PATH_TZ = [...LAID.TZ];
 // the shortcuts: narrower side ways [metres along the course where they leave it and come back]; P: one point per metre, n: how long
-const CUT_W = 4.6, CUTS = CTF ? [] : CY ? CY.cuts : COURSE.cuts.map(c => { const P = layCut(LAID, c); return { a: c[0], b: c[1], P, n: P.length - 1 }; });
+const CUT_W = 4.6, CUTS = CTF && !RING ? [] : CY ? CY.cuts : COURSE.cuts.map(c => { const P = layCut(LAID, c); return { a: c[0], b: c[1], P, n: P.length - 1 }; });
 // The course is one closed loop; the lists simply repeat it, so a position keeps counting up lap after lap.
 const MAX_LAPS = 5;
 for (const A of [PATH_X, PATH_Z, PATH_TX, PATH_TZ]) for (let i = LOOP; i < MAX_LAPS * LOOP + 240; i++) A.push(A[i - LOOP]);
 const NP = PATH_X.length;
+// Capture the flag on the loop: from everywhere two ways lead to everywhere, along the course (1) or against it (-1)
+if (RING) TEAMS.forEach((T, k) => { T.s = CY.bases[k]; T.x = PATH_X[T.s]; T.z = PATH_Z[T.s]; });
+const ringMod = s => ((s % LOOP) + LOOP) % LOOP, ringOff = (a, b) => ringMod(b - a + LOOP / 2) - LOOP / 2, ringFar = (a, b, e) => ringMod((b - a) * e); // metres from a to b: the shorter way, with the direction as its sign; in this direction
+function ringHome(s) { s = ringMod(s); return s > CY.passes[0].s && s < CY.passes[1].s ? 1 : 0; } // whose half of the loop this is
 const START_I = 0, LINE_I = 30;
 let LAPS = 1, FINISH_I = LOOP + LINE_I; // set for each race by setLaps()
 const lapOf = idx => clamp(Math.floor((idx - LINE_I) / LOOP), 0, LAPS - 1); // 0 = first lap
@@ -931,7 +937,7 @@ const DF = new Float32Array(DF_N * DF_N).fill(1e18), DFI = new Int32Array(DF_N *
   for (let k = 0; k < DF.length; k++) DF[k] = DF[k] < 1e17 ? Math.sqrt(DF[k]) : 1e9;
   for (const C of CUTS) for (let j = 0; j <= C.n; j += 2) near(...C.P[j], 13, (k, q) => { const d = Math.sqrt(q) + HALF_W - CUT_W; if (d < DF[k]) { DF[k] = d; DFI[k] = C.a + Math.round((C.b - C.a) * j / C.n); } });
 }
-const trailDist = (x, z) => CTF ? laneDist(x, z) : pathDist(x, z); // the road: the course with its shortcuts, or the three paths
+const trailDist = (x, z) => CTF && !RING ? laneDist(x, z) : pathDist(x, z); // the road: the course with its shortcuts, or the three paths
 function pathDist(x, z) {
   const fx = (x - DF_MIN) / DF_C, fz = (z - DF_MIN) / DF_C;
   const a = clamp(Math.floor(fx), 0, DF_N - 2), b = clamp(Math.floor(fz), 0, DF_N - 2), u = fx - a, v = fz - b;
@@ -1789,7 +1795,7 @@ function deckFloor(x, z, y) {
   for (const q of L) { if (!over(q, x, z)) continue; const t = q.y + (q.disc ? 0 : q.g * loc(q, x, z)[0]); if (t <= y + .3 && t > by) { by = t; best = q; } }
   DK.y = by; return best;
 }
-function floorY(x, z, y) { const g = CY?.flag ? CY.floorAt(x, z, y) : groundH(x, z); return deckFloor(x, z, y) ? Math.max(g, DK.y) : g; }
+function floorY(x, z, y) { const g = groundH(x, z); return deckFloor(x, z, y) ? Math.max(g, DK.y) : g; }
 const topY = (x, z) => floorY(x, z, 1e9);
 function deckAbove(x, z, y) { let c = CANYON ? CY.roof(x, z, y) : 1e9; for (const q of segsAt(x, z) || []) { if (q.u > y && q.u < c && over(q, x, z, .5)) c = q.u; if (q.ow && y > q.y - .5 && y < q.y + q.roof && q.y + q.roof < c && over(q, x, z, .5)) c = q.y + q.roof; } return c; } // the underside overhead
 function deckWall(x, z, y) { for (const q of segsAt(x, z) || []) if (!q.disc && !q.ow && q.y > y + .3 && q.u < y + 1.1 && over(q, x, z, skirt(q, y))) return q; return null; } // inside a wall
@@ -1827,7 +1833,7 @@ function flyRock(o, dt, swing) {
   const sx = Math.sin(o.yaw), sz = Math.cos(o.yaw), F = floorY(o.x, o.z, o.y), up = d => (floorY(o.x + sx * d, o.z + sz * d, o.y + 2) - F) / d;
   if (o.air) {
     o.vy = Math.max(-17, o.vy - G_AIR * dt); o.y += o.vy * dt; o.airT += dt; const top = deckAbove(o.x, o.z, o.y - 1) - 1.4; if (o.y > top) { o.y = top; o.vy = Math.min(0, o.vy); } if (o.y > F + 2 - Math.max(0, .5 - o.airT * 2)) return '';
-    o.y = Math.max(o.y, F + (CTF ? 1 : 2)); o.fy = F; o.air = false; o.vy = 0; o.gv = clamp(up(1) * o.v, -14, 9); return o.airT < .5 ? '' : 'land';
+    o.y = Math.max(o.y, F + 2); o.fy = F; o.air = false; o.vy = 0; o.gv = clamp(up(1) * o.v, -14, 9); return o.airT < .5 ? '' : 'land';
   }
   const was = o.fy ?? F, off = vy => { o.air = true; o.airT = 0; o.jx = o.x; o.jz = o.z; o.vy = clamp(vy, -3, 9.5); o.fy = null; return 'jump'; };
   if (F < was - 1.2) return off(o.gv || 0); // a cliff
@@ -1837,7 +1843,7 @@ function flyRock(o, dt, swing) {
   o.y += (Math.max(F + clamp(o.gv, -9, 14) / 8, Math.min(F + 5, F + up(6) * 6) - .6) + 2 + swing - o.y) * (1 - Math.exp(-dt * 8)); return '';
 }
 // the walls of a deck lead a bike along them; on top, its edge holds back whoever only drifts towards it. Returns how hard it was hit
-const slide = (o, nx, nz, k, dt) => { const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); o.x += nx * k; o.z += nz * k; if (into <= 0) return 0; along(o, nx, nz, dt, 7, .15); o.v = Math.max(9, o.v * Math.exp(-dt * 3 * into)); return into; };
+const slide = (o, nx, nz, k, dt) => { const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), into = -(fx * nx + fz * nz); o.x += nx * k; o.z += nz * k; if (into <= 0) return 0; along(o, nx, nz, dt, 7, .15); o.v = Math.max(o.hov ? Math.min(9, o.v) : 9, o.v * Math.exp(-dt * 3 * into)); return into; };
 // What a vehicle touches turns it along itself. As long as it touches things without a break and still points at them, it keeps turning the same way round: in a corner, or between two things that stand close together,
 // one of them would turn it to the left and the other one to the right, and it would never get out. o.at: the last touch, o.cside: which way round, o.corner: when it last had to keep to that
 function along(o, nx, nz, dt, rate, out, touch = true) {
@@ -1864,8 +1870,9 @@ function tubeCam(c, last) { // the camera stays between the walls with the bike
   if (last && !any && !S.tube) S.tubeL = null;
 }
 function rockStep(o, dt) { // rock leads a vehicle along; only straight into it, and fast, it is a crash
-  nookStep(o, dt); const h = CY.wall(o.x, o.z, o.y, 1.5); if (!h) return 0; const { nx, nz, k } = h;
-  if (-(Math.sin(o.yaw) * nx + Math.cos(o.yaw) * nz) > .84 && o.v > 25 && !(o.invuln > 0) && !(CTF && o.air) && !cornered(o)) o.ram = true; // who falls from a table mountain against the wall behind the canyon only slides down
+  nookStep(o, dt); const h = CY.wall(o.x, o.z, o.y, 1.5); if (!h) return 0; const { nx, nz, k } = h, into = -(Math.sin(o.yaw) * nx + Math.cos(o.yaw) * nz);
+  if (h.shield) { if (into > .1 && !(o.t - o.zapT < .3)) { o.zapT = o.t; sparks(o.x - nx * 1.3, o.y + .3, o.z - nz * 1.3, SHIELD_COLOR, 9, 9); if (o === S) sfx.zap(true); } } // the shield between the halves is no crash: it leads to its opening
+  else if (into > .84 && o.v > 25 && !(o.invuln > 0) && !cornered(o)) o.ram = true;
   return slide(o, nx, nz, Math.min(k, 3), dt);
 }
 // Towers and boulders close to the rock count as one with it, with wide round hollows between them, so that everybody is led around and nobody into the gap. o.nook: led by one just now
@@ -1901,8 +1908,7 @@ const OBELISK = { style: 'obelisk', hw: 6.2, thick: 12.5, skirt: 2.6 };
 const BONES = { style: 'bones', hw: 6.5, thick: 6.8, wall: () => 9.6, roof: () => 10.6 };
 const MOUNT = (H, F) => ({ style: 'rock', hw: 6.5, wall: (s, L) => 8.5 + F * rise(s / L * 1.5), peak: (s, L, side) => rise(s / 12) * (1.6 + H * rise((s / L - .22) / .52) * (1 - .3 * rise((s / L - .84) / .16)) * (side ? .72 + .5 * vnoise(s * .1 + side * 7.3, L) : .9)) });
 if (CANYON) { // the canyon has its own cliffs to jump from
-  if (CTF) { for (const [x, z, y] of CY.high) HIGH.push([() => [x, z], 0, y - groundH(x, z)]); for (const P of CY.roads) for (const Q of [P, [...P].reverse()]) { const f = lineOf(Q); ROUTES.push({ f, a: 36, b: f.len - 36, jump: f.len - 36 }); } }
-  else { const f = s => CY.point(s, 0); f.len = NP; for (const [s, y] of CY.high) HIGH.push([f, s, y - groundH(...f(s))]); }
+  const f = s => CY.point(s, 0); f.len = NP; for (const [s, y] of CY.high) HIGH.push([f, s, y - groundH(...f(s))]);
 }
 else if (CTF) {
   const flip = f => { const g = s => { const [x, z] = f(s); return [-x, -z]; }; g.len = f.len; return g; };
@@ -1951,10 +1957,10 @@ else if (CTF) {
 }
 for (const q of STATUES) if (q.name === STRIDER) for (const d of CTF ? [0] : [-24, 0, 24]) CLEARWAY.push([q.x + Math.sin(q.yaw) * d, q.z + Math.cos(q.yaw) * d, 13]);
 for (const c of CAPS) { if (c.f) [c.x, c.z] = c.f(c.s); c.y = groundH(c.x, c.z) + c.top; CLEARWAY.push([c.x, c.z, c.r + 2]); addDisc(c.x, c.z, c.y, c.r, c.up); }
-for (const h of HIGH) { const [f, s, up] = h, [x, z] = f(s); h.at = [x, up ? groundH(x, z) + up : topY(x, z) + 1.6, z]; h.idx = CTF ? 0 : Math.round(s); }
+for (const h of HIGH) { const [f, s, up] = h, [x, z] = f(s); h.at = [x, up ? groundH(x, z) + up : topY(x, z) + 1.6, z]; h.idx = CTF && !RING ? 0 : Math.round(s); }
 { // the shield walls: one on every shortcut, and at some of the high places a wall takes the place of the shield
   const air = [...HIGH.keys()].filter(k => HIGH[k][2]);
-  for (const k of CTF ? CANYON ? [0, 5, 6, 9] : DUST ? [0, 2, 4, 5] : [0, 3, 6, 7, 8] : DUST ? [air[0], air[2]] : air.filter((k, i) => i % 2)) HIGH[k].wall = true;
+  for (const k of RING ? [2, 3] : CTF ? DUST ? [0, 2, 4, 5] : [0, 3, 6, 7, 8] : DUST ? [air[0], air[2]] : air.filter((k, i) => i % 2)) HIGH[k].wall = true;
   for (const C of CUTS) { const [x, z] = C.P[C.n >> 1]; HIGH.push({ at: [x, topY(x, z) + 1.6, z], idx: C.a + Math.round((C.b - C.a) / 2), wall: true, cut: C }); }
 }
 // ---------------- how the decks look
@@ -2420,7 +2426,7 @@ const fernPool = makePool([[fern, CANYON ? foliageMat(texTwigs, '#0c0806') : SHR
 const rockPool = CANYON ? makePool([[LOOK.pebbleGeo(5), LOOK.pebbleMat, 1, true]], 1500) : makePool([[rockGeo, FOREST ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DUST ? '#c8b496' : DARKW ? '#4c4664' : MEGA ? '#a3b2b0' : DESERT ? '#e8a880' : '#8a8ae0', map: DESERT && !DUST && !MEGA ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
 if (CANYON) for (const m of [...fernPool.meshes, ...rockPool.meshes]) m.receiveShadow = false; // the shade is in their colours
 for (const F of FLORA) F.pool = makePool([[F.geo, FOREST ? paint(new THREE.MeshLambertMaterial({ vertexColors: true }), .2) : glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', { own: true, sway: SHROOM && F.k !== 1 }), 1, false]], 1500);
-const LOD_FULL = CANYON ? { near: 62, far: CTF ? 370 : 270, fern: 95, rock: 95 } : FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST || MEGA ? { near: 85, far: 430, fern: MEGA ? 80 : 60, rock: 110 } : DESERT ? { near: 90, far: CTF ? 340 : 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
+const LOD_FULL = CANYON ? { near: 62, far: 270, fern: 95, rock: 95 } : FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST || MEGA ? { near: 85, far: 430, fern: MEGA ? 80 : 60, rock: 110 } : DESERT ? { near: 90, far: CTF ? 340 : 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
 function setLevel(n) {
   level = clamp(n, 0, LEVELS.length - 1);
   const L = LEVELS[level];
@@ -2541,7 +2547,7 @@ const FLAGS = CTF ? TEAMS.map((T, k) => {
   const A = new SurfaceBuilder(), B = new SurfaceBuilder(); tubeTo(A, 12, 6, t => [1.2 * Math.sin(t * 1.5), 7.6 * t], t => 1 - .45 * t + .5 * Math.pow(1 - t, 5), LILAC, IVORY); ballTo(B, 16, 1.2, 8.8, 0, 1.7, MID, PALE);
   const ga = bare(A), gb = bare(B), ma = paint(new THREE.MeshLambertMaterial({ vertexColors: true })), mb = paint(new THREE.MeshLambertMaterial({ vertexColors: true, color: T.col }), .4);
   for (let s = 0; s < 6; s++) {
-    const a = (s + .5) / 6 * Math.PI * 2, x = T.x + Math.cos(a) * 18, z = T.z + Math.sin(a) * 18, g = new THREE.Group(), m = new THREE.Mesh(ga, ma), n = new THREE.Mesh(gb, mb);
+    const a = (s + .5) / 6 * Math.PI * 2 + (RING ? Math.atan2(PATH_TZ[T.s], PATH_TX[T.s]) : 0), x = T.x + Math.cos(a) * 18, z = T.z + Math.sin(a) * 18, g = new THREE.Group(), m = new THREE.Mesh(ga, ma), n = new THREE.Mesh(gb, mb);
     if (CANYON) { const [stone, crown] = GATE_ROCK[s % 3], c = new THREE.MeshPhongMaterial({ color: T.col, vertexColors: true, flatShading: true, shininess: 70, emissive: T.col, emissiveIntensity: .3 }); m.geometry = stone; m.material = LOOK.pillarMat; n.geometry = crown; n.material = c; n.position.y = 5.7; n.scale.setScalar(2.1); g.add(m, n); } else g.add(m, n, inked(m), inked(n));
     m.castShadow = n.castShadow = m.receiveShadow = true; g.position.set(x, groundH(x, z) - .3, z); g.rotation.y = -a; g.scale.setScalar(.9 + rg() * .3); scene.add(g); collAdd(x, z, 1.05, 8);
   }
@@ -2558,6 +2564,31 @@ const FLAGS = CTF ? TEAMS.map((T, k) => {
   f.sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, transparent: true, depthTest: false, depthWrite: false, fog: false, opacity: .92 })); f.sign.renderOrder = 9; f.sign.visible = false; scene.add(f.sign);
   return f;
 }) : [];
+// ---------------------------------------------------------------- the shields between the two halves of the loop: violet light from the rock to the two posts of the opening
+const SHIELD_COLOR = new THREE.Color('#a86bff'), SHIELDS = RING ? (() => {
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: GT, uFar: { value: 270 } },
+    vertexShader: 'attribute vec4 at; varying vec4 vA; varying float vD; void main(){ vA = at; vec4 p = modelViewMatrix*vec4(position, 1.); vD = -p.z; gl_Position = projectionMatrix*p; }',
+    fragmentShader: `varying vec4 vA; varying float vD; uniform float uT, uFar;
+    void main(){ float u = vA.x/1.7, c = floor(u), f = abs(fract(u) - .5), w = fwidth(u), line = (1. - smoothstep(.02, .07 + w, f))*clamp(1.3 - w*2.6, 0., 1.), h = vA.y;
+      float flow = pow(.5 + .5*sin(h*.9 - uT*4.5 + c*2.4), 4.), wave = pow(.5 + .5*sin(h*.55 - uT*1.7 + sin(vA.x*.5 + uT*.7)*1.2), 9.), foot = 1. - smoothstep(.1, .6, h), rim = 1. - smoothstep(.1, 1.1, vA.x), crest = 1. - smoothstep(.08, .5, vA.w - h);
+      float a = min(.92, .27 + line*(.14 + .5*flow) + wave*.18 + foot*.5 + rim*.42 + crest*.4)*mix(.3, 1., smoothstep(.5, 5., vD))*(1. - smoothstep(uFar*.6, uFar*.97, vD));
+      gl_FragColor = vec4(mix(vec3(.34, .05, .95), vec3(.9, .76, 1.), clamp(line*flow*.8 + rim*.7 + foot*.6 + wave*.4 + crest*.6, 0., 1.)), a); }` });
+  const nets = CY.shieldNets(), list = CY.passes.map((p, k) => {
+    const G = new THREE.Group(), P = [], A = [], I = []; for (const q of nets) if (q.pass === k) { const o = P.length / 3; for (const v of q.P) P.push(v); for (const v of q.U) A.push(v); for (const v of q.I) I.push(v + o); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('at', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); const m = new THREE.Mesh(g, mat); m.renderOrder = 5; G.add(m);
+    const light = (col, o) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), glow = new THREE.MeshPhongMaterial({ color: '#b48aff', vertexColors: true, flatShading: true, shininess: 70, emissive: '#7a3cff', emissiveIntensity: .45 });
+    for (const e of [-1, 1]) { // a post of stacked rock with a crown of crystals on each side of the opening, and a line of light up from it
+      const [x, z] = CY.point(p.s, e * (p.half + .75)), y = groundH(x, z), [stone, crown] = GATE_ROCK[(k + (e > 0 ? 1 : 0)) % 3], a = new THREE.Mesh(stone, LOOK.pillarMat), b = new THREE.Mesh(crown, glow), l = new THREE.Mesh(new THREE.CylinderGeometry(.13, .2, CY.shieldTop - 5.6, 8, 1, true), light('#cdb0ff', .85));
+      a.position.set(x, y - .3, z); a.rotation.y = k * 2 + e; b.position.set(x, y + 5.4, z); b.scale.setScalar(1.8); l.position.set(x, y + 5.6 + (CY.shieldTop - 5.6) / 2, z); a.castShadow = b.castShadow = a.receiveShadow = true; l.renderOrder = 6; G.add(a, b, l);
+    }
+    for (const e of [-1, 1]) { // on the ground of the opening a line in the colour of the team whose half begins there
+      const T = TEAMS[ringHome(p.s + e * 5)], V = [], J = []; for (let i = 0; i <= 14; i++) for (const d of [.5, 1.5]) { const s = p.s + e * d, w = lerp(-p.half, p.half, i / 14), [x, z] = CY.point(s, w); V.push(x, groundH(x, z) + .12, z); if (i && d > 1) { const v = i * 2; J.push(v, v + 1, v - 2, v + 1, v - 1, v - 2); } }
+      const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); h.setIndex(J); const q = new THREE.Mesh(h, new THREE.MeshBasicMaterial({ color: T.col, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); q.renderOrder = 2; G.add(q);
+    }
+    scene.add(G); return { G, x: p.x, z: p.z };
+  });
+  return { draw() { mat.uniforms.uFar.value = LOD.far; for (const q of list) q.G.visible = Math.hypot(q.x - camera.position.x, q.z - camera.position.z) < LOD.far; } };
+})() : null;
 // ---------------------------------------------------------------- the open world: giants, ponds, crystals
 if (VALLEY) {
   const looks = [
@@ -2834,7 +2865,7 @@ function readInput(dt) {
     sp += Math.sign(p) * clamp((ap - 4) / 18, 0, 1); // top of the phone away from you = faster
     tiltMark(clamp(r / full, -1, 1));
   } else if (touches.size) {
-    for (const x of touches.values()) st += x < innerWidth / 2 ? -1 : 1;
+    for (const x of touches.values()) st += x < innerWidth / 2 ? -1 : 1; if (HOVERS && touches.size > 1) sp = -1; // two fingers: the brake
   } else if (IN.useMouse) {
     st = curve(IN.mx, .03, .7, 1.3); sp = curve(-IN.my, .12, .7, 1);
   }
@@ -2913,22 +2944,32 @@ function wayAt(i, C) {
   i = clamp(i, 0, NP - 1); const l = i % LOOP; if (!C || l <= C.a || l >= C.b) return [PATH_X[i], PATH_Z[i], PATH_TX[i], PATH_TZ[i]];
   const j = clamp(Math.round((l - C.a) * C.n / (C.b - C.a)), 1, C.n - 1), a = C.P[j - 1], b = C.P[j + 1], q = Math.hypot(b[0] - a[0], b[1] - a[1]); return [...C.P[j], (b[0] - a[0]) / q, (b[1] - a[1]) / q];
 }
+// ---------------- capture the flag on the loop
+function ringAt(o) { const i = nearestIdx(o.x, o.z, Math.round(CY.loc(o.x, o.z).s) + LOOP); return o.idx = i % LOOP; } // which metre of the course a vehicle is at. WAY: more about the place
+const ringWith = (o, e) => (Math.sin(o.yaw) * PATH_TX[o.idx] + Math.cos(o.yaw) * PATH_TZ[o.idx]) * e; // does it look that way? 1: exactly, -1: exactly the other way
+const openWay = (x, z, X, Z, m = 1.6) => { const n = Math.ceil(Math.hypot(X - x, Z - z) / 3); for (let i = 1; i <= n; i++) if (collide(x + (X - x) * i / n, z + (Z - z) * i / n, m) < 0) return false; return true; };
+function ringBack(o) { // after a crash: on the road again, a little further back, and never on the other side of a shield
+  const s = ringAt(o), C = WAY.cut, e = Math.sin(o.yaw) * WAY.tx + Math.cos(o.yaw) * WAY.tz < 0 ? -1 : 1; let best = [s, -9];
+  for (const d of [12, 8, 16, 4, 22, 0, 30]) { const i = ringMod(s - e * d); if (ringHome(i) !== ringHome(s)) continue; const [x, z] = wayAt(i + LOOP, C), g = collide(x, z, 1.5); if (g > best[1]) best = [i, g]; if (g > .5) break; }
+  const [x, z, tx, tz] = wayAt(best[0] + LOOP, C); o.x = x; o.z = z; o.yaw = Math.atan2(tx * e, tz * e); o.v = 14; o.idx = best[0]; landed(o, groundH(x, z) + 2.1); o.bank = 0;
+}
 // ---------------- the open world
 const timesText = n => n === 1 ? 'once' : n + ' times';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 function edgeStep(o, dt) { // the slopes around the valley turn everyone back
+  if (RING) return false;
   const d = Math.hypot(o.x, o.z); if (d < WORLD_R) return false;
   const a = wrapA(Math.atan2(-o.x, -o.z) - o.yaw); if (Math.abs(a) > .5) o.yaw += Math.sign(a) * Math.min(1, .35 + (d - WORLD_R) / 18) * 3.2 * dt;
   if (d > WORLD_R + 28) { o.x *= (WORLD_R + 28) / d; o.z *= (WORLD_R + 28) / d; }
   return true;
 }
 function putBack(o) { // after a crash: a free place close by, with a free way ahead
+  if (RING) { ringBack(o); return; }
   const x0 = o.x, z0 = o.z, y0 = o.yaw, ok = (x, z, a) => { for (let d = 0; d <= 40; d += 4) if (collide(x + Math.sin(a) * d, z + Math.cos(a) * d, .75) < (d ? .8 : 2)) return false; return Math.hypot(x, z) < WORLD_R; };
   for (const d of [10, 16, 24, 34]) for (const b of [Math.PI, 2.6, -2.6, 2, -2, 1.3, -1.3]) {
     const x = x0 + Math.sin(y0 + b) * d, z = z0 + Math.cos(y0 + b) * d;
     for (const t of [0, .4, -.4, .8, -.8, 1.4, -1.4]) if (ok(x, z, y0 + t)) { o.x = x; o.z = z; o.yaw = y0 + t; o.v = 14; landed(o, groundH(x, z) + 2.1); o.bank = 0; return; }
   }
-  if (CY?.flag) { const q = CY.loc(x0, z0), k = Math.max(0, 5 - q.d); o.x = x0 + q.nx * k; o.z = z0 + q.nz * k; o.yaw = Math.atan2(-q.nz, q.nx); o.v = 10; landed(o, groundH(o.x, o.z) + 2.1); return; }
   o.x = x0 - Math.sin(y0) * 10; o.z = z0 - Math.cos(y0) * 10; o.yaw = y0 + Math.PI; o.v = 14; landed(o, topY(o.x, o.z) + 2.1);
 }
 const THING = FOREST ? 'tree' : SHROOM ? 'mushroom' : DUST ? 'wreck' : MEGA ? 'stone' : 'rock';
@@ -2939,7 +2980,7 @@ function flagFinish() {
   sfx.finish(); if (NET.role !== 'guest') { CT.over = true; ctfSend(); } ctfFinish(); setTimeout(() => { if (S.state === 'done') showDone(); }, 1500);
 }
 // ---------------- ways through the open world: a map of 6 m squares, and from it the shortest way to any place
-const NAV = CTF ? (() => {
+const NAV = CTF && !RING ? (() => {
   const N = 128, C = 6, O = -N * C / 2 + C / 2, cost = new Uint8Array(N * N), cell = (x, z) => clamp(Math.round((x - O) / C), 0, N - 1) * N + clamp(Math.round((z - O) / C), 0, N - 1);
   for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) { const x = O + a * C, z = O + b * C, g = collide(x, z, 0); cost[a * N + b] = Math.hypot(x, z) > WORLD_R - 4 || g < 1.7 ? 0 : g < 4 ? 3 : g < 6 ? 2 : 1; }
   const near = k => { if (cost[k]) return k; const a = k / N | 0, b = k % N; for (let r = 1; r < 9; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const p = a + i, q = b + j; if (p >= 0 && q >= 0 && p < N && q < N && cost[p * N + q]) return p * N + q; } return k; };
@@ -2972,7 +3013,7 @@ function brush(o, dt) {
 // The last guarantee against getting stuck, in every world: even the slowest vehicle in its tightest turn is further away after a second. Whoever is not, is put on a free place close by.
 // That is no crash: a flag stays, and there is no penalty. o.hx, o.hz: the place, o.hT: for how long
 function held(o, dt) {
-  if (!(Math.hypot(o.x - o.hx, o.z - o.hz) < 5)) { o.hx = o.x; o.hz = o.z; o.hT = 0; return false; }
+  if (o.hov || !(Math.hypot(o.x - o.hx, o.z - o.hz) < 5)) { o.hx = o.x; o.hz = o.z; o.hT = 0; return false; }
   if ((o.hT += dt) < 1.8) return false; o.hT = 0; o.hx = NaN; o.freed = (o.freed || 0) + 1; return true;
 }
 // ================================================================ capture the flag
@@ -2992,12 +3033,21 @@ function shareTeams(list, side) {
   return list;
 }
 function spawnPose(r) { // in front of the own flag, three side by side, looking into the forest. The second row stands in the gaps of the first, so that long ships do not touch
+  if (RING) return ringSpawn(r);
   const T = TEAMS[r.team], d = r.team ? -1 : 1, row = Math.floor(r.nth / 3), x = T.x + d * (13 - row * 7.5), z = T.z + [0, -3.6, 3.6][r.nth % 3] + (row % 2) * 1.8; return { x, z, yaw: d > 0 ? Math.PI / 2 : -Math.PI / 2, y: groundH(x, z) + 2.1 };
 }
+// On the loop two ways lead away from the base: at the start every second one looks the other way. Later a computer player looks to where its task is, and you look to where the arrow leads
+function ringSpawn(r) {
+  const T = TEAMS[r.team], a = RACE.started && r.me && ctfAim(), e = a ? ringTurn(T.s, CY.loc(a[0], a[1]).s) : RACE.started && r.role === 'guard' ? -ringIn(r.team, r.pass) : (r.nth % 2 ? -1 : 1) * (r.team ? -1 : 1);
+  const row = Math.floor(r.nth / 6), i = ringMod(T.s + e * (13 - row * 7.5)), w = [0, 0, -3.8, -3.8, 3.8, 3.8][r.nth % 6], x = PATH_X[i] - PATH_TZ[i] * w, z = PATH_Z[i] + PATH_TX[i] * w; return { x, z, yaw: Math.atan2(PATH_TX[i] * e, PATH_TZ[i] * e), y: groundH(x, z) + 2.1, idx: i };
+}
+const ringTurn = (s0, s1, o, was) => { const c = e => ringFar(s0, s1, e) + (o && ringWith(o, e) < -.2 ? 150 : 0) - (was === e ? 60 : 0); return c(1) <= c(-1) ? 1 : -1; }; // which way round is shorter. o: a vehicle that would have to turn around for one of them
+const ringIn = (k, g) => Math.sign(ringOff(CY.passes[g].s, TEAMS[k].s)); // which way leads from an entrance to the base of this team
 function ctfReset() { CT.score = [0, 0]; CT.ev = 0; CT.last = null; CT.st = {}; CT.over = false; CT.saved = false; for (const f of FLAGS) flagHome(f); }
 function flagHome(f) { const T = TEAMS[f.k]; f.at = 'home'; f.by = null; f.x = T.x; f.z = T.z; f.t = 0; f.lockT = 0; }
-function flagDrop(f, x, z, who) { if (CY?.flag) { const q = CY.loc(x, z), k = Math.max(0, 3.5 - q.d); x += q.nx * k; z += q.nz * k; } // a flag that is lost on a table mountain falls down into the canyon
-  const d = Math.hypot(x, z), q = d > WORLD_R - 8 ? (WORLD_R - 8) / d : 1; f.at = 'drop'; f.by = null; f.x = x * q; f.z = z * q; for (let k = 1; k < 60 && collide(f.x, f.z, 1.5) < 0; k++) { f.x = x * q + Math.cos(k * 2.4) * k * .6; f.z = z * q + Math.sin(k * 2.4) * k * .6; } f.t = 25; f.lock = who; f.lockT = 2; }
+function flagDrop(f, x, z, who) {
+  if (RING) { const a = x, b = z, [X, Z] = wayAt(nearestIdx(x, z, Math.round(CY.loc(x, z).s) + LOOP), WAY.cut); for (let k = 1; k <= 10 && collide(x, z, 2.6) < 0; k++) { x = lerp(a, X, k / 10); z = lerp(b, Z, k / 10); } } // not at the foot of the rock, where nobody gets to it
+  const d = Math.hypot(x, z), q = !RING && d > WORLD_R - 8 ? (WORLD_R - 8) / d : 1; f.at = 'drop'; f.by = null; f.x = x * q; f.z = z * q; for (let k = 1; k < 60 && collide(f.x, f.z, 1.5) < 0; k++) { f.x = x * q + Math.cos(k * 2.4) * k * .6; f.z = z * q + Math.sin(k * 2.4) * k * .6; } f.t = 25; f.lock = who; f.lockT = 2; }
 const canAct = r => !r.gone && (r.me ? S.state === 'fly' : !r.crash && RACE.started);
 const stat = id => (CT.st[id] ||= [0, 0]); // [flags captured, flags brought back]
 function ctfSay(type, k, id) { CT.last = [++CT.ev, type, k, id]; ctfEvent(type, k, id); ctfSend(); }
@@ -3067,8 +3117,8 @@ function ctfAim() {
 function ctfHud(now) {
   const my = myTeam(), sc = `<b style="color:${TEAMS[my].col}">${TEAMS[my].name} ${CT.score[my]}</b> : <b style="color:${TEAMS[1 - my].col}">${CT.score[1 - my]} ${TEAMS[1 - my].name}</b>`; if (CT.html !== sc) $('tBest').innerHTML = CT.html = sc;
   put('tLap', ENDLESS ? '' : LAPS === 1 ? 'The first flag wins' : 'First to ' + LAPS); put('tPlace', 'You fly for ' + TEAMS[my].name); put('tGates', ''); if (now - (PUT.radar || 0) > 60 || now < PUT.radar) { PUT.radar = now; drawRadar(now); }
-  const [x, z, t, c] = ctfAim(), d = Math.hypot(x - S.x, z - S.z), s = t + ' · ' + Math.round(d / 10) * 10 + ' m';
-  if (now > (S.aimT || 0) || now < S.aimT - 500) { S.aimT = now + 160; S.way = onTable(S) ? [x, z] : NAV.to(S.x, S.z, x, z, 66); } const [wx, wz] = S.way; // the arrow shows the way around the trees
+  const [x, z, t, c] = ctfAim(), air = Math.hypot(x - S.x, z - S.z);
+  if (now > (S.aimT || 0) || now < S.aimT - 500) { S.aimT = now + 160; S.way = RING ? ringArrow(x, z, air) : NAV.to(S.x, S.z, x, z, 66); } const [wx, wz] = S.way, d = RING ? Math.max(air, S.way[2]) : air, s = t + ' · ' + Math.round(d / 10) * 10 + ' m'; // the arrow shows the way around the trees
   turnArrow(-(Math.atan2(wx - S.x, wz - S.z) - S.yaw)); const note = now < S.noteT && now > S.noteT - 9999, k = note ? '#fff' : c; if (PUT.col !== c) { PUT.col = c; $('arrow').firstElementChild.setAttribute('fill', c); } if (PUT.aimC !== k) $('aim').style.color = PUT.aimC = k;
   put('aim', note ? S.note : s);
 }
@@ -3076,13 +3126,17 @@ function ctfRadar(g, edge, now) {
   TEAMS.forEach((T, k) => { const [a, b] = edge(T.x, T.z); g.strokeStyle = T.col; g.lineWidth = 3; g.beginPath(); g.arc(a, b, 9, 0, 7); g.stroke(); });
   FLAGS.forEach(f => { const [a, b] = edge(f.x, f.z), z = f.at === 'home' ? 1 : 1.25 + .2 * Math.sin(now / 130); g.fillStyle = TEAMS[f.k].col; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(a - 3 * z, b + 9 * z); g.lineTo(a - 3 * z, b - 9 * z); g.lineTo(a + 10 * z, b - 4 * z); g.lineTo(a - 3 * z, b + z); g.fill(); g.stroke(); });
 }
-const onTable = o => CY?.flag && CY.loc(o.x, o.z).d < 0; // up on the table mountains of the canyon there is nothing in the way
+// on the loop: to a place on the road a little ahead, or straight to the goal when it is close. [x, z, metres still to go]
+function ringArrow(x, z, air) {
+  const s = CY.loc(x, z).s; if (air < 85 && Math.abs(ringOff(S.idx, s)) < 85 && openWay(S.x, S.z, x, z)) return [x, z, air];
+  const e = S.aimE = ringTurn(S.idx, s, S, S.aimE), [a, b] = wayAt(ringMod(S.idx + e * 38) + LOOP, S.cut); return [a, b, ringFar(S.idx, s, e)];
+}
 // Computer players: some go for the flag, some stay near their own; everybody chases a thief.
 function ctfGoal(b, dt) {
   const T = TEAMS[b.team], d1 = b.team ? -1 : 1, E = TEAMS[1 - b.team], mine = FLAGS[b.team], other = FLAGS[1 - b.team];
   if ((b.goalT = (b.goalT || 0) - dt) <= 0) {
     const mates = RACE.list.filter(r => r.team === b.team && !r.gone); b.role = mates.length > 1 && b.nth % 2 === 1 && Math.random() < .55 ? 'guard' : Math.random() < .88 ? 'raid' : 'guard';
-    b.goalT = rnd2(14, 26); b.laneZ = (CANYON ? [-142, -2, 2, 142] : [-170, -75, 75, 170])[Math.random() * 4 | 0]; b.spot = Math.random() * 6.3;
+    b.goalT = rnd2(14, 26); b.laneZ = [-170, -75, 75, 170][Math.random() * 4 | 0]; b.spot = Math.random() * 6.3;
   }
   // far away: by one of several ways; close by: straight to it
   const via = (x, z) => Math.abs(x - b.x) > 330 && Math.abs(b.z - b.laneZ) > 40 ? [x > b.x ? -90 : 90, b.laneZ] : [x, z];
@@ -3104,7 +3158,7 @@ function ctfGoal(b, dt) {
   const carrier = other.at === 'held' && racerById(other.by); if (b.role === 'raid' && carrier) { const q = RACE.list.filter(r => r.team !== b.team && !r.gone).sort((p, r) => Math.hypot(posOf(p).x - posOf(carrier).x, posOf(p).z - posOf(carrier).z) - Math.hypot(posOf(r).x - posOf(carrier).x, posOf(r).z - posOf(carrier).z))[0]; if (q) return lead(q); }
   if (b.role === 'raid') return Math.hypot(E.x - b.x, E.z - b.z) < 110 ? turn(other.x, other.z) : via(other.x, other.z);
   // guard: wide circles around the own base
-  const gx = T.x + d1 * (CANYON ? 8 : 25), a = Math.atan2(b.x - gx, b.z - T.z) + .75, q = CANYON ? 34 : 62; return Math.hypot(b.x - gx, b.z - T.z) > 150 ? via(T.x, T.z) : [gx + Math.sin(a) * q, T.z + Math.cos(a) * q];
+  const gx = T.x + d1 * 25, a = Math.atan2(b.x - gx, b.z - T.z) + .75, q = 62; return Math.hypot(b.x - gx, b.z - T.z) > 150 ? via(T.x, T.z) : [gx + Math.sin(a) * q, T.z + Math.cos(a) * q];
 }
 function ctfFinish() {
   const my = myTeam(), a = CT.score[my], b = CT.score[1 - my], foes = RACE.list.some(r => r.team !== my), n = stat(meR()?.id || 'me'); S.rec = false;
@@ -3124,22 +3178,33 @@ function ctfResults(tb) {
 
 // radar: the bases, the ponds and everybody else, with the flying direction at the top
 const radarC = $('radar').getContext('2d'); let radarT = 0;
-const PLAN = CY?.flag ? (() => { // the map of the canyon: sand light, table mountains brown, their edges dark
-  const { w, h, M, FX, FZ } = CY.plan(), c = document.createElement('canvas'), g = c.getContext('2d'), I = g.createImageData(c.width = w, c.height = h), D = I.data;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, m = M[k], e = i && j && i < w - 1 && j < h - 1 && (M[k - 1] !== m || M[k + 1] !== m || M[k - w] !== m || M[k + w] !== m); D.set(m === 1 ? [255, 224, 184, 150] : m === 2 ? e ? [92, 46, 26, 230] : [188, 112, 70, 165] : e ? [92, 46, 26, 230] : [0, 0, 0, 0], k * 4); }
-  g.putImageData(I, 0, 0); g.strokeStyle = 'rgba(214,132,84,.95)'; g.lineWidth = 5; for (const q of CY.SPANS) if (q.k < 2) { g.beginPath(); g.moveTo((q.ax + FX) / 2, (q.az + FZ) / 2); g.lineTo((q.ax + q.tx * q.l + FX) / 2, (q.az + q.tz * q.l + FZ) / 2); g.stroke(); } return { c, FX, FZ };
+// The loop as a whole, seen from above: each half in the colour of its team, the two shields violet with their opening. at: a place on this map
+const MAP = RING ? (() => {
+  $('radar').width = $('radar').height = 400; $('radar').classList.add('loop'); const span = A => { let a = 1e9, b = -1e9; for (let i = 0; i < LOOP; i++) { a = Math.min(a, A[i]); b = Math.max(b, A[i]); } return [(a + b) / 2, b - a]; }, [X, dx] = span(PATH_X), [Z, dz] = span(PATH_Z), k = 168 / Math.max(dx, dz), at = (x, z) => [100 + (x - X) * k, 100 + (z - Z) * k];
+  const c = document.createElement('canvas'); c.width = c.height = 400; const g = c.getContext('2d'); g.scale(2, 2); g.lineCap = 'butt'; g.lineJoin = 'round'; g.fillStyle = 'rgba(6,14,34,.62)'; g.beginPath(); g.roundRect(1, 1, 198, 198, 26); g.fill();
+  const line = (a, b, w, col, C) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let s = a; s <= b; s += 4) { const [x, z] = wayAt(ringMod(s) + LOOP, C); g.lineTo(...at(x, z)); } g.stroke(); }, [p, q] = CY.passes.map(p => p.s), HALVES = [[q, p + LOOP], [p, q]];
+  for (const [w, o] of [[12, 'rgba(0,0,0,.45)'], [8.5, null]]) { HALVES.forEach(([a, b], n) => line(a, b, w, o || TEAMS[n].col)); for (const C of CUTS) line(C.a, C.b, w * .55, o || TEAMS[ringHome((C.a + C.b) / 2)].col, C); }
+  g.lineCap = 'round'; for (const p of CY.passes) for (const e of [-1, 1]) { const [x, y] = at(p.x, p.z), nx = -PATH_TZ[p.s] * e, ny = PATH_TX[p.s] * e; g.beginPath(); g.moveTo(x + nx * 3.4, y + ny * 3.4); g.lineTo(x + nx * 10.5, y + ny * 10.5); g.strokeStyle = 'rgba(20,4,48,.9)'; g.lineWidth = 6.5; g.stroke(); g.strokeStyle = '#c79bff'; g.lineWidth = 4; g.stroke(); }
+  return { c, at };
 })() : null;
+function drawMap(now) {
+  const g = radarC, at = MAP.at, dot = (a, b, r, col) => { g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); g.stroke(); }; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 400, 400); g.drawImage(MAP.c, 0, 0); g.scale(2, 2);
+  g.fillStyle = '#4f9bff'; for (const it of ITEMS.list) if (it.kind === 2 && it.wait <= 0) { const [a, b] = at(it.x, it.z); g.fillRect(a - 4, b - 2.5, 8, 5); }
+  g.strokeStyle = '#7db8ff'; g.lineWidth = 4; for (const w of WALLS) { const [a, b] = at(w.x, w.z); g.beginPath(); g.moveTo(a - w.tz * 7, b + w.tx * 7); g.lineTo(a + w.tz * 7, b - w.tx * 7); g.stroke(); }
+  ctfRadar(g, at, now);
+  for (const r of RACE.list) if (!r.me && !r.gone) { const p = posOf(r), [a, b] = at(p.x, p.z); dot(a, b, 5.2, r.color[0]); }
+  const [a, b] = at(S.x, S.z); g.save(); g.translate(a, b); g.rotate(Math.PI - S.yaw); g.fillStyle = '#fff'; g.strokeStyle = '#0b1420'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4.5); g.lineTo(-8, 9); g.closePath(); g.stroke(); g.fill(); g.restore();
+}
 function drawRadar(now) {
-  if (now - radarT < 45) return; radarT = now;
+  if (now - radarT < 45) return; radarT = now; if (RING) { drawMap(now); return; }
   const g = radarC, W = 200, C = W / 2, RAD = 88, RANGE = 260, sn = Math.sin(S.yaw), cs = Math.cos(S.yaw); g.clearRect(0, 0, W, W);
   const at = (x, z) => { const dx = x - S.x, dz = z - S.z; return [(dz * sn - dx * cs) / RANGE * RAD, -(dx * sn + dz * cs) / RANGE * RAD]; }; // right, down
   g.save(); g.beginPath(); g.arc(C, C, RAD, 0, 7); g.fillStyle = 'rgba(6,14,34,.62)'; g.fill(); g.clip(); g.translate(C, C);
   g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineCap = 'butt'; for (const D of DECKS) { g.lineWidth = (D.P[D.P.length >> 1].ow || D.hw) * 2 / RANGE * RAD; g.beginPath(); for (let i = 0; i < D.P.length; i += 6) { const [a, b] = at(D.P[i].x, D.P[i].z); g.lineTo(a, b); } g.stroke(); }
   g.fillStyle = 'rgba(70,190,230,.28)'; for (const [x, z, q] of PONDS) { const [a, b] = at(x, z); g.beginPath(); g.arc(a, b, q / RANGE * RAD, 0, 7); g.fill(); }
   for (const w of SHIPS) { const [a, b] = at(w.x - w.tx * w.h, w.z - w.tz * w.h), [c, d] = at(w.x + w.tx * w.h, w.z + w.tz * w.h); g.strokeStyle = 'rgba(170,190,210,.4)'; g.lineWidth = w.hw * 2 / RANGE * RAD; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
-  if (CANYON) { const k = RAD / RANGE; g.save(); g.transform(-cs * k, -sn * k, sn * k, -cs * k, 0, 0); g.translate(-S.x, -S.z); g.drawImage(PLAN.c, -PLAN.FX, -PLAN.FZ, PLAN.FX * 2, PLAN.FZ * 2); g.restore(); }
-  else { g.strokeStyle = 'rgba(255,214,190,.5)'; g.lineWidth = 6; g.lineJoin = 'round'; for (const A of LANES) { g.beginPath(); for (let x = -265; x <= 265; x += 26.5) { const [a, b] = at(x, laneZ(A, x)); g.lineTo(a, b); } g.stroke(); } }
-  if (!CANYON) { const [a, b] = at(0, 0); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, WORLD_R / RANGE * RAD, 0, 7); g.stroke(); }
+  { g.strokeStyle = 'rgba(255,214,190,.5)'; g.lineWidth = 6; g.lineJoin = 'round'; for (const A of LANES) { g.beginPath(); for (let x = -265; x <= 265; x += 26.5) { const [a, b] = at(x, laneZ(A, x)); g.lineTo(a, b); } g.stroke(); } }
+  { const [a, b] = at(0, 0); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, WORLD_R / RANGE * RAD, 0, 7); g.stroke(); }
   g.restore(); g.save(); g.translate(C, C); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, RAD, 0, 7); g.stroke();
   const edge = (x, z) => { let [a, b] = at(x, z); const d = Math.hypot(a, b), out = d > RAD - 4; if (out) { a *= (RAD - 4) / d; b *= (RAD - 4) / d; } return [a, b, out]; };
   ctfRadar(g, edge, now);
@@ -3164,6 +3229,9 @@ function nearSolid(x, z, y = -1e9) { // the nearest thing that can be hit, and h
   return [t, g];
 }
 const MAXV = 46, BASEV = 31, MINV = 17;
+// Hovering: whoever leans back as far as it goes (or keeps the brake down) stops and floats on the spot, and can turn and shoot there. Up to that point leaning back only slows down, as in the other worlds.
+// For now in the canyon only. o.hov: this vehicle hovers, or is about to
+const HOVERS = CANYON, floating = o => o.hov && o.v < 5;
 function step(dt) {
   readInput(dt);
   if (S.state === 'count') {
@@ -3187,7 +3255,8 @@ function step(dt) {
   if (S.state !== 'fly') return;
   S.t += dt;
   // speed
-  const target = IN.speed >= 0 ? lerp(BASEV, MAXV, IN.speed) : lerp(BASEV, MINV, -IN.speed);
+  S.hov = HOVERS && IN.speed < (S.hov ? -.6 : -.8);
+  const target = S.hov ? 0 : IN.speed >= 0 ? lerp(BASEV, MAXV, IN.speed) : lerp(BASEV, MINV, -IN.speed);
   S.v += clamp(target * (CTF ? heavy(flagOf(meR()?.id)) : 1) - S.v, -22 * dt, 14 * dt);
   // steering: tighter turns at lower speed
   const yawRate = 1.85 * (1.15 - 0.3 * clamp(S.v / MAXV, 0, 1));
@@ -3197,6 +3266,7 @@ function step(dt) {
   hover(dt, S.v);
   if (CTF || CANYON) { const k = brush(S, dt); if (k > .45 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .5); } S.scrape = Math.max(0, (S.scrape || 0) - dt); }
   if (held(S, dt)) { if (CTF) putBack(S); else placeAt(S.idx, 14, 0, S.cut); S.invuln = Math.max(S.invuln, 1.5); snapCamera(); }
+  if (RING) { ringAt(S); S.cut = WAY.cut; }
   if (CTF) { edgeStep(S, dt); if (S.state === 'fly') hitTrees(dt); return; }
   // progress along the trail, gates
   const prev = S.idx;
@@ -3234,7 +3304,7 @@ function hitTrees(dt) {
   }
 }
 function hover(dt, v) {
-  const e = fly(S, dt, Math.sin(performance.now() / 380) * .06);
+  const e = fly(S, dt, floating(S) ? Math.sin(performance.now() / 600) * .2 : Math.sin(performance.now() / 380) * .06);
   if (e && S.state === 'fly') {
     if (e === 'land') { sfx.thud(); S.shake = Math.max(S.shake || 0, .25); }
     else { sfx.boost(); S.shake = Math.max(S.shake || 0, .15); }
@@ -3315,8 +3385,8 @@ for (const s of document.querySelectorAll('.camSeg')) s.addEventListener('click'
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) setCam(CAMS[(CAMS.indexOf(cam) + 1) % 3]); });
 setCam(store.get('cam', 'low'), false);
 function camTarget(out, look) {
-  const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0; // high: far behind and high up
-  const long = carOf(bike.userData.car).cam || 0, back = lerp(7.2 + 2 * long, 14.5 + long, far), up = lerp(2.6 + 2.1 * long, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back); if (CY?.flag) CY.keep(out, 1.5, S);
+  const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0, still = S.hov ? clamp(1 - S.v / 14, 0, 1) * (1 - far) : 0; // high: far behind and high up. still: who floats on the spot looks over the vehicle, to see what it aims at
+  const long = carOf(bike.userData.car).cam || 0, back = lerp(7.2 + 2 * long, 14.5 + long, far), up = lerp(2.6 + 2.1 * long, 7.6, far) + 1.3 * still; out.set(S.x - fx * back, S.y + up, S.z - fz * back);
   const gh = floorY(out.x, out.z, S.y + 1) + 1.2; if (out.y < gh) out.y = gh; const roof = Math.min(deckAbove(S.x, S.z, S.y), deckAbove(out.x, out.z, S.y)) - .9; if (out.y > roof) out.y = Math.max(roof, S.y + .8);
   if (CANYON) CY.keep(out, 1.5, S); tubeCam(out); look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1 - 1.7 * long, 4.2, far), S.z + fz * lerp(8, 16, far));
 }
@@ -3448,7 +3518,7 @@ function frame(now) {
   const dt = Math.min(real, .25) * (glide && !quiet && !NET.role ? clamp((RESTS - restS) / 2, .001, 1) : 1);
   if (menu) {
     // slow fly-by behind the menu
-    if (CTF) menuFlight(dt); else {
+    if (CTF && !RING) menuFlight(dt); else {
     S.t += dt; const i = Math.floor((S.t * 9) % (LOOP - 20)); placeAt(i, 9); S.v = 9; }
     hover(dt, 9);
   } else {
@@ -3506,7 +3576,7 @@ function showSpeed() {
     ? 'This browser is drawing without your graphics card, so the game can\'t run smoothly. In the browser\'s settings, search for "graphics acceleration" (or "hardware acceleration"), turn it on and restart the browser.'
     : Math.round(FPS.now) + ' pictures a second' + (card && !isTouch ? ' on ' + card : '') + '.';
 }
-const LAPKEY = CTF ? 'flags' : 'laps', BOTKEY = CTF ? 'bots-flag' : 'bots', myBots = () => MENU.bots(MODE), myLaps = () => MENU.laps(MODE);
+const LAPKEY = CTF ? 'flags' : 'laps', BOTKEY = CTF ? 'bots-flag' : 'bots', myBots = () => MENU.bots(MODE, TRACK), myLaps = () => MENU.laps(MODE);
 if (CTF) {
   $('radar').classList.remove('hide'); $('prog').classList.add('hide'); $('hud').classList.add('open');
   $('lLaps').lastElementChild.classList.remove('hide'); $('lLaps').previousElementSibling.textContent = 'Flags to win'; $('roomEntry').querySelector('h1').textContent = 'Play with others'; $('lStart').textContent = 'Start the game';
@@ -3639,7 +3709,7 @@ function setupRacers(go, myId) {
     r.label = labelSprite(r.name, r.color[0], CTF ? TEAMS[r.team].col : undefined); scene.add(r.label);
     RACE.list.push(r);
   });
-  if (CTF) ctfReset(); setupItems(go.raceId);
+  if (CTF) ctfReset(); setupItems(go.raceId); if (RING && simulateBots()) ringStart();
   const mine = RACE.list.find(r => r.me); if (mine) setMyVehicle(lookOf(mine));
 }
 // capture the flag: the vehicle has the colour of the team. In a race it keeps its own colours, only the hover bikes have the colour of the racer
@@ -3648,6 +3718,23 @@ const simulateBots = () => !NET.role || NET.role === 'host';
 function cutChoice(b) { // does a computer player take the next shortcut?
   const l = b.idx % LOOP; if (b.cut) { if (l > b.cut.b || l < b.cut.a - 80) b.cut = null; return; }
   for (const C of CUTS) { const key = b.idx - l + C.a; if (l < C.a - 70 || l > C.a - 15 || b.cutKey === key) continue; b.cutKey = key; if (Math.random() < .2 + .25 * b.skill) b.cut = C; }
+}
+function dodge(b, see, arc, room) { // looks out for trees and rocks ahead. Returns how much to steer, and how dangerous it is. arc: how much the way ahead bends
+  let avoid = 0, danger = 0; const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
+  const ax = b.x + fx * see * .43, az = b.z + fz * see * .43, cx = Math.floor(ax / 8), cz = Math.floor(az / 8);
+  const nb = see > 30 ? 3 : 2;
+  for (let p = cx - nb; p <= cx + nb; p++) for (let q = cz - nb; q <= cz + nb; q++) {
+    const L = COLL.get(p + ',' + q); if (!L) continue;
+    for (const [ox, oz, rr, , top] of L) {
+      if (top < b.y - 1.6) continue;
+      const dx = ox - b.x, dz = oz - b.z, f = dx * fx + dz * fz; if (f < 0 || f > see) continue;
+      const lr = dx * -fz + dz * fx - arc * f * f, clear = rr + room;   // lr > 0: the obstacle is on the right
+      if (Math.abs(lr) > clear) continue;
+      const w = (1 - f / see) * (1.2 - Math.abs(lr) / clear);
+      avoid += (lr >= 0 ? -1 : 1) * w * 2.6; danger = Math.max(danger, w);
+    }
+  }
+  return [avoid, danger];
 }
 function botStep(b, dt) {
   if (b.fin != null || (CTF && S.state === 'done')) { b.v = Math.max(0, b.v - 8 * dt); b.x += Math.sin(b.yaw) * b.v * dt; b.z += Math.cos(b.yaw) * b.v * dt; fly(b, dt); return; }
@@ -3659,6 +3746,7 @@ function botStep(b, dt) {
     if (b.crashT <= 0) { const i = Math.max(0, b.idx - 12), [x, z, tx, tz] = wayAt(i, b.cut); b.x = x; b.z = z; b.yaw = Math.atan2(tx, tz); b.idx = i; b.v = 14; b.crash = false; b.invuln = 2; landed(b, topY(b.x, b.z) + 2); }
     return;
   }
+  if (RING) { ringDrive(b, dt); return; }
   const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
   // where to go: a point further along the trail (in its own lane), or the middle of the next gate
   if (!CTF) cutChoice(b); const [px, pz, dx, dz] = wayAt(b.idx + 12 + Math.round(b.v * .45), b.cut), lane = b.lane * (b.cut ? .5 : 1); let tx = px - dz * lane, tz = pz + dx * lane;
@@ -3667,24 +3755,11 @@ function botStep(b, dt) {
   else if (b.gate >= GATES.length && FINISH_I - b.idx < 60) { tx = PATH_X[FINISH_I]; tz = PATH_Z[FINISH_I]; }
   if (!CTF && WALLS.length) { const w = wallAround(b); if (w) [tx, tz] = w; }
   let high = false;
-  if (CTF) { const goal = ctfGoal(b, dt), p = highWay(b, goal, dt); high = !!p || onTable(b); [tx, tz] = p || (high ? goal : wayTo(b, goal, dt)); }
+  if (CTF) { const goal = ctfGoal(b, dt), p = highWay(b, goal, dt); high = !!p; [tx, tz] = p || (high ? goal : wayTo(b, goal, dt)); }
   let ang = Math.atan2(tx - b.x, tz - b.z) - b.yaw; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
   let steer = clamp(-ang * 2.4, -1, 1);
   // look out for trees and rocks ahead, and swerve around them
-  let avoid = 0, danger = 0; const see = CTF ? 40 : 28, arc = CTF ? 0 : b.steer * .75 / Math.max(b.v, 14); // arc: in a bend it does not fly straight on
-  const ax = b.x + fx * see * .43, az = b.z + fz * see * .43, cx = Math.floor(ax / 8), cz = Math.floor(az / 8);
-  const nb = see > 30 ? 3 : 2;
-  for (let p = cx - nb; p <= cx + nb; p++) for (let q = cz - nb; q <= cz + nb; q++) {
-    const L = COLL.get(p + ',' + q); if (!L) continue;
-    for (const [ox, oz, rr, , top] of L) {
-      if (top < b.y - 1.6) continue;
-      const dx = ox - b.x, dz = oz - b.z, f = dx * fx + dz * fz; if (f < 0 || f > see) continue;
-      const lr = dx * -fz + dz * fx - arc * f * f, clear = rr + (CTF ? 2.1 : 1.5);   // lr > 0: the obstacle is on the right
-      if (Math.abs(lr) > clear) continue;
-      const w = (1 - f / see) * (1.2 - Math.abs(lr) / clear);
-      avoid += (lr >= 0 ? -1 : 1) * w * 2.6; danger = Math.max(danger, w);
-    }
-  }
+  let [avoid, danger] = dodge(b, CTF ? 40 : 28, CTF ? 0 : b.steer * .75 / Math.max(b.v, 14), CTF ? 2.1 : 1.5); // in a bend it does not fly straight on
   if (high) { avoid = 0; danger = 0; } else if (CTF) { [ang, danger] = freeWay(b, ang, dt); steer = clamp(-ang * 2.6, -1, 1); avoid = 0; }
   b.wob += dt;
   steer = clamp(steer + avoid + Math.sin(b.wob * 1.7) * .12 * (1 - b.skill), -1, 1);
@@ -3729,7 +3804,7 @@ const WAYS = [0, .16, -.16, .34, -.34, .56, -.56, .85, -.85, 1.2, -1.2];
 function highWay(b, [gx, gz], dt) {
   if (b.route) {
     const { r, f } = b.route; let s = b.route.s, best = 1e9; for (let q = s; q < s + 14; q++) { const [x, z] = f(q), d = Math.hypot(x - b.x, z - b.z); if (d < best) { best = d; b.route.s = q; } } s = b.route.s;
-    const low = s > r.a + 14 && s < r.jump && (b.y < topY(b.x, b.z) - 1 || CANYON && !b.air && !onTable(b)); if (s >= r.b || best > (s < r.a - 4 ? 64 : s < r.a + 8 ? 6 : CANYON ? 16 : 9) || low || b.crash) { b.route = null; b.highT = 6; return null; } return f(s + (s < r.a ? 8 : 13));
+    const low = s > r.a + 14 && s < r.jump && b.y < topY(b.x, b.z) - 1; if (s >= r.b || best > (s < r.a - 4 ? 64 : s < r.a + 8 ? 6 : 9) || low || b.crash) { b.route = null; b.highT = 6; return null; } return f(s + (s < r.a ? 8 : 13));
   }
   if ((b.highT = (b.highT ?? 2) - dt) > 0 || b.air) return null; b.highT = .4;
   const d = Math.hypot(gx - b.x, gz - b.z); if (d < 150) return null;
@@ -3745,8 +3820,128 @@ function freeWay(b, ang, dt) {
   }
   return [b.way, clamp((.95 - b.free) * 1.9, 0, 1)];
 }
+// ================================================================ the computer players on the loop
+// Twice a second each team shares out its tasks: somebody attacks, the others guard the entrances. A person who floats at an entrance guards it as well; then a computer player attacks instead.
+// push: now and then one more goes along to attack. RG: where a computer player wants to go, and how fast (null: as fast as it can; 0: it floats, and looks to x, z); near: straight to it, not along the road
+// at: whoever floats slides to this place without turning away
+const RP = { t: 0, push: [{ on: false, t: 45 }, { on: false, t: 65 }] }, RG = { x: 0, z: 0, v: null, near: false, at: null }, upAndAbout = r => !r.gone && !(r.me ? S.state === 'crash' : r.crash);
+function ringPlan(dt) {
+  if ((RP.t -= dt) > 0) return; RP.t = .5; const L = RACE.list.filter(r => !r.gone), gate = g => CY.passes[g].s;
+  for (const r of L) { const p = posOf(r); r.rs = CY.loc(p.x, p.z).s; } for (const f of FLAGS) f.rs = CY.loc(f.x, f.z).s; // where on the loop everybody is
+  for (const k of [0, 1]) {
+    const team = L.filter(r => r.team === k), bots = team.filter(r => r.bot), foes = L.filter(r => r.team !== k && upAndAbout(r)), n = team.length, P = RP.push[k]; if (!bots.length) continue;
+    if ((P.t -= .5) <= 0) { P.on = !P.on; P.t = n === 1 ? P.on ? rnd2(80, 120) : rnd2(15, 30) : P.on ? rnd2(25, 45) : rnd2(55, 95); }
+    const kept = [0, 1].map(g => team.some(r => !r.bot && posOf(r).v < 12 && ringHome(r.rs) === k && Math.abs(ringOff(r.rs, gate(g))) < 90)), people = n - bots.length - kept.filter(Boolean).length; // people: how many of them are out to attack
+    const raid = n === 1 ? +P.on : clamp((n > 3 ? 2 : 1) + P.on - people, people > 0 ? 0 : 1, bots.length), goal = TEAMS[1 - k].s;
+    // whoever is closest to the other flag attacks; whoever is on the way already rather goes on
+    const rank = b => (flagOf(b.id) ? 9 : 0) - Math.abs(ringOff(b.rs, goal)) / 1000 + (b.role === 'raid' ? .5 : 0) + (ringHome(b.rs) !== k ? .6 : 0) - (b.crash ? .4 : 0), A = bots.map(b => [rank(b), b]).sort((p, q) => q[0] - p[0]).map(q => q[1]);
+    A.forEach((b, i) => { const role = i < raid ? 'raid' : 'guard'; if (b.role !== role) { b.role = role; b.whim = rnd2(-260, 260); b.tact = b.dir = null; } });
+    // the guards share the entrances. Nobody goes where a person stands already; a single one goes where the enemies are closer
+    const G = A.slice(raid), free = [0, 1].filter(g => !kept[g]), half = s => ringOff(TEAMS[k].s, s), far = (s, g) => Math.abs(half(s) - half(gate(g))), danger = g => Math.max(-2000, ...foes.map(f => -(ringHome(f.rs) === k ? far(f.rs, g) : Math.abs(ringOff(f.rs, gate(g)))))), hot = danger(0) === danger(1) ? null : danger(0) > danger(1) ? 0 : 1;
+    if (free.length === 2 && G.length > 1) { const c = (b, g) => far(b.rs, g) - (b.pass === g ? 140 : 0), [p, q] = G, swap = c(p, 1) + c(q, 0) < c(p, 0) + c(q, 1); p.pass = swap ? 1 : 0; q.pass = swap ? 0 : 1; }
+    G.forEach((b, i) => {
+      if (free.length === 2 && i < 2 && G.length > 1) ; else if (free.length === 1 && !i) b.pass = free[0];
+      else if (b.pass == null) b.pass = hot ?? (Math.random() < .5 ? 0 : 1); else if (danger(1 - b.pass) > danger(b.pass) + 260) b.pass = 1 - b.pass;
+      b.second = G.some((o, j) => j < i && o.pass === b.pass);
+    });
+  }
+}
+function ringStart() { // at the start the guards already float at their entrances
+  Object.assign(RP, { t: 0, push: [{ on: false, t: rnd2(30, 60) }, { on: false, t: rnd2(45, 75) }] }); ringPlan(1);
+  for (const r of RACE.list) if (r.bot && r.role === 'guard') { const e = ringIn(r.team, r.pass), P = CY.passes[r.pass], s = ringMod(P.s + e * (r.second ? 19 : 12)), [x, z] = CY.point(s, (r.second ? 7 : 5.5) * P.look); Object.assign(r, { x, z, y: groundH(x, z) + 2, yaw: Math.atan2(P.x - x, P.z - z), idx: Math.round(s) % LOOP, hov: true, useT: rnd2(1, 2) }); r.dx = r.x; r.dz = r.z; r.dy = r.y; r.dyaw = r.yaw; }
+}
+const ringGap = (b, r) => Math.abs(ringOff(b.idx, r.rs ?? b.idx));
+const ringFirst = (b, s) => !RACE.list.some(r => r !== b && r.bot && r.team === b.team && upAndAbout(r) && !flagOf(r.id) && Math.abs(ringOff(r.idx, s)) < Math.abs(ringOff(b.idx, s))); // no other computer player of the team is closer
+function ringGoal(b, dt) {
+  const k = b.team, T = TEAMS[k], E = TEAMS[1 - k], mine = FLAGS[k], other = FLAGS[1 - k], thief = mine.at === 'held' && racerById(mine.by), mate = other.at === 'held' && racerById(other.by);
+  if (!b.role || b.rs == null) { b.dir ||= ringWith(b, 1) < 0 ? -1 : 1; return ringRun(b, dt); }
+  if ((b.eyeT = (b.eyeT || 0) - dt) <= 0) { // five times a second it looks around: the closest enemy with nothing in between
+    b.eyeT = .2; b.eye = null; let bd = 130; for (const r of RACE.list) { if (r.team === k || !canHit(r)) continue; const q = posOf(r), d = Math.hypot(q.x - b.x, q.z - b.z); if (d < bd && clearLine(b.x, b.z, q.x, q.z, b.y, q.y)) { bd = d; b.eye = r; } }
+  }
+  if (flagOf(b.id)) return ringTo(b, T.x, T.z, T.s, dt); // home with it
+  if (thief) {
+    const d = ringGap(b, thief), inside = ringHome(thief.rs ?? T.s) === k; if (b.role === 'guard' ? d < 60 : d < 450 || ringFirst(b, thief.rs ?? T.s)) return ringHunt(b, thief, dt);
+    if (b.role === 'guard' && inside) return ringPost(b, true, dt); // the thief has to get out through one of the two entrances
+  }
+  if (mine.at === 'drop' && ringFirst(b, mine.rs ?? T.s)) return ringTo(b, mine.x, mine.z, mine.rs ?? T.s, dt);
+  if (other.at === 'drop' && (b.role === 'raid' || ringGap(b, other) < 400 && ringFirst(b, other.rs ?? E.s))) return ringTo(b, other.x, other.z, other.rs ?? E.s, dt);
+  if (b.role === 'guard') {
+    const P = CY.passes[b.pass], e = ringIn(k, b.pass); let foe = null, fd = 100, calm = true;
+    for (const r of RACE.list) { if (r.team === k || r.rs == null || !upAndAbout(r)) continue; const d = ringGap(b, r); if (Math.abs(ringOff(r.rs, P.s)) < 340) calm = false; if (ringHome(r.rs) === k && ringFar(P.s, r.rs, e) < 130 && d < fd) { fd = d; foe = r; } }
+    if (foe) return ringHunt(b, foe, dt); // somebody has got in: after them, but not far. They have to come out again through one of the two entrances
+    if (calm && b.hp + b.sh < 90) { // little energy left and nobody near: fetch a shield
+      if (!b.want || b.want.wait > 0) { b.want = null; let bd = 170; for (const it of ITEMS.list) if (it.kind < 2 && !it.high && it.wait <= 0 && ringHome(it.idx) === k) { const d = Math.abs(ringOff(P.s, it.idx)); if (d < bd) { bd = d; b.want = it; } } }
+      if (b.want) return ringTo(b, b.want.x, b.want.z, b.want.idx % LOOP, dt);
+    }
+    return ringPost(b, false, dt);
+  }
+  if (mate && mate !== b && mate.rs != null) { // one of us has the flag: along with them, and at whoever comes close to them
+    let foe = null, fd = 100; for (const r of RACE.list) if (r.team !== k && r.rs != null && upAndAbout(r)) { const d = Math.abs(ringOff(r.rs, mate.rs)); if (d < fd) { fd = d; foe = r; } } if (foe && ringGap(b, foe) < 260) return ringHunt(b, foe, dt);
+    const p = posOf(mate), i = Math.round(mate.rs) % LOOP, e = Math.sin(p.yaw) * PATH_TX[i] + Math.cos(p.yaw) * PATH_TZ[i] < 0 ? -1 : 1, ahead = ringOff(mate.rs, b.idx) * e;
+    if (Math.abs(ahead) > 500) return ringTo(b, p.x, p.z, mate.rs, dt); b.dir = e; ringRun(b, dt); if (ahead > 70) RG.v = 24; return RG;
+  }
+  // to the other flag. When somebody guards the entrance, some stop as soon as they see them and shoot, some race through
+  ringTo(b, other.x, other.z, other.rs ?? E.s, dt); if (RG.near || ringHome(b.idx) !== k) return RG;
+  const P = CY.passes.find(p => ringFar(b.idx, p.s, b.dir) < 170); if (!P) { b.tact = null; return RG; } const q = ringFar(b.idx, P.s, b.dir); if (q > 108 || q < 34) return RG;
+  if (!RACE.list.some(r => r.team !== k && r.rs != null && upAndAbout(r) && ringHome(r.rs) !== k && Math.abs(ringOff(r.rs, P.s)) < 48)) return RG;
+  if (!b.tact) { b.tact = Math.random() < .4 ? 'rush' : 'duel'; b.duelT = rnd2(4, 9); b.duelS = null; }
+  if (b.tact === 'duel' && b.hp > 30 && (b.eye || q < 48) && (b.duelT -= dt) > 0) { const o = b.eye ? posOf(b.eye) : P; b.dodgeT = Math.max(0, (b.dodgeT || 0) - dt); if (floating(b) && b.hurtT > 0 && b.dodgeT <= 0) { b.side = -(b.side || 1); b.duelS ??= b.idx; b.dodgeT = rnd2(1, 2.2); } RG.x = o.x; RG.z = o.z; RG.v = 0; RG.near = true; if (b.duelS != null) RG.at = CY.point(b.duelS, b.side * 3.5); } return RG;
+}
+function ringDir(b, s) { // which way round? The shorter one. Enemies at an entrance, an own shield wall across the road and having to turn around count like a detour
+  const has = !!flagOf(b.id); let best = 1, bc = 1e9;
+  for (const e of [1, -1]) {
+    const d = ringFar(b.idx, s, e); let c = d + (ringWith(b, e) < -.2 ? 110 : 0) + (has ? 0 : (b.whim || 0) * e) - (b.dir === e ? 160 : 0);
+    for (const P of CY.passes) if (ringFar(b.idx, P.s, e) < d) for (const r of RACE.list) if (r.team !== b.team && r.rs != null && upAndAbout(r) && Math.abs(ringOff(r.rs, P.s)) < 80) c += has ? 420 : 240;
+    for (const w of WALLS) if (w.shut && (w.by === b.id || racerById(w.by)?.team === b.team) && ringFar(b.idx, w.rs ??= CY.loc(w.x, w.z).s, e) < d) c += 1800;
+    if (c < bc) { bc = c; best = e; }
+  } return best;
+}
+function ringTo(b, x, z, s, dt) { // to a place: along the loop, and straight to it as soon as nothing is in between
+  const d = Math.hypot(x - b.x, z - b.z); if ((b.seeT = (b.seeT || 0) - dt) <= 0) { b.seeT = .15; b.open = d < 95 && Math.abs(ringOff(b.idx, s)) < 95 && openWay(b.x, b.z, x, z, 1.5); }
+  if (b.open && d < 100) { RG.x = x; RG.z = z; RG.near = true; RG.v = null; return RG; }
+  if ((b.dirT = (b.dirT || 0) - dt) <= 0 || !b.dir) { b.dirT = 1; b.dir = ringDir(b, s); } return ringRun(b, dt);
+}
+function ringHunt(b, r, dt) { // after somebody: to where they will be
+  const p = posOf(r), d = Math.hypot(p.x - b.x, p.z - b.z), off = ringOff(b.idx, r.rs ?? b.idx);
+  if (b.eye === r && d < 100 || d < 14) { let X = p.x, Z = p.z; for (let i = 0; i < 2; i++) { const t = Math.min(1.8, Math.hypot(X - b.x, Z - b.z) / 42); X = p.x + Math.sin(p.yaw) * p.v * t; Z = p.z + Math.cos(p.yaw) * p.v * t; } RG.x = X; RG.z = Z; RG.near = true; RG.v = null; return RG; }
+  if (Math.abs(off) > 12 || !b.dir) b.dir = off < 0 ? -1 : 1; return ringRun(b, dt);
+}
+// At its entrance, on its own side of the shield: it floats beside the opening, on the side from which one sees far through it. When it is hit it changes its place; with little energy left it hides behind the shield.
+// back: a thief is on the way out, then it floats in front of the opening and looks the other way
+function ringPost(b, back, dt) {
+  const P = CY.passes[b.pass], e = ringIn(b.team, b.pass); b.dodgeT = Math.max(0, (b.dodgeT || 0) - dt); if (!back && b.hurtT > 0 && b.dodgeT <= 0) { b.post = b.hp + b.sh < 45 ? 2 : b.post ? 0 : 1; b.dodgeT = b.post > 1 ? rnd2(3, 6) : rnd2(1, 2.2); }
+  if (b.post > 1 && b.dodgeT <= 0) b.post = 0; const [q, w] = back ? [9, 0] : (b.second ? [[19, 7], [15, 1.5], [22, -6]] : [[12, 5.5], [9, -.5], [15, -6]])[b.post || 0], s = ringMod(P.s + e * q), [x, z] = CY.point(s, w * P.look), d = Math.hypot(x - b.x, z - b.z);
+  if (d > (floating(b) ? 14 : 3.5)) { ringTo(b, x, z, s, dt); if (RG.near) RG.v = Math.max(7, Math.sqrt(30 * Math.max(0, d - 2.5))); return RG; }
+  if (b.eye) { const q = posOf(b.eye), t = Math.hypot(q.x - b.x, q.z - b.z) / LASER.speed; RG.x = q.x + Math.sin(q.yaw) * q.v * t; RG.z = q.z + Math.cos(q.yaw) * q.v * t; } else [RG.x, RG.z] = CY.point(ringMod(P.s + (back ? 70 : -45) * e), 0);
+  RG.near = true; RG.v = 0; RG.at = [x, z]; return RG;
+}
+function ringRun(b, dt) { // along the loop, in its own lane
+  const e = b.dir ||= 1, s = b.idx; RG.near = false; RG.v = null;
+  for (const C of CUTS) { // the narrow ways: it makes up its mind before one begins
+    if (s > C.a + 20 && s < C.b - 20) { b.cut = b.inCut; break; } const q = ringFar(s, e > 0 ? C.a : C.b, e);
+    if (q < 75) { if (b.cutKey !== C) { b.cutKey = C; b.cut = Math.random() < .2 + .25 * b.skill ? C : null; } break; } if (b.cutKey === C) b.cutKey = null; if (b.cut === C && (s < C.a - 5 || s > C.b + 5)) b.cut = null;
+  }
+  if ((b.laneT = (b.laneT || 0) - dt) <= 0) { b.lane = rnd2(-3, 3); b.laneT = rnd2(2, 5); }
+  if (b.sh < 75 || !b.walls) for (const it of ITEMS.list) { if (it.wait > 0 || !(it.kind === 2 ? !b.walls && (!it.high.cut || it.high.cut === b.cut) : b.sh < 75) || Math.abs(it.lat) > 4.5) continue; const a = itemAhead(it, s) * e; if (a > 8 && a < 45) { b.lane = it.lat; b.laneT = 1; break; } } // the next item
+  const [px, pz, dx, dz] = wayAt(ringMod(s + e * (12 + Math.round(b.v * .45))) + LOOP, b.cut), l = CY.passes.some(P => Math.abs(ringOff(s, P.s)) < 55) ? clamp(b.lane, -2.4, 2.4) : b.lane * (b.cut ? .5 : 1); RG.x = px - dz * l; RG.z = pz + dx * l;
+  if (WALLS.length) { const w = wallAround(b); if (w) [RG.x, RG.z] = w; } return RG;
+}
+function ringDrive(b, dt) {
+  ringAt(b); b.inCut = WAY.cut; RG.at = null; const g = ringGoal(b, dt), still = g.v === 0, slow = still || g.v != null && g.v < 16, D = Math.hypot(g.x - b.x, g.z - b.z); let ang = wrapA(Math.atan2(g.x - b.x, g.z - b.z) - b.yaw), steer, danger = 0;
+  if (still) steer = clamp(-ang * 3, -1, 1);
+  else if (g.near) { if (!slow) [ang, danger] = freeWay(b, ang, dt); steer = clamp(-ang * 2.6, -1, 1); }
+  else { const q = dodge(b, 28, b.steer * .75 / Math.max(b.v, 14), 1.5); danger = q[1]; steer = clamp(-ang * 2.4, -1, 1) + q[0]; }
+  b.wob += dt; steer = clamp(steer + (still ? 0 : Math.sin(b.wob * 1.7) * .12 * (1 - b.skill)), -1, 1); b.steer += (steer - b.steer) * (1 - Math.exp(-dt * (5 + b.skill * 6)));
+  const a = Math.abs(ang); let v = 0; if (!still) { v = Math.min(g.v ?? 99, lerp(BASEV - 4, MAXV, b.skill) * (1 - Math.min(.35, a * .45)) * (1 - danger * .3)); if (g.near && a > .35) v = Math.min(v, Math.max(8, .9 * D / Math.sin(Math.min(a, 1.57)))); if (a > .8) v = Math.min(v, lerp(26, 8, clamp((a - .8) / .9, 0, 1))); } // the canyon is narrow: turn around slowly
+  b.hov = slow; b.v += clamp(v * heavy(flagOf(b.id)) - b.v, -22 * dt, 14 * dt); b.yaw -= b.steer * 1.85 * (1.15 - .3 * clamp(b.v / MAXV, 0, 1)) * dt * (b.air ? .7 : 1);
+  let ux = 0, uz = 0; if (still && g.at) { const X = g.at[0] - b.x, Z = g.at[1] - b.z, d = Math.hypot(X, Z), v = Math.min(7.5, d * 2.6); if (d > .3) { ux = X / d * v; uz = Z / d * v; } } // it slides sideways
+  { const X = ux - (b.ux || 0), Z = uz - (b.uz || 0), q = Math.min(1, 15 * dt / Math.max(.01, Math.hypot(X, Z))); b.ux = (b.ux || 0) + X * q; b.uz = (b.uz || 0) + Z * q; }
+  b.x += (Math.sin(b.yaw) * b.v + b.ux) * dt; b.z += (Math.cos(b.yaw) * b.v + b.uz) * dt; deckStep(b, dt); fly(b, dt, floating(b) ? Math.sin(b.t * 1.7) * .2 : 0); b.bank += (b.steer * .55 * clamp(b.v / 22, .25, 1) + (b.uz * Math.sin(b.yaw) - b.ux * Math.cos(b.yaw)) * .045 - b.bank) * (1 - Math.exp(-dt * 7)); brush(b, dt);
+  b.slowT = slow && !still ? (b.slowT || 0) + dt : 0; if (held(b, dt) || b.slowT > 9) { b.slowT = 0; putBack(b); b.invuln = 1.5; b.dir = null; }
+  const ram = b.ram; b.ram = false; if (b.invuln > 0) b.invuln -= dt; else if (ram || collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; }
+}
 function racersStep(dt, now) {
-  itemsStep(dt); wallsStep(dt); lasersStep(dt); if (CTF) ctfStep(dt);
+  itemsStep(dt); wallsStep(dt); lasersStep(dt); if (CTF) ctfStep(dt); if (RING && simulateBots()) ringPlan(dt);
   if (!RACE.started && (S.state === 'fly' || S.state === 'crash' || S.state === 'done')) RACE.started = true;
   for (const r of RACE.list) {
     if (r.me || r.gone) continue;
@@ -3827,7 +4022,7 @@ let resT = 0; function resultsClock() { clearInterval(resT); resT = setInterval(
 // Forest: purple and green seeds. Alien desert and ship graveyard: tumbleweeds and crystals. Mushrooms: orange and blue spores.
 // Kind 0 gives 25 shield, kind 1 gives 50. They lie on the road in a race, and all over an open world.
 // Everyone gets the same layout from the race number.
-const OPEN_ITEMS = 130, ITEM_SHIELD = [25, 50], ITEM_GAP = 52;
+const OPEN_ITEMS = 130, ITEM_SHIELD = [25, 50], ITEM_GAP = RING ? 105 : 52; // on the loop there are fewer: with a full shield all the time nobody would have to fear an entrance
 const ITEM_NAMES = CANYON ? ['gold nugget', 'green crystal'] : SHROOM ? ['orange spore', 'blue spore'] : DARKW ? ['glowing ring', 'crystal'] : MEGA ? ['golden ring', 'crystal'] : DESERT ? ['tumbleweed', 'crystal'] : ['purple seed', 'green seed'];
 const ITEM_COLORS = CANYON ? ['#ffb52e', '#37f0a0'] : FOREST ? ['#b765ff', '#3dff9a'] : SHROOM ? ['#ffb02e', '#4a9dff'] : DARKW ? ['#a8ff4a', '#5fe6ff'] : ['#ff8a3a', '#5fe6ff'];
 const ITEMS = { list: [], seed: 0 };
@@ -3889,21 +4084,20 @@ function itemMesh(kind, glow = kind === 2 ? 6 : 3) {
 const ownBike = r => r.me || (r.bot && simulateBots()); // is this bike flown on this device?
 const posOf = r => r.me ? S : r.bot && simulateBots() ? r : { x: r.dx ?? r.x, y: r.dy ?? r.y, z: r.dz ?? r.z, yaw: r.dyaw ?? r.yaw, v: r.v };
 const racerById = id => RACE.list.find(r => r.id === id);
-const SPOTS = CY?.flag ? [...NAV.cost.keys()].filter(k => NAV.cost[k] === 1).map(k => [NAV.O + Math.floor(k / NAV.N) * NAV.C, NAV.O + k % NAV.N * NAV.C]) : null; // the wide places of the canyon
 function placeItem(it) { // the n-th thing to appear on this stretch of road: the same for everyone
   const rg = mulberry((ITEMS.seed ^ Math.imul(it.k + 1, 2654435761) ^ Math.imul(it.n + 1, 1597334677)) | 0);
   it.kind = rg() < .66 ? 0 : 1;
   if (it.high) { [it.x, it.y, it.z] = it.high.at; it.kind = it.high.wall ? 2 : 1; it.idx = it.high.idx; it.lat = 0; it.mesh ||= scene.add(it.mesh = itemMesh(it.kind)) && it.mesh; it.mesh.position.set(it.x, it.y, it.z); it.mesh.visible = false; return; }
-  if (CY?.flag && it.k < OPEN_ITEMS) for (let a = 0; a < 40; a++) { const q = SPOTS[Math.floor((it.k + rg()) / OPEN_ITEMS * SPOTS.length)]; it.x = q[0] + (rg() - .5) * 6; it.z = q[1] + (rg() - .5) * 6; it.idx = it.lat = 0; if (collide(it.x, it.z, 2.2) > 0) break; }
-  else if (CTF) for (let a = 0; a < 40; a++) { // spread evenly over the valley; the last ones lie together; further away when something is in the way
+  if (CTF && !RING) for (let a = 0; a < 40; a++) { // spread evenly over the valley; the last ones lie together; further away when something is in the way
     const c = it.k - OPEN_ITEMS, ang = c < 0 ? it.k * 2.39996 : rg() * 6.283, d = c < 0 ? Math.sqrt((it.k + .5) / OPEN_ITEMS) * (WORLD_R - 15) : rg() * (9 + a * 1.5), o = c < 0 ? [0, 0] : RINGS[Math.floor(c / 5)];
     it.x = o[0] + Math.cos(ang) * d + (c < 0 ? (rg() - .5) * (26 + a * 3) : 0); it.z = o[1] + Math.sin(ang) * d + (c < 0 ? (rg() - .5) * (26 + a * 3) : 0); it.idx = 0; it.lat = 0;
     if (collide(it.x, it.z, 2.2) > 0 && liftAt(it.x, it.z) < .3) break;
   } else
   for (let a = 0; a < 8; a++) {
     it.idx = Math.floor(66 + (it.k + rg() * .8) * ITEM_GAP); it.lat = (rg() - .5) * 10.5;
+    if (RING) for (const P of CY.passes) { const d = ringOff(P.s, it.idx); if (Math.abs(d) < 45) it.idx += Math.round((d < 0 ? -45 : 45) - d); } // nothing to pick up right at an entrance
     it.x = PATH_X[it.idx] - PATH_TZ[it.idx] * it.lat; it.z = PATH_Z[it.idx] + PATH_TX[it.idx] * it.lat;
-    if (collide(it.x, it.z, 1.9, topY(it.x, it.z) + 2) > 0 && liftAt(it.x, it.z) < .3 && !(CANYON && CY.nearLip(it.idx, -6, 66))) break;
+    if (RING ? collide(it.x, it.z, 2) > 0 && !TEAMS.some(T => Math.abs(ringOff(T.s, it.idx)) < 22) : collide(it.x, it.z, 1.9, topY(it.x, it.z) + 2) > 0 && liftAt(it.x, it.z) < .3 && !(CANYON && CY.nearLip(it.idx, -6, 66))) break;
   }
   it.y = (CTF ? groundH(it.x, it.z) : topY(it.x, it.z)) + 1.5;
   if (it.mesh) scene.remove(it.mesh);
@@ -3917,7 +4111,7 @@ function clearItems() {
 const itemAhead = (it, idx) => { const d = (((it.idx - idx) % LOOP) + LOOP) % LOOP; return d > LOOP / 2 ? d - LOOP : d; }; // metres along the loop, whatever the lap
 function setupItems(raceId) {
   clearItems(); ITEMS.seed = Number(raceId) % 2147483647 | 0;
-  if (CTF) for (let k = 0; k < OPEN_ITEMS + RINGS.length * 5; k++) { const it = { k, n: 0, wait: 0 }; placeItem(it); ITEMS.list.push(it); }
+  if (CTF && !RING) for (let k = 0; k < OPEN_ITEMS + RINGS.length * 5; k++) { const it = { k, n: 0, wait: 0 }; placeItem(it); ITEMS.list.push(it); }
   else for (let k = 0; 66 + (k + 1) * ITEM_GAP < LOOP + LINE_I - 25; k++) { const it = { k, n: 0, wait: 0 }; placeItem(it); ITEMS.list.push(it); }
   for (const high of HIGH) { const it = { k: ITEMS.list.length, n: 0, wait: 0, high }; placeItem(it); ITEMS.list.push(it); } // the ones on the upper level
 }
@@ -3978,9 +4172,8 @@ function wallPlace(r) {
   if (q && !q.disc) { along(q.x, q.z, q.tx, q.tz, q.hw + .3); shut = true; if (q.ow) top = q.roof + .5; }
   else if (ship) { along(ship.x, ship.z, ship.tx, ship.tz, HALF_W + 1.4); top = ship.top - .3; shut = !ship.open; }
   else if (CANYON) { // from rock to rock
-    const room = (a, b, y) => { let d = 0; while (d < 17 && !CY.solid(x + a * d, z + b * d, y)) d += .5; return d; }, wide = (a, b) => { const g = floorY(x, z, o.y), d = Math.max(room(a, b, g + 1.2), room(a, b, g + 4)); return d < 17 ? d + .4 : HALF_W + 1.4; };
-    if (!CTF) { const i = nearestIdx(px, pz, o.idx), [X, Z, TX, TZ] = wayAt(i, WAY.cut); along(X, Z, TX, TZ, 30); }
-    else { let best = 1e9; const yaw = o.yaw; for (let k = -3; k <= 3; k++) { const a = Math.sin(yaw + k * .26), b = Math.cos(yaw + k * .26), n = wide(-b, a) + wide(b, -a) + Math.abs(k) * .4; if (n < best) { best = n; tx = a; tz = b; } } }
+    const room = (a, b, y) => { let d = 0; while (d < 17 && !CY.solid(x + a * d, z + b * d, y) && !CY.shield(x + a * d, z + b * d, y)) d += .5; return d; }, wide = (a, b) => { const g = floorY(x, z, o.y), d = Math.max(room(a, b, g + 1.2), room(a, b, g + 4)); return d < 17 ? d + .4 : HALF_W + 1.4; };
+    { const i = nearestIdx(px, pz, RING ? Math.round(CY.loc(px, pz).s) + LOOP : o.idx), [X, Z, TX, TZ] = wayAt(i, WAY.cut); along(X, Z, TX, TZ, 30); }
     const R = wide(-tz, tx), L = wide(tz, -tx); x += -tz * (R - L) / 2; z += tx * (R - L) / 2; hw = (R + L) / 2; shut = hw < 13; hw = Math.min(hw, 11); // in the widest places there is a little room beside it
   }
   else if (!CTF) { const i = nearestIdx(px, pz, o.idx), [X, Z, TX, TZ] = wayAt(i, WAY.cut); along(X, Z, TX, TZ, (WAY.cut ? CUT_W : HALF_W) + 1.4); }
@@ -4032,6 +4225,7 @@ function wallsStep(dt) {
   }
 }
 function wallsDraw() { // a new wall grows out of the ground
+  SHIELDS?.draw();
   if (!WALLS.length) return; WALL_BIG.uniforms.uFar.value = LOD.far;
   for (const w of WALLS) { const d = Math.hypot(w.x - camera.position.x, w.z - camera.position.z); if (!(w.mesh.visible = d < LOD.far)) continue; const g = Math.min(1, w.t / .26), q = Math.max(.06, g * (2 - g)), R = w.R * q; w.mesh.position.set(w.x, w.foot + w.k * R, w.z); w.mesh.scale.set(R, R, R * w.k); }
 }
@@ -4050,10 +4244,22 @@ function homePose(r) {
   return { x, z, yaw: Math.atan2(PATH_TX[i], PATH_TZ[i]), y: groundH(x, z) + 2.1, idx: i };
 }
 // can a laser not get through here?
-const wallAt = (x, z, y) => collide(x, z, 0, y) < 0 || deckIn(x, z, y) || (!CTF && HULLS.some(([s, a, b]) => { const [u, w] = shipLocal(s, x, z), W = Math.abs(w); return u > a && u < b && W > s.tw && W < s.hw; }));
+const wallAt = (x, z, y) => collide(x, z, 0, y) < 0 || deckIn(x, z, y) || RING && CY.shield(x, z, y) || (!CTF && HULLS.some(([s, a, b]) => { const [u, w] = shipLocal(s, x, z), W = Math.abs(w); return u > a && u < b && W > s.tw && W < s.hw; }));
 function goHome(r) {
   const o = r.me ? S : r; landed(o); r.route = null; Object.assign(o, homePose(r), { v: 14, bank: 0, hp: FULL, sh: 0, dead: false, invuln: 3 });
-  if (r.me) { S.state = 'fly'; S.aimT = 0; snapCamera(); } else { r.crash = false; r.goalT = 0; r.want = null; r.burst = 0; }
+  if (r.me) { S.state = 'fly'; S.aimT = 0; snapCamera(); } else { r.crash = false; r.goalT = 0; r.want = null; r.burst = 0; if (RING) r.tact = r.cut = r.dir = null; }
+}
+// Whoever floats on the spot has a steadier hand and shoots faster. And at an entrance of the own half the crystals of the violet shield feed the guards: while they float there and are not hit, their energy fills up again.
+// So a guard is worth more than somebody who races past. Every vehicle looks after its own energy; the others see the light flow
+const GUARD = { gap: .66, near: 32, calm: 1.5, fill: 4, every: .5, col: new THREE.Color('#9a52ff') }, gunGap = o => LASER.gap * (RING && floating(o) ? GUARD.gap : 1);
+function guardStep(r, o, dt) {
+  o.calm = o.hurtT > 0 ? 0 : (o.calm || 0) + dt; o.fed = o.hp < FULL && o.hp > 0 && o.calm > GUARD.calm && floating(o) && ringHome(o.idx) === r.team && CY.passes.some(P => Math.abs(ringOff(o.idx, P.s)) < GUARD.near);
+  if (!o.fed) o.fedT = 0; else { r.feed = Math.max(r.feed || 0, .1); if ((o.fedT += dt) >= GUARD.every) { o.fedT -= GUARD.every; o.hp = Math.min(FULL, o.hp + GUARD.fill); } }
+}
+function feedLight(r, dt) { // a beam of light from the crystals on the closest post to the vehicle, which glows in time with it
+  r.feed -= dt; if ((r.feedT = (r.feedT || 0) - dt) > 0) return; r.feedT = .5; r.feedAt = null; const p = posOf(r); if (Math.hypot(p.x - S.x, p.z - S.z) > 120) return;
+  let bd = 60; for (const P of CY.passes) for (const e of [-1, 1]) { const [x, z] = CY.point(P.s, e * (P.half + .75)), d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; r.feedAt = [x, groundH(x, z) + 6.9, z]; } }
+  if (r.feedAt) { flash(p.x, p.y + .4, p.z, GUARD.col, 5, .5); flash(...r.feedAt, GUARD.col, 6, .5); }
 }
 const canHit = r => { const o = r.me ? S : r; return !r.gone && !o.dead && !(o.invuln > 0) && (r.me ? S.state === 'fly' : !r.crash && r.fin == null); };
 const clearLine = (x, z, X, Z, y, Y) => { if (wallStops(x, z, X, Z, (y + Y) / 2)) return false; const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 3); for (let i = 1; i < n; i++) if (wallAt(x + (X - x) * i / n, z + (Z - z) * i / n, y + (Y - y) * i / n)) return false; return true; };
@@ -4086,15 +4292,15 @@ function beamStep(r, dt) {
   for (let a = 1.5; a < len; a += 2) { const X = x + fx * a, Y = y + b.dy * a, Z = z + fz * a; if (Y < floorY(X, Z, Y) + .1 || wallAt(X, Z, Y)) { len = a; hit = null; wall = true; break; } }
   b.len = len; b.x = x + fx * len; b.y = y + b.dy * len; b.z = z + fz * len; b.hit = hit;
   if ((b.spark -= dt) <= 0 && (hit || wall)) { b.spark = .07; const sh = hit && (hit.me ? S : hit).sh > 0, col = sh ? shieldCol(hit) : r.col; sparks(b.x, b.y, b.z, col, 3, 9); flash(b.x, b.y, b.z, col, 2.6, .1); }
-  if (hit && own && b.wait <= 0 && canHit(hit)) { b.wait = LASER.gap; boltHit(hit, r.id); }
+  if (hit && own && b.wait <= 0 && canHit(hit)) { b.wait = gunGap(o); boltHit(hit, r.id); }
   const d = Math.min(Math.hypot(x - S.x, z - S.z), Math.hypot(b.x - S.x, b.z - S.z)); sfx.beam(r.me ? 1 : .5 * (1 - d / 90));
 }
 function shoot(r, spread = .008) {
-  const o = r.me ? S : r, p = posOf(r), t = laserTarget(r), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), v = LASER.speed + p.v; o.gunT = LASER.gap; o.gunSide = -(o.gunSide || 1);
+  const o = r.me ? S : r, p = posOf(r), t = laserTarget(r), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), v = LASER.speed + p.v; o.gunT = gunGap(o); o.gunSide = -(o.gunSide || 1);
   if (r.me && S.invuln > 0) S.invuln = 0; // whoever shoots is no longer protected
   if (carOf(r.car).ammo === 'ray') { r.col ||= boltColor(r); const e = r.me ? 0 : (Math.random() - .5) * 2 * spread, [x, y, z] = beamGun(p); beamOn(r, null, e); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push([r.id, t ? t.id : null, x, z, y, p.yaw + e, v].map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n)); return; }
   const [side, up, ahead] = carOf(r.car).gun || [.4, 0, 2.1], x = p.x + fx * ahead - fz * side * o.gunSide, z = p.z + fz * ahead + fx * side * o.gunSide; let yaw = p.yaw;
-  if (t) { const q = posOf(t); let X = q.x, Z = q.z; for (let k = 0; k < 2; k++) { const s = Math.hypot(X - x, Z - z) / v; X = q.x + Math.sin(q.yaw) * q.v * s; Z = q.z + Math.cos(q.yaw) * q.v * s; } yaw += clamp(wrapA(Math.atan2(X - x, Z - z) - yaw), -.42, .42); } // aim where it will be
+  if (t) { const q = posOf(t); let X = q.x, Z = q.z; for (let k = 0; k < 2; k++) { const s = Math.hypot(X - x, Z - z) / v; X = q.x + (Math.sin(q.yaw) * q.v + (q.ux || 0)) * s; Z = q.z + (Math.cos(q.yaw) * q.v + (q.uz || 0)) * s; } yaw += clamp(wrapA(Math.atan2(X - x, Z - z) - yaw), -.42, .42); } // aim where it will be
   yaw += (Math.random() - .5) * 2 * spread; const d = [r.id, t ? t.id : null, x, z, p.y + up, yaw, v]; addBolt(d); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push(d.map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n));
 }
 function addBolt([by, target, x, z, y, yaw, v]) {
@@ -4128,12 +4334,12 @@ function down(r, by) { // no energy left
 function lasersStep(dt) {
   GUN.clock += dt; GUN.hitT = Math.max(0, GUN.hitT - dt);
   for (const r of RACE.list) {
-    if (r.gone) continue; const o = r.me ? S : r; o.hurtT = Math.max(0, (o.hurtT || 0) - dt); if (!ownBike(r)) continue; o.gunT = Math.max(0, (o.gunT || 0) - dt);
+    if (r.gone) continue; const o = r.me ? S : r; o.hurtT = Math.max(0, (o.hurtT || 0) - dt); if (r.feed > 0) feedLight(r, dt); if (!ownBike(r)) continue; o.gunT = Math.max(0, (o.gunT || 0) - dt); if (RING) guardStep(r, o, dt);
     if (r.me) { if ((GUN.hold.size || GUN.tap) && S.state === 'fly' && o.gunT <= 0) { shoot(r); GUN.tap = false; } continue; }
     if (r.crash || r.fin != null || !RACE.started || S.state === 'done') { r.burst = 0; continue; }
-    if (r.burst > 0) { if (r.gunT <= 0) { r.burst--; shoot(r, .13 - .09 * r.skill); } continue; } // computer players shoot in short bursts
+    if (r.burst > 0) { if (r.gunT <= 0) { r.burst--; shoot(r, (.13 - .09 * r.skill) * (floating(r) ? .6 : 1)); } continue; } // computer players shoot in short bursts
     if ((r.useT = (r.useT ?? 4) - dt) > 0) continue; r.useT = .25; const t = laserTarget(r); if (!t) continue; const q = posOf(t);
-    if (Math.hypot(q.x - r.x, q.z - r.z) < 100) { r.burst = 2 + Math.floor(Math.random() * 3); r.useT = rnd2(1.6, 3.4) - r.skill; }
+    if (Math.hypot(q.x - r.x, q.z - r.z) < 100) { const f = floating(r); r.burst = (f ? 4 : 2) + Math.floor(Math.random() * 3); r.useT = !f ? rnd2(1.6, 3.4) - r.skill : q.v > 20 ? rnd2(.1, .4) : rnd2(.9, 1.5) - r.skill * .6; } // who floats on the spot aims better and shoots longer, above all at somebody who races past: it is wiser to stop in front of a guard and shoot back
   }
   for (const r of RACE.list) beamStep(r, dt);
   for (let i = GUN.bolts.length - 1; i >= 0; i--) {
@@ -4162,7 +4368,7 @@ const GUN_MESH = (() => {
     flash: Array.from({ length: 24 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: itemGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.visible = false; s.renderOrder = 8; scene.add(s); return s; }) };
 })();
 // the beam: a cone that gets a little wider far away, so that it stays visible there
-const BEAM_MESH = [[.42, .3, 6], [.17, .9, 7], [.075, 1, 8]].map(([r, op, order]) => { const g = new THREE.CylinderGeometry(r * 2.6, r, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), o = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: op, depthWrite: false, toneMapped: false, fog: false, ...(order === 6 ? { blending: THREE.AdditiveBlending } : {}) }), 8); o.setColorAt(0, WHITE); o.count = 0; o.visible = false; o.frustumCulled = false; o.renderOrder = order; scene.add(o); return o; });
+const BEAM_MESH = [[.42, .3, 6], [.17, .9, 7], [.075, 1, 8]].map(([r, op, order]) => { const g = new THREE.CylinderGeometry(r * 2.6, r, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), o = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: op, depthWrite: false, toneMapped: false, fog: false, ...(order === 6 ? { blending: THREE.AdditiveBlending } : {}) }), 12); o.setColorAt(0, WHITE); o.count = 0; o.visible = false; o.frustumCulled = false; o.renderOrder = order; scene.add(o); return o; });
 const gM = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(), gP = new THREE.Vector3(), gS = new THREE.Vector3();
 // What the other vehicles shoot. Everything flies equally fast and takes the same energy: only the look and the sound are different.
 const SHOTS = (() => {
@@ -4198,7 +4404,10 @@ function lasersDraw() {
     if (rod) { const k = w, l = Math.min(rod, 1 + b.age * b.v); gP.set(b.x - Math.sin(b.yaw) * l * .4, b.y, b.z - Math.cos(b.yaw) * l * .4); gM.compose(gP, gQ, gS.set(k, k, l)); for (const m of [glow, body, core]) m.setMatrixAt(nr, gM); glow.setColorAt(nr, b.col); body.setColorAt(nr, b.col); core.setColorAt(nr, WHITE); nr++; return; }
     (SHOTS[b.ammo] || SHOTS.blue).draw(b, i, w, t);
   });
-  let nb = 0; for (const r of RACE.list) { const b = r.beam; if (!b || b.t <= 0 || b.len < .5 || nb >= 8) continue; const [x, y, z] = beamGun(posOf(r)), X = b.x - x, Y = b.y - y, Z = b.z - z, h = Math.hypot(X, Z), l = Math.hypot(h, Y), q = 1 + .14 * Math.sin(t * 47) + .08 * Math.sin(t * 83); gP.set(x, y, z); gQ.setFromEuler(gE.set(-Math.atan2(Y, h), Math.atan2(X, Z), 0, 'YXZ')); BEAM_MESH.forEach((m, i) => { const w = i ? 1 + (q - 1) * .5 : q; gM.compose(gP, gQ, gS.set(w, w, l)); m.setMatrixAt(nb, gM); m.setColorAt(nb, i === 2 ? WHITE : r.col); }); nb++; }
+  let nb = 0; for (const r of RACE.list) { const b = r.beam; if (!b || b.t <= 0 || b.len < .5 || nb >= 12) continue; const [x, y, z] = beamGun(posOf(r)), X = b.x - x, Y = b.y - y, Z = b.z - z, h = Math.hypot(X, Z), l = Math.hypot(h, Y), q = 1 + .14 * Math.sin(t * 47) + .08 * Math.sin(t * 83); gP.set(x, y, z); gQ.setFromEuler(gE.set(-Math.atan2(Y, h), Math.atan2(X, Z), 0, 'YXZ')); BEAM_MESH.forEach((m, i) => { const w = i ? 1 + (q - 1) * .5 : q; gM.compose(gP, gQ, gS.set(w, w, l)); m.setMatrixAt(nb, gM); m.setColorAt(nb, i === 2 ? WHITE : r.col); }); nb++; }
+  if (RING) for (const r of RACE.list) if (r.feed > 0 && r.feedAt && !r.gone && nb < 12) { // the light that feeds a guard. Through the eyes of the driver it is thin, and ends at the nose
+    const p = posOf(r), eyes = r.me && inHelmet(), a = eyes ? 2.6 : 0, [x, y, z] = r.feedAt, X = p.x + Math.sin(p.yaw) * a - x, Y = p.y + .3 - y, Z = p.z + Math.cos(p.yaw) * a - z, h = Math.hypot(X, Z), q = Math.min(1, r.feed * 10) * (.8 + .3 * Math.sin(t * 12.57)); gP.set(x, y, z); gQ.setFromEuler(gE.set(-Math.atan2(Y, h), Math.atan2(X, Z), 0, 'YXZ')); BEAM_MESH.forEach((m, i) => { const w = q * (eyes ? [.16, .08, .09] : [.8, .3, .32])[i]; gM.compose(gP, gQ, gS.set(w, w, Math.hypot(h, Y))); m.setMatrixAt(nb, gM); m.setColorAt(nb, i === 2 ? WHITE : GUARD.col); }); nb++;
+  }
   for (const m of BEAM_MESH) { m.count = nb; m.visible = nb > 0; if (nb) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
   for (const m of [glow, body, core]) { m.count = nr; m.visible = nr > 0; if (nr) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
   for (const k in SHOTS) { const s = SHOTS[k]; for (const m of s.meshes) { m.count = s.n * (m.userData.per || 1); m.visible = s.n > 0; if (s.n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
@@ -4208,10 +4417,10 @@ function lasersDraw() {
 }
 // my own energy and shield
 function barsHud(dt) {
-  const hp = Math.round(S.hp), sh = Math.round(S.sh), k = hp + '/' + sh;
+  const hp = Math.round(S.hp), sh = Math.round(S.sh), k = hp + '/' + sh + (S.fed ? '+' : '');
   if (GUN.hud !== k) {
     GUN.hud = k; const [e, s] = $('bars').children; e.lastElementChild.textContent = 'Energy ' + hp + '%'; s.lastElementChild.textContent = sh ? 'Shield ' + sh + '%' : 'No shield';
-    e.firstElementChild.style.width = hp + '%'; s.firstElementChild.style.width = sh + '%'; s.firstElementChild.style.background = CTF && myTeam() === 0 ? '#f07a18' : ''; e.classList.toggle('low', hp <= 30);
+    e.firstElementChild.style.width = hp + '%'; s.firstElementChild.style.width = sh + '%'; s.firstElementChild.style.background = CTF && myTeam() === 0 ? '#f07a18' : ''; e.classList.toggle('low', hp <= 30); e.classList.toggle('fed', !!S.fed);
   }
   if (S.hurtHud > 0 && (S.hurtHud -= dt) <= 0) $('hurt').className = '';
   put('tItems', S.hits + ' shot down'); if (WALL.hud !== S.walls) { WALL.hud = S.walls; $('nWall').textContent = S.walls || 0; $('bNut').classList.toggle('none', !S.walls); }
@@ -4268,13 +4477,19 @@ addEventListener('keydown', e => {
   const [slow, fast] = ITEM_NAMES, s = w => w + 's';
   for (const id of ['howTilt', 'howKeys']) {
     const add = h => { const l = document.createElement('li'); l.innerHTML = h; $(id).append(l); };
+    if (HOVERS) { const l = document.createElement('li'); l.innerHTML = '<b>Stop and hover:</b> ' + (id === 'howTilt' ? 'tip the phone all the way towards you. (Without a tilt sensor: touch the left and the right side together.)' : 'move the mouse all the way down, or hold the down arrow or S.') + ' You float on the spot, and you can still turn and shoot.'; $(id).insertBefore(l, $(id).children[2]); }
     add(`<b>Your vehicle shoots.</b> Each one has its own kind of ammo, but all are equally strong. Hold ${id === 'howTilt' ? 'the red button on the right' : 'the left mouse button or Space'} to fire. The shots aim by themselves at the vehicle with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
-    add(`<b>Shield walls</b> are round and shine <b>blue</b>. There are only a few: ${CTF ? 'at the high places' : 'on the shortcuts and in the air behind some jumps'}. ${id === 'howTilt' ? 'Tap the <b>blue button on the left</b>' : 'Press <b>Q</b> or the right mouse button'}, and a round, see-through blue shield stays behind you, as wide as the ${CTF ? 'path' : 'road'}. The first one who runs into it blows up, even with a full shield. That can also be ${CTF ? 'somebody of your own team, or you' : 'you, one lap later'}. It also stops shots.`);
+    add(`<b>Shield walls</b> are round and shine <b>blue</b>. There are only a few: ${RING ? 'in the narrow side ways and in the air over the road' : CTF ? 'at the high places' : 'on the shortcuts and in the air behind some jumps'}. ${id === 'howTilt' ? 'Tap the <b>blue button on the left</b>' : 'Press <b>Q</b> or the right mouse button'}, and a round, see-through blue shield stays behind you, as wide as the ${CTF ? 'path' : 'road'}. The first one who runs into it blows up, even with a full shield. That can also be ${CTF ? 'somebody of your own team, or you' : 'you, one lap later'}. It also stops shots.${RING ? ' With one of them you can close an entrance for a while.' : ''}`);
     if (!CTF) add('Look for the <b>shortcuts</b>: narrow side ways that save a few seconds.');
-    if (CANYON && !CTF) add('The road goes <b>up and down</b>. At four cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields and some shield walls hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else add(`${CANYON ? 'Drive up the <b>ramps of rock</b> onto the table mountains' : FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields and some shield walls hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
-    if (CANYON && CTF) add('Three <b>canyons</b> lead from base to base, and narrow gorges join them. The <b>ramps</b> are beside the two bases. Up there, jump from one mountain to the next. Two bridges cross the middle canyon. If you only touch the rock, it leads you along. You crash when you hit it head-on.');
+    if (CANYON && !CTF) add('The road goes <b>up and down</b>. At four cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields and some shield walls hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else if (!RING) add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields and some shield walls hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
+    if (RING) { // a list of its own
+      add('The canyon is a loop: <b>two ways</b> lead from base to base. A <b>violet shield wall</b> cuts it into two halves, one for each team. No vehicle and no shot gets through the wall. The only ways to the other side are its <b>two entrances</b>.');
+      add('<b>Guards</b> hover at the entrances. Whoever hovers shoots faster, and when a guard is not hit for a moment, the violet crystals fill up their energy. So do not just race past: stop in front of the entrance and shoot the guard down first, or try the other one. Whoever carries your flag has to come out through one of them, too.');
+      add('<b>You can be a guard yourself:</b> hover at an entrance of your half. The crystals fill up your energy too, and a computer player of your team attacks instead of you.');
+      add('The <b>map</b> shows the whole canyon: the half of each team in its colour, the entrances, the flags and everybody. If you only touch the rock or the violet wall, it leads you along. You crash when you hit the rock head-on.');
+    }
     else if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
   }
 }
@@ -4352,11 +4567,12 @@ function netSend(msg, qos = 1) {
   sendChain = sendChain.then(async () => m.publish(b + '/m', await seal(msg), { qos })).catch(() => {});
 }
 // A room says which track it plays. From version 1.124 on (longer tracks, shield walls) the name ends in '2': versions from 1.115 on then say that the game needs an update.
+// The flag game in the canyon got a new map in 1.132, there the name ends in '3'.
 // Versions before 1.115 would load the page again and again: they only listen to '/r' and do not see the room.
-const ROOMS = ['/r', '/r7'], TRACKS_NOW = '2', roomTopic = () => NET.base + '/r7';
+const ROOMS = ['/r', '/r7'], trackNow = t => t + (t === 'canyon-flag' ? 3 : 2), roomTopic = () => NET.base + '/r7';
 function publishRoom() {
   if (NET.role !== 'host' || !NET.mq) return;
-  const info = { host: NET.id, room: NET.room, track: TRACK + TRACKS_NOW, bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
+  const info = { host: NET.id, room: NET.room, track: trackNow(TRACK), bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
     players: [...NET.players.values()].map(p => ({ id: p.id, name: p.name, who: p.who, car: p.car })) };
   NET.info = info;
   const m = NET.mq, to = roomTopic();
@@ -4407,9 +4623,9 @@ async function onNet(topic, str) {
     }
     const firstTime = !NET.info;
     NET.info = info; NET.from = topic; NET.lastHost = Date.now();
-    const track = String(info.track).replace(/2$/, '');
-    if (KNOWN.test(info.track)) return roomError('The host of this room has an older version of the game. The host has to update it first.');
-    if (track + TRACKS_NOW !== info.track || !KNOWN.test(track)) return roomError('This room needs a newer version of the game. Update the game, then join again.');
+    const track = String(info.track).replace(/\d$/, ''), version = +(/\d$/.exec(info.track) || 1);
+    if (KNOWN.test(track) && version < +trackNow(track).slice(-1)) return roomError('The host of this room has an older version of the game. The host has to update it first.');
+    if (trackNow(track) !== info.track || !KNOWN.test(track)) return roomError('This room needs a newer version of the game. Update the game, then join again.');
     if (track !== TRACK) { // the room plays something else: load it, then join again
       try { sessionStorage.setItem('flight-autojoin', JSON.stringify({ room: NET.room, name: NET.name, at: Date.now() })); } catch (e) {}
       netClose(true); location.replace('flight.html?track=' + track + '&room=' + encodeURIComponent(NET.room)); return;
@@ -4453,7 +4669,7 @@ async function onNet(topic, str) {
 const lookFrom = m => ({ who: CHARS.some(c => c.id === m.who) ? m.who : undefined, car: CARS.some(c => c.id === m.car) ? m.car : undefined }); // somebody with an older version of the game has none
 function applyState(id, d) {
   const r = RACE.list.find(x => x.id === id); if (!r || r.me) return;
-  [r.x, r.z, r.y, r.yaw, r.bank, r.v, r.idx, r.gate] = d; r.crash = !!d[8]; if (d[10] != null) r.hits = d[10] | 0; if (d[12] != null) { if (r.sh > 0 && d[11] <= 0 && !r.dead && Math.hypot(r.x - S.x, r.z - S.z) < 60) sfx.shield(false); if (d[11] + d[12] < r.sh + r.hp) r.hurtT = .25; r.sh = clamp(+d[11] || 0, 0, 100); r.hp = clamp(+d[12] || 0, 0, 100); r.dead = d[8] === 2; r.invuln = d[13] ? 1 : 0; } if (d[9] != null && r.fin == null) { r.fin = d[9]; onRacerFinished(r); }
+  [r.x, r.z, r.y, r.yaw, r.bank, r.v, r.idx, r.gate] = d; r.crash = !!d[8]; if (d[10] != null) r.hits = d[10] | 0; if (d[12] != null) { if (r.sh > 0 && d[11] <= 0 && !r.dead && Math.hypot(r.x - S.x, r.z - S.z) < 60) sfx.shield(false); if (d[11] + d[12] < r.sh + r.hp) r.hurtT = .25; if (RING && d[12] > r.hp && r.hp > 0 && d[12] - r.hp < 12) r.feed = .7; r.sh = clamp(+d[11] || 0, 0, 100); r.hp = clamp(+d[12] || 0, 0, 100); r.dead = d[8] === 2; r.invuln = d[13] ? 1 : 0; } if (d[9] != null && r.fin == null) { r.fin = d[9]; onRacerFinished(r); }
   r.recv = performance.now(); r.gone = false;
 }
 function markGone(id) { const r = RACE.list.find(x => x.id === id); if (r && r.fin == null) r.gone = true; }
@@ -4619,7 +4835,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { NOOKS, held, setCam, inHelmet, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
+window.__FLIGHT = { clearLine, wrapA, freeWay, dodge, beginRace, RING, MAP, SHIELDS, RP, ringOff, ringFar, ringHome, ringAt, ringPlan, ringGoal, ringDrive, NOOKS, held, setCam, inHelmet, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
 
 MENU.ready();
 VGStore.keep('racing');

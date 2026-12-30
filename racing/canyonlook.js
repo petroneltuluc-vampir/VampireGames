@@ -5,17 +5,17 @@ const picture = src => new Promise(ok => { const i = new Image(); i.onload = () 
 const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 export async function makeLook(CY, { THREE, scene, renderer, SC, SUN_DIR, name, pause = () => {} }) { // pause: other things may happen in between
-  const [rockP, roadP, lightP] = await Promise.all(['canyon-rock', name === 'race' ? 'canyon-road' : 'canyon-sand', 'canyon-light-' + name].map(f => picture('racing/' + f + '.webp')));
+  const [rockP, roadP, lightP] = await Promise.all(['canyon-rock', 'canyon-road', 'canyon-light-' + name].map(f => picture('racing/' + f + '.webp')));
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tex = (img, sx, sy, mirror) => { const t = new THREE.Texture(img || (() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#c99a6c'; g.fillRect(0, 0, 4, 4); return c; })()); t.wrapS = THREE.RepeatWrapping; t.wrapT = mirror ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; t.repeat.set(1 / sx, 1 / sy); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true; return t; };
-  const rockT = tex(rockP, 64, 48), roadT = name === 'race' ? tex(roadP, 44, 32, true) : tex(roadP, 24, 24); if (name === 'race') roadT.offset.set(0, .5);
+  const rockT = tex(rockP, 64, 48), roadT = tex(roadP, 44, 32, true); roadT.offset.set(0, .5);
   // ---------------- the light
   let LW = 4096, LH = 512, px;
   if (lightP) {
     LW = lightP.width; LH = lightP.height / 2; const c = document.createElement('canvas'); c.width = LW; c.height = LH * 2; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(lightP, 0, 0);
     px = g.getImageData(0, 0, LW, LH).data; const b = g.getImageData(0, LH, LW, LH).data; for (let i = 0; i < px.length; i += 4) px[i + 3] = b[i + 1]; c.width = c.height = 1;
   } else { LW = LH = 4; px = new Uint8ClampedArray(64).fill(190); }
-  const lm = new THREE.DataTexture(px, LW, LH); lm.minFilter = THREE.LinearMipmapLinearFilter; lm.magFilter = THREE.LinearFilter; lm.generateMipmaps = true; lm.anisotropy = Math.min(4, aniso); lm.wrapS = name === 'race' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; lm.needsUpdate = true;
+  const lm = new THREE.DataTexture(px, LW, LH); lm.minFilter = THREE.LinearMipmapLinearFilter; lm.magFilter = THREE.LinearFilter; lm.generateMipmaps = true; lm.anisotropy = Math.min(4, aniso); lm.wrapS = THREE.RepeatWrapping; lm.needsUpdate = true;
   const U = { uLm: { value: lm }, uSunC: { value: new THREE.Color(1, .92, .78).multiplyScalar(1.45) }, uAmb: { value: new THREE.Color(.94, .97, 1.1).multiplyScalar(CY.lightMax * 1.72) }, uDir: { value: SUN_DIR }, uNear: { value: 9 / (SC.far - SC.near) } };
   // The surface keeps the sun's shade from the picture. The live shadows of vehicles are added to it: only what is less than 9 m away counts, the walls themselves are in the picture.
   const lit = map => {
@@ -54,10 +54,6 @@ outgoingLight = min(outgoingLight, .6 + (outgoingLight - .6)*.5); // very bright
     const join = (a, b) => { for (let e = 0; e < 3; e++) N[a * 3 + e] = N[b * 3 + e] = N[a * 3 + e] + N[b * 3 + e]; }; // where a net closes, both ends have the same direction
     if (q.name.startsWith('wall') || q.name === 'tower') for (let j = 0; j < m; j++) join(j, (q.n - 1) * m + j); if (q.name === 'arch') for (let i = 0; i < q.n; i++) join(i * m, i * m + m - 1);
     nets.push({ q, I, N });
-  }
-  { // the walls of the flag world are cut into strips: where two of them meet, both have the same direction
-    const M = new Map(), ends = f => { for (const { q, N } of nets) if (q.name === 'cliff' || q.name === 'rim') for (const i of [0, q.n - 1]) for (let j = 0; j < q.m; j++) { const v = (i * q.m + j) * 3; f(q.kind + Math.round(q.P[v] * 50) + ',' + Math.round(q.P[v + 1] * 50) + ',' + Math.round(q.P[v + 2] * 50), N, v); } };
-    ends((k, N, v) => { const a = M.get(k) || M.set(k, [0, 0, 0]).get(k); a[0] += N[v]; a[1] += N[v + 1]; a[2] += N[v + 2]; }); ends((k, N, v) => { const a = M.get(k); N[v] = a[0]; N[v + 1] = a[1]; N[v + 2] = a[2]; });
   }
   for (const { q, I, N } of nets) {
     const { P, T, L, C } = q, n = P.length / 3, nums = new Map();
