@@ -227,7 +227,7 @@ const MENU = (() => {
     'forest-race': 'Race through a strange bright forest. Fly through every gate, under the arches and around trees made of balls, bowls and spirals.',
     'forest-flag': 'Capture the flag on a strange bright planet. Two teams, two flags, three wide paths, and trees made of balls, bowls and spirals.',
     'desert-race': 'Race across an alien desert under a ringed planet. Weave between the stone pinnacles, fly through every gate and don\'t hit the rocks.',
-    'desert-flag': 'Capture the flag under a ringed planet. Two teams, two flags, and three wide tracks through a field of tall rocks.',
+    'desert-flag': 'Capture the flag in the whole land of the desert race, under a ringed planet. A shield wall cuts it into two halves and leaves only two entrances. Guard them, or break through.',
     'dust-race': 'A dead world of dust. After a battle in orbit, seven giant ships have crashed outside a ruined city. Fly from wreck to wreck, and right through them.',
     'dust-flag': 'Capture the flag between five crashed spaceships. The three ways to the other base lead right through the wrecks.',
     'mushroom-race': 'Race through a world of giant glowing mushrooms. Fly through every gate and don\'t hit the stems.',
@@ -251,7 +251,7 @@ const MENU = (() => {
   if (note && link && link !== TRACK) history.replaceState(null, '', 'flight.html?track=' + TRACK); // another one was tapped while this page was on its way
 
   let sel = TRACK, want = note && note.want, ready = false, going = false, timer = 0; // sel: the selected track. want: the button that was tapped too early. going: another page is on its way
-  const laps = mode => { const n = store.get(mode === 'flag' ? 'flags' : 'laps', 3) | 0; return mode === 'flag' && n === 99 ? n : Math.max(1, Math.min(5, n)); }, bots = (mode, t = sel) => store.get(mode === 'flag' ? 'bots-flag' : 'bots', t === 'canyon-flag' ? 5 : 3); // (3 against 3: one attacks, two guard the two entrances)
+  const laps = mode => { const n = store.get(mode === 'flag' ? 'flags' : 'laps', 3) | 0; return mode === 'flag' && n === 99 ? n : Math.max(1, Math.min(5, n)); }, bots = (mode, t = sel) => store.get(mode === 'flag' ? 'bots-flag' : 'bots', /^(canyon|desert)-flag$/.test(t) ? 5 : 3); // (3 against 3: one attacks, two guard the two entrances)
   const timesKey = (world, n) => '-' + world + '-long' + (n > 1 ? '-' + n + 'laps' : ''); // best times are kept per world and number of laps; the ones from before the courses became longer don't compare
   const fmt = t => { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
   const cool = () => { try { return (localStorage.getItem('flight-cool') ?? localStorage.getItem('vg-cool')) === '1'; } catch (e) { return false; } }; // (vg-cool: from the time when two games shared the switch.)
@@ -2990,7 +2990,8 @@ const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 function edgeStep(o, dt) { // the slopes around the valley turn everyone back
   if (RING) return false;
   const d = Math.hypot(o.x, o.z); if (d < WORLD_R) return false;
-  const a = wrapA(Math.atan2(-o.x, -o.z) - o.yaw); if (Math.abs(a) > .5) o.yaw += Math.sign(a) * Math.min(1, .35 + (d - WORLD_R) / 18) * 3.2 * dt;
+  let a = wrapA(Math.atan2(-o.x, -o.z) - o.yaw); if (LAND && FRONT.gap(o.x, o.z) < 9) { const m = wrapA(Math.atan2(-FRONT.OFF.nx, -FRONT.OFF.nz) - o.yaw); if (m * a > 0 && Math.abs(m) < Math.abs(a)) a = -a; } // where the shield ends: not towards the shield
+  if (Math.abs(a) > .5) o.yaw += Math.sign(a) * Math.min(1, .35 + (d - WORLD_R) / 18) * 3.2 * dt;
   if (d > WORLD_R + 28) { o.x *= (WORLD_R + 28) / d; o.z *= (WORLD_R + 28) / d; }
   return true;
 }
@@ -3285,7 +3286,7 @@ function nearSolid(x, z, y = -1e9) { // the nearest thing that can be hit, and h
 const MAXV = 46, BASEV = 31, MINV = 17;
 // Hovering: whoever leans back as far as it goes (or keeps the brake down) stops and floats on the spot, and can turn and shoot there. Up to that point leaning back only slows down, as in the other worlds.
 // For now in the canyon and in the Alien desert. o.hov: this vehicle hovers, or is about to
-const HOVERS = CANYON || WORLD === 'desert', floating = o => o.hov && o.v < 5;
+const HOVERS = CANYON || WORLD === 'desert', floating = o => o.hov && o.v < 5, BUMP = HOVERS ? 11 : 0; // slower than BUMP nobody crashes: whoever starts from a standstill in front of a rock only bumps into it, and is led around it
 function step(dt) {
   readInput(dt);
   if (S.state === 'count') {
@@ -3351,8 +3352,9 @@ function step(dt) {
 function hitTrees(dt) {
   if (S.invuln > 0) S.invuln -= dt;
   else {
-    const gap = S.ram ? -1 : collide(S.x, S.z, 0.75, S.y); S.ram = false;
-    if (gap < 0) {
+    const gap = S.ram ? -1 : collide(S.x, S.z, 0.75, S.y), t = gap < 0 && !S.ram && S.v < BUMP && nearSolid(S.x, S.z, S.y)[0]; S.ram = false;
+    if (t) { const dx = S.x - t[0], dz = S.z - t[1], d = Math.hypot(dx, dz) || 1, k = slide(S, dx / d, dz / d, -gap, dt); if (k > .3 && !S.scrape) { S.scrape = .5; sfx.thud(); S.shake = Math.max(S.shake || 0, k * .4); } }
+    else if (gap < 0) {
       S.state = 'crash'; S.crashT = 1.3; S.crashes++; if (!CTF) penalty(2); sfx.crash(); S.shake = 1; navigator.vibrate?.(250);
     }
   }
@@ -4602,14 +4604,14 @@ addEventListener('keydown', e => {
     add(`<b>Your vehicle shoots.</b> Each one has its own kind of ammo, but all are equally strong. Hold ${id === 'howTilt' ? 'the red button on the right' : 'the left mouse button or Space'} to fire. The shots aim by themselves at the vehicle with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
-    add(`<b>Shield walls</b> are round and shine <b>blue</b>. There are only a few: ${RING ? 'in the narrow side ways and in the air over the road' : CTF ? 'at the high places' : 'on the shortcuts and in the air behind some jumps'}. ${id === 'howTilt' ? 'Tap the <b>blue button on the left</b>' : 'Press <b>Q</b> or the right mouse button'}, and a round, see-through blue shield stays behind you, as wide as the ${CTF ? 'path' : 'road'}. The first one who runs into it blows up, even with a full shield. That can also be ${CTF ? 'somebody of your own team, or you' : 'you, one lap later'}. It also stops shots.${RING ? ' With one of them you can close an entrance for a while.' : ''}`);
+    add(`<b>Shield walls</b> are round and shine <b>blue</b>. There are only a few: ${RING ? 'in the narrow side ways and in the air over the road' : OPEN ? 'at the high places' : 'on the shortcuts and in the air behind some jumps'}. ${id === 'howTilt' ? 'Tap the <b>blue button on the left</b>' : 'Press <b>Q</b> or the right mouse button'}, and a round, see-through blue shield stays behind you, as wide as the ${OPEN ? 'path' : 'road'}. The first one who runs into it blows up, even with a full shield. That can also be ${CTF ? 'somebody of your own team, or you' : 'you, one lap later'}. It also stops shots.${SPLIT ? ' With one of them you can close an entrance for a while.' : ''}`);
     if (!CTF) add('Look for the <b>shortcuts</b>: narrow side ways that save a few seconds.');
     if (CANYON && !CTF) add('The road goes <b>up and down</b>. At four cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields and some shield walls hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else if (!RING) add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields and some shield walls hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
-    if (RING) { // a list of its own
-      add('The canyon is a loop: <b>two ways</b> lead from base to base. A <b>violet shield wall</b> cuts it into two halves, one for each team. No vehicle and no shot gets through the wall. The only ways to the other side are its <b>two entrances</b>.');
+    if (SPLIT) { // a list of its own
+      add((RING ? 'The canyon is a loop: <b>two ways</b> lead from base to base. A <b>violet shield wall</b> cuts it into two halves, one for each team.' : 'A <b>violet shield wall</b> cuts the desert into two halves, one for each team. You can leave the road and fly anywhere in the land.') + ' No vehicle and no shot gets through the wall. The only ways to the other side are its <b>two entrances</b>.');
       add('<b>Guards</b> hover at the entrances. Whoever hovers shoots faster, and when a guard is not hit for a moment, the violet crystals fill up their energy. So do not just race past: stop in front of the entrance and shoot the guard down first, or try the other one. Whoever carries your flag has to come out through one of them, too.');
       add('<b>You can be a guard yourself:</b> hover at an entrance of your half. The crystals fill up your energy too, and a computer player of your team attacks instead of you.');
-      add('The <b>map</b> shows the whole canyon: the half of each team in its colour, the entrances, the flags and everybody. If you only touch the rock or the violet wall, it leads you along. You crash when you hit the rock head-on.');
+      add(`The <b>map</b> shows the whole ${RING ? 'canyon' : 'desert'}: the half of each team in its colour, the entrances, the flags and everybody. If you only touch ${RING ? 'the rock' : 'a rock'} or the violet wall, it leads you along. You crash when you hit ${RING ? 'the rock' : 'a rock'} head-on.`);
     }
     else if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
   }
@@ -4690,7 +4692,7 @@ function netSend(msg, qos = 1) {
 // A room says which track it plays. From version 1.124 on (longer tracks, shield walls) the name ends in '2': versions from 1.115 on then say that the game needs an update.
 // The flag game in the canyon got a new map in 1.132, there the name ends in '3'.
 // Versions before 1.115 would load the page again and again: they only listen to '/r' and do not see the room.
-const ROOMS = ['/r', '/r7'], trackNow = t => t + (t === 'canyon-flag' ? 3 : 2), roomTopic = () => NET.base + '/r7';
+const ROOMS = ['/r', '/r7'], trackNow = t => t + (/^(canyon|desert)-flag$/.test(t) ? 3 : 2), roomTopic = () => NET.base + '/r7';
 function publishRoom() {
   if (NET.role !== 'host' || !NET.mq) return;
   const info = { host: NET.id, room: NET.room, track: trackNow(TRACK), bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
