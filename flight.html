@@ -204,7 +204,7 @@
   </div>
 </div>
 <script>
-const APP_VERSION = '60';
+const APP_VERSION = '61';
 /* The menu works before its world is there. It shows the selected track at once: its picture, what it is like, the times. The world of that track is
    built a moment later, by opening the page again: the new page begins with the same picture at the same place, so nothing seems to happen.
    What is tapped before the world is ready is remembered, and done then. */
@@ -4222,7 +4222,7 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
 function clearItems() {
   for (const o of ITEMS.list) if (o.mesh) scene.remove(o.mesh); ITEMS.list.length = 0;
   for (const w of WALLS) scene.remove(w.mesh); WALLS.length = 0; WALL.gone.clear(); S.walls = 0; S.wx = null;
-  S.sh = 0; GUN.bolts.length = GUN.sparks.length = GUN.flashes.length = GUN.out.length = 0; for (const r of RACE.list) r.beam = null; GUN.tap = false; lasersDraw(); if (S.bubble) S.bubble.visible = false; aimRing.visible = false;
+  S.sh = 0; GUN.bolts.length = GUN.sparks.length = GUN.flashes.length = GUN.out.length = 0; for (const r of RACE.list) r.beam = null; GUN.tap = false; GUN.warm = 4; lasersDraw(); if (S.bubble) S.bubble.visible = false; aimRing.visible = false;
 }
 const itemAhead = (it, idx) => { const d = (((it.idx - idx) % LOOP) + LOOP) % LOOP; return d > LOOP / 2 ? d - LOOP : d; }; // metres along the loop, whatever the lap
 function setupItems(raceId) {
@@ -4512,7 +4512,7 @@ const RAY = (() => {
   const o = new THREE.InstancedMesh(g, lightMat('attribute vec4 look; varying vec4 vL; varying vec3 vN, vV, vA; varying vec2 vZ; void main(){ vC = instanceColor; vL = look; vec3 a = instanceMatrix[2].xyz, n = instanceMatrix[0].xyz*position.x + instanceMatrix[1].xyz*position.y, p = instanceMatrix[3].xyz + a*position.z; vZ = vec2(position.z, length(a)); p += n*max(1., distance(cameraPosition, p)*.04); vN = normalize(n); vA = normalize(a); vV = cameraPosition - p; gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }',
     'varying vec4 vL; varying vec3 vN, vV, vA; varying vec2 vZ; void main(){ vec3 A = normalize(vA), V = normalize(vV - A*dot(vV, A)); float q = dot(normalize(vN), V), s = sqrt(max(0., 1. - q*q)), z = vZ.x*vZ.y, c = abs(vL.w); s *= 1. - c*(.5 + .5*sin(z*1.9 - uT*83.)*sin(z*.53 + uT*37.)); lit(min(s, 1.), vL.x, vL.y, vL.z, smoothstep(0., .5, z)*(vL.w < 0. ? 1. - smoothstep(.7, 1., vZ.x) : 1.)); }'), N);
   o.setColorAt(0, WHITE); o.count = 0; o.frustumCulled = false; o.renderOrder = 6; scene.add(o); let n = 0;
-  return { start() { n = 0; }, end() { o.count = n; o.visible = n > 0; if (n) o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = look.needsUpdate = true; },
+  return { start() { n = 0; }, end(warm) { o.count = n; o.visible = n > 0 || warm; if (n) o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = look.needsUpdate = true; },
     put(x, y, z, X, Y, Z, w, col, body, core, glow, crackle) { if (n >= N) return; const h = Math.hypot(X, Z); gP.set(x, y, z); gQ.setFromEuler(gE.set(-Math.atan2(Y, h), Math.atan2(X, Z), 0, 'YXZ')); o.setMatrixAt(n, gM.compose(gP, gQ, gS.set(w, w, Math.hypot(h, Y)))); o.setColorAt(n, col); look.setXYZW(n++, body, core, glow, crackle); } };
 })();
 const gM = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(), gP = new THREE.Vector3(), gS = new THREE.Vector3(), gV = new THREE.Vector3();
@@ -4528,7 +4528,7 @@ const SHOTS = (() => {
   out.blue = plasma(); // all kinds of plasma, each in its own colour
   { // the pulses on the ray of the cube: a long drop of light with a white heart. The big ones carry two rings, like the sides of the cube
     const drop = inst(new THREE.IcosahedronGeometry(1.04, 1), lightMat('varying vec3 vO, vP; void main(){ vC = instanceColor; vec3 a = instanceMatrix[0].xyz, b = instanceMatrix[1].xyz, c = instanceMatrix[2].xyz, r = cameraPosition - instanceMatrix[3].xyz; vO = vec3(dot(a, r)/dot(a, a), dot(b, r)/dot(b, b), dot(c, r)/dot(c, c)); vP = position; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.); }',
-      'varying vec3 vO, vP; void main(){ lit(min(length(cross(vO, normalize(vP - vO))), 1.), .5, .3, .9, 1.); }')), tor = inst(new THREE.TorusGeometry(1, .1, 6, 28), mat(.95, { depthWrite: false }), 2); drop.visible = true; let rings = 0;
+      'varying vec3 vO, vP; void main(){ lit(min(length(cross(vO, normalize(vP - vO))), 1.), .5, .3, .9, 1.); }')), tor = inst(new THREE.TorusGeometry(1, .1, 5, 24), mat(.95, { depthWrite: false }), 2); drop.visible = true; let rings = 0;
     out.aqua = S([drop, tor], (n, b, w, t, fx, fz) => { if (!n) rings = 0; const g = -b.pitch, q = w * Math.min(1, .4 + b.age * 8) * (b.big ? 1 + .08 * Math.sin(t * 41 + n * 2) : .68); at(drop, n, b.x, b.y, b.z, g, b.yaw, 0, q * .8, q * .8, q * 1.6, b.col); if (b.big) for (let k = 0; k < 2; k++) { const l = k ? -.7 : .25, r = q * (k ? .56 : .8); at(tor, rings++, b.x + fx * l * q, b.y + b.pitch * l * q, b.z + fz * l * q, g, b.yaw, 0, r, r, r, b.col); } });
     out.aqua.rings = () => { tor.count = rings; };
   }
@@ -4565,13 +4565,13 @@ function lasersDraw() {
   if (SPLIT) for (const r of RACE.list) if (r.feed > 0 && r.feedAt && !r.gone) { // the light that feeds a guard. Through the eyes of the driver it is thin, and ends at the nose
     const p = posOf(r), eyes = r.me && inHelmet(), a = eyes ? 2.6 : 0, [x, y, z] = r.feedAt; RAY.put(x, y, z, p.x + Math.sin(p.yaw) * a - x, p.y + .3 - y, p.z + Math.cos(p.yaw) * a - z, Math.min(1, r.feed * 10) * (.8 + .3 * Math.sin(t * 12.57)) * (eyes ? .34 : 1.15), GUARD.col, .15, .06, 1.15, 0);
   }
-  RAY.end();
+  const warm = GUN.warm > 0; if (warm) GUN.warm--; RAY.end(warm); // warm: at the beginning everything is drawn once with nothing in it; so the graphics chip is ready for the first shot
   for (const m of [glow, body, core]) { m.count = nr; m.visible = nr > 0; if (nr) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
-  for (const k in SHOTS) { const s = SHOTS[k]; for (const m of s.meshes) { m.count = s.n * (m.userData.per || 1); m.visible = s.n > 0; if (s.n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
+  for (const k in SHOTS) { const s = SHOTS[k]; for (const m of s.meshes) { m.count = s.n * (m.userData.per || 1); m.visible = s.n > 0 || warm; if (s.n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
   SHOTS.aqua.rings();
   GUN.sparks.forEach((s, i) => { const k = Math.min(1, s.life * 4); gP.set(s.x, s.y, s.z); gQ.setFromEuler(gE.set(s.life * 9, s.life * 7, 0)); gM.compose(gP, gQ, gS.set(k, k, k * 1.8)); spark.setMatrixAt(i, gM); spark.setColorAt(i, s.col); });
   spark.count = GUN.sparks.length; spark.instanceMatrix.needsUpdate = spark.instanceColor.needsUpdate = true;
-  F.forEach((s, i) => { const f = GUN.flashes[i]; s.visible = !!f; if (!f) return; const k = f.t / f.life, z = f.size * (.5 + .6 * k); s.position.set(f.x, f.y, f.z); s.scale.set(z, z, 1); s.material.color.copy(f.col); s.material.opacity = 1 - k; });
+  F.forEach((s, i) => { const f = GUN.flashes[i]; s.visible = !!f; if (!f) { if (warm && !i) { s.visible = true; s.material.opacity = 0; s.position.copy(camera.position).add(camera.getWorldDirection(gV)); } return; } const k = f.t / f.life, z = f.size * (.5 + .6 * k); s.position.set(f.x, f.y, f.z); s.scale.set(z, z, 1); s.material.color.copy(f.col); s.material.opacity = 1 - k; });
 }
 // my own energy and shield
 function barsHud(dt) {
