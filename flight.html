@@ -4563,7 +4563,7 @@ function lasersDraw() {
     if (cube) { const yaw = Math.atan2(X, Z), pitch = Math.atan2(Y, Math.hypot(X, Z)), gap = LASER.speed * gunGap(r.me ? S : r) / 3; for (const u of b.pulses) for (let i = 0; i < 3; i++) { const a = u.a - i * gap, k = a / b.len; if (a <= 0 || k >= 1 || k < f || np >= 90) continue; const px = x + X * k, py = y + Y * k, pz = z + Z * k, d = Math.hypot(px - camera.position.x, py - camera.position.y, pz - camera.position.z); SHOTS.aqua.draw({ x: px, y: py, z: pz, yaw, pitch, age: a / LASER.speed, col: r.col, big: !i }, np++, Math.max(eyes ? Math.min(1, d / 9) : 1, d * .04), t); } } // one big pulse for every shot, and two small ones behind it
   }
   if (SPLIT) for (const r of RACE.list) if (r.feed > 0 && r.feedAt && !r.gone) { // the light that feeds a guard. Through the eyes of the driver it is thin, and ends at the nose
-    const p = posOf(r), eyes = r.me && inHelmet(), a = eyes ? 2.6 : 0, [x, y, z] = r.feedAt; RAY.put(x, y, z, p.x + Math.sin(p.yaw) * a - x, p.y + .3 - y, p.z + Math.cos(p.yaw) * a - z, Math.min(1, r.feed * 10) * (.8 + .3 * Math.sin(t * 12.57)) * (eyes ? .1 : .5), GUARD.col, .16, .07, .7, 0);
+    const p = posOf(r), eyes = r.me && inHelmet(), a = eyes ? 2.6 : 0, [x, y, z] = r.feedAt; RAY.put(x, y, z, p.x + Math.sin(p.yaw) * a - x, p.y + .3 - y, p.z + Math.cos(p.yaw) * a - z, Math.min(1, r.feed * 10) * (.8 + .3 * Math.sin(t * 12.57)) * (eyes ? .34 : 1.15), GUARD.col, .15, .06, 1.15, 0);
   }
   RAY.end();
   for (const m of [glow, body, core]) { m.count = nr; m.visible = nr > 0; if (nr) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }

@@ -24,7 +24,7 @@ export const CARS = [
   { id: 'egg', name: 'Silver egg', ammo: 'blue', shoots: 'blue plasma balls', text: 'Solid silver, perfectly smooth.', paint: '#dfe4ec', trim: '#58b8ff', hides: true },
   { id: 'surf', name: 'Flying surfboard', ammo: 'ray', gun: [0, .2, 1.95], ray: 1, over: .6, shoots: 'one long laser beam', text: 'Hold the button and keep the beam on the target.', paint: '#ff7a3a', trim: '#ffe04a', light: '#ff3ad0' },
   { id: 'trex', name: 'T-rex skull', ammo: 'green', shoots: 'green plasma balls', text: '66 million years old, and still hungry.', paint: '#bd9668', trim: '#4aff7a' },
-  { id: 'cube', name: 'Ancient cube', ammo: 'aqua', gun: [0, .42, 1.1], ray: 2, shoots: 'a laser ray with pulses of energy', text: 'Older than the stars. Nobody knows who switched it on.', paint: '#302f30', trim: '#2ff0e0', light: '#2fe4f0', hides: true },
+  { id: 'cube', name: 'Ancient cube', ammo: 'aqua', gun: [0, .42, 1.1], ray: 2, over: .6, shoots: 'a laser ray with pulses of energy', text: 'Older than the stars. Nobody knows who switched it on.', paint: '#302f30', trim: '#2ff0e0', light: '#2fe4f0', hides: true },
   { id: 'shoe', name: 'Flying horseshoe', ammo: 'ring', shoots: 'energy rings', text: 'Brings luck. Mostly to the driver.', paint: '#7c6e5a', trim: '#7a583c', light: '#ffb048' },
   { id: 'heavy', name: 'Heavy fighter', ammo: 'rocket', shoots: 'rockets', text: 'Three tons of rockets and one small seat.', gun: [.72, -.14, 1.3], cam: 1, paint: '#54090b', trim: '#c45812', light: '#ffb45a' },
   { id: 'squid', name: 'Flying squid', ammo: 'ink', shoots: 'ink blobs', text: 'Ten arms, no brakes, very good eyes.', paint: '#ba0e2e', trim: '#ff9660', light: '#28beff' },
