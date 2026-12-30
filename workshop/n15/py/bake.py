@@ -3,7 +3,7 @@ import sys,json,time,numpy as np,bpy,math; from mathutils import Vector
 S='/tmp/claude-0/s/419743353919/scratchpad/n15/'; name,passes,FX,SPP=sys.argv[1],sys.argv[2].split(','),float(sys.argv[3]),int(sys.argv[4]); T0=time.time()
 J=json.load(open(S+'bake/%s.json'%name)); raw=open(S+'bake/%s.bin'%name,'rb').read(); arr=lambda r,t:np.frombuffer(raw,t,r[1],r[0]); AW,AH=J.get('atlas',[4096,512]); W,H=int(AW*FX),int(AH*FX)
 from PIL import Image
-lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4); mean=lambda f:lin(np.asarray(Image.open(S+f).convert('RGB').resize((64,64),Image.BOX),np.float32)/255).mean((0,1)); BASE={'rock':mean('w4.png'),'road':mean('road.png'),'sand':mean('sand.png')}; print(BASE)
+lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4); mean=lambda f:lin(np.asarray(Image.open(S+f).convert('RGB').resize((64,64),Image.BOX),np.float32)/255).mean((0,1)); G='/home/user/vampiregames/racing/'; mean=lambda f:lin(np.asarray(Image.open(G+f).convert('RGB').resize((64,64),Image.BOX),np.float32)/255).mean((0,1)); BASE={'rock':mean('canyon-rock.webp'),'road':mean('canyon-road.webp')/np.array([.80,.785,.765])}; print(BASE)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sun=Vector((J['sun'][0],-J['sun'][2],J['sun'][1]))
 def mesh(n,V,F,uv=None,col=None):
     me=bpy.data.meshes.new(n); me.vertices.add(len(V)); me.vertices.foreach_set('co',np.stack([V[:,0],-V[:,2],V[:,1]],1).astype(np.float32).ravel()); me.loops.add(len(F)*3); me.loops.foreach_set('vertex_index',F.astype(np.int32).ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start',np.arange(0,len(F)*3,3,dtype=np.int32)); me.polygons.foreach_set('use_smooth',np.ones(len(F),bool))
