@@ -1,21 +1,19 @@
-Racing: Canyon Run flag game on the race course, two guarded entrances
+Vampire Racing 1.133: capture the flag in the whole Alien desert
 
-- Capture the flag in Canyon Run now uses the whole race canyon. The two
-  bases lie on opposite sides of the loop, two ways lead from base to base.
-- A violet shield wall cuts the canyon into two halves. No vehicle and no
-  shot gets through. The only ways across are its two entrances.
-- All vehicles can hover in the canyon (race and flag): tip the phone all the
-  way back, touch both sides, or hold the down arrow. They stop, float on the
-  spot, turn and shoot.
-- Computer players guard the entrances, attack, chase whoever carries their
-  flag and bring lost flags home. A person who hovers at an entrance is its
-  guard, then a computer player attacks instead.
-- Whoever hovers in this game shoots faster. At an entrance of the own half
-  the violet crystals fill up the energy of the guards, with a visible beam.
-- Small map with the whole canyon: both halves, entrances, flags, everybody.
-- New light for the canyon with the wall, new preview picture, new help text.
-- Rooms: older versions of the game cannot join this one track by mistake,
-  they get a message instead. The other tracks are unchanged.
+The flag game of the Alien desert now uses the whole land of the desert
+race. A shield of violet light runs from edge to edge and divides it into
+two halves. Only two entrances lead through it.
+
+- Tip the phone all the way back to stop and float, now also in the desert
+  race. Guards who float at an entrance shoot faster, and the crystals of
+  the shield fill up their energy.
+- Computer players attack, guard the entrances and defend their flag on
+  open land. There are five of them unless you choose another number.
+- The arrow and the map know the entrances. A blue shield wall closes an
+  entrance completely.
+- A soft bump at walking speed is no crash any more (desert and canyon).
+- New preview picture, new help text. Players with an older version cannot
+  join a room with the new map.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Qqm64aNUYNSX4y9So3uHmF
