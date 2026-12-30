@@ -17,14 +17,14 @@ export const CHARS = [
   { id: 'rigel', kind: 'Star alien', name: 'Rigel', sex: 'm', text: 'A blue giant with a short temper. Blue giants explode.' },
   { id: 'vega', kind: 'Star alien', name: 'Vega', sex: 'f', text: 'Every freckle is a star that stood in her way.' }
 ];
-// ammo: how a shot looks (see AMMO); col: its colour; gun: where the shots start (side, up, forward); cam: 1: a long ship, the camera stays further behind and higher, so that its length can be seen; hides: the driver is inside and cannot be seen
+// ammo: how a shot looks (see AMMO); col: its colour; gun: where the shots start (side, up, forward); ray: a laser ray instead of single shots, 2: with pulses of energy that run along it; over: how much higher the camera stands behind the vehicle, so that the driver does not hide the ray; cam: 1: a long ship, the camera stays further behind and higher, so that its length can be seen; hides: the driver is inside and cannot be seen
 export const CARS = [
   { id: 'bike', name: 'Hover bike', ammo: 'pulse', shoots: 'pulse lasers', text: 'The classic.', paint: '#4e682c', trim: '#de4012' },
   { id: 'needle', name: 'Needle fighter', ammo: 'spike', shoots: 'needles', text: 'It was not built. It grew.', cam: 1, paint: '#88a69c', trim: '#261438', light: '#d8f06a' },
   { id: 'egg', name: 'Silver egg', ammo: 'blue', shoots: 'blue plasma balls', text: 'Solid silver, perfectly smooth.', paint: '#dfe4ec', trim: '#58b8ff', hides: true },
-  { id: 'surf', name: 'Flying surfboard', ammo: 'ray', shoots: 'one long laser beam', text: 'Hold the button and keep the beam on the target.', paint: '#ff7a3a', trim: '#ffe04a', light: '#ff3ad0' },
+  { id: 'surf', name: 'Flying surfboard', ammo: 'ray', gun: [0, .2, 1.95], ray: 1, over: 1, shoots: 'one long laser beam', text: 'Hold the button and keep the beam on the target.', paint: '#ff7a3a', trim: '#ffe04a', light: '#ff3ad0' },
   { id: 'trex', name: 'T-rex skull', ammo: 'green', shoots: 'green plasma balls', text: '66 million years old, and still hungry.', paint: '#bd9668', trim: '#4aff7a' },
-  { id: 'cube', name: 'Ancient cube', ammo: 'aqua', shoots: 'turquoise plasma balls', text: 'Older than the stars. Nobody knows who switched it on.', paint: '#302f30', trim: '#2ff0e0', light: '#2fe4f0', hides: true },
+  { id: 'cube', name: 'Ancient cube', ammo: 'aqua', gun: [0, .42, 1.1], ray: 2, over: .5, shoots: 'a laser ray with pulses of energy', text: 'Older than the stars. Nobody knows who switched it on.', paint: '#302f30', trim: '#2ff0e0', light: '#2fe4f0', hides: true },
   { id: 'shoe', name: 'Flying horseshoe', ammo: 'ring', shoots: 'energy rings', text: 'Brings luck. Mostly to the driver.', paint: '#7c6e5a', trim: '#7a583c', light: '#ffb048' },
   { id: 'heavy', name: 'Heavy fighter', ammo: 'rocket', shoots: 'rockets', text: 'Three tons of rockets and one small seat.', gun: [.72, -.14, 1.3], cam: 1, paint: '#54090b', trim: '#c45812', light: '#ffb45a' },
   { id: 'squid', name: 'Flying squid', ammo: 'ink', shoots: 'ink blobs', text: 'Ten arms, no brakes, very good eyes.', paint: '#ba0e2e', trim: '#ff9660', light: '#28beff' },
@@ -175,12 +175,12 @@ export function makeFleet({ THREE, ink, glowTex, mirror, polish }) {
   loaded.then(() => setTimeout(() => CARS.forEach(k => pack?.DATA[k.id] && skinOf(k.id)), 2500)); // the pictures of the others come while the player is still in the menu
   function coat(id, C) {
     const T = skinOf(id);
-    const m = new THREE.MeshPhongMaterial({ map: T[0], specularMap: T[1], shininess: 70, specular: '#9a9a9a', envMap: mirror || null, combine: THREE.MixOperation, reflectivity: .55 }), K = carOf(id), lum = c => .2126 * c.r + .7152 * c.g + .0722 * c.b, A = new THREE.Color(K.paint), B = new THREE.Color(K.trim), a = new THREE.Color(C.a || K.paint), b = new THREE.Color(C.b || K.trim), l = new THREE.Color(C.light);
+    const m = new THREE.MeshPhongMaterial({ map: T[0], specularMap: T[1], shininess: 70, specular: '#9a9a9a', envMap: mirror || null, combine: THREE.MixOperation, reflectivity: .55 }), K = carOf(id), power = m.userData.power = { value: id === 'cube' ? 1 : 0 },  lum = c => .2126 * c.r + .7152 * c.g + .0722 * c.b, A = new THREE.Color(K.paint), B = new THREE.Color(K.trim), a = new THREE.Color(C.a || K.paint), b = new THREE.Color(C.b || K.trim), l = new THREE.Color(C.light);
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uA: { value: new THREE.Vector4(a.r, a.g, a.b, C.a ? 1 / lum(A) : 0) }, uB: { value: new THREE.Vector4(b.r, b.g, b.b, C.b ? 1 / lum(B) : 0) }, uL: { value: l }, uP: { value: id === 'cube' ? 1 : 0 } });
+      Object.assign(sh.uniforms, { uA: { value: new THREE.Vector4(a.r, a.g, a.b, C.a ? 1 / lum(A) : 0) }, uB: { value: new THREE.Vector4(b.r, b.g, b.b, C.b ? 1 / lum(B) : 0) }, uL: { value: l }, uP: power }); // power: the cube flares up when it shoots
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uA, uB; uniform vec3 uL; uniform float uP;').replace('#include <specularmap_fragment>', `vec3 mk = texture2D(specularMap, vSpecularMapUv).rgb; float lamp = smoothstep(.5, .85, min(mk.g, mk.b)), shade = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
         if (uA.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, uA.rgb*min(shade*uA.w, 1.6), smoothstep(.3, .7, mk.g)*(1. - lamp)); if (uB.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, uB.rgb*min(shade*uB.w, 1.6), smoothstep(.3, .7, mk.b)*(1. - lamp));
-        float specularStrength = (.16 + mk.r)*(1. - lamp); vec3 light = uL*1.15; if (uP > 0.) light = uL*min(shade*2., 1.3) + vec3(smoothstep(.5, 1., shade)*.6); diffuseColor.rgb *= 1. - lamp; totalEmissiveRadiance += light*lamp + diffuseColor.rgb*.24; // the last part: a little light of its own, so that nobody disappears in a dark world`);
+        float specularStrength = (.16 + mk.r)*(1. - lamp); vec3 light = uL*1.15; if (uP > 0.) light = (uL*min(shade*2., 1.3) + vec3(smoothstep(.5, 1., shade)*.6))*uP; diffuseColor.rgb *= 1. - lamp; totalEmissiveRadiance += light*lamp + diffuseColor.rgb*.24; // the last part: a little light of its own, so that nobody disappears in a dark world`);
     }; m.customProgramCacheKey = () => 'coat'; return m;
   }
 

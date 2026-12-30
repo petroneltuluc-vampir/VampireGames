@@ -2803,10 +2803,10 @@ const sfx = {
     let n = Math.floor(Math.random() * L.length); if (old) { if (t < old.end) { old.g.gain.setTargetAtTime(0, t, tail); old.s.stop(t + tail * 7); } if (L.length > 1 && n === old.n) n = (n + 1) % L.length; }
     const s = C.createBufferSource(), g = C.createGain(); s.buffer = SHOT.buf; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = gain * k; s.connect(g); g.connect(AU.master); s.start(t, L[n][0] + SHOT.off, L[n][1]); SHOT.last.set(who, { s, g, n, end: t + L[n][1] });
   },
-  beam(k) { // crackles as long as it is called again and again, then it stops by itself
-    if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime, q = SHOT.buf && SHOT.T.loop.ray; let B = AU.beam;
+  beam(k, kind = 'ray') { // crackles as long as it is called again and again, then it stops by itself. Under the pulses of the cube it is softer and higher
+    if (!AU.ctx || k <= .02) return; const C = AU.ctx, t = C.currentTime, q = SHOT.buf && SHOT.T.loop.ray, soft = kind === 'aqua'; let B = (AU.beams ||= {})[kind]; if (soft) { if (!q) return; k *= .4; }
     if (!q) { if (!(t - AU.beamT < .13)) { AU.beamT = t; sfx.laser(k * .5); } return; }
-    if (!B || t >= B.end) { const s = C.createBufferSource(), g = C.createGain(), a = q[1] + SHOT.off, b = q[2] + SHOT.off; s.buffer = SHOT.buf; s.loop = true; s.loopStart = a; s.loopEnd = b; g.gain.value = 0; s.connect(g); g.connect(AU.master); s.start(t, a + Math.random() * (b - a)); B = AU.beam = { s, g, k: 0, at: 0, end: 0 }; }
+    if (!B || t >= B.end) { const s = C.createBufferSource(), g = C.createGain(), a = q[1] + SHOT.off, b = q[2] + SHOT.off; s.buffer = SHOT.buf; s.loop = true; s.loopStart = a; s.loopEnd = b; g.gain.value = 0; if (soft) s.playbackRate.value = 1.6; s.connect(g); g.connect(AU.master); s.start(t, a + Math.random() * (b - a)); B = AU.beams[kind] = { s, g, k: 0, at: 0, end: 0 }; }
     if (t - B.at > .02 || k > B.k) { B.k = k; B.at = t; B.end = t + .5; B.g.gain.cancelScheduledValues(t); B.g.gain.setTargetAtTime(q[0] * k, t, .02); B.g.gain.setTargetAtTime(0, t + .12, .05); B.s.stop(B.end); }
   },
   hitmark() { tone(1650, .06, 'triangle', .2); },
@@ -3442,7 +3442,7 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat 
 setCam(store.get('cam', 'low'), false);
 function camTarget(out, look) {
   const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0, still = S.hov ? clamp(1 - S.v / 14, 0, 1) * (1 - far) : 0; // high: far behind and high up. still: who floats on the spot looks over the vehicle, to see what it aims at
-  const long = carOf(bike.userData.car).cam || 0, back = lerp(7.2 + 2 * long, 14.5 + long, far), up = lerp(2.6 + 2.1 * long, 7.6, far) + 1.3 * still; out.set(S.x - fx * back, S.y + up, S.z - fz * back);
+  const K = carOf(bike.userData.car), long = K.cam || 0, back = lerp(7.2 + 2 * long, 14.5 + long, far), up = lerp(2.6 + 2.1 * long + (K.over || 0), 7.6, far) + 1.3 * still; out.set(S.x - fx * back, S.y + up, S.z - fz * back);
   const gh = floorY(out.x, out.z, S.y + 1) + 1.2; if (out.y < gh) out.y = gh; const roof = Math.min(deckAbove(S.x, S.z, S.y), deckAbove(out.x, out.z, S.y)) - .9; if (out.y > roof) out.y = Math.max(roof, S.y + .8);
   if (CANYON) CY.keep(out, 1.5, S); tubeCam(out); look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1 - 1.7 * long, 4.2, far), S.z + fz * lerp(8, 16, far));
 }
@@ -4397,15 +4397,23 @@ function laserTarget(r) { // the bike the guns turn to: in front, close enough, 
   L.sort((a, b) => a[0] - b[0]); r.tg = null; for (const [, o, q] of L) if (clearLine(p.x, p.z, q.x, q.z, p.y, q.y)) { r.tg = o; break; }
   return r.tg;
 }
-// The surfboard has no single shots but one long beam. It burns as long as the button is held, grows from the board, and ends at the first thing it meets.
-// What it touches loses as much energy per second as from any other gun. The shooter's device decides, the others only see it.
+// The surfboard and the cube have no single shots but a laser ray. It burns as long as the button is held, grows out of the middle of the vehicle, and ends at the first thing it meets.
+// Surfboard: what the ray touches loses as much energy per second as from any other gun. Cube: pulses of energy run along the ray, one for every shot of another gun and just as fast. Each one hits when it arrives.
+// The shooter's device decides, the others only see it.
 const BEAM = { on: .34, far: .6, speed: 360 };
-function beamOn(r, target, err = 0) { const b = r.beam ||= { t: 0, len: 0, off: 0, wait: 0, x: 0, y: 0, z: 0, hit: null, spark: 0 }; if (b.t <= 0) { b.len = b.wait = b.age = 0; b.off = clamp(err, -.2, .2); } b.t = ownBike(r) ? BEAM.on : BEAM.far; b.err = err; b.target = target; }
-const beamGun = p => { const s = Math.sin(p.yaw), c = Math.cos(p.yaw); return [p.x + s * 1.1 - c * .95, p.y - .25, p.z + c * 1.1 + s * .95]; }; // beside the board, so that the rider does not hide it
+const rayOf = r => carOf(r.car).ray || 0;
+function beamOn(r, target, err = 0) {
+  const b = r.beam ||= { t: 0, len: 0, off: 0, wait: 0, x: 0, y: 0, z: 0, hit: null, spark: 0, tail: 0, lit: false, pulses: [] }; if (!b.lit) { b.len = b.wait = 0; b.off = clamp(err, -.2, .2); } if (b.t <= 0) b.age = 0;
+  b.t = ownBike(r) ? BEAM.on : BEAM.far; b.lit = true; b.err = err; b.target = target; if (rayOf(r) < 2) return;
+  b.pulses.push({ a: 0, t: 0 }); r.flare = GUN.clock; const p = posOf(r), [x, y, z] = beamGun(r, p), d = Math.hypot(x - S.x, z - S.z); flash(x, y, z, r.col, 1.9, .12); if (r.me) sfx.shot('aqua', 1, r.id); else if (d < 100) sfx.shot('aqua', .45 * (1 - d / 100), r.id);
+}
+const beamGun = (r, p) => { const [side, up, ahead] = carOf(r.car).gun, s = Math.sin(p.yaw), c = Math.cos(p.yaw); return [p.x + s * ahead - c * side, p.y + up, p.z + c * ahead + s * side]; };
 function beamStep(r, dt) {
-  const b = r.beam; if (!b || b.t <= 0) return; b.t -= dt; b.wait -= dt; b.age += dt; const o = r.me ? S : r; if (r.me && !GUN.hold.size && b.age > BEAM.on) b.t = 0;
-  if (b.t <= 0 || r.gone || o.dead || (r.me ? S.state !== 'fly' : r.crash)) { b.t = 0; return; }
-  const p = posOf(r), [x, y, z] = beamGun(p), own = ownBike(r), t = own ? laserTarget(r) : b.target != null ? racerById(b.target) : null, q = t && !t.gone && posOf(t);
+  const b = r.beam; if (!b?.lit) return; b.t -= dt; b.wait -= dt; b.age += dt; const o = r.me ? S : r, pulses = rayOf(r) > 1; if (r.me && !GUN.hold.size && b.age > BEAM.on) b.t = Math.min(b.t, 0);
+  if (r.gone || o.dead || (r.me ? S.state !== 'fly' : r.crash)) { b.t = 0; b.lit = false; b.pulses.length = 0; return; }
+  if (b.t > 0) b.tail = 0; else if (!pulses || (b.tail += (b.pulses.length ? LASER.speed : BEAM.speed) * dt) > b.len) { b.lit = false; b.pulses.length = 0; return; } // when the button is let go, the rest of the ray with its last pulses still flies on
+  let [x, y, z] = beamGun(r, posOf(r)); const p = posOf(r), own = ownBike(r); if (wallStops(p.x, p.z, x, z, y)) { x = p.x; z = p.z; } // the nose is already through a shield wall: the ray is not
+  const t = own ? laserTarget(r) : b.target != null ? racerById(b.target) : null, q = t && !t.gone && posOf(t);
   let want = b.err, dy = 0; if (q) { const d = Math.hypot(q.x - x, q.z - z); want += clamp(wrapA(Math.atan2(q.x - x, q.z - z) - p.yaw), -.42, .42); dy = clamp((q.y + .3 - y) / Math.max(4, d), -.5, .5); }
   const k = 1 - Math.exp(-dt * 16); b.off += (want - b.off) * k; b.dy = (b.dy || 0) + (dy - (b.dy || 0)) * k;
   const fx = Math.sin(p.yaw + b.off), fz = Math.cos(p.yaw + b.off), max = Math.min(LASER.range, b.len + BEAM.speed * dt); let len = max, hit = null, wall = false;
@@ -4414,20 +4422,24 @@ function beamStep(r, dt) {
   if (LAND) { const k = frontCross(x, z, x + fx * len, z + fz * len, y); if (k >= 0) { len *= k; hit = null; wall = true; } }
   for (let a = 1.5; a < len; a += 2) { const X = x + fx * a, Y = y + b.dy * a, Z = z + fz * a; if (Y < floorY(X, Z, Y) + .1 || wallAt(X, Z, Y)) { len = a; hit = null; wall = true; break; } }
   b.len = len; b.x = x + fx * len; b.y = y + b.dy * len; b.z = z + fz * len; b.hit = hit;
-  if ((b.spark -= dt) <= 0 && (hit || wall)) { b.spark = .07; const sh = hit && (hit.me ? S : hit).sh > 0, col = sh ? shieldCol(hit) : r.col; sparks(b.x, b.y, b.z, col, 3, 9); flash(b.x, b.y, b.z, col, 2.6, .1); }
-  if (hit && own && b.wait <= 0 && canHit(hit)) { b.wait = gunGap(o); boltHit(hit, r.id); }
-  const d = Math.min(Math.hypot(x - S.x, z - S.z), Math.hypot(b.x - S.x, b.z - S.z)); sfx.beam(r.me ? 1 : .5 * (1 - d / 90));
+  const sh = hit && (hit.me ? S : hit).sh > 0, col = sh ? shieldCol(hit) : r.col; if ((b.spark -= dt) <= 0 && (hit || wall)) { b.spark = .07; sparks(b.x, b.y, b.z, col, pulses ? 1 : 3, 9); flash(b.x, b.y, b.z, col, pulses ? 1.5 : 2.6, .1); }
+  if (!pulses) { if (hit && own && b.wait <= 0 && canHit(hit)) { b.wait = gunGap(o); boltHit(hit, r.id); } }
+  else for (let i = b.pulses.length - 1; i >= 0; i--) {
+    const q = b.pulses[i], a = q.a; q.a += LASER.speed * dt; q.t += dt; if (q.a < len) continue; b.pulses.splice(i, 1); if (a > len + 4 || !hit && !wall) continue; // somebody crossed the ray behind this pulse, or it is lost in the distance
+    sparks(b.x, b.y, b.z, col, 9, 11); flash(b.x, b.y, b.z, col, 4, .2); if (hit && own && canHit(hit)) boltHit(hit, r.id);
+  }
+  const d = Math.min(Math.hypot(x - S.x, z - S.z), Math.hypot(b.x - S.x, b.z - S.z)); if (b.t > 0) sfx.beam(r.me ? 1 : .5 * (1 - d / 90), pulses ? 'aqua' : 'ray');
 }
 function shoot(r, spread = .008) {
   const o = r.me ? S : r, p = posOf(r), t = laserTarget(r), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), v = LASER.speed + p.v; o.gunT = gunGap(o); o.gunSide = -(o.gunSide || 1);
   if (r.me && S.invuln > 0) S.invuln = 0; // whoever shoots is no longer protected
-  if (carOf(r.car).ammo === 'ray') { r.col ||= boltColor(r); const e = r.me ? 0 : (Math.random() - .5) * 2 * spread, [x, y, z] = beamGun(p); beamOn(r, null, e); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push([r.id, t ? t.id : null, x, z, y, p.yaw + e, v].map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n)); return; }
+  if (rayOf(r)) { r.col ||= boltColor(r); const e = r.me ? 0 : (Math.random() - .5) * 2 * spread, [x, y, z] = beamGun(r, p); beamOn(r, null, e); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push([r.id, t ? t.id : null, x, z, y, p.yaw + e, v].map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n)); return; }
   const [side, up, ahead] = carOf(r.car).gun || [.4, 0, 2.1], x = p.x + fx * ahead - fz * side * o.gunSide, z = p.z + fz * ahead + fx * side * o.gunSide; let yaw = p.yaw;
   if (t) { const q = posOf(t); let X = q.x, Z = q.z; for (let k = 0; k < 2; k++) { const s = Math.hypot(X - x, Z - z) / v; X = q.x + (Math.sin(q.yaw) * q.v + (q.ux || 0)) * s; Z = q.z + (Math.cos(q.yaw) * q.v + (q.uz || 0)) * s; } yaw += clamp(wrapA(Math.atan2(X - x, Z - z) - yaw), -.42, .42); } // aim where it will be
   yaw += (Math.random() - .5) * 2 * spread; const d = [r.id, t ? t.id : null, x, z, p.y + up, yaw, v]; addBolt(d); if (NET.role && NET.mq && GUN.out.length < 40) GUN.out.push(d.map(n => typeof n === 'number' ? Math.round(n * 100) / 100 : n));
 }
 function addBolt([by, target, x, z, y, yaw, v]) {
-  const r = racerById(by); if (!r || GUN.bolts.length >= 90) return; r.col ||= boltColor(r); if (carOf(r.car).ammo === 'ray') return beamOn(r, target, 0);
+  const r = racerById(by); if (!r || GUN.bolts.length >= 90) return; r.col ||= boltColor(r); if (rayOf(r)) return beamOn(r, target, 0);
   GUN.bolts.push({ by, target, x, z, y, yaw, v, life: LASER.life, col: r.col, own: ownBike(r), ammo: carOf(r.car).ammo, age: 0 }); flash(x, y, z, r.col, 1.5, .09);
   const d = Math.hypot(x - S.x, z - S.z); if (r.me) sfx.shot(carOf(r.car).ammo, 1, r.id); else if (d < 100) sfx.shot(carOf(r.car).ammo, .45 * (1 - d / 100), r.id);
 }
@@ -4490,9 +4502,10 @@ const GUN_MESH = (() => {
   return { glow: inst(rod(.34), mat(.3), 90, 6), body: inst(rod(.16), mat(.92), 90, 7), core: inst(rod(.07), mat(1), 90, 8), spark: inst(new THREE.BoxGeometry(.13, .13, .13), mat(1), 160, 7),
     flash: Array.from({ length: 24 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: itemGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.visible = false; s.renderOrder = 8; scene.add(s); return s; }) };
 })();
-// the beam: a cone that gets a little wider far away, so that it stays visible there
+// the ray: a cone that gets a little wider far away, so that it stays visible there. RAY_W: the ray of the cube is thinner, the pulses on it are the thick part
+const RAY_W = [.55, .75, .8];
 const BEAM_MESH = [[.42, .3, 6], [.17, .9, 7], [.075, 1, 8]].map(([r, op, order]) => { const g = new THREE.CylinderGeometry(r * 2.6, r, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), o = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: op, depthWrite: false, toneMapped: false, fog: false, ...(order === 6 ? { blending: THREE.AdditiveBlending } : {}) }), 12); o.setColorAt(0, WHITE); o.count = 0; o.visible = false; o.frustumCulled = false; o.renderOrder = order; scene.add(o); return o; });
-const gM = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(), gP = new THREE.Vector3(), gS = new THREE.Vector3();
+const gM = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(), gP = new THREE.Vector3(), gS = new THREE.Vector3(), gV = new THREE.Vector3();
 // What the other vehicles shoot. Everything flies equally fast and takes the same energy: only the look and the sound are different.
 const SHOTS = (() => {
   const N = 90, mat = (op, x = {}) => new THREE.MeshBasicMaterial({ transparent: op < 1, opacity: op, depthWrite: op >= 1, toneMapped: false, fog: false, ...x }), inst = (g, m, per = 1) => { const o = new THREE.InstancedMesh(g, m, N * per); o.setColorAt(0, WHITE); o.userData.per = per; o.count = 0; o.visible = false; o.frustumCulled = false; o.renderOrder = 7; scene.add(o); return o; };
@@ -4503,6 +4516,10 @@ const SHOTS = (() => {
   // plasma: a bright heart in a pulsing shell, and two sparks that circle around it
   const plasma = () => { const shell = inst(ballG, halo()), heart = inst(ballG, mat(1)), mid = inst(ballG, mat(.62)), moon = inst(new THREE.IcosahedronGeometry(1, 0), mat(1), 2); return S([shell, mid, heart, moon], (n, b, w, t, fx, fz) => { const q = .34 * w * (1 + .13 * Math.sin(t * 38 + n)); at(shell, n, b.x, b.y, b.z, 0, 0, 0, q * 1.75, q * 1.75, q * 1.75, b.col); at(mid, n, b.x, b.y, b.z, 0, 0, 0, q, q, q, b.col); at(heart, n, b.x, b.y, b.z, 0, 0, 0, q * .55); for (let k = 0; k < 2; k++) { const a = b.age * 26 + k * Math.PI; at(moon, n * 2 + k, b.x + fz * Math.cos(a) * q * 1.7, b.y + Math.sin(a) * q * 1.7, b.z - fx * Math.cos(a) * q * 1.7, a, a, 0, q * .2, q * .2, q * .2, b.col); } }); };
   out.blue = plasma(); // all kinds of plasma, each in its own colour
+  { // the pulses on the ray of the cube: a long bright drop, and two rings like the ones on its sides
+    const glow = inst(ballG, halo()), drop = inst(ballG, mat(.86, { depthWrite: false })), heart = inst(ballG, mat(1)), tor = inst(new THREE.TorusGeometry(1, .13, 6, 26), mat(.95, { depthWrite: false }), 2);
+    out.aqua = S([glow, drop, tor, heart], (n, b, w, t, fx, fz) => { const q = w * Math.min(1, .45 + b.age * 7) * (1 + .1 * Math.sin(t * 41 + n * 2)), g = -b.pitch; at(glow, n, b.x, b.y, b.z, g, b.yaw, 0, q * .8, q * .8, q * 1.9, b.col); at(drop, n, b.x, b.y, b.z, g, b.yaw, 0, q * .36, q * .36, q * 1.15, b.col); at(heart, n, b.x + fx * .2 * q, b.y, b.z + fz * .2 * q, g, b.yaw, 0, q * .2, q * .2, q * .8); for (let k = 0; k < 2; k++) { const l = k ? -.5 : .22, r = q * (k ? .46 : .62); at(tor, n * 2 + k, b.x + fx * l * q, b.y + b.pitch * l * q, b.z + fz * l * q, g, b.yaw, 0, r, r, r, b.col); } });
+  }
   { const cone = inst(new THREE.ConeGeometry(.12, 1.7, 7).rotateX(Math.PI / 2), mat(1)), ring = inst(new THREE.ConeGeometry(.2, .42, 7).rotateX(Math.PI / 2), mat(1)), tail = inst(new THREE.ConeGeometry(.12, 2.6, 6).rotateX(-Math.PI / 2).translate(0, 0, -1.6), mat(.28, { depthWrite: false })), dark = new THREE.Color('#5a7a1c'); out.spike = S([cone, ring, tail], (n, b, w) => { at(cone, n, b.x, b.y, b.z, 0, b.yaw, b.age * 20, w, w, 1 + .2 * w, b.col); at(ring, n, b.x - Math.sin(b.yaw) * .6, b.y, b.z - Math.cos(b.yaw) * .6, 0, b.yaw, b.age * 20, w, w, w, dark); at(tail, n, b.x, b.y, b.z, 0, b.yaw, 0, w, w, 1, b.col); }); }
   { const tor = inst(new THREE.TorusGeometry(1, .09, 6, 28), mat(.95, { depthWrite: false }), 3); out.ring = S([tor], (n, b, w, t, fx, fz) => { for (let k = 0; k < 3; k++) { const q = w * (.28 + .17 * k + .06 * Math.sin(t * 30 - k)) * Math.min(1, .4 + b.age * 6); at(tor, n * 3 + k, b.x - fx * k * .75, b.y, b.z - fz * k * .75, 0, b.yaw, 0, q, q, q, b.col); } }); }
   { const B = inst(new THREE.IcosahedronGeometry(1, 2), mat(1), 6), G = inst(ballG, halo()), dark = new THREE.Color('#2a1450'), hi = new THREE.Color('#b89aff'); out.ink = S([B, G], (n, b, w, t, fx, fz) => { const z = Math.sin(b.age * 30 + n), q = w * .46; for (let k = 0; k < 5; k++) { const r = k ? q * (.62 - .11 * k) : q, a = b.age * 9 + k * 2.1; at(B, n * 6 + k, b.x - fx * k * .62 * w + Math.sin(a) * .16 * k * w * fz, b.y + Math.cos(a) * .1 * k * w, b.z - fz * k * .62 * w - Math.sin(a) * .16 * k * w * fx, 0, b.yaw, 0, r * (1 + .12 * z), r * (1 - .12 * z), r * 1.25, dark); } at(B, n * 6 + 5, b.x + fz * q * .3, b.y + q * .72, b.z - fx * q * .3, 0, b.yaw, 0, q * .3, q * .2, q * .3, hi); at(G, n, b.x, b.y, b.z, 0, 0, 0, q * 2.1, q * 2.1, q * 2.1, b.col); }); }
@@ -4527,7 +4544,13 @@ function lasersDraw() {
     if (rod) { const k = w, l = Math.min(rod, 1 + b.age * b.v); gP.set(b.x - Math.sin(b.yaw) * l * .4, b.y, b.z - Math.cos(b.yaw) * l * .4); gM.compose(gP, gQ, gS.set(k, k, l)); for (const m of [glow, body, core]) m.setMatrixAt(nr, gM); glow.setColorAt(nr, b.col); body.setColorAt(nr, b.col); core.setColorAt(nr, WHITE); nr++; return; }
     (SHOTS[b.ammo] || SHOTS.blue).draw(b, i, w, t);
   });
-  let nb = 0; for (const r of RACE.list) { const b = r.beam; if (!b || b.t <= 0 || b.len < .5 || nb >= 12) continue; const [x, y, z] = beamGun(posOf(r)), X = b.x - x, Y = b.y - y, Z = b.z - z, h = Math.hypot(X, Z), l = Math.hypot(h, Y), q = 1 + .14 * Math.sin(t * 47) + .08 * Math.sin(t * 83); gP.set(x, y, z); gQ.setFromEuler(gE.set(-Math.atan2(Y, h), Math.atan2(X, Z), 0, 'YXZ')); BEAM_MESH.forEach((m, i) => { const w = i ? 1 + (q - 1) * .5 : q; gM.compose(gP, gQ, gS.set(w, w, l)); m.setMatrixAt(nb, gM); m.setColorAt(nb, i === 2 ? WHITE : r.col); }); nb++; }
+  let nb = 0, np = 0; for (const r of RACE.list) {
+    const b = r.beam, V = (r.me ? bike : r.mesh)?.userData; if (r.flare != null && V?.coat) { const k = Math.exp((r.flare - GUN.clock) * 8); V.coat.userData.power.value = 1 + 1.6 * k; if (k < .02) r.flare = null; } // the cube flares up with every pulse
+    if (!b?.lit || b.len < .5 || nb >= 12) continue; const pulses = rayOf(r) > 1, eyes = r.me && inHelmet(); let x, y, z; if (V?.body) { V.body.updateWorldMatrix(true, false); ({ x, y, z } = V.body.localToWorld(gV.set(...carOf(r.car).gun))); } else [x, y, z] = beamGun(r, posOf(r)); // out of the middle of the vehicle, also when it leans
+    const X = b.x - x, Y = b.y - y, Z = b.z - z, h = Math.hypot(X, Z), l = Math.hypot(h, Y), yaw = Math.atan2(X, Z), pitch = Math.atan2(Y, h), f = Math.min(1, b.tail / b.len), q = 1 + (pulses ? .07 * Math.sin(t * 31) : .14 * Math.sin(t * 47) + .08 * Math.sin(t * 83));
+    gP.set(x + X * f, y + Y * f, z + Z * f); gQ.setFromEuler(gE.set(-pitch, yaw, 0, 'YXZ')); BEAM_MESH.forEach((m, i) => { const w = (i ? 1 + (q - 1) * .5 : q) * (pulses ? RAY_W[i] : 1) * (eyes ? .5 : 1); gM.compose(gP, gQ, gS.set(w, w, l * (1 - f))); m.setMatrixAt(nb, gM); m.setColorAt(nb, i === 2 ? WHITE : r.col); }); nb++;
+    for (const u of b.pulses) { const k = u.a / b.len, px = x + X * k, py = y + Y * k, pz = z + Z * k, d = Math.hypot(px - camera.position.x, py - camera.position.y, pz - camera.position.z); if (k < 1 && np < 90) SHOTS.aqua.draw({ x: px, y: py, z: pz, yaw, pitch, age: u.t, col: r.col }, np++, Math.max(eyes ? Math.min(1, d / 9) : 1, d * .04), t); }
+  }
   if (SPLIT) for (const r of RACE.list) if (r.feed > 0 && r.feedAt && !r.gone && nb < 12) { // the light that feeds a guard. Through the eyes of the driver it is thin, and ends at the nose
     const p = posOf(r), eyes = r.me && inHelmet(), a = eyes ? 2.6 : 0, [x, y, z] = r.feedAt, X = p.x + Math.sin(p.yaw) * a - x, Y = p.y + .3 - y, Z = p.z + Math.cos(p.yaw) * a - z, h = Math.hypot(X, Z), q = Math.min(1, r.feed * 10) * (.8 + .3 * Math.sin(t * 12.57)); gP.set(x, y, z); gQ.setFromEuler(gE.set(-Math.atan2(Y, h), Math.atan2(X, Z), 0, 'YXZ')); BEAM_MESH.forEach((m, i) => { const w = q * (eyes ? [.16, .08, .09] : [.8, .3, .32])[i]; gM.compose(gP, gQ, gS.set(w, w, Math.hypot(h, Y))); m.setMatrixAt(nb, gM); m.setColorAt(nb, i === 2 ? WHITE : GUARD.col); }); nb++;
   }
