@@ -237,7 +237,7 @@ const MENU = (() => {
     'darkmega-race': 'Black sand under a dead sun. Something that was not human has built these statues, and their eyes still glow. Race under the great worm, and up the spine of a stone giant and out through its jaws.',
     'darkmega-flag': 'Capture the flag in the dark, at the feet of alien statues. The four-armed watcher guards one base, the king on the throne the other.',
     'canyon-race': 'A narrow canyon of layered rock, with violet and blue crystals on its walls. Race up and down on a sandy road, under natural arches, through a cave, and jump off four cliffs.',
-    'canyon-flag': 'Capture the flag in a labyrinth of rock. Three canyons lead from base to base, and high above them you can jump from one table mountain to the next.'
+    'canyon-flag': 'Capture the flag on the road of the canyon race. A shield wall cuts the canyon into two halves and leaves only two entrances. Guard them, or break through.'
   };
   const RULE = {
     race: 'Missing a gate costs 5 seconds, a crash 2 seconds. Then the clock turns red for a moment.',
@@ -251,7 +251,7 @@ const MENU = (() => {
   if (note && link && link !== TRACK) history.replaceState(null, '', 'flight.html?track=' + TRACK); // another one was tapped while this page was on its way
 
   let sel = TRACK, want = note && note.want, ready = false, going = false, timer = 0; // sel: the selected track. want: the button that was tapped too early. going: another page is on its way
-  const laps = mode => { const n = store.get(mode === 'flag' ? 'flags' : 'laps', 3) | 0; return mode === 'flag' && n === 99 ? n : Math.max(1, Math.min(5, n)); }, bots = mode => store.get(mode === 'flag' ? 'bots-flag' : 'bots', 3);
+  const laps = mode => { const n = store.get(mode === 'flag' ? 'flags' : 'laps', 3) | 0; return mode === 'flag' && n === 99 ? n : Math.max(1, Math.min(5, n)); }, bots = (mode, t = sel) => store.get(mode === 'flag' ? 'bots-flag' : 'bots', t === 'canyon-flag' ? 5 : 3); // (3 against 3: one attacks, two guard the two entrances)
   const timesKey = (world, n) => '-' + world + '-long' + (n > 1 ? '-' + n + 'laps' : ''); // best times are kept per world and number of laps; the ones from before the courses became longer don't compare
   const fmt = t => { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
   const cool = () => { try { return (localStorage.getItem('flight-cool') ?? localStorage.getItem('vg-cool')) === '1'; } catch (e) { return false; } }; // (vg-cool: from the time when two games shared the switch.)
@@ -3385,8 +3385,8 @@ for (const s of document.querySelectorAll('.camSeg')) s.addEventListener('click'
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) setCam(CAMS[(CAMS.indexOf(cam) + 1) % 3]); });
 setCam(store.get('cam', 'low'), false);
 function camTarget(out, look) {
-  const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0; // high: far behind and high up
-  const long = carOf(bike.userData.car).cam || 0, back = lerp(7.2 + 2 * long, 14.5 + long, far), up = lerp(2.6 + 2.1 * long, 7.6, far); out.set(S.x - fx * back, S.y + up, S.z - fz * back);
+  const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), far = camHigh ? .85 : 0, still = S.hov ? clamp(1 - S.v / 14, 0, 1) * (1 - far) : 0; // high: far behind and high up. still: who floats on the spot looks over the vehicle, to see what it aims at
+  const long = carOf(bike.userData.car).cam || 0, back = lerp(7.2 + 2 * long, 14.5 + long, far), up = lerp(2.6 + 2.1 * long, 7.6, far) + 1.3 * still; out.set(S.x - fx * back, S.y + up, S.z - fz * back);
   const gh = floorY(out.x, out.z, S.y + 1) + 1.2; if (out.y < gh) out.y = gh; const roof = Math.min(deckAbove(S.x, S.z, S.y), deckAbove(out.x, out.z, S.y)) - .9; if (out.y > roof) out.y = Math.max(roof, S.y + .8);
   if (CANYON) CY.keep(out, 1.5, S); tubeCam(out); look.set(S.x + fx * lerp(8, 16, far), S.y + lerp(1 - 1.7 * long, 4.2, far), S.z + fz * lerp(8, 16, far));
 }
@@ -3576,7 +3576,7 @@ function showSpeed() {
     ? 'This browser is drawing without your graphics card, so the game can\'t run smoothly. In the browser\'s settings, search for "graphics acceleration" (or "hardware acceleration"), turn it on and restart the browser.'
     : Math.round(FPS.now) + ' pictures a second' + (card && !isTouch ? ' on ' + card : '') + '.';
 }
-const LAPKEY = CTF ? 'flags' : 'laps', BOTKEY = CTF ? 'bots-flag' : 'bots', myBots = () => MENU.bots(MODE), myLaps = () => MENU.laps(MODE);
+const LAPKEY = CTF ? 'flags' : 'laps', BOTKEY = CTF ? 'bots-flag' : 'bots', myBots = () => MENU.bots(MODE, TRACK), myLaps = () => MENU.laps(MODE);
 if (CTF) {
   $('radar').classList.remove('hide'); $('prog').classList.add('hide'); $('hud').classList.add('open');
   $('lLaps').lastElementChild.classList.remove('hide'); $('lLaps').previousElementSibling.textContent = 'Flags to win'; $('roomEntry').querySelector('h1').textContent = 'Play with others'; $('lStart').textContent = 'Start the game';
@@ -3709,7 +3709,7 @@ function setupRacers(go, myId) {
     r.label = labelSprite(r.name, r.color[0], CTF ? TEAMS[r.team].col : undefined); scene.add(r.label);
     RACE.list.push(r);
   });
-  if (CTF) ctfReset(); setupItems(go.raceId);
+  if (CTF) ctfReset(); setupItems(go.raceId); if (RING && simulateBots()) ringStart();
   const mine = RACE.list.find(r => r.me); if (mine) setMyVehicle(lookOf(mine));
 }
 // capture the flag: the vehicle has the colour of the team. In a race it keeps its own colours, only the hover bikes have the colour of the racer
@@ -3823,13 +3823,14 @@ function freeWay(b, ang, dt) {
 // ================================================================ the computer players on the loop
 // Twice a second each team shares out its tasks: somebody attacks, the others guard the entrances. A person who floats at an entrance guards it as well; then a computer player attacks instead.
 // push: now and then one more goes along to attack. RG: where a computer player wants to go, and how fast (null: as fast as it can; 0: it floats, and looks to x, z); near: straight to it, not along the road
-const RP = { t: 0, push: [{ on: false, t: 45 }, { on: false, t: 65 }] }, RG = { x: 0, z: 0, v: null, near: false }, upAndAbout = r => !r.gone && !(r.me ? S.state === 'crash' : r.crash);
+// at: whoever floats slides to this place without turning away
+const RP = { t: 0, push: [{ on: false, t: 45 }, { on: false, t: 65 }] }, RG = { x: 0, z: 0, v: null, near: false, at: null }, upAndAbout = r => !r.gone && !(r.me ? S.state === 'crash' : r.crash);
 function ringPlan(dt) {
   if ((RP.t -= dt) > 0) return; RP.t = .5; const L = RACE.list.filter(r => !r.gone), gate = g => CY.passes[g].s;
   for (const r of L) { const p = posOf(r); r.rs = CY.loc(p.x, p.z).s; } for (const f of FLAGS) f.rs = CY.loc(f.x, f.z).s; // where on the loop everybody is
   for (const k of [0, 1]) {
     const team = L.filter(r => r.team === k), bots = team.filter(r => r.bot), foes = L.filter(r => r.team !== k && upAndAbout(r)), n = team.length, P = RP.push[k]; if (!bots.length) continue;
-    if ((P.t -= .5) <= 0) { P.on = !P.on; P.t = n === 1 ? P.on ? rnd2(80, 120) : rnd2(15, 30) : P.on ? rnd2(40, 65) : rnd2(35, 70); }
+    if ((P.t -= .5) <= 0) { P.on = !P.on; P.t = n === 1 ? P.on ? rnd2(80, 120) : rnd2(15, 30) : P.on ? rnd2(25, 45) : rnd2(55, 95); }
     const kept = [0, 1].map(g => team.some(r => !r.bot && posOf(r).v < 12 && ringHome(r.rs) === k && Math.abs(ringOff(r.rs, gate(g))) < 90)), people = n - bots.length - kept.filter(Boolean).length; // people: how many of them are out to attack
     const raid = n === 1 ? +P.on : clamp((n > 3 ? 2 : 1) + P.on - people, people > 0 ? 0 : 1, bots.length), goal = TEAMS[1 - k].s;
     // whoever is closest to the other flag attacks; whoever is on the way already rather goes on
@@ -3845,6 +3846,10 @@ function ringPlan(dt) {
     });
   }
 }
+function ringStart() { // at the start the guards already float at their entrances
+  Object.assign(RP, { t: 0, push: [{ on: false, t: rnd2(30, 60) }, { on: false, t: rnd2(45, 75) }] }); ringPlan(1);
+  for (const r of RACE.list) if (r.bot && r.role === 'guard') { const e = ringIn(r.team, r.pass), P = CY.passes[r.pass], s = ringMod(P.s + e * (r.second ? 19 : 12)), [x, z] = CY.point(s, (r.second ? 7 : 5.5) * P.look); Object.assign(r, { x, z, y: groundH(x, z) + 2, yaw: Math.atan2(P.x - x, P.z - z), idx: Math.round(s) % LOOP, hov: true, useT: rnd2(1, 2) }); r.dx = r.x; r.dz = r.z; r.dy = r.y; r.dyaw = r.yaw; }
+}
 const ringGap = (b, r) => Math.abs(ringOff(b.idx, r.rs ?? b.idx));
 const ringFirst = (b, s) => !RACE.list.some(r => r !== b && r.bot && r.team === b.team && upAndAbout(r) && !flagOf(r.id) && Math.abs(ringOff(r.idx, s)) < Math.abs(ringOff(b.idx, s))); // no other computer player of the team is closer
 function ringGoal(b, dt) {
@@ -3855,15 +3860,15 @@ function ringGoal(b, dt) {
   }
   if (flagOf(b.id)) return ringTo(b, T.x, T.z, T.s, dt); // home with it
   if (thief) {
-    const d = ringGap(b, thief); if (b.role === 'guard' && ringHome(thief.rs ?? T.s) === k && ringHome(b.idx) === k) return d < 60 ? ringHunt(b, thief, dt) : ringPost(b, true, dt); // the thief has to get out through one of the two entrances
-    if (d < 450 || ringFirst(b, thief.rs ?? T.s)) return ringHunt(b, thief, dt);
+    const d = ringGap(b, thief), inside = ringHome(thief.rs ?? T.s) === k; if (b.role === 'guard' ? d < 60 : d < 450 || ringFirst(b, thief.rs ?? T.s)) return ringHunt(b, thief, dt);
+    if (b.role === 'guard' && inside) return ringPost(b, true, dt); // the thief has to get out through one of the two entrances
   }
   if (mine.at === 'drop' && ringFirst(b, mine.rs ?? T.s)) return ringTo(b, mine.x, mine.z, mine.rs ?? T.s, dt);
   if (other.at === 'drop' && (b.role === 'raid' || ringGap(b, other) < 400 && ringFirst(b, other.rs ?? E.s))) return ringTo(b, other.x, other.z, other.rs ?? E.s, dt);
   if (b.role === 'guard') {
-    const P = CY.passes[b.pass], e = ringIn(k, b.pass); let foe = null, fd = 175, calm = true;
-    for (const r of RACE.list) { if (r.team === k || r.rs == null || !upAndAbout(r)) continue; const d = ringGap(b, r); if (Math.abs(ringOff(r.rs, P.s)) < 340) calm = false; if (ringHome(r.rs) === k && ringFar(P.s, r.rs, e) < 400 && d < fd) { fd = d; foe = r; } }
-    if (foe) return ringHunt(b, foe, dt); // somebody has got in: after them, but not too far away from the entrance
+    const P = CY.passes[b.pass], e = ringIn(k, b.pass); let foe = null, fd = 100, calm = true;
+    for (const r of RACE.list) { if (r.team === k || r.rs == null || !upAndAbout(r)) continue; const d = ringGap(b, r); if (Math.abs(ringOff(r.rs, P.s)) < 340) calm = false; if (ringHome(r.rs) === k && ringFar(P.s, r.rs, e) < 130 && d < fd) { fd = d; foe = r; } }
+    if (foe) return ringHunt(b, foe, dt); // somebody has got in: after them, but not far. They have to come out again through one of the two entrances
     if (calm && b.hp + b.sh < 90) { // little energy left and nobody near: fetch a shield
       if (!b.want || b.want.wait > 0) { b.want = null; let bd = 170; for (const it of ITEMS.list) if (it.kind < 2 && !it.high && it.wait <= 0 && ringHome(it.idx) === k) { const d = Math.abs(ringOff(P.s, it.idx)); if (d < bd) { bd = d; b.want = it; } } }
       if (b.want) return ringTo(b, b.want.x, b.want.z, b.want.idx % LOOP, dt);
@@ -3875,12 +3880,12 @@ function ringGoal(b, dt) {
     const p = posOf(mate), i = Math.round(mate.rs) % LOOP, e = Math.sin(p.yaw) * PATH_TX[i] + Math.cos(p.yaw) * PATH_TZ[i] < 0 ? -1 : 1, ahead = ringOff(mate.rs, b.idx) * e;
     if (Math.abs(ahead) > 500) return ringTo(b, p.x, p.z, mate.rs, dt); b.dir = e; ringRun(b, dt); if (ahead > 70) RG.v = 24; return RG;
   }
-  // to the other flag. When somebody guards the entrance, some stop in front of it first and shoot, some race through
+  // to the other flag. When somebody guards the entrance, some stop as soon as they see them and shoot, some race through
   ringTo(b, other.x, other.z, other.rs ?? E.s, dt); if (RG.near || ringHome(b.idx) !== k) return RG;
   const P = CY.passes.find(p => ringFar(b.idx, p.s, b.dir) < 170); if (!P) { b.tact = null; return RG; } const q = ringFar(b.idx, P.s, b.dir); if (q > 108 || q < 34) return RG;
   if (!RACE.list.some(r => r.team !== k && r.rs != null && upAndAbout(r) && ringHome(r.rs) !== k && Math.abs(ringOff(r.rs, P.s)) < 48)) return RG;
-  if (!b.tact) { b.tact = Math.random() < .4 ? 'rush' : 'duel'; b.duelT = rnd2(4, 9); }
-  if (b.tact === 'duel' && (b.duelT -= dt) > 0 && b.hp > 30) { const o = b.eye ? posOf(b.eye) : P; RG.x = o.x; RG.z = o.z; RG.v = 0; } return RG;
+  if (!b.tact) { b.tact = Math.random() < .4 ? 'rush' : 'duel'; b.duelT = rnd2(4, 9); b.duelS = null; }
+  if (b.tact === 'duel' && b.hp > 30 && (b.eye || q < 48) && (b.duelT -= dt) > 0) { const o = b.eye ? posOf(b.eye) : P; b.dodgeT = Math.max(0, (b.dodgeT || 0) - dt); if (floating(b) && b.hurtT > 0 && b.dodgeT <= 0) { b.side = -(b.side || 1); b.duelS ??= b.idx; b.dodgeT = rnd2(1, 2.2); } RG.x = o.x; RG.z = o.z; RG.v = 0; RG.near = true; if (b.duelS != null) RG.at = CY.point(b.duelS, b.side * 3.5); } return RG;
 }
 function ringDir(b, s) { // which way round? The shorter one. Enemies at an entrance, an own shield wall across the road and having to turn around count like a detour
   const has = !!flagOf(b.id); let best = 1, bc = 1e9;
@@ -3901,12 +3906,14 @@ function ringHunt(b, r, dt) { // after somebody: to where they will be
   if (b.eye === r && d < 100 || d < 14) { let X = p.x, Z = p.z; for (let i = 0; i < 2; i++) { const t = Math.min(1.8, Math.hypot(X - b.x, Z - b.z) / 42); X = p.x + Math.sin(p.yaw) * p.v * t; Z = p.z + Math.cos(p.yaw) * p.v * t; } RG.x = X; RG.z = Z; RG.near = true; RG.v = null; return RG; }
   if (Math.abs(off) > 12 || !b.dir) b.dir = off < 0 ? -1 : 1; return ringRun(b, dt);
 }
-function ringPost(b, back, dt) { // at its entrance, on its own side of the shield: it floats a little beside the opening and looks through it. back: a thief is on the way out, then it floats in front of the opening and looks the other way
-  const P = CY.passes[b.pass], e = ringIn(b.team, b.pass), side = b.post ||= Math.random() < .5 ? -1 : 1, s = ringMod(P.s + e * (back ? 9 : b.second ? 32 : 20)), [x, z] = CY.point(s, back ? 0 : side * 5.6), d = Math.hypot(x - b.x, z - b.z);
-  b.dodgeT = Math.max(0, (b.dodgeT || 0) - dt); if (!back && b.hurtT > 0 && b.dodgeT <= 0) { b.post = -side; b.dodgeT = rnd2(2.2, 4.5); } // hit: over to the other side
-  if (d > (floating(b) ? 7 : 3.5)) { ringTo(b, x, z, s, dt); if (RG.near) RG.v = Math.max(7, Math.sqrt(30 * Math.max(0, d - 2.5))); return RG; }
-  if (b.eye) { const q = posOf(b.eye), t = Math.hypot(q.x - b.x, q.z - b.z) / LASER.speed; RG.x = q.x + Math.sin(q.yaw) * q.v * t; RG.z = q.z + Math.cos(q.yaw) * q.v * t; } else [RG.x, RG.z] = CY.point(ringMod(P.s + (back ? 70 : -45) * e), back ? 0 : -2 * side);
-  RG.near = true; RG.v = 0; return RG;
+// At its entrance, on its own side of the shield: it floats beside the opening, on the side from which one sees far through it. When it is hit it changes its place; with little energy left it hides behind the shield.
+// back: a thief is on the way out, then it floats in front of the opening and looks the other way
+function ringPost(b, back, dt) {
+  const P = CY.passes[b.pass], e = ringIn(b.team, b.pass); b.dodgeT = Math.max(0, (b.dodgeT || 0) - dt); if (!back && b.hurtT > 0 && b.dodgeT <= 0) { b.post = b.hp + b.sh < 45 ? 2 : b.post ? 0 : 1; b.dodgeT = b.post > 1 ? rnd2(3, 6) : rnd2(1, 2.2); }
+  if (b.post > 1 && b.dodgeT <= 0) b.post = 0; const [q, w] = back ? [9, 0] : (b.second ? [[19, 7], [15, 1.5], [22, -6]] : [[12, 5.5], [9, -.5], [15, -6]])[b.post || 0], s = ringMod(P.s + e * q), [x, z] = CY.point(s, w * P.look), d = Math.hypot(x - b.x, z - b.z);
+  if (d > (floating(b) ? 14 : 3.5)) { ringTo(b, x, z, s, dt); if (RG.near) RG.v = Math.max(7, Math.sqrt(30 * Math.max(0, d - 2.5))); return RG; }
+  if (b.eye) { const q = posOf(b.eye), t = Math.hypot(q.x - b.x, q.z - b.z) / LASER.speed; RG.x = q.x + Math.sin(q.yaw) * q.v * t; RG.z = q.z + Math.cos(q.yaw) * q.v * t; } else [RG.x, RG.z] = CY.point(ringMod(P.s + (back ? 70 : -45) * e), 0);
+  RG.near = true; RG.v = 0; RG.at = [x, z]; return RG;
 }
 function ringRun(b, dt) { // along the loop, in its own lane
   const e = b.dir ||= 1, s = b.idx; RG.near = false; RG.v = null;
@@ -3920,14 +3927,16 @@ function ringRun(b, dt) { // along the loop, in its own lane
   if (WALLS.length) { const w = wallAround(b); if (w) [RG.x, RG.z] = w; } return RG;
 }
 function ringDrive(b, dt) {
-  ringAt(b); b.inCut = WAY.cut; const g = ringGoal(b, dt), still = g.v === 0, slow = still || g.v != null && g.v < 16, D = Math.hypot(g.x - b.x, g.z - b.z); let ang = wrapA(Math.atan2(g.x - b.x, g.z - b.z) - b.yaw), steer, danger = 0;
+  ringAt(b); b.inCut = WAY.cut; RG.at = null; const g = ringGoal(b, dt), still = g.v === 0, slow = still || g.v != null && g.v < 16, D = Math.hypot(g.x - b.x, g.z - b.z); let ang = wrapA(Math.atan2(g.x - b.x, g.z - b.z) - b.yaw), steer, danger = 0;
   if (still) steer = clamp(-ang * 3, -1, 1);
   else if (g.near) { if (!slow) [ang, danger] = freeWay(b, ang, dt); steer = clamp(-ang * 2.6, -1, 1); }
   else { const q = dodge(b, 28, b.steer * .75 / Math.max(b.v, 14), 1.5); danger = q[1]; steer = clamp(-ang * 2.4, -1, 1) + q[0]; }
   b.wob += dt; steer = clamp(steer + (still ? 0 : Math.sin(b.wob * 1.7) * .12 * (1 - b.skill)), -1, 1); b.steer += (steer - b.steer) * (1 - Math.exp(-dt * (5 + b.skill * 6)));
   const a = Math.abs(ang); let v = 0; if (!still) { v = Math.min(g.v ?? 99, lerp(BASEV - 4, MAXV, b.skill) * (1 - Math.min(.35, a * .45)) * (1 - danger * .3)); if (g.near && a > .35) v = Math.min(v, Math.max(8, .9 * D / Math.sin(Math.min(a, 1.57)))); if (a > .8) v = Math.min(v, lerp(26, 8, clamp((a - .8) / .9, 0, 1))); } // the canyon is narrow: turn around slowly
   b.hov = slow; b.v += clamp(v * heavy(flagOf(b.id)) - b.v, -22 * dt, 14 * dt); b.yaw -= b.steer * 1.85 * (1.15 - .3 * clamp(b.v / MAXV, 0, 1)) * dt * (b.air ? .7 : 1);
-  b.x += Math.sin(b.yaw) * b.v * dt; b.z += Math.cos(b.yaw) * b.v * dt; deckStep(b, dt); fly(b, dt, floating(b) ? Math.sin(b.t * 1.7) * .2 : 0); b.bank += (b.steer * .55 * clamp(b.v / 22, .25, 1) - b.bank) * (1 - Math.exp(-dt * 7)); brush(b, dt);
+  let ux = 0, uz = 0; if (still && g.at) { const X = g.at[0] - b.x, Z = g.at[1] - b.z, d = Math.hypot(X, Z), v = Math.min(7.5, d * 2.6); if (d > .3) { ux = X / d * v; uz = Z / d * v; } } // it slides sideways
+  { const X = ux - (b.ux || 0), Z = uz - (b.uz || 0), q = Math.min(1, 15 * dt / Math.max(.01, Math.hypot(X, Z))); b.ux = (b.ux || 0) + X * q; b.uz = (b.uz || 0) + Z * q; }
+  b.x += (Math.sin(b.yaw) * b.v + b.ux) * dt; b.z += (Math.cos(b.yaw) * b.v + b.uz) * dt; deckStep(b, dt); fly(b, dt, floating(b) ? Math.sin(b.t * 1.7) * .2 : 0); b.bank += (b.steer * .55 * clamp(b.v / 22, .25, 1) + (b.uz * Math.sin(b.yaw) - b.ux * Math.cos(b.yaw)) * .045 - b.bank) * (1 - Math.exp(-dt * 7)); brush(b, dt);
   b.slowT = slow && !still ? (b.slowT || 0) + dt : 0; if (held(b, dt) || b.slowT > 9) { b.slowT = 0; putBack(b); b.invuln = 1.5; b.dir = null; }
   const ram = b.ram; b.ram = false; if (b.invuln > 0) b.invuln -= dt; else if (ram || collide(b.x, b.z, .75, b.y) < 0) { b.crash = true; b.crashT = 1.3; b.crashes++; }
 }
@@ -4013,7 +4022,7 @@ let resT = 0; function resultsClock() { clearInterval(resT); resT = setInterval(
 // Forest: purple and green seeds. Alien desert and ship graveyard: tumbleweeds and crystals. Mushrooms: orange and blue spores.
 // Kind 0 gives 25 shield, kind 1 gives 50. They lie on the road in a race, and all over an open world.
 // Everyone gets the same layout from the race number.
-const OPEN_ITEMS = 130, ITEM_SHIELD = [25, 50], ITEM_GAP = 52;
+const OPEN_ITEMS = 130, ITEM_SHIELD = [25, 50], ITEM_GAP = RING ? 105 : 52; // on the loop there are fewer: with a full shield all the time nobody would have to fear an entrance
 const ITEM_NAMES = CANYON ? ['gold nugget', 'green crystal'] : SHROOM ? ['orange spore', 'blue spore'] : DARKW ? ['glowing ring', 'crystal'] : MEGA ? ['golden ring', 'crystal'] : DESERT ? ['tumbleweed', 'crystal'] : ['purple seed', 'green seed'];
 const ITEM_COLORS = CANYON ? ['#ffb52e', '#37f0a0'] : FOREST ? ['#b765ff', '#3dff9a'] : SHROOM ? ['#ffb02e', '#4a9dff'] : DARKW ? ['#a8ff4a', '#5fe6ff'] : ['#ff8a3a', '#5fe6ff'];
 const ITEMS = { list: [], seed: 0 };
@@ -4087,7 +4096,7 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
   for (let a = 0; a < 8; a++) {
     it.idx = Math.floor(66 + (it.k + rg() * .8) * ITEM_GAP); it.lat = (rg() - .5) * 10.5;
     it.x = PATH_X[it.idx] - PATH_TZ[it.idx] * it.lat; it.z = PATH_Z[it.idx] + PATH_TX[it.idx] * it.lat;
-    if (RING ? collide(it.x, it.z, 2) > 0 && !TEAMS.some(T => Math.abs(ringOff(T.s, it.idx)) < 22) : collide(it.x, it.z, 1.9, topY(it.x, it.z) + 2) > 0 && liftAt(it.x, it.z) < .3 && !(CANYON && CY.nearLip(it.idx, -6, 66))) break;
+    if (RING ? collide(it.x, it.z, 2) > 0 && !TEAMS.some(T => Math.abs(ringOff(T.s, it.idx)) < 22) && !CY.passes.some(P => Math.abs(ringOff(P.s, it.idx)) < 45) : collide(it.x, it.z, 1.9, topY(it.x, it.z) + 2) > 0 && liftAt(it.x, it.z) < .3 && !(CANYON && CY.nearLip(it.idx, -6, 66))) break;
   }
   it.y = (CTF ? groundH(it.x, it.z) : topY(it.x, it.z)) + 1.5;
   if (it.mesh) scene.remove(it.mesh);
@@ -4315,9 +4324,9 @@ function lasersStep(dt) {
     if (r.gone) continue; const o = r.me ? S : r; o.hurtT = Math.max(0, (o.hurtT || 0) - dt); if (!ownBike(r)) continue; o.gunT = Math.max(0, (o.gunT || 0) - dt);
     if (r.me) { if ((GUN.hold.size || GUN.tap) && S.state === 'fly' && o.gunT <= 0) { shoot(r); GUN.tap = false; } continue; }
     if (r.crash || r.fin != null || !RACE.started || S.state === 'done') { r.burst = 0; continue; }
-    if (r.burst > 0) { if (r.gunT <= 0) { r.burst--; shoot(r, .13 - .09 * r.skill); } continue; } // computer players shoot in short bursts
+    if (r.burst > 0) { if (r.gunT <= 0) { r.burst--; shoot(r, (.13 - .09 * r.skill) * (floating(r) ? .6 : 1)); } continue; } // computer players shoot in short bursts
     if ((r.useT = (r.useT ?? 4) - dt) > 0) continue; r.useT = .25; const t = laserTarget(r); if (!t) continue; const q = posOf(t);
-    if (Math.hypot(q.x - r.x, q.z - r.z) < 100) { r.burst = 2 + Math.floor(Math.random() * 3); r.useT = floating(r) ? rnd2(.9, 1.9) - r.skill * .5 : rnd2(1.6, 3.4) - r.skill; } // who floats on the spot aims better and shoots sooner again
+    if (Math.hypot(q.x - r.x, q.z - r.z) < 100) { const f = floating(r); r.burst = (f ? 4 : 2) + Math.floor(Math.random() * 3); r.useT = !f ? rnd2(1.6, 3.4) - r.skill : q.v > 20 ? rnd2(.1, .4) : rnd2(.9, 1.5) - r.skill * .6; } // who floats on the spot aims better and shoots longer, above all at somebody who races past: it is wiser to stop in front of a guard and shoot back
   }
   for (const r of RACE.list) beamStep(r, dt);
   for (let i = GUN.bolts.length - 1; i >= 0; i--) {
@@ -4452,13 +4461,19 @@ addEventListener('keydown', e => {
   const [slow, fast] = ITEM_NAMES, s = w => w + 's';
   for (const id of ['howTilt', 'howKeys']) {
     const add = h => { const l = document.createElement('li'); l.innerHTML = h; $(id).append(l); };
+    if (HOVERS) { const l = document.createElement('li'); l.innerHTML = '<b>Stop and hover:</b> ' + (id === 'howTilt' ? 'tip the phone all the way towards you. (Without a tilt sensor: touch the left and the right side together.)' : 'move the mouse all the way down, or hold the down arrow or S.') + ' You float on the spot, and you can still turn and shoot.'; $(id).insertBefore(l, $(id).children[2]); }
     add(`<b>Your vehicle shoots.</b> Each one has its own kind of ammo, but all are equally strong. Hold ${id === 'howTilt' ? 'the red button on the right' : 'the left mouse button or Space'} to fire. The shots aim by themselves at the vehicle with the white ring.`);
     add(`Each hit takes <b>10% energy</b>. With no energy left, you start again ${CTF ? 'at your home base' : 'at the last gate'} with full energy.`);
     add(`Collect <b>${s(slow)}</b> for <b>25% shield</b> and <b>${s(fast)}</b> for <b>50% shield</b>. Hits use up the shield first.${CTF ? ' The shield has the colour of the team: orange or blue.' : ''}`);
-    add(`<b>Shield walls</b> are round and shine <b>blue</b>. There are only a few: ${CTF ? 'at the high places' : 'on the shortcuts and in the air behind some jumps'}. ${id === 'howTilt' ? 'Tap the <b>blue button on the left</b>' : 'Press <b>Q</b> or the right mouse button'}, and a round, see-through blue shield stays behind you, as wide as the ${CTF ? 'path' : 'road'}. The first one who runs into it blows up, even with a full shield. That can also be ${CTF ? 'somebody of your own team, or you' : 'you, one lap later'}. It also stops shots.`);
+    add(`<b>Shield walls</b> are round and shine <b>blue</b>. There are only a few: ${RING ? 'in the narrow side ways and in the air over the road' : CTF ? 'at the high places' : 'on the shortcuts and in the air behind some jumps'}. ${id === 'howTilt' ? 'Tap the <b>blue button on the left</b>' : 'Press <b>Q</b> or the right mouse button'}, and a round, see-through blue shield stays behind you, as wide as the ${CTF ? 'path' : 'road'}. The first one who runs into it blows up, even with a full shield. That can also be ${CTF ? 'somebody of your own team, or you' : 'you, one lap later'}. It also stops shots.${RING ? ' With one of them you can close an entrance for a while.' : ''}`);
     if (!CTF) add('Look for the <b>shortcuts</b>: narrow side ways that save a few seconds.');
-    if (CANYON && !CTF) add('The road goes <b>up and down</b>. At four cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields and some shield walls hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else add(`${CANYON ? 'Drive up the <b>ramps of rock</b> onto the table mountains' : FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields and some shield walls hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
-    if (CANYON && CTF) add('Three <b>canyons</b> lead from base to base, and narrow gorges join them. The <b>ramps</b> are beside the two bases. Up there, jump from one mountain to the next. Two bridges cross the middle canyon. If you only touch the rock, it leads you along. You crash when you hit it head-on.');
+    if (CANYON && !CTF) add('The road goes <b>up and down</b>. At four cliffs you <b>jump</b>, and at small hills you take off too. The faster you are, the further you fly. The best shields and some shield walls hang in the air behind the cliffs. If you only touch the rock, it leads you along. You crash when you drive straight into it.'); else if (!RING) add(`${FOREST ? 'Drive through the <b>hollow giant trunks</b>' : SHROOM ? CTF ? 'Fly up the <b>glowing bridges</b>' : 'Drive through the <b>fallen giant mushroom</b>' : DUST ? 'Drive into the <b>tilted ships</b> between their engines, out through the cockpit' : DARKW ? 'Drive up the <b>spine of the stone giants</b>, between their ribs, out through the open jaws' : MEGA ? 'Drive up the <b>fallen obelisks</b>' : 'Drive up the <b>mountain</b> between its two peaks'} and <b>jump</b> off the end. The faster you are, the further you fly. The best shields and some shield walls hang up there.${SHROOM ? ' The big shining caps throw you into the air.' : ''}`);
+    if (RING) { // a list of its own
+      add('The canyon is a loop: <b>two ways</b> lead from base to base. A <b>violet shield wall</b> cuts it into two halves, one for each team. No vehicle and no shot gets through the wall. The only ways to the other side are its <b>two entrances</b>.');
+      add('<b>Guards</b> float at the entrances. Who races past them gets hit a lot. Stop in front of the entrance and shoot the guard down first, or try the other one. Whoever carries your flag has to come out through one of them, too.');
+      add('<b>You can be a guard yourself:</b> hover at an entrance of your half. Then a computer player of your team attacks instead of you.');
+      add('The <b>map</b> shows the whole canyon: the half of each team in its colour, the entrances, the flags and everybody. If you only touch the rock or the violet wall, it leads you along. You crash when you hit the rock head-on.');
+    }
     else if (CTF) add(`Three <b>wide paths</b> lead from base to base. You can also fly anywhere else. If you only brush a ${THING}, you slide past it. You crash when you hit it head-on.`);
   }
 }
@@ -4536,11 +4551,12 @@ function netSend(msg, qos = 1) {
   sendChain = sendChain.then(async () => m.publish(b + '/m', await seal(msg), { qos })).catch(() => {});
 }
 // A room says which track it plays. From version 1.124 on (longer tracks, shield walls) the name ends in '2': versions from 1.115 on then say that the game needs an update.
+// The flag game in the canyon got a new map in 1.132, there the name ends in '3'.
 // Versions before 1.115 would load the page again and again: they only listen to '/r' and do not see the room.
-const ROOMS = ['/r', '/r7'], TRACKS_NOW = '2', roomTopic = () => NET.base + '/r7';
+const ROOMS = ['/r', '/r7'], trackNow = t => t + (t === 'canyon-flag' ? 3 : 2), roomTopic = () => NET.base + '/r7';
 function publishRoom() {
   if (NET.role !== 'host' || !NET.mq) return;
-  const info = { host: NET.id, room: NET.room, track: TRACK + TRACKS_NOW, bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
+  const info = { host: NET.id, room: NET.room, track: trackNow(TRACK), bots: NET.bots, laps: NET.laps, side: NET.side, phase: NET.phase, raceId: NET.raceId,
     players: [...NET.players.values()].map(p => ({ id: p.id, name: p.name, who: p.who, car: p.car })) };
   NET.info = info;
   const m = NET.mq, to = roomTopic();
@@ -4591,9 +4607,9 @@ async function onNet(topic, str) {
     }
     const firstTime = !NET.info;
     NET.info = info; NET.from = topic; NET.lastHost = Date.now();
-    const track = String(info.track).replace(/2$/, '');
-    if (KNOWN.test(info.track)) return roomError('The host of this room has an older version of the game. The host has to update it first.');
-    if (track + TRACKS_NOW !== info.track || !KNOWN.test(track)) return roomError('This room needs a newer version of the game. Update the game, then join again.');
+    const track = String(info.track).replace(/\d$/, ''), version = +(/\d$/.exec(info.track) || 1);
+    if (KNOWN.test(track) && version < +trackNow(track).slice(-1)) return roomError('The host of this room has an older version of the game. The host has to update it first.');
+    if (trackNow(track) !== info.track || !KNOWN.test(track)) return roomError('This room needs a newer version of the game. Update the game, then join again.');
     if (track !== TRACK) { // the room plays something else: load it, then join again
       try { sessionStorage.setItem('flight-autojoin', JSON.stringify({ room: NET.room, name: NET.name, at: Date.now() })); } catch (e) {}
       netClose(true); location.replace('flight.html?track=' + track + '&room=' + encodeURIComponent(NET.room)); return;
@@ -4803,7 +4819,7 @@ addEventListener('pagehide', () => { if (NET.role) netClose(); });
   }
 }
 
-window.__FLIGHT = { beginRace, RING, MAP, SHIELDS, RP, ringOff, ringFar, ringHome, ringAt, ringPlan, ringGoal, ringDrive, NOOKS, held, setCam, inHelmet, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
+window.__FLIGHT = { clearLine, wrapA, freeWay, dodge, beginRace, RING, MAP, SHIELDS, RP, ringOff, ringFar, ringHome, ringAt, ringPlan, ringGoal, ringDrive, NOOKS, held, setCam, inHelmet, WALLS, WALL, wallPlace, setWall, addWall, burstWall, crossWall, wallsStep, useWall, lamps, penalty, flagNote, wrongWay, steerSign, CY, LOOK, ME, FLEET, CARS, CHARS, garage, SHOTS, get bike() { return bike; }, STATUES, statueGap, deckIn, DECKS, HIGH, ROUTES, CAPS, topY, floorY, deckFloor, deckWall, deckBlock, deckGap, fly, GUN, LASER, BEAM, BEAM_MESH, lasersStep, lasersDraw, WORLD, MODE, wallAt, damage, shoot, laserTarget, goHome, homePose, SHIPS, HULLS, WRECKS, hullStep, NAV, collide, brush, laneDist, nearSolid, CT, FLAGS, TEAMS, flagOf, shareTeams, ctfStep, camera, scene, renderer, step, botStep, start, aimRing, ITEMS, fire, itemsStep, racersDraw, FPS, setLevel, level: () => level, watchSpeed, EN, AU, audioInit, audioUpdate, sfx, NET, RACE, racersStep, hostStartRace, snapCamera, step, visuals, render: () => renderAll(), info: () => renderer.info.render, S, IN, GATES, PATH_X, PATH_Z, PATH_TX, PATH_TZ, LOOP, get FINISH_I() { return FINISH_I; }, get LAPS() { return LAPS; }, setLaps, LAP_GATES, updateGateLooks, collide, SMALL, liftAt, GIANTS, groundH, WORLD_R, COLL, trees: TREE_COUNT, CUTS, WAY, nearestIdx, trailDist, nearCut };
 
 MENU.ready();
 VGStore.keep('racing');
