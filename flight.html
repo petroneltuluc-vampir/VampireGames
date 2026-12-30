@@ -498,7 +498,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const FOG = new THREE.Color(CANYON ? '#aed0ee' : SHROOM ? '#1c78a4' : DUST ? '#dcc096' : DARKW ? '#47203a' : MEGA ? '#d5e2c4' : DESERT ? '#e6a88c' : '#c2efd8');
-const FOG_DENSITY = CANYON ? 0.0068 : MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
+const FOG_DENSITY = CANYON ? 0.0068 : MEGA ? 0.0027 : FOREST ? 0.0046 : VALLEY ? 0.0056 : LAND ? 0.005 : CTF && !DUST ? 0.0044 : SHROOM ? 0.0088 : DUST ? 0.0031 : 0.0058, SEED_DENS = { value: FOG_DENSITY };
 scene.fog = new THREE.FogExp2(FOG, FOG_DENSITY);
 // Sky dome, planet and moons lie behind everything (at the far end of the depth) and come after all solid things: so they are only worked
 // out where they can be seen. SKY_AT puts a material there.
@@ -2440,7 +2440,7 @@ const fernPool = makePool([[fern, CANYON ? foliageMat(texTwigs, '#0c0806') : SHR
 const rockPool = CANYON ? makePool([[LOOK.pebbleGeo(5), LOOK.pebbleMat, 1, true]], 1500) : makePool([[rockGeo, FOREST ? paint(new THREE.MeshLambertMaterial()) : new THREE.MeshLambertMaterial({ color: DUST ? '#c8b496' : DARKW ? '#4c4664' : MEGA ? '#a3b2b0' : DESERT ? '#e8a880' : '#8a8ae0', map: DESERT && !DUST && !MEGA ? texRock : null }), 1, true], [rockGeo, INK, 1, false]], 900);
 if (CANYON) for (const m of [...fernPool.meshes, ...rockPool.meshes]) m.receiveShadow = false; // the shade is in their colours
 for (const F of FLORA) F.pool = makePool([[F.geo, FOREST ? paint(new THREE.MeshLambertMaterial({ vertexColors: true }), .2) : glowing(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'plant', { own: true, sway: SHROOM && F.k !== 1 }), 1, false]], 1500);
-const LOD_FULL = CANYON ? { near: 62, far: 270, fern: 95, rock: 95 } : FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST || MEGA ? { near: 85, far: 430, fern: MEGA ? 80 : 60, rock: 110 } : DESERT ? { near: 90, far: CTF ? 340 : 260, fern: 70, rock: 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
+const LOD_FULL = CANYON ? { near: 62, far: 270, fern: 95, rock: 95 } : FOREST ? { near: 90, far: 380, fern: 110, rock: 110 } : VALLEY ? { near: 78, far: 330, fern: 75, rock: 120 } : SHROOM ? { near: 62, far: 210, fern: 70, rock: 110 } : DUST || MEGA ? { near: 85, far: 430, fern: MEGA ? 80 : 60, rock: 110 } : DESERT ? { near: 90, far: LAND ? 300 : CTF ? 340 : 260, fern: 70, rock: LAND ? 105 : 120 } : { near: 85, far: 190, fern: 75, rock: 130 }, LOD = { ...LOD_FULL };
 function setLevel(n) {
   level = clamp(n, 0, LEVELS.length - 1);
   const L = LEVELS[level];
@@ -4293,7 +4293,7 @@ function wallPlace(r) {
     { const i = nearestIdx(px, pz, RING ? Math.round(CY.loc(px, pz).s) + LOOP : o.idx), [X, Z, TX, TZ] = wayAt(i, WAY.cut); along(X, Z, TX, TZ, 30); }
     const R = wide(-tz, tx), L = wide(tz, -tx); x += -tz * (R - L) / 2; z += tx * (R - L) / 2; hw = (R + L) / 2; shut = hw < 13; hw = Math.min(hw, 11); // in the widest places there is a little room beside it
   }
-  else if (LAND && FRONT.court(px, pz)) { let [g, q] = FRONT.court(px, pz); const near = Math.abs(q) < 5; if (near) q = 0; const [X, Z] = FRONT.at(g, q, 0), [A, B] = FRONT.at(g, q + 1, 0), e = (A - X) * fx + (B - Z) * fz < 0 ? -1 : 1; x = X; z = Z; tx = (A - X) * e; tz = (B - Z) * e; hw = near ? FRONT.half + .5 : FRONT.wide - .6; shut = true; }
+  else if (LAND && FRONT.court(px, pz)) { let [g, q] = FRONT.court(px, pz); const near = Math.abs(q) < 5; if (near) q = 0; const [X, Z] = FRONT.at(g, q, 0), [A, B] = FRONT.at(g, q + 1, 0), e = (A - X) * fx + (B - Z) * fz < 0 ? -1 : 1; x = X; z = Z; tx = (A - X) * e; tz = (B - Z) * e; hw = near ? FRONT.half + 1 : FRONT.wide + .1; shut = true; } // from post to post, or from wing to wing
   else if (!CTF || LAND && trailDist(px, pz) < 14) { const i = nearestIdx(px, pz, LAND ? trailIndex(px, pz) + LOOP : o.idx), [X, Z, TX, TZ] = wayAt(i, WAY.cut); along(X, Z, TX, TZ, (WAY.cut ? CUT_W : HALF_W) + 1.4); }
   else if (LAND) ; // beside the road: right behind the vehicle
   else for (const A of LANES) { const X = clamp(px, -264, 264), k = (laneZ(A, X + 1) - laneZ(A, X - 1)) / 2, l = Math.hypot(1, k); if (along(X, laneZ(A, X), 1 / l, k / l, LANE_W + .7)) break; }
