@@ -4095,8 +4095,9 @@ function placeItem(it) { // the n-th thing to appear on this stretch of road: th
   } else
   for (let a = 0; a < 8; a++) {
     it.idx = Math.floor(66 + (it.k + rg() * .8) * ITEM_GAP); it.lat = (rg() - .5) * 10.5;
+    if (RING) for (const P of CY.passes) { const d = ringOff(P.s, it.idx); if (Math.abs(d) < 45) it.idx += Math.round((d < 0 ? -45 : 45) - d); } // nothing to pick up right at an entrance
     it.x = PATH_X[it.idx] - PATH_TZ[it.idx] * it.lat; it.z = PATH_Z[it.idx] + PATH_TX[it.idx] * it.lat;
-    if (RING ? collide(it.x, it.z, 2) > 0 && !TEAMS.some(T => Math.abs(ringOff(T.s, it.idx)) < 22) && !CY.passes.some(P => Math.abs(ringOff(P.s, it.idx)) < 45) : collide(it.x, it.z, 1.9, topY(it.x, it.z) + 2) > 0 && liftAt(it.x, it.z) < .3 && !(CANYON && CY.nearLip(it.idx, -6, 66))) break;
+    if (RING ? collide(it.x, it.z, 2) > 0 && !TEAMS.some(T => Math.abs(ringOff(T.s, it.idx)) < 22) : collide(it.x, it.z, 1.9, topY(it.x, it.z) + 2) > 0 && liftAt(it.x, it.z) < .3 && !(CANYON && CY.nearLip(it.idx, -6, 66))) break;
   }
   it.y = (CTF ? groundH(it.x, it.z) : topY(it.x, it.z)) + 1.5;
   if (it.mesh) scene.remove(it.mesh);
